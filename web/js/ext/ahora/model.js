@@ -10,7 +10,7 @@
 // civil twilight to −6°, nautical to −12°, astronomical to −18°, night below.
 import { approx } from "../../approx.js";
 import { clock as hhmm, dayMonth } from "../../format.js";
-import { mapProjection } from "../../geo.js";
+import { mapProjection, projected } from "../../geo.js";
 import { lang, t } from "../../i18n.js";
 import * as E from "../eclipses/model.js";
 import { calendarOrder } from "../fiestas/calendar.js";
@@ -60,42 +60,30 @@ export const SHADE = (alpha) => `rgba(8, 14, 46, ${alpha.toFixed(3)})`;
 export const LINE = { sunset: "#ff8a3d", sunrise: "#f6e3a1" };
 
 /** Where each hex is on Earth for a map's projection (world.json country.projection): lonLat(cell) → [lon, lat] of its
- *  centre, and region(cell, lonLat?) → 1 inside any inset's box (every inset is region 1), 0 elsewhere. Inside the box
- *  every hex takes the inset's lon/lat, the sea around the islands too, so the night there is the islands' night
- *  (geo.js gives the sea of the box the main map's lon/lat); null without a projection. */
+ *  centre, and region(cell) → 1 inside any inset's box (every inset is region 1), 0 elsewhere. Inside the box every hex
+ *  takes the inset's lon/lat, the sea around the islands too, so the night there is the islands' night (geo.js gives
+ *  the sea of the box the main map's lon/lat); null without a projection. The region is the box test itself: with the
+ *  insets open to the whole globe, a hex inside a box is exactly a hex the box's projection places (DECISIONS A304). */
 export function hexGeo(projection, grid) {
   const all = mapProjection(projection && { ...projection,
     insets: (projection.insets || []).map((s) => ({ ...s, lon: [-180, 180], lat: [-90, 90] })) });
-  const main = mapProjection(projection && { ...projection, insets: [] });
-  if (!all || !main) return null;
-  const lonLat = (i) => all.inverse(grid.cx(i), grid.cy(i));
+  if (!all) return null;
+  const boxes = (projection.insets || []).map((s) => s.box);
   return {
-    lonLat,
-    region(i, [a, b] = lonLat(i)) {
-      const [c, d] = main.inverse(grid.cx(i), grid.cy(i));
-      return a === c && b === d ? 0 : 1;
+    lonLat: (i) => all.inverse(grid.cx(i), grid.cy(i)),
+    region(i) {
+      const [x, y] = projected(projection, grid.cx(i), grid.cy(i));
+      return boxes.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1) ? 1 : 0;
     },
   };
 }
 
-/**
- * createNight({grid, owner, lonLat, region}) → the night on a grid of hexes:
- *   lonLat(cell) → [lon, lat] of the hex's centre; region(cell, its lonLat) → 0 for the main map, 1 inside an inset
- *   (hexGeo; a line never joins two regions: the Canaries are drawn beside the peninsula, not where they are)
- *   codes(now, out?)          → Uint8Array of every hex's code (codeOf)
- *   lines(codes, now)         → [{region, kind: "sunset" | "sunrise", edges ([x0, y0, x1, y1] in world km), day (the
- *                               day-side hexes on it)}], the hex edges between hexes with the Sun up and down
- *   sun(codes, now, lines, {lazy}) → the card's Sun line: {kind: "sunset" | "sunrise", cell} where a line crosses
- *                               land with the Sun up; {kind: "night" | "day", at} when every land hex has the Sun down
- *                               or up, `at` the next first sunrise (night) or sunset (day) in Spain; {kind: "splitNight"
- *                               | "splitDay", at} when the main map is all night (all day) and the insets are not, `at`
- *                               the insets' next first sunset (sunrise). Each `at` is {cell, minutes, zone, abbr, at
- *                               (UTC ms), day}, still to come. With `lazy`, {kind: "wait"} while a day's sunLayer it
- *                               needs is not worked out yet (extremes() and a call without `lazy` work them out)
- *   extremes(day)             → that day's first and last sunrise and sunset in Spain (in UTC): {sunrise: {first,
- *                               last}, sunset: {first, last}}, each {cell, minutes, zone, abbr}
- */
-export function createNight({ grid, owner, lonLat, region }) {
+const SLICE = 6500; // hexes per step of nightSteps: about 25 to 35 ms at CPU ×4 (A304)
+
+/** nightSteps(opts, slice) → a generator that builds createNight(opts) in steps, one task each for a caller that wants
+ *  them (ahora/index.js runs one per idle callback): the hexes' lon/lat and region `slice` at a time, then each region's
+ *  table of neighbours; its return value is the night. */
+export function* nightSteps({ grid, owner, lonLat, region }, slice = SLICE) {
   const n = grid.size;
   const lon = new Float64Array(n), sinLat = new Float64Array(n), cosLat = new Float64Array(n), reg = new Uint8Array(n);
   const landPoints = [];
@@ -106,36 +94,111 @@ export function createNight({ grid, owner, lonLat, region }) {
     cosLat[i] = Math.cos(y * RAD);
     reg[i] = region(i, ll);
     if (owner[i] >= 0) landPoints.push({ cell: i, lon: x, lat: y });
+    if ((i + 1) % slice === 0 && i + 1 < n) yield;
   }
+  yield;
+  // Each region's hexes in ascending order and, for each, its six neighbours' indices in the region (−1: off the grid
+  // or in another region), so a minute's line reads typed arrays instead of a Map (lines()).
+  const local = new Int32Array(n);
   const regions = [...new Set(reg)].sort((a, b) => a - b).map((r) => {
-    const cells = [];
-    for (let i = 0; i < n; i++) if (reg[i] === r) cells.push(i);
-    return { region: r, cells, index: new Map(cells.map((c, k) => [c, k])) };
+    let m = 0;
+    for (let i = 0; i < n; i++) if (reg[i] === r) local[i] = m++;
+    const cells = new Int32Array(m);
+    for (let i = 0; i < n; i++) if (reg[i] === r) cells[local[i]] = i;
+    return { region: r, cells };
   });
+  for (const R of regions) {
+    const { region: r, cells } = R, nb = new Int32Array(cells.length * 6);
+    for (let k = 0; k < cells.length; k++) {
+      for (let d = 0; d < 6; d++) {
+        const j = grid.neighbour(cells[k], d);
+        nb[6 * k + d] = j >= 0 && reg[j] === r ? local[j] : -1;
+      }
+    }
+    R.nb = nb;
+  }
+  return night({ grid, owner, n, lon, sinLat, cosLat, reg, landPoints, regions });
+}
+
+/**
+ * createNight({grid, owner, lonLat, region}) → the night on a grid of hexes, all at once (nightSteps in steps):
+ *   lonLat(cell) → [lon, lat] of the hex's centre; region(cell, its lonLat) → 0 for the main map, 1 inside an inset
+ *   (hexGeo; a line never joins two regions: the Canaries are drawn beside the peninsula, not where they are)
+ *   codes(now, out?)          → Uint8Array of every hex's code (codeOf)
+ *   upFlips()                 → how many hexes the last codes() turned from Sun up to down or back (every hex the
+ *                               first time): with none, the lines of the minute before still hold (kinds())
+ *   lines(codes, now)         → [{region, kind: "sunset" | "sunrise", edges ([x0, y0, x1, y1] in world km), day (the
+ *                               day-side hexes on it)}], the hex edges between hexes with the Sun up and down; the same
+ *                               edges, in the same order, as eclipses/model.js bandEdges
+ *   kinds(lines, now)         → those lines with each kind worked out again for `now`
+ *   sun(codes, now, lines, {lazy}) → the card's Sun line: {kind: "sunset" | "sunrise", cell} where a line crosses
+ *                               land with the Sun up; {kind: "night" | "day", at} when every land hex has the Sun down
+ *                               or up, `at` the next first sunrise (night) or sunset (day) in Spain; {kind: "splitNight"
+ *                               | "splitDay", at} when the main map is all night (all day) and the insets are not, `at`
+ *                               the insets' next first sunset (sunrise). Each `at` is {cell, minutes, zone, abbr, at
+ *                               (UTC ms), day}, still to come. With `lazy`, {kind: "wait"} while a day's sunLayer it
+ *                               needs is not worked out yet (extremes() and a call without `lazy` work them out)
+ *   extremes(day)             → that day's first and last sunrise and sunset in Spain (in UTC): {sunrise: {first,
+ *                               last}, sunset: {first, last}}, each {cell, minutes, zone, abbr}
+ */
+export function createNight(opts) {
+  const steps = nightSteps(opts);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+function night({ grid, owner, n, lon, sinLat, cosLat, reg, landPoints, regions }) {
   const layers = new Map(); // "2026-12-03|sunrise" → sunLayer
   const layerKey = (day, mode) => `${isoDay(day)}|${mode}`;
+  const wasUp = new Uint8Array(n); // the last codes()' Sun up (1) or down (0) at each hex
+  let flips = n, counted = false;
 
   function codes(now, out = new Uint8Array(n)) {
     const sun = sunNow(now), sd = Math.sin(sun.decl * RAD), cd = Math.cos(sun.decl * RAD);
     const h0 = (sun.minutes + sun.eot) / 4 - 180;
+    let changed = 0;
     for (let i = 0; i < n; i++) {
       const s = sinLat[i] * sd + cosLat[i] * cd * Math.cos((h0 + lon[i]) * RAD);
-      out[i] = codeOf(Math.asin(Math.max(-1, Math.min(1, s))) / RAD);
+      const code = codeOf(Math.asin(Math.max(-1, Math.min(1, s))) / RAD), up = code === 0 ? 1 : 0;
+      if (up !== wasUp[i]) { wasUp[i] = up; changed++; }
+      out[i] = code;
+    }
+    flips = counted ? changed : n; // the first call counts every hex
+    counted = true;
+    return out;
+  }
+
+  const kindAt = (sun, cell) => (hourAngle(sun, lon[cell]) > 0 ? "sunset" : "sunrise");
+
+  function lines(c, now) {
+    const sun = sunNow(now), out = [], { corners } = grid;
+    for (const { region: r, cells, nb } of regions) {
+      const edges = [], day = [];
+      for (let k = 0; k < cells.length; k++) {
+        const cell = cells[k];
+        if (c[cell] !== 0) continue;
+        let on = false;
+        for (let d = 0; d < 6; d++) {
+          const j = nb[6 * k + d];
+          if (j < 0 || c[cells[j]] === 0) continue;
+          const [ax, ay] = corners[d], [bx, by] = corners[(d + 1) % 6];
+          const x = grid.cx(cell), y = grid.cy(cell);
+          edges.push([x + ax, y + ay, x + bx, y + by]);
+          on = true;
+        }
+        if (on) day.push(cell);
+      }
+      if (edges.length) out.push({ region: r, kind: kindAt(sun, day[0]), edges, day });
     }
     return out;
   }
 
-  function lines(c, now) {
-    const sun = sunNow(now), out = [];
-    for (const { region: r, cells, index } of regions) {
-      const up = cells.map((i) => c[i] === 0);
-      const { edges, near } = E.bandEdges(grid, cells, up, index);
-      if (!edges.length) continue;
-      const day = [...near].filter((k) => up[k]).map((k) => cells[k]);
-      out.push({ region: r, kind: hourAngle(sun, lon[day[0]]) > 0 ? "sunset" : "sunrise", edges, day });
-    }
-    return out;
-  }
+  const kinds = (ls, now) => {
+    const sun = sunNow(now);
+    return ls.map((l) => ({ ...l, kind: kindAt(sun, l.day[0]) }));
+  };
 
   // The layer of a day and mode, worked out once.
   const layer = (day, mode) => {
@@ -207,7 +270,7 @@ export function createNight({ grid, owner, lonLat, region }) {
     return { kind: "wait" }; // not reached: a sunrise and a sunset every day in Spain
   }
 
-  return { n, landPoints, codes, lines, sun, extremes, region: (i) => reg[i] };
+  return { n, landPoints, codes, upFlips: () => flips, lines, kinds, sun, extremes, region: (i) => reg[i] };
 }
 
 const nextDay = ({ y, m, d }) => {

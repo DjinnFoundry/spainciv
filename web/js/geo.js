@@ -35,6 +35,10 @@ function laea({ lat0, lon0, radius_km: RE }) {
 
 const KINDS = { albers, laea };
 
+/** Map km (from the map's top-left corner, y down) → the projection's own km (y up) for a world.json
+ *  country.projection: where its insets' boxes are given. */
+export const projected = (p, mx, my) => [mx + p.min_x - p.margin, p.max_y + p.margin - my];
+
 /** {inverse(mapX, mapY) → [lon, lat], n, lon0} for a world.json country.projection, or null if unknown. */
 export function mapProjection(p) {
   const make = p && KINDS[p.kind];
@@ -44,7 +48,7 @@ export function mapProjection(p) {
   return {
     n: base.n, lon0: base.lon0,
     inverse(mx, my) {
-      const x = mx + p.min_x - p.margin, y = p.max_y + p.margin - my;
+      const [x, y] = projected(p, mx, my);
       for (const s of insets) {
         const [x0, y0, x1, y1] = s.box;
         if (x >= x0 && x <= x1 && y >= y0 && y <= y1) {

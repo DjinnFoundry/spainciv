@@ -195,6 +195,125 @@ class SunTest(unittest.TestCase):
         self.assertAlmostEqual(got["palmas"][1], 28.1, delta=0.2)
 
 
+# The line as it was worked out before DECISIONS A304, for the same night: each region's hexes with a Map of their
+# indices and eclipses/model.js bandEdges, which the eclipse lens still uses.
+REFERENCE_LINES = """
+const E = await import('./web/js/ext/eclipses/model.js');
+const byRegion = [0, 1].map((r) => {
+  const cells = [];
+  for (let i = 0; i < grid.size; i++) if (night.region(i) === r) cells.push(i);
+  return { r, cells, index: new Map(cells.map((c, k) => [c, k])) };
+});
+const referenceLines = (c, now) => {
+  const sun = M.sunNow(now), res = [];
+  for (const { r, cells, index } of byRegion) {
+    const up = cells.map((i) => c[i] === 0), { edges, near } = E.bandEdges(grid, cells, up, index);
+    if (!edges.length) continue;
+    const day = [...near].filter((k) => up[k]).map((k) => cells[k]);
+    res.push({ region: r, kind: M.hourAngle(sun, geo.lonLat(day[0])[0]) > 0 ? 'sunset' : 'sunrise', edges, day });
+  }
+  return res;
+};
+// Every ten minutes through the sunrise and the sunset of the solstices and equinoxes of 2026 (12 moments each,
+// UTC), from the Balearics to the Canaries: the Galician evening with the Canaries in daylight and the morning with only
+// the Canaries dark among them.
+const WINDOWS = { '2026-03-20': ['05:45', '17:50'], '2026-06-21': ['04:10', '19:00'], '2026-09-23': ['05:30', '17:40'],
+                  '2026-12-21': ['06:40', '16:10'] };
+const MOMENTS = Object.entries(WINDOWS).flatMap(([d, starts]) => starts.flatMap((hm) =>
+  Array.from({ length: 12 }, (_, k) => new Date(Date.parse(`${d}T${hm}:00Z`) + k * 10 * 60e3))));
+"""
+
+
+@unittest.skipUnless(js_app.NODE, "node is not installed")
+@unittest.skipUnless((DATA / "world.json").exists(), "Spain's data is not built")
+class FastNightTest(unittest.TestCase):
+    """What DECISIONS A304 changed to meet A242's budget gives what the slower code gave."""
+
+    def test_the_lines_equal_the_band_edges_of_the_eclipse_lens(self):
+        got = run(REFERENCE_LINES + """
+            let same = 0, lines = 0, canaries = 0, none = 0;
+            const diff = [];
+            for (const now of MOMENTS) {
+              const c = night.codes(now), a = night.lines(c, now), b = referenceLines(c, now);
+              if (JSON.stringify(a) === JSON.stringify(b)) same++; else diff.push(now.toISOString());
+              lines += a.length;
+              none += a.length ? 0 : 1;
+              canaries += a.some((l) => l.region === 1) && !a.some((l) => l.region === 0) ? 1 : 0;
+            }
+            out({ n: MOMENTS.length, same, diff, lines, canaries, none });
+        """)
+        self.assertEqual(got["n"], 96)
+        self.assertEqual(got["diff"], [])
+        self.assertLess(got["none"], 16)  # a line at most moments
+        self.assertGreater(got["lines"], got["n"] - got["none"])  # a line in each region at some moments
+        self.assertGreater(got["canaries"], 0)  # a line only over the Canaries' box
+
+    def test_the_region_by_box_equals_the_two_inverses(self):
+        got = run("""
+            const { mapProjection } = await import('./web/js/geo.js');
+            const P = world.country.projection;
+            const all = mapProjection({ ...P, insets: P.insets.map((s) => ({ ...s, lon: [-180, 180], lat: [-90, 90] })) });
+            const main = mapProjection({ ...P, insets: [] });
+            let bad = 0, inset = 0;
+            for (let i = 0; i < grid.size; i++) {
+              const [a, b] = all.inverse(grid.cx(i), grid.cy(i)), [c, d] = main.inverse(grid.cx(i), grid.cy(i));
+              const r = a === c && b === d ? 0 : 1;
+              if (r !== geo.region(i)) bad++;
+              inset += r;
+            }
+            out({ bad, inset, n: grid.size });
+        """)
+        self.assertEqual(got["n"], 25926)
+        self.assertEqual(got["bad"], 0)
+        self.assertGreater(got["inset"], 1000)
+
+    def test_the_sliced_build_equals_the_one_shot_build(self):
+        got = run("""
+            const steps = M.nightSteps({ grid, owner: world.owner, lonLat: geo.lonLat, region: geo.region }, 2000);
+            let r, n = 0;
+            while (!(r = steps.next()).done) n++;
+            const sliced = r.value, now = at('2026-12-04T16:45:00Z');
+            const a = sliced.codes(now), b = night.codes(now);
+            out({ steps: n, codes: a.every((x, i) => x === b[i]), lines: JSON.stringify(sliced.lines(a, now)) === JSON.stringify(night.lines(b, now)),
+                  land: JSON.stringify(sliced.landPoints) === JSON.stringify(night.landPoints),
+                  region: Array.from({ length: grid.size }, (_, i) => sliced.region(i) === night.region(i)).every(Boolean) });
+        """)
+        self.assertEqual(got["steps"], 13)  # 13 slices of 2000 hexes (12 full and the rest); the neighbours end it
+        self.assertTrue(got["codes"] and got["lines"] and got["land"] and got["region"])
+
+    def test_lines_kept_while_no_hex_crosses_the_horizon(self):
+        # Minute by minute through a December sunset and a midday: when no hex crossed the horizon (upFlips 0) the
+        # minute before's lines with their kinds worked out again equal a fresh computation; at the sunset hexes cross.
+        got = run("""
+            const res = {};
+            for (const [name, from] of [['sunset', '2026-12-04T16:45:00Z'], ['midday', '2026-12-04T12:00:00Z'],
+                                        ['sunrise', '2026-12-04T07:20:00Z']]) {
+              const c = new Uint8Array(grid.size);
+              let prev = null, flips = [], kept = 0, wrong = 0;
+              for (let m = 0; m < 30; m++) {
+                const now = new Date(Date.parse(from) + m * 60e3);
+                night.codes(now, c);
+                const fresh = night.lines(c, now);
+                if (prev && night.upFlips() === 0) {
+                  kept++;
+                  if (JSON.stringify(night.kinds(prev, now)) !== JSON.stringify(fresh)) wrong++;
+                }
+                flips.push(night.upFlips());
+                prev = fresh;
+              }
+              res[name] = { kept, wrong, crossed: flips.slice(1).filter((f) => f > 0).length, kinds: [...new Set(prev.map((l) => l.kind))] };
+            }
+            out(res);
+        """)
+        self.assertEqual(got["midday"]["crossed"], 0)
+        self.assertEqual(got["midday"]["kept"], 29)
+        self.assertGreater(got["sunset"]["crossed"], 20)
+        self.assertEqual(got["sunset"]["kinds"], ["sunset"])
+        self.assertEqual(got["sunrise"]["kinds"], ["sunrise"])
+        for case in got.values():
+            self.assertEqual(case["wrong"], 0, case)
+
+
 @unittest.skipUnless(js_app.NODE, "node is not installed")
 @unittest.skipUnless((DATA / "fiestas.json").exists() and (DATA / "eclipses.json").exists(), "Spain's data is not built")
 class CardTest(unittest.TestCase):
@@ -413,6 +532,31 @@ class ExtensionTest(unittest.TestCase):
         """)
         self.assertIn("Faltan unos 240 días.", got["before"])
         self.assertIn("Faltan 242 días.", got["after"])
+
+    def test_a_minute_with_no_hex_crossing_keeps_the_edges(self):
+        # The clock stands still, so the second minute has no hex crossing the horizon: the lines keep their edges (the
+        # same arrays) and equal a fresh computation; the night was built in slices, one «ahora-build» each.
+        got = run_app("""
+            toggle.set(true); await wait(300);
+            const before = app.ahora.lines();
+            performance.clearMeasures('ahora-night');
+            app.ahora.tick();
+            const after = app.ahora.lines();
+            const M = await import('./web/js/ext/ahora/model.js'), grid = makeGrid(world.grid);
+            const geo = M.hexGeo(world.country.projection, grid);
+            const night = M.createNight({ grid, owner: world.owner, lonLat: geo.lonLat, region: geo.region });
+            const now = new Date(), fresh = night.lines(night.codes(now), now);
+            out({ n: after.length, kept: after.every((l, k) => l.edges === before[k].edges),
+                  same: JSON.stringify(after) === JSON.stringify(fresh), kinds: after.map((l) => l.kind),
+                  builds: performance.getEntriesByName('ahora-build').length,
+                  night: performance.getEntriesByName('ahora-night').length });
+        """, now="2026-12-04T16:45:00Z")
+        self.assertGreater(got["n"], 0)
+        self.assertTrue(got["kept"])
+        self.assertTrue(got["same"])
+        self.assertEqual(set(got["kinds"]), {"sunset"})
+        self.assertEqual(got["builds"], 5)  # four slices of 6,500 hexes at most, then the neighbours
+        self.assertEqual(got["night"], 1)
 
     def test_off_removes_the_overlay_and_the_card(self):
         got = run_app("""
