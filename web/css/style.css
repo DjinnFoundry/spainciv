@@ -1460,6 +1460,34 @@ body.ecl-open #minimap-wrap, body.ecl-open .minimap-toggle { display: none; }
 .gm-camino-box b { font-family: var(--serif); font-size: 13px; font-weight: normal; color: var(--gold-bright); }
 .gm-camino-n { position: absolute; top: 3px; left: 6px; font-size: 10px; color: var(--ink-dim); }
 .gm-camino-note { font-size: 13px; }
+/* «Andar en agosto» (ext/game/agostoPanel.js) */
+.gm-agosto { margin: 10px 0 4px; border-top: 1px solid var(--line); }
+.gm-agosto > summary { cursor: pointer; }
+.gm-agosto-body { font-size: 13px; }
+.gm-agosto-field { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; color: var(--ink-dim); font-size: 12px; min-width: 0; }
+.gm-agosto-field select { max-width: 100%; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 4px; font: inherit; font-size: 13px; }
+.gm-agosto-pick { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 6px 0 8px; }
+.gm-agosto-pick .gm-agosto-field { margin: 0; }
+.gm-agosto-strip { display: block; width: 100%; height: auto; margin: 4px 0 8px; }
+.gm-agosto-axis { stroke: var(--ink-dim); stroke-width: 1.5; }
+.gm-agosto-town { stroke: var(--ink); stroke-width: 1.5; }
+.gm-agosto-drop { fill: #5ec8f2; }
+.gm-agosto-walker { fill: var(--gold-bright); stroke: #1c2938; stroke-width: 1.5; }
+.gm-agosto-label { fill: var(--ink-dim); font: 13px var(--sans); }
+.gm-agosto-meters { display: grid; gap: 4px; margin: 6px 0; }
+.gm-agosto-meter { display: grid; grid-template-columns: 44px 1fr 56px; align-items: center; gap: 6px; font-size: 12px; }
+.gm-agosto-mlabel { color: var(--ink-dim); }
+.gm-agosto-val { text-align: right; font-variant-numeric: tabular-nums; }
+.gm-agosto-bar { position: relative; height: 10px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; background: var(--panel-2); }
+.gm-agosto-fill { position: absolute; left: 0; top: 0; bottom: 0; }
+.gm-agosto-water { background: #5ec8f2; }
+.gm-agosto-hot { background: linear-gradient(90deg, #f2d38a, #c43a2b); }
+.gm-agosto-mark { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink); }
+.gm-agosto-say { margin: 4px 0 8px; }
+.gm-agosto-fixed { font-size: 12px; }
+.gm-agosto-teaser { margin-left: 6px; color: var(--ink-dim); font: italic 12px var(--sans); }
+.gm-agosto-caption { margin: -4px 0 6px; font-size: 12px; }
+.gm-agosto-timeline { margin: 4px 0 6px; padding-left: 18px; color: var(--ink-dim); font-size: 12px; }
 @media (max-width: 700px) {
   .gm-camino-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; align-items: start; }
   .gm-camino-box b { font-size: 12px; overflow-wrap: normal; hyphens: auto; }

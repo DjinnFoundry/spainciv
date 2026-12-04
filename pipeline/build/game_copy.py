@@ -106,12 +106,18 @@ def approx(x: float, lang: str, tolerance: float = ROUND_TOLERANCE, near: float 
     return approx_word(v, x, lang, near, feminine) + words
 
 
+# Below this a figure is written with its first decimal ("0,9"); from it on, one that would round to "1,0" is said as a
+# whole ("casi 1"). web/js/approx.js holds the same threshold.
+ONE_DECIMAL_BELOW = 0.95
+
+
 def rounded(x: float, lang: str, feminine: bool = False) -> str:
     """A figure as the web's game texts say it (A129): approx with WEB_TOLERANCE and NEAR ("más de 37.000", "unos
-    21.000", "casi siete millones"). A figure below one is written with its first decimal, which is then essential."""
+    21.000", "casi siete millones"). A figure below ONE_DECIMAL_BELOW is written with its first decimal, which is then
+    essential."""
     if x == 0:
         return num(0, None, lang)
-    if 0 < x < 1:
+    if 0 < x < ONE_DECIMAL_BELOW:
         return num(round(x, 1), 1, lang)
     return approx(x, lang, WEB_TOLERANCE, NEAR, feminine)
 
@@ -132,7 +138,7 @@ def rounded_pct(share: float, lang: str) -> str:
     x = 100 * share
     if x == 0:
         return PCT_WORDS[lang][""].format(n=0)
-    if 0 < x < 1:
+    if 0 < x < ONE_DECIMAL_BELOW:
         return PCT_WORDS[lang][""].format(n=num(round(x, 1), 1, lang))
     v = about(x, WEB_TOLERANCE)
     return PCT_WORDS[lang][approx_word(v, x, lang, NEAR).replace("unas ", "unos ")].format(n=num(v, None, lang))

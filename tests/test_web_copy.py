@@ -11,6 +11,7 @@ from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
 from tests import test_camino_js as CJ
 from tests import test_expedicion_js as X
+from tests import test_peregrino_js as PJ
 from tests import test_game_js as G
 from tests import test_rci_js as RCI
 from tests import test_vuelta_js as V
@@ -50,7 +51,7 @@ class RoundingTest(unittest.TestCase):
     def test_rounded_says_unos_within_near_and_casi_or_mas_de_beyond(self):
         cases = {37179: ("unos 37.000", "about 37,000"), 6749371: ("casi siete millones", "almost seven million"),
                  21220: ("más de 21.000", "over 21,000"), 85.3: ("unos 85", "about 85"), 13.7: ("casi 14", "almost 14"),
-                 6500000: ("seis millones y medio", "six and a half million"), 0.86: ("0,9", "0.9"), 0: ("0", "0")}
+                 6500000: ("seis millones y medio", "six and a half million"), 0.86: ("0,9", "0.9"), 0.97: ("casi 1", "almost 1"), 0: ("0", "0")}
         for x, want in cases.items():
             self.assertEqual((copy.rounded(x, "es"), copy.rounded(x, "en")), want, x)
         self.assertEqual(copy.rounded(341001, "es", feminine=True), "unas 340.000")
@@ -80,9 +81,9 @@ class RoundingTest(unittest.TestCase):
 class ParityTest(unittest.TestCase):
     """web/js/approx.js writes the expedition cards; it must round as game_copy does."""
 
-    VALUES = [0.86, 1, 2.5, 7.4, 8.9, 10, 13.7, 36, 52.7, 85.3, 99.6, 143.2, 1409, 1647, 1755, 5243, 21220, 32062, 32612,
+    VALUES = [0.86, 0.97, 1, 2.5, 7.4, 8.9, 10, 13.7, 36, 52.7, 85.3, 99.6, 143.2, 1409, 1647, 1755, 5243, 21220, 32062, 32612,
               37179, 64000, 203275, 341001, 1500000, 2385000, 5113021, 6500000, 6749371, 321588154, 556584674]
-    SHARES = [0.004, 0.01, 0.086, 0.15, 0.2025, 0.49, 0.527, 0.62, 0.979, 1.0]
+    SHARES = [0.004, 0.0097, 0.01, 0.086, 0.15, 0.2025, 0.49, 0.527, 0.62, 0.979, 1.0]
 
     def test_the_browser_rounds_as_python(self):
         got = X.run(f"""
@@ -270,6 +271,47 @@ class BuiltTextsTest(unittest.TestCase):
                 self.assertTrue("{" not in text and "game.camino" not in text, text)
                 self.assertTrue(text[0].isupper(), (lang, text))  # a sentence, not a fragment
                 self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
+
+
+    @unittest.skipUnless(PJ.NODE, "node is not installed")
+    def test_agosto_sentences(self):
+        # Every sentence of «Andar en agosto» (agosto.js): each town of every stage walked from every departure hour, the
+        # verdict (arrived, or dry with how far and the last town), the record lines and the share line without its link.
+        for lang in LANGS:
+            texts = PJ.run("""
+                const all = new Set();
+                for (const s of doc.stages) {
+                  const sun = A.sunFor(s, 2026), latest = A.latestHour(s, sun);
+                  for (const h of A.HOURS) {
+                    const r = A.walk(s, h, sun);
+                    for (const e of r.events) if (e.kind === 'town' || e.kind === 'start') Object.values(A.townSentences(s, e)).forEach((x) => all.add(x));
+                    Object.values(A.sentences(s, r, h, latest)).forEach((x) => x && all.add(x));
+                    Object.values(A.sentences(s, r, h, null)).forEach((x) => x && all.add(x));
+                    all.add(A.shareText(s, h, r, null));
+                  }
+                }
+                out([...all]);
+            """, lang)
+            self.assertGreater(len(texts), 300)
+            outcomes = {"es": ("Llegaste a", "Te quedaste sin agua", "Con esta botella se llega", "Se podía salir"),
+                        "en": ("You made it", "You ran out", "With this bottle every", "You could leave")}
+            for start in outcomes[lang]:
+                self.assertTrue(any(x.startswith(start) for x in texts), (lang, start))
+            for text in texts:
+                self.assertTrue("{" not in text and "game.agosto" not in text, text)
+                self.assertTrue(text[0].isupper(), (lang, text))
+                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
+
+    @unittest.skipUnless(PJ.NODE, "node is not installed")
+    def test_agosto_fold(self):
+        # The fold's exact-figure lines of every stage (agosto.foldLines, what agostoPanel's fold shows), in both
+        # languages: the shared rules, every placeholder filled.
+        for lang in LANGS:
+            lines = PJ.run("out([...new Set(doc.stages.flatMap((s) => A.foldLines(doc, s, A.sunFor(s, 2026))))]);", lang)
+            self.assertGreater(len(lines), 33 * 3)
+            for text in lines:
+                self.assertTrue("{" not in text and "game.agosto" not in text, text)
+                self.assertEqual(copy.fold_problems(text, lang), [], (lang, text))
 
 
 if __name__ == "__main__":

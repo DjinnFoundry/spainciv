@@ -68,10 +68,11 @@ class MainStagesTest(unittest.TestCase):
             C.main_stages(features())
 
 
-def page(stage: str, km: str, towns: list[tuple[str, str]]) -> str:
-    """A FEAACS stage page cut to what parse_page reads: «ES01c-33a» heading and the town table."""
-    rows = "".join(f'<h6>[ 1,000 ] <a href="pobficha.asp?x">{name} </a>  [ {left}  Kms. a Santiago ]</h6>\n'
-                   for name, left in towns)
+def page(stage: str, km: str, towns: list[tuple]) -> str:
+    """A FEAACS stage page cut to what parse_page reads: «ES01c-33a» heading and the town table, each row (name, km to
+    Santiago[, km to the next town, «1,000» when left out])."""
+    rows = "".join(f'<h6>[ {(rest or ["1,000"])[0]} ] <a href="pobficha.asp?x">{name} </a>  [ {left}  Kms. a Santiago ]</h6>\n'
+                   for name, left, *rest in towns)
     return f"<H6>Etapa {stage[:5]}-{stage[5:]}.- De A a B ( {km} Km. )</H6>\n{rows}"
 
 
@@ -79,8 +80,16 @@ class PageTest(unittest.TestCase):
     def test_reads_the_heading_km_and_the_town_table(self):
         got = C.parse_page(page("ES01c33a", "30,230", [("Amenal", "16,530"), ("Santiago de Compostela", "0,000")]),
                            "ES01c33a")
-        self.assertEqual(got, {"km": 30.23, "towns": [("Amenal", 16.53), ("Santiago de Compostela", 0.0)]})
+        self.assertEqual(got, {"km": 30.23, "towns": [("Amenal", 16.53, 1.0), ("Santiago de Compostela", 0.0, 1.0)]})
         self.assertEqual(C.parse_page(page("ES01a01a", "1.024,390", [("X", "784,320")]), "ES01a01a")["km"], 1024.39)
+
+    def test_each_town_keeps_the_walk_to_the_next_one(self):
+        # ES01c13a, Burgos-Hontanas, as its FEAACS page writes its first rows (read on 2026-12-03).
+        got = C.parse_page(page("ES01c13a", "30,850", [("Villalbilla de Burgos", "476,740", "4,290"),
+                                                       ("Tardajos", "472,450", "1,680"), ("Hontanas", "452,450", "5,750")]),
+                           "ES01c13a")
+        self.assertEqual(got["towns"][0], ("Villalbilla de Burgos", 476.74, 4.29))
+        self.assertEqual([x[2] for x in got["towns"]], [4.29, 1.68, 5.75])
 
     def test_another_stage_s_page_or_an_empty_one_fails(self):
         with self.assertRaisesRegex(RuntimeError, "is stage ES01c32a"):
@@ -90,8 +99,9 @@ class PageTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "no town table"):
             C.parse_page(page("ES01c33a", "30,230", []), "ES01c33a")
 
-    PAGES = [{"km": 8.25, "towns": [("Roncesvalles", 28.5)]}, {"km": 8.15, "towns": [("Pedrouzo (Arca-O Pino)", 20.19)]},
-             {"km": 8.0, "towns": [("Santiago de Compostela", 0.0)]}]
+    PAGES = [{"km": 8.25, "towns": [("Roncesvalles", 28.5, 2.72)]},
+             {"km": 8.15, "towns": [("Pedrouzo (Arca-O Pino)", 20.19, 3.5)]},
+             {"km": 8.0, "towns": [("Santiago de Compostela", 0.0, 0.0)]}]
 
     def test_km_are_the_pages_headings(self):
         got = C.with_page_km(C.main_stages(features(), stages=3), self.PAGES)
@@ -111,6 +121,23 @@ class PageTest(unittest.TestCase):
         pages[1]["km"] = 9.0
         with self.assertRaisesRegex(RuntimeError, "ES01c05a: its page gives 9.0 km"):
             C.with_page_km(C.main_stages(features(), stages=3), pages)
+
+
+class CaminoJsonTest(unittest.TestCase):
+    def test_the_town_tables_do_not_reach_camino_json(self):
+        # The interim keeps each page's town table for peregrino.json (F213); spain_camino copies named keys only, so
+        # camino.json is the same with or without it.
+        from pipeline.build import spain_camino
+        from pipeline.core.hexgrid import HexGrid
+
+        stages = C.with_page_km(C.main_stages(features(), stages=3), PageTest.PAGES)
+        grid = HexGrid.covering(200, 100, 10)
+        proj = lambda lon, lat: ((lon + 2.5) * 80, (43.5 - lat) * 100)  # noqa: E731
+        owner = [0] * grid.size
+        box = [{"geoid": "15078", "rings": [[(-3, 42), (0, 42), (0, 44), (-3, 44)]]}]
+        plain = spain_camino.build_stages(grid, proj, owner, stages, box)
+        towns = [{**s, "towns": [list(x) for x in p["towns"]]} for s, p in zip(stages, PageTest.PAGES)]
+        self.assertEqual(json.dumps(spain_camino.build_stages(grid, proj, owner, towns, box)), json.dumps(plain))
 
 
 class NameTest(unittest.TestCase):

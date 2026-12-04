@@ -4,7 +4,8 @@
 // for the Holy Year. Opening the tab frames the route; while it shows, an overlay draws it on the map: stamped stages
 // filled, the next one outlined, the rest as a dashed line through the hex centres. It is an overlay, never a static
 // layer (A18, A26), registered while the tab is open and removed when it is left.
-// The model is camino.js; ext/game/index.js imports this module the first time the tab opens.
+// The model is camino.js; ext/game/index.js imports this module the first time the tab opens. On a site with
+// peregrino.json the tab ends with «Andar en agosto» (agostoPanel.js, imported the first time it renders; A224).
 import { country } from "../../app/country.js";
 import { FLY_SCALE, flyToCells, phoneCover } from "../../app/flyToCells.js";
 import { SANS, SERIF, copyText, fit, siteLabel } from "../../app/share.js";
@@ -35,6 +36,8 @@ export function caminoTab(app, doc, ctx) {
   const provinceName = new Map(w.raw.states.map((s) => [s.fips, s.name]));
   let el = null, mark = null, offOverlay = null;
   let state = ctx.state(); // the pilgrimage as last read, for the overlay (read again on every render, not every frame)
+  const agostoOn = !!country().data?.includes("peregrino");
+  let agosto = null, agostoLoad = null; // «Andar en agosto», once its module has loaded
 
   // --- the map ------------------------------------------------------------------------------------------------------
   const route = doc.stages.flatMap((s) => s.cells).filter((c, k, a) => !k || a[k - 1] !== c);
@@ -163,7 +166,8 @@ export function caminoTab(app, doc, ctx) {
           ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-camino-native">${esc(t("game.share"))}</button>` : ""}
           <button type="button" class="btn gm-camino-image">${esc(t("game.image"))}</button></div>`;
     }
-    el.innerHTML = `<section class="gm-camino">${body}${how(say.how)}</section>`;
+    el.innerHTML = `<section class="gm-camino">${body}${how(say.how)}${agostoOn ? `<div class="gm-agosto-slot"></div>` : ""}</section>`;
+    if (agostoOn) mountAgosto();
     el.querySelectorAll(".gm-camino-start").forEach((b) => (b.onclick = () => {
       const giveUp = b.dataset?.giveUp != null;
       if (giveUp && globalThis.confirm && !globalThis.confirm(t("game.camino.giveUpConfirm"))) return;
@@ -181,10 +185,24 @@ export function caminoTab(app, doc, ctx) {
       t("game.camino.imageName", { product: country().product }));
   }
 
+  /** «Andar en agosto» in its slot: the section's module loads the first time; it opens on the credencial's next stage. */
+  function mountAgosto() {
+    agostoLoad ||= import("./agostoPanel.js").then((m) => (agosto = m.agostoSection(app, {
+      w, shown: ctx.shown, shareUrl: ctx.shareUrl, nextIndex: () => C.progress(doc, ctx.state()).next?.n - 1 || 0,
+    })));
+    agostoLoad.then(() => el && agosto.render(el.querySelector(".gm-agosto-slot"))).catch((err) => {
+      console.warn(err);
+      agosto?.leave(); // its overlay goes with it: the next render starts a new section
+      agosto = null;
+      agostoLoad = null;
+    });
+  }
+
   return {
     render,
-    /** The tab is left or the game closed: the stage's ring goes. */
+    /** The tab is left or the game closed: the stage's ring and the August walk's overlay go. */
     leave() {
+      agosto?.leave();
       el = null;
       offOverlay?.();
       offOverlay = null;

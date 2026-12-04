@@ -1334,6 +1334,19 @@ SOURCES = {
         "pueblos.",
         "used_for": ["Lente de bares por 1.000 habitantes", "Índice de fiesta", "Panel «¿Dónde te mudarías?»"],
     },
+    "osm_fuentes": {
+        "title": "Agua potable a lo largo del Camino Francés (OpenStreetMap, amenity=drinking_water y "
+        "drinking_water=yes)",
+        "publisher": "Colaboradores de OpenStreetMap, a través de la API Overpass",
+        "license": "ODbL 1.0 (© colaboradores de OpenStreetMap)",
+        "description": "Todos los nodos, vías y relaciones de OpenStreetMap con amenity=drinking_water o "
+        "drinking_water=yes en el rectángulo del Camino Francés (latitud 42,2 a 43,2, longitud -8,6 a -1,2), en su "
+        "posición (el centro de una vía). Solo se quedan los puntos de agua: las fuentes de agua potable y las fuentes, "
+        "puntos de agua, grifos, pozos y manantiales marcados como potables; se dejan fuera los campings, las áreas de "
+        "descanso, los aseos, los refugios y los abrevaderos con agua, y los puntos no potables, privados, para "
+        "clientes, con permiso o en desuso. Lo mapean voluntarios: faltan muchas fuentes de pueblo.",
+        "used_for": ["Juego: «Andar en agosto» de la pestaña Camino (fuentes a 250 m de cada etapa)"],
+    },
     "osm_playas": {
         "title": "Playas con nombre de España (OpenStreetMap, natural=beach)",
         "publisher": "Colaboradores de OpenStreetMap, a través de la API Overpass",

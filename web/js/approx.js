@@ -6,6 +6,7 @@
 
 const TOLERANCE = 0.05; // a round figure may be this far off, relative to the real one (game_copy.WEB_TOLERANCE)
 const NEAR = 0.01; // within this, "unos" / "about" (game_copy.NEAR)
+const ONE_DECIMAL_BELOW = 0.95; // below this, a figure keeps its first decimal; above, "1,0" is said "casi 1" (game_copy)
 
 const WORDS = {
   es: { 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho", 9: "nueve", 10: "diez",
@@ -74,9 +75,9 @@ export function word(v, x, lang, feminine = false) {
 }
 
 /** A figure rounded with its word: "casi 33.000", "unos 37.000", "unas 340.000" (`feminine`), "over 140". Below one,
- *  with its first decimal. */
+ *  with its first decimal (up to ONE_DECIMAL_BELOW). */
 export function approx(x, lang = "es", { feminine = false } = {}) {
-  if (x > 0 && x < 1) return num(Math.round(x * 10) / 10, 1, lang);
+  if (x > 0 && x < ONE_DECIMAL_BELOW) return num(Math.round(x * 10) / 10, 1, lang);
   const v = about(x), words = numberWords(v, lang);
   const millions = /(millón|millones|y medio)$/.test(words); // masculine in Spanish: «unos 560 millones de personas»
   return word(v, x, lang, feminine && !millions) + words;
@@ -86,7 +87,7 @@ export function approx(x, lang = "es", { feminine = false } = {}) {
  *  English "over 23%", "about 53%". Below one per cent, with its first decimal. */
 export function approxPct(share, lang = "es") {
   const x = 100 * share, table = PCT[lang] || PCT.en;
-  if (x > 0 && x < 1) return table[""].replace("{n}", num(Math.round(x * 10) / 10, 1, lang));
+  if (x > 0 && x < ONE_DECIMAL_BELOW) return table[""].replace("{n}", num(Math.round(x * 10) / 10, 1, lang));
   const v = about(x);
   return table[word(v, x, lang)].replace("{n}", num(v, null, lang));
 }
