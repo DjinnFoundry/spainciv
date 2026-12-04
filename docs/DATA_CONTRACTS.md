@@ -787,12 +787,13 @@ from the interim).
 **Spain's empty homes lenses** (group `life`, right after `homeownership`; `pipeline/build/spain_casas.py`, DECISIONS
 E692-E694, A382): `casas_vacias` (INE's empty dwellings ÷ all) and `casas_semanas` (very low plus sporadic use ÷ all),
 from `ine_viviendas_consumo`. `format` `pct`, `decimals` 1, `higher_is` `neutral`, own `ramp`, percentile `domain`,
-`heading` «… · 2021», `touch_details`, `note`, `description`, `national` INE's Spain row (four decimals, basis
+`heading` «… · censo 2021 (luz de 2020)», `touch_details`, `note`, `description`, `national` INE's Spain row (four decimals, basis
 `source`), `units` at the `municipality` level (the listed municipalities only). `values` per hex: the
 population-weighted mean of its municipalities' shares (listed, the province's pooled rest, or the municipality a
 post-census one split from). Both have `places_from: "casas"`: `casas.json` = `{"names": [Text], "labels": [[k] | null
-per hex]}`, one line per listed municipality or pooled rest («Abla: 21 % vacías, 23 % de pocas semanas; consumo mediano
-1536 kWh al año»), the hex's units from the most populous. `check` fails a missing lens or file, a value outside [0, 1],
+per hex]}`, one line per listed municipality or pooled rest («Abla: 21 % vacías, 23 % de poco uso»), the hex's units
+from the most populous. INE's «Mediana consumo anual» stays in the interim and is not shown: the table does not say
+which dwellings it covers. `check` fails a missing lens or file, a value outside [0, 1],
 a `national` that is not the interim's, a label count that is not the hex count and a label outside the names.
 
 Its interim, `educabase_escolarizacion.json` (vintage «curso 2025-26 (avance)»): `{"latest": "2025-26", "avance": bool,

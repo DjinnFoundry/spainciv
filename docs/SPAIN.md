@@ -190,7 +190,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `ign_peligrosidad` | IGN, seismic hazard of Spain (2016 map for the National Annex to UNE-EN 1998): `rejillatotal.txt`, the 0.1° grid its online calculator reads (`lon;lat;PGA;K`) | IGN licence (Orden FOM/2807/2015), compatible with CC BY 4.0, crediting «© Instituto Geográfico Nacional» | «Aceleración sísmica» lens and «¿Aguanta tu casa?» (DECISIONS F236, E572) |
 | `ign_terremotos` | IGN, Catálogo de terremotos: intensity VII or more since 1370, by a multipart POST to the catalogue's Liferay form (`fetch.download(form=…)`, A274); cite «Instituto Geográfico Nacional (IGN). Catálogo de terremotos. https://doi.org/10.7419/162.03.2022» | IGN licence, as above | The earthquakes of «¿Aguanta tu casa?» (DECISIONS F236, E574) |
 | `ine_censo_viviendas` | INE, Censo de Población y Viviendas 2021, tables 59521 (provinces) and 59527 (151 municipalities): main dwellings by year of construction of the building | CC BY 4.0 (INE legal notice) | «Viviendas anteriores a…» lens and «¿Aguanta tu casa?» (DECISIONS F237, E573) |
-| `ine_viviendas_consumo` | INE, Censo de Población y Viviendas 2021, table tpx 59531 «Viviendas según su intensidad de uso» (data updated 22-11-2024, a date read from the table's page): every dwelling by the electricity it used in 2020, for Spain, communities, provinces, the 3,139 municipalities of more than 1,000 inhabitants and one pooled row per province for the smaller ones (`PP999`) | CC BY 4.0 (INE legal notice) | «Casas vacías» and «Casas de pocas semanas» lenses; Expeditions (DECISIONS F294, E692-E694) |
+| `ine_viviendas_consumo` | INE, Censo de Población y Viviendas 2021, table tpx 59531 «Viviendas según su intensidad de uso» (data updated 22-11-2024, a date read from the table's page): every dwelling by the electricity it used in 2020, for Spain, communities, provinces, the 3,139 municipalities of more than 1,000 inhabitants and one pooled row per province for the smaller ones (`PP999`) | CC BY 4.0 (INE legal notice) | «Casas vacías» and «Casas de poco uso» lenses; Expeditions (DECISIONS F294, E692-E694) |
 | `cnh_hospitales` | Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025 (hospitals operating on 31-12-2024), Excel: directory and functional structure (concierto) | Ministerio de Sanidad legal notice: reuse, commercial too, citing the source and the date of its last update. Cite «Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025, actualizado a 31-12-2024». Only the Excel is used: the PDF edition says non-commercial (F96) | Hospital and Urgent care lenses: the public general hospitals |
 | `sanidad_urgencias` | Ministerio de Sanidad, Catálogo de Centros de Atención Urgente Extrahospitalaria 2026, microdata zip (CatDUE); its addresses carry an abbreviation expansion run inside words ("BUENAVENIDAISTA"), undone by `sanidad.repair_address` (F97) | Same legal notice; cite «Ministerio de Sanidad, Catálogo de Centros de Atención Urgente Extrahospitalaria 2026, actualizado 05-02-2026» (the file's Last-Modified, in the vintage) | Urgent care lens: the out-of-hours urgent care points |
 | `sisle_listas_espera` | Ministerio de Sanidad, Sistema de Información sobre Listas de Espera del SNS (SISLE-SNS, RD 605/2003): the «Indicadores Resumen» PDF of each December cut 2019-2025 (the 2025 one rectified on 24-09-2026 for Castilla-La Mancha, with its clarifying note) and the per-community report of 2025 as a cross-check. No machine-readable national edition exists: `tools/sisle_pdf.py`, run by hand with poppler, reads them into `data/sisle_listas_espera.csv` with arithmetic checks, and `process` refuses a PDF whose SHA256 changed (F120-F122) | Same legal notice; cite «Ministerio de Sanidad, SISLE-SNS, situación a 31-12-2025 (rectificado; actualizado 24-09-2026)» (the report's Last-Modified; the vintage is «situación a …» after the publisher, in English «situation on …») | Surgery wait and Specialist wait lenses; What's new: the surgical waiting list |
@@ -377,7 +377,7 @@ Asturias' 29.6 % to Galicia's 63.9 %. The lens gives one expedition card (the hi
 Unciv, the nursery school, whose effect is a game convention (E568-E571, A268-A269;
 [#lens=escuela_infantil](https://spainciv.djinnfoundry.com/#lens=escuela_infantil)).
 
-### Empty homes and homes used a few weeks
+### Empty and little-used homes
 
 `ine_viviendas_consumo` downloads INE's census table 59531 and its page. INE classes every dwelling counted on 1
 January 2021 by the electricity it used in 2020 (form 159 returns): empty (no contract, or less than an average home
@@ -387,10 +387,12 @@ equates with one to three months) and eleven bands above. Two lenses in Daily li
 %). A listed municipality takes its own share; the municipalities under 1,000 inhabitants take their province's pooled
 row; 48916 Usansolo, split from Galdakao in 2023, takes Galdakao's (`ine_alteraciones`, A382). Hexes take the
 population-weighted mean. Both lenses share one tooltip file, `casas.json`, a line per municipality or pooled group
-with both shares and the median consumption. The empty-homes note says what «vacía» does not mean, and the
-description cites the Observatorio Vasco de la Vivienda on the anomalous Lugo and Ourense rates and the homes without a
-contract of their own. `casas_semanas` gives one expedition card (its highest municipality); `casas_vacias` gives none,
-nor do they feed the daily clues, Unciv, the advisors or the RCI panel (E692-E694). Rebuild:
+with both shares; INE's median consumption is left out, since the table does not say which dwellings it covers. The
+empty-homes note says what «vacía» does not mean. The description says that INE counts a dwelling on a communal
+contract as empty and cites the Observatorio Vasco de la Vivienda, which calls the rates of the provinces of Lugo and
+Ourense anomalous (the study's link is in the source's entry). `casas_semanas` gives one expedition card (its highest
+municipality) and enters the likeness on INE's own province shares; `casas_vacias` gives no card and stays out of the
+likeness. Neither feeds the daily clues, Unciv, the advisors or the RCI panel (E692-E694). Rebuild:
 
 ```
 UV_FROZEN=1 uv run python -m pipeline fetch ine_viviendas_consumo --country es
