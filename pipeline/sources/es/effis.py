@@ -14,11 +14,28 @@ import urllib.parse
 
 from ...core.geo import geojson_rings, load_geojson
 from ...core.source import Source, SourceInfo
+from .provinces import PROVINCES, display_name
 
 WFS = "https://maps.effis.emergency.copernicus.eu/effis"
 YEARS = range(2016, 2026)  # the last ten complete fire seasons with their own layer
 FILTER = ("<Filter><PropertyIsEqualTo><PropertyName>COUNTRY</PropertyName><Literal>ES</Literal></PropertyIsEqualTo>"
           "</Filter>")
+
+
+# The names EFFIS writes in PROVINCE that are not a province: the islands (and one Asturian comarca, «Oriente», a 2024
+# fire near Llanes) → INE province code. Every other name is a province's, as provinces.PROVINCES writes it.
+PLACES = {"Mallorca": "07", "Menorca": "07", "Eivissa y Formentera": "07", "Gran Canaria": "35", "Lanzarote": "35",
+          "Fuerteventura": "35", "Tenerife": "38", "La Palma": "38", "La Gomera": "38", "El Hierro": "38",
+          "Oriente": "33"}
+PROVINCE_CODES = {display_name(name): code for code, (_, name) in PROVINCES.items()} | PLACES
+
+
+def province_code(fire: dict) -> str:
+    """The INE code of the province EFFIS places a fire in (its PROVINCE attribute); an unknown name fails."""
+    if fire["province"] not in PROVINCE_CODES:
+        raise RuntimeError(f"EFFIS fire {fire.get('id')} ({fire['year']}): unknown province {fire['province']!r}: add it "
+                           "to effis.PLACES")
+    return PROVINCE_CODES[fire["province"]]
 
 
 def url(year: int) -> str:

@@ -823,7 +823,7 @@ def build() -> None:
     lenses += [spain_despensa.lens(world)]  # household purchases by community (group food; its own domain)
     lenses += spain_aceite.lenses(world)
     after_fires = next(k for k, lens in enumerate(lenses) if lens["id"] == spain_repoblacion.AFTER) + 1
-    lenses[after_fires:after_fires] = spain_repoblacion.lenses(world, proj, grid)
+    lenses[after_fires:after_fires] = spain_repoblacion.lenses(world)
     save_interim(spain_lens_units.INTERIM, spain_lens_units.take(lenses, world, weights, pops, year))
     set_domains(lenses, DOMAIN_NOTE)
     compact_by_state(lenses, owner, len(world["states"]))

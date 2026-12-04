@@ -137,9 +137,9 @@ DECLARED = {
         "It counts what was hunted, not how many animals there are, and each community reports in its own way: a "
         "likeness would measure how hunting is done and reported as much as the species.")),
     # «Repoblado por cada 100 ha quemadas» (spain_repoblacion, E576)
-    "repoblacion": tr("Muchas provincias no tienen fila en el anuario varios años, y donde casi no arde la tala para "
+    "repoblacion": tr("Muchas provincias no tienen cifra en el anuario varios años, y donde casi no arde la tala para "
                       "madera dispara la cifra: un parecido mediría tanto eso como lo que se repuebla tras el fuego.",
-                      "Many provinces have no row in the yearbook for several years, and where little burns, felling "
+                      "Many provinces have no figure in the yearbook for several years, and where little burns, felling "
                       "for timber drives the figure up: a likeness would measure that as much as replanting after "
                       "fire."),
 }

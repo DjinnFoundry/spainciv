@@ -3,15 +3,18 @@ the hazards group, right after the burnt area of `wildfires` (spain_daily).
 
 * **Years**: the run of years both MITECO's planting by province (miteco_repoblaciones, Anuario de Estadística Forestal)
   and EFFIS's burnt perimeters (effis_incendios) cover, computed from the two interims (2016-2024 when written).
-* **Planted**: protective plus productive planting, Σ over the years the province has a planting row with figures, the
-  base of the Unciv aftermath (E263); the afforestation of farmland is left out. A year without a row adds nothing,
-  never a 0, and the province's tooltip line names it.
-* **Burnt**: spain_daily.burnt_cells over the EFFIS fires of those years, summed over the land hexes each province
-  holds: the arithmetic of the `wildfires` lens, by geometry rather than the province EFFIS writes on each fire.
+* **Province-years**: a province counts only in the years it has a planting figure (a row with figures in the
+  yearbook). A year without one adds neither planting nor fires, never a 0, and the province's tooltip line names it.
+* **Planted**: protective plus productive planting, Σ over those years, the base of the Unciv aftermath (E263); the
+  afforestation of farmland is left out.
+* **Burnt**: the area of the EFFIS fires of those years in the province EFFIS places each one in (its PROVINCE
+  attribute, the islands to their province: effis.province_code). Not the burnt hexes: on ~10 km hexes a fire near a
+  border lands on the neighbour's hex (Balmaseda 2022, 665 ha, would leave Bizkaia).
 * **The value**: planted ÷ burnt × 100, one per province (`values_by: "state"`, log scale, neutral colour: where little
-  burns, felling and replanting for timber drive it into the thousands). Null for a province with no planting row in
-  any of the years, or no hectare burnt (Ceuta and Melilla have neither), with `null_label`. Spain's figure is
-  Spain's planting over Spain's burnt land, the same sum.
+  burns, felling and replanting for timber drive it into the thousands). A province whose rows all say 0 planted keeps
+  its 0 (the yearbook's figure) and its line says so. Null for a province with no planting figure in any of the years,
+  or no hectare burnt in its years (Ceuta and Melilla have neither), with `null_label`. Spain's figure is the same sum
+  over every province-year with a figure, so it is not the aftermath's (all of Spain's planting over all of its fires).
 
 The builder is spain.py, which inserts `lenses()` after `wildfires`; SOURCES go into its REQUIRES. `check()` is found
 by pipeline/check.py.
@@ -19,16 +22,15 @@ by pipeline/check.py.
 
 from __future__ import annotations
 
-import json
+from collections import defaultdict
 from pathlib import Path
 
-from ..core.hexgrid import HexGrid
 from ..core.lang import Text, and_list, pick, tr
 from ..core.store import load_interim
 from ..countries import active
+from ..sources.es.effis import province_code
 from ..sources.es.provinces import PROVINCES, display_name
 from . import game_copy, lens_files
-from .spain_daily import burnt_cells
 from .spain_lens_units import units
 from .spain_national import national
 
@@ -36,7 +38,7 @@ SOURCES = ["miteco_repoblaciones", "effis_incendios"]
 LENS_ID = "repoblacion"
 AFTER = "wildfires"  # the lens it follows in the picker
 PER = 100  # hectares planted per this many burnt
-DECIMALS, WHOLE_FROM = 2, 10  # two decimals under 10 (Guadalajara: 0.03), whole from 10, as the lens writes it
+DECIMALS, WHOLE_FROM = 2, 10  # two decimals under 10, whole from 10, as the lens writes it
 RAMP = ["#0f1a12", "#1d3a22", "#2e5a31", "#477d3f", "#6ea350", "#a9d273"]
 MIN_PROVINCES = 45  # check(): provinces with a value (2016-2024: 50)
 
@@ -47,31 +49,41 @@ NOTE = tr("Compara totales de {first} a {last}: no dice si se plantó donde ardi
           "de cada hexágono está en «{burnt_lens}».",
           "It compares totals from {first} to {last}: it does not say whether the planting was where the fire was, nor "
           "whether it took. What burnt in each hex is in “{burnt_lens}”.")
+NOTE_AFTER = tr(" El anuario llega a {last}, así que los incendios de {after} no cuentan aquí.",
+                " The yearbook stops at {last}, so the fires of {after} do not count here.")
 DESCRIPTION = tr(
     "Hectáreas de repoblación protectora y productora que declararon las comunidades autónomas de {first} a {last} "
     "(Anuario de Estadística Forestal del Ministerio para la Transición Ecológica), por cada 100 ha que el EFFIS "
-    "cartografió quemadas en la provincia esos mismos años. En España, {spain}. De lo repoblado con desglose, unas "
-    "{tenths} de cada diez hectáreas se plantaron donde ya había bosque, aunque estuviera sin árboles tras un "
-    "incendio, una corta o un temporal (segunda repoblación); el resto, en suelo sin árboles. La forestación de "
-    "tierras agrícolas no cuenta. En esos años se reponían además las plantas secas en {marras} ha (reposición de "
-    "marras). Un año sin fila en el anuario no suma nada, y la línea de la provincia dice cuál.",
+    "cartografió quemadas en la provincia esos mismos años. Cada provincia cuenta solo los años en que tiene cifra de "
+    "repoblación: un año sin ella no suma ni lo plantado ni sus incendios, y la línea de la provincia dice cuál. El "
+    "EFFIS pone cada incendio en una provincia y recoge los de unas 30 ha o más (desde 2021, con Sentinel-2, también "
+    "muchos menores), en cualquier suelo, también el agrícola. En España, con las provincias y años que tienen cifra, "
+    "{spain}. De lo repoblado con desglose, unas {tenths} de cada diez hectáreas se plantaron donde ya había bosque, "
+    "aunque estuviera sin árboles tras un incendio, una corta o un temporal (segunda repoblación), y el resto en suelo "
+    "sin árboles; varias comunidades lo declaran todo de un solo tipo, así que el reparto dice también cómo clasifica "
+    "cada una. La forestación de tierras agrícolas no cuenta.",
     "Hectares of protective and productive planting the autonomous communities reported from {first} to {last} "
     "(Anuario de Estadística Forestal, Spain's Ministry for the Ecological Transition), per 100 ha EFFIS mapped burnt "
-    "in the province in the same years. Spain: {spain}. Of the planting split by type, about {tenths} hectares in ten "
-    "went where there was already forest, even if a fire, a felling or a storm had left it bare (second planting); "
-    "the rest, on treeless land. The afforestation of farmland does not count. In those years dead plants were also "
-    "replaced on {marras} ha. A year with no row in the yearbook adds nothing, and the "
-    "province's line says which.")
+    "in the province in the same years. Each province counts only the years it has a planting figure: a year without "
+    "one adds neither the planting nor its fires, and the province's line says which. EFFIS places each fire in a "
+    "province and records fires of about 30 ha or more (since 2021, with Sentinel-2, many smaller ones too), on any "
+    "land, farmland included. Spain, over the provinces and years with a figure: {spain}. Of the planting split by "
+    "type, about {tenths} hectares in ten went where there was already forest, even if a fire, a felling or a storm "
+    "had left it bare (second planting), and the rest on treeless land; several communities report all of it under "
+    "one type, so the split also shows how each one classifies it. The afforestation of farmland does not count.")
 LINE = tr("{name}: {planted} ha repobladas ({second} sobre monte que ya era bosque{no_split}) y {burnt} ha quemadas, "
-          "{first}-{last}",
+          "{years}",
           "{name}: {planted} ha planted ({second} on land that was already forest{no_split}) and {burnt} ha burnt, "
-          "{first}-{last}")
+          "{years}")
+ZERO = tr("{name}: el anuario da 0 ha repobladas en {years}, con {burnt} ha quemadas esos años",
+          "{name}: the yearbook gives 0 ha planted in {years}, with {burnt} ha burnt in those years")
 NO_SPLIT = tr("; sin desglose en {years}", "; not split in {years}")
-NO_ROWS = tr("; sin fila en el anuario: {years}", "; no row in the yearbook: {years}")
-NO_ROW_AT_ALL = tr("{name}: sin fila en el anuario de {first} a {last}; {burnt} ha quemadas",
-                   "{name}: no row in the yearbook from {first} to {last}; {burnt} ha burnt")
-NOTHING_BURNT = tr("{name}: {planted} ha repobladas y ninguna hectárea quemada en el EFFIS, {first}-{last}",
-                   "{name}: {planted} ha planted and no hectare burnt in EFFIS, {first}-{last}")
+NO_FIGURE = tr("; sin cifra de repoblación en {years}, cuyos incendios no cuentan",
+               "; no planting figure in {years}, whose fires do not count")
+NO_FIGURE_AT_ALL = tr("{name}: sin cifra de repoblación de {first} a {last}; {burnt} ha quemadas",
+                      "{name}: no planting figure from {first} to {last}; {burnt} ha burnt")
+NOTHING_BURNT = tr("{name}: {planted} ha repobladas y ninguna hectárea quemada en el EFFIS, {years}",
+                   "{name}: {planted} ha planted and no hectare burnt in EFFIS, {years}")
 
 
 def overlap(planting_years, effis_years: list[int]) -> list[int]:
@@ -84,8 +96,8 @@ def overlap(planting_years, effis_years: list[int]) -> list[int]:
 
 
 def planted_by_province(provinces: dict, years: list[int]) -> dict[str, dict]:
-    """INE code → {planted, second, rows: the years with a planting row, no_split: those without first and second
-    planting} over `years`, for every province with a row in at least one of them (interim provinces[y][code])."""
+    """INE code → {planted, second, rows: the years with a planting figure, no_split: those without first and second
+    planting} over `years`, for every province with a figure in at least one of them (interim provinces[y][code])."""
     out: dict[str, dict] = {}
     for y in years:
         for code, p in provinces[str(y)].items():
@@ -101,13 +113,17 @@ def planted_by_province(provinces: dict, years: list[int]) -> dict[str, dict]:
     return out
 
 
-def burnt_by_province(fires: list[dict], proj, grid: HexGrid, owner: list[int], codes: list[str]) -> dict[str, float]:
-    """INE code → hectares EFFIS mapped burnt on its land hexes (spain_daily.burnt_cells); 0 for a province without."""
-    out = dict.fromkeys(codes, 0.0)
-    for cell, ha in burnt_cells(fires, proj, grid).items():
-        if owner[cell] >= 0:
-            out[codes[owner[cell]]] += ha
-    return out
+def burnt_by_province(fires: list[dict]) -> dict[str, dict[int, float]]:
+    """INE code → {year: hectares of the EFFIS fires EFFIS places in the province that year}."""
+    out: dict[str, dict[int, float]] = defaultdict(lambda: defaultdict(float))
+    for f in fires:
+        out[province_code(f)][f["year"]] += f["area_ha"]
+    return {code: dict(by_year) for code, by_year in out.items()}
+
+
+def burnt_in(by_year: dict[int, float] | None, years: list[int]) -> float:
+    """A province's burnt hectares (burnt_by_province) summed over `years`."""
+    return sum((by_year or {}).get(y, 0.0) for y in years)
 
 
 def ratio(planted: float, burnt: float) -> float:
@@ -127,19 +143,23 @@ def year_list(years: list[int]) -> Text:
     return and_list([f"{r[0]}-{r[-1]}" if len(r) > 1 else str(r[0]) for r in runs])
 
 
-def line(code: str, p: dict | None, burnt: float, years: list[int]) -> Text:
-    """The province's tooltip line: what it planted (and on forest land), what burnt, and the years with no row."""
+def line(code: str, p: dict | None, burnt: dict[int, float] | None, years: list[int]) -> Text:
+    """The province's tooltip line: what it planted (and on forest land) and what burnt in its years with a figure,
+    and the years without one."""
     name, (first, last) = display_name(PROVINCES[code][1]), (str(years[0]), str(years[-1]))
     if p is None:
-        return NO_ROW_AT_ALL.format(name=name, first=first, last=last, burnt=round(burnt))
-    if burnt <= 0:
-        text = NOTHING_BURNT.format(name=name, planted=round(p["planted"]), first=first, last=last)
+        return NO_FIGURE_AT_ALL.format(name=name, first=first, last=last, burnt=round(burnt_in(burnt, years)))
+    ha, rows = burnt_in(burnt, p["rows"]), year_list(p["rows"])
+    if ha <= 0:
+        text = NOTHING_BURNT.format(name=name, planted=round(p["planted"]), years=rows)
+    elif p["planted"] == 0:
+        text = ZERO.format(name=name, years=rows, burnt=round(ha))
     else:
         no_split = NO_SPLIT.format(years=year_list(p["no_split"])) if p["no_split"] else ""
         text = LINE.format(name=name, planted=round(p["planted"]), second=round(p["second"]), no_split=no_split,
-                           burnt=round(burnt), first=first, last=last)
+                           burnt=round(ha), years=rows)
     missing = [y for y in years if y not in p["rows"]]
-    return text + NO_ROWS.format(years=year_list(missing)) if missing else text
+    return text + NO_FIGURE.format(years=year_list(missing)) if missing else text
 
 
 def second_share(provinces: dict, years: list[int]) -> float:
@@ -153,41 +173,42 @@ def second_share(provinces: dict, years: list[int]) -> float:
 
 def lens(codes: list[str], owner: list[int], planted: dict, burnt: dict, years: list[int], rep: dict,
          effis_years: list[int]) -> dict:
-    """The lens from the provinces' sums (planted_by_province, burnt_by_province) over `years`."""
-    by_code = {c: ratio(planted[c]["planted"], burnt[c]) if c in planted and burnt[c] > 0 else None for c in codes}
-    spain = ratio(sum(p["planted"] for p in planted.values()), sum(burnt.values()))
+    """The lens from the provinces' sums (planted_by_province, burnt_by_province) over each province's years."""
+    burnt_rows = {c: burnt_in(burnt.get(c), p["rows"]) for c, p in planted.items()}
+    by_code = {c: ratio(planted[c]["planted"], burnt_rows[c]) if burnt_rows.get(c, 0) > 0 else None for c in codes}
+    spain = ratio(sum(p["planted"] for p in planted.values()), sum(burnt_rows.values()))
     first, last = str(years[0]), str(years[-1])
     burnt_lens = tr("Superficie quemada {first}-{last}", "Area burnt {first}-{last}").format(
         first=str(effis_years[0]), last=str(effis_years[1]))
-    marras = sum(rep["years"][str(y)]["replacement_ha"] for y in years)
+    note = NOTE.format(first=first, last=last, burnt_lens=burnt_lens)
+    if effis_years[1] > years[-1]:
+        note += NOTE_AFTER.format(last=last, after=year_list(list(range(years[-1] + 1, effis_years[1] + 1))))
     tenths = round(10 * second_share(rep["provinces"], years))
     description = DESCRIPTION.format(
         first=first, last=last, tenths=game_copy.number_text(tenths),
-        spain=tr("{v} ha repobladas por cada 100 quemadas", "{v} ha planted per 100 burnt").format(v=spain),
-        marras=round(marras))
+        spain=tr("{v} ha repobladas por cada 100 quemadas", "{v} ha planted per 100 burnt").format(v=spain))
     return {
         "id": LENS_ID, "group": "hazards", "name": NAME, "icon": "l-forest", "emoji": "🌱", "ramp": RAMP, "unit": UNIT,
         "format": "float", "decimals": DECIMALS, "whole_from": WHOLE_FROM, "scale": "log", "higher_is": "neutral",
         "source": "miteco_repoblaciones", "also_sources": ["effis_incendios"],
-        "note": NOTE.format(first=first, last=last, burnt_lens=burnt_lens), "null_label": NULL_LABEL,
+        "note": note, "null_label": NULL_LABEL,
         "description": description, "touch_details": True,
         "values": [by_code[codes[o]] if o >= 0 else None for o in owner],  # spain.py writes them per province
         "values_by": "state", "labels_by": "state",
-        "names": [line(c, planted.get(c), burnt[c], years) for c in codes],
+        "names": [line(c, planted.get(c), burnt.get(c), years) for c in codes],
         **national(spain, "source", DECIMALS),  # already at the lens's precision (ratio)
         "units": units("province", by_code, DECIMALS),
     }
 
 
-def lenses(world: dict, proj, grid: HexGrid, rep: dict | None = None, effis: dict | None = None) -> list[dict]:
+def lenses(world: dict, rep: dict | None = None, effis: dict | None = None) -> list[dict]:
     """[the planted per burnt lens]. `world` is the _world interim; the interims load when not given."""
     rep = load_interim("miteco_repoblaciones") if rep is None else rep
     effis = load_interim("effis_incendios") if effis is None else effis
     years = overlap(rep["years"], effis["years"])
     codes = [s["fips"] if isinstance(s, dict) else s for s in world["states"]]
     planted = planted_by_province(rep["provinces"], years)
-    fires = [f for f in effis["fires"] if years[0] <= f["year"] <= years[-1]]
-    burnt = burnt_by_province(fires, proj, grid, world["owner"], codes)
+    burnt = burnt_by_province([f for f in effis["fires"] if years[0] <= f["year"] <= years[-1]])
     out = lens(codes, world["owner"], planted, burnt, years, rep, effis["years"])
     shown = sum(v is not None for v in out["units"]["values"].values())
     print(f"    repoblacion {years[0]}-{years[-1]}: {shown} provinces, Spain {out['national']} planted per 100 burnt")
@@ -221,7 +242,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if active().id != "es":
         return []
     world = load_interim("_world")
-    (want,) = lenses(world, active().world_projection(world), HexGrid(**world["grid"]))
+    (want,) = lenses(world)
     codes = [s["fips"] if isinstance(s, dict) else s for s in world["states"]]
     all_lenses = lens_files.load(Path(web_dir))["lenses"]
     ids = [l["id"] for l in all_lenses]
