@@ -241,12 +241,21 @@ class LensTest(unittest.TestCase):
 
 
 class BuiltLensTest(unittest.TestCase):
-    """The lens as built into sites/es/data (lenses.json and its English overlay)."""
+    """The lens as built into sites/es/data: lenses.json has its values, and its tooltip lines are in its places_from
+    file (B.FILE, with its English overlay)."""
 
     @classmethod
     def setUpClass(cls):
-        cls.lens = next(l for l in json.loads((WEB / "lenses.json").read_text())["lenses"] if l["id"] == B.LENS_ID)
+        cls.built = next(l for l in read_web(WEB, "lenses.json")["lenses"] if l["id"] == B.LENS_ID)
+        cls.lens = {**cls.built, **json.loads((WEB / f"{B.FILE}.json").read_text())}
         cls.world = json.loads((WEB / "world.json").read_text())
+        cls.lens["labels"] = [ls if ls is not None or o < 0 else [] for ls, o in zip(cls.lens["labels"], cls.world["owner"])]
+
+    def test_the_lines_stay_out_of_lenses_json(self):
+        self.assertEqual(self.built["places_from"], B.FILE)
+        self.assertNotIn("names", self.built)
+        self.assertNotIn("labels", self.built)
+        self.assertEqual(len(self.lens["labels"]), len(self.lens["values"]))
 
     def test_the_anchors_sit_on_their_hexes(self):
         for name, town in (("Torre del Gerro", "Dénia"), ("Torre Punta del Cavall", "Polop")):  # Benidorm's shore hex
@@ -274,8 +283,7 @@ class BuiltLensTest(unittest.TestCase):
         self.assertIsNone(self.lens["values"][madrid])
 
     def test_english_names(self):
-        lens = next(l for l in read_web(WEB, "lenses.json", ("es", "en"))["lenses"] if l["id"] == B.LENS_ID)
-        en = [pick(n, "en") for n in lens["names"]]
+        en = [pick(n, "en") for n in read_web(WEB, f"{B.FILE}.json", ("es", "en"))["names"]]
         self.assertIn("Sack of Cullera, 1550", en)
         self.assertFalse([n for n in en if "''" in n])
         self.assertFalse([n for n in en if "0.0 km" in n])

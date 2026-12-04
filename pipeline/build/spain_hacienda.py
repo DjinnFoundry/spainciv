@@ -40,6 +40,7 @@ from .lenses import _spread, places_file
 from .spain_crime import hex_units
 from .spain_daily import SPREAD, by_municipality, listed_or_rest
 from .spain_balnearios import FILE as SPAS_PLACES
+from .spain_torres import FILE as TOWERS_PLACES
 from .spain_longevity import PLACES as CENTENARIANS_PLACES
 from .spain_lens_units import units as unit_figures
 from .spain_national import national
@@ -53,8 +54,9 @@ PLACES = {"irpf": "hacienda_irpf", "municipal": "hacienda_municipios"}
 FILES = [FILE, *PLACES.values(), *spain_cien.FILES]
 # places_from files whose lines name only some of the hexes with a value (check): the centenarians lens has a value in
 # every hex (Spain's rate where nobody is 100) and a line only where a municipality has centenarians. Their check is the
-# other way round: no line in a hex without a value. The Imserso spas lens counts 0 on the land without a spa.
-PARTIAL_PLACES = {CENTENARIANS_PLACES, SPAS_PLACES}
+# other way round: no line in a hex without a value. The Imserso spas lens counts 0 on the land without a spa, and the
+# coastal watchtowers lens 0 on the coast without a tower (A297).
+PARTIAL_PLACES = {CENTENARIANS_PLACES, SPAS_PLACES, TOWERS_PLACES}
 # The AEAT group of a province's small municipalities may count fewer than the map: in 2024 Guadalajara (2), Soria,
 # Teruel and Toledo (1 each) have municipalities of 6 to 10 inhabitants it does not count. Allowed per province: this
 # many municipalities and inhabitants (check_irpf).

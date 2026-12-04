@@ -99,6 +99,7 @@ REQUIRES += spain_repoblacion.SOURCES
 PRODUCES += [f"{f}.json" for f in spain_deuda_anos.FILES]
 REQUIRES += spain_escuela_infantil.SOURCES
 PRODUCES += [f"{spain_escuela_infantil.FILE}.json"]
+PRODUCES += [f"{spain_torres.FILE}.json"]
 COUNTRIES = ("es",)
 
 SERIES_FROM = 2020  # pop_series spans the same years as the US map's (the full Padrón series is in the interim)
@@ -828,7 +829,8 @@ def build() -> None:
     lenses += spain_paraguas.lenses(world, proj, grid)
     lenses += spain_acuiferos.lenses(world, proj, grid)
     lenses += spain_balnearios.lenses(world, proj, grid, lau["municipalities"])
-    lenses += spain_torres.lenses(world)
+    torres_lenses, torres_files = spain_torres.lenses(world)
+    lenses += torres_lenses
     lenses += [spain_despensa.lens(world)]  # household purchases by community (group food; its own domain)
     lenses += spain_aceite.lenses(world)
     lenses += [spain_un_dia.lens(world)]  # what people do at each slot of the day, by community (group life)
@@ -854,7 +856,7 @@ def build() -> None:
     write_web(f"{spain_habitantes.FILE}.json", spain_habitantes.doc(people, owner, vintage(padron_p["vintage"])))
     for name, doc in {**hacienda_files, **pmp_files, **crop_files, **livestock_files, **health_files, **energy_files,
                       **wait_files, **longevity_files, **caza_files,
-                      spain_escuela_infantil.FILE: nursery_places}.items():
+                      spain_escuela_infantil.FILE: nursery_places, **torres_files}.items():
         write_web(f"{name}.json", doc)
     for name, doc in work_files.items():
         write_web(name, doc)

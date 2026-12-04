@@ -44,6 +44,7 @@ from ..core.store import load_interim, load_interim_payload, save_interim
 from ..countries import active
 from ..sources.es.provinces import COMMUNITY_OF
 from . import lens_files
+from .lenses import places_file
 from .spain_named import named_counts, shore_cell
 from .spain_personajes import Placer
 from .spain_playa import coast_distance, coastline, sea_hex
@@ -55,6 +56,9 @@ INTERIM = "_torres"
 PRODUCES = [INTERIM]
 COUNTRIES = ("es",)
 LENS_ID = "torres"
+# The tooltip lines (over 500 towers and raids, 17 kB of English) go to a file the map loads when the lens first opens
+# (`places_from`, A46), so they stay out of lenses.json and its English layer (A297).
+FILE = "torres_lugares"
 
 COAST_KM = 5.0  # a watchtower this close to the sea or closer is a coastal one (E532)
 SACK_KM = 10.0  # a raid this close to the sea or closer is on the coast (E533)
@@ -309,9 +313,12 @@ def retrieved_text(iso: str) -> Text:
     return date_text(date.fromisoformat(iso))
 
 
-def lenses(world: dict) -> list[dict]:
-    """[the coastal watchtowers lens], for spain.py."""
-    return [lens(load_interim(INTERIM), world["owner"])]
+def lenses(world: dict) -> tuple[list[dict], dict]:
+    """([the coastal watchtowers lens, its lines in FILE], {FILE: its places_from file}), for spain.py."""
+    full = lens(load_interim(INTERIM), world["owner"])
+    names, labels = full.pop("names"), full.pop("labels")
+    # a places_from file has a hex's indices or null (spain_hacienda.check); a land hex with no tower is null there too
+    return [{**full, "places_from": FILE}], {FILE: places_file(names, [ls or None for ls in labels])}
 
 
 # ------------------------------------------------------------------ check
@@ -332,7 +339,12 @@ def check(web_dir) -> list[tuple[str, str]]:
     except FileNotFoundError:
         return [("NOTE", f"{LENS_ID}: no {INTERIM} interim; the lens is not checked against it")]
     world = json.loads((web / "world.json").read_text())
-    return check_lens(by_id[LENS_ID], doc, [world["states"][o]["fips"] if o >= 0 else None for o in world["owner"]])
+    path = web / f"{by_id[LENS_ID].get('places_from')}.json"
+    if not path.exists():
+        return [("FAIL", f"{LENS_ID}: no {path.name} for its tooltip lines")]
+    places = json.loads(path.read_text())
+    labels = [ls if ls is not None or o < 0 else [] for ls, o in zip(places["labels"], world["owner"])]  # land: []
+    return check_lens({**by_id[LENS_ID], "names": places["names"], "labels": labels}, doc, [world["states"][o]["fips"] if o >= 0 else None for o in world["owner"]])
 
 
 def check_lens(lens: dict, doc: dict, province: list[str | None]) -> list[tuple[str, str]]:
