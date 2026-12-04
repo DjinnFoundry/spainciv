@@ -1,5 +1,5 @@
 """The levels of «Adivina el hexágono» (web/js/ext/game/levels.js; DECISIONS A340, E650, E651): three straight wins put
-the player on level 2, with a try less and clue 2 without its «Relieve» line while the game is on; the hex and its
+the player on level 2, with a try less, clue 2 without its «Relieve» line and the flat map while the game is on; the hex and its
 clues stay everyone's. The level in the share text, the result card, the diary and the dock. Run with node on Spain's
 data; skipped without it."""
 
@@ -174,6 +174,29 @@ class LevelDockTest(unittest.TestCase):
         self.assertTrue(got["over"] and got["share"] and got["tomorrow"])
         self.assertEqual((got["today"]["level"], len(got["today"]["guesses"])), (2, 5))
         self.assertEqual((got["stats"]["streak"], got["stats"]["played"]), (0, 4))
+
+    def test_level_2_plays_on_the_flat_map_until_the_game_ends(self):
+        # E651 (e), David: level 2 also flattens the map as «Sin relieve» does, cover on the minimap included; level 1
+        # in a Normal game does not.
+        got = run(self.SETUP + """
+            const flatOf = (h) => h.layers.find((l) => l.id === 'game-flat');
+            mem.set(KEY, JSON.stringify({ stats: streakOf(3) }));
+            const h = harness();
+            await h.open();
+            const on = flatOf(h).visible(), cover = h.covers.has('game');
+            h.click(cell);
+            const won = flatOf(h).visible();
+            h.close();
+            mem.clear();
+            mem.set(KEY, JSON.stringify({ stats: streakOf(1) }));
+            const h1 = harness();
+            await h1.open();
+            const one = flatOf(h1).visible(), oneCover = h1.covers.has('game');
+            h1.close();
+            out({ on, cover, won, one, oneCover });
+        """)
+        self.assertEqual((got["on"], got["cover"], got["won"]), (True, True, False))
+        self.assertEqual((got["one"], got["oneCover"]), (False, False))
 
     def test_a_third_straight_win_says_tomorrow_is_level_2(self):
         got = run(self.SETUP + """

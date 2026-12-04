@@ -244,13 +244,15 @@ export function install(app) {
     },
   };
 
-  // «Sin relieve»: the flat land while today's game is on and no lens is (the reveal shows the real map). The mode is
-  // the hex game's: the request tab, whose conditions can ask for elevation, always shows the real map.
-  const flatOn = () => app.mode === MODE && !ownTab() && game?.mode === "flat" && !now().over && !app.state.lens;
+  // «Sin relieve»: the flat land while today's game is on and no lens is (the reveal shows the real map), in that mode
+  // or on a level that flattens the map (levels.js, E651). The request tab, whose conditions can ask for elevation,
+  // always shows the real map.
+  const flatGame = () => game?.mode === "flat" || L.flattens(game?.level);
+  const flatOn = () => app.mode === MODE && !ownTab() && flatGame() && !now().over && !app.state.lens;
   app.registerStaticLayer(flatLayer(flatOn));
   const cover = flatCover(w, flatOn);
-  // Only a «Sin relieve» game lays the cover; called again when flatOn() may have changed, so the minimap recomposes.
-  const minimapFlat = () => app.minimap?.setCover(game?.mode === "flat" ? cover : null, "game", FLAT_COVER_Z);
+  // Only a flat game lays the cover; called again when flatOn() may have changed, so the minimap recomposes.
+  const minimapFlat = () => app.minimap?.setCover(flatGame() ? cover : null, "game", FLAT_COVER_Z);
 
   // --- the mode -------------------------------------------------------------------------------------------------
   app.registerMode(MODE, {
