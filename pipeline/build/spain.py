@@ -62,6 +62,7 @@ from . import spain_apellidos
 from . import spain_nombres
 from . import spain_paraguas
 from . import spain_acuiferos
+from . import spain_radon
 from . import spain_balnearios
 from . import spain_torres
 from . import spain_aceite
@@ -100,6 +101,8 @@ PRODUCES += [f"{f}.json" for f in spain_deuda_anos.FILES]
 REQUIRES += spain_escuela_infantil.SOURCES
 PRODUCES += [f"{spain_escuela_infantil.FILE}.json"]
 PRODUCES += [f"{spain_torres.FILE}.json"]
+REQUIRES += spain_radon.SOURCES  # «Radón en casa» (A386); spain_radon.lenses writes radon.json
+PRODUCES += spain_radon.PRODUCES
 COUNTRIES = ("es",)
 
 SERIES_FROM = 2020  # pop_series spans the same years as the US map's (the full Padrón series is in the interim)
@@ -828,6 +831,7 @@ def build() -> None:
     lenses += spain_nombres.lenses(world)
     lenses += spain_paraguas.lenses(world, proj, grid)
     lenses += spain_acuiferos.lenses(world, proj, grid)
+    lenses += spain_radon.lenses(world, weights, world["counties"], pops, proj, grid)
     lenses += spain_balnearios.lenses(world, proj, grid, lau["municipalities"])
     torres_lenses, torres_files = spain_torres.lenses(world)
     lenses += torres_lenses
