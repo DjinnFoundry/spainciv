@@ -36,7 +36,7 @@ class FirstLoadTest(unittest.TestCase):
         tmp = self.folder()
         (tmp / "sources.json").unlink()
         with countries.using("es", first_load_gzip=10**9):
-            self.assertEqual(first_load.check(tmp), [("NOTE", "first load: sources not built; the budget is not checked")])
+            self.assertEqual(first_load.check(tmp), [("NOTE", "data of the first paint: sources not built; the budget is not checked")])
 
     def test_no_budget_no_check(self):
         with countries.using("us"):

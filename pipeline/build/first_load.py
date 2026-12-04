@@ -24,9 +24,9 @@ def check(web_dir) -> list[tuple[str, str]]:
     folder = Path(web_dir)
     missing = [name for name in FIRST_DATA if not (folder / f"{name}.json").exists()]
     if missing:
-        return [("NOTE", f"first load: {', '.join(missing)} not built; the budget is not checked")]
+        return [("NOTE", f"data of the first paint: {', '.join(missing)} not built; the budget is not checked")]
     sizes = {name: gzip_size((folder / f"{name}.json").read_bytes()) for name in FIRST_DATA}
     total = sum(sizes.values())
     shares = ", ".join(f"{name} {size / 1e3:.0f} kB" for name, size in sorted(sizes.items(), key=lambda x: -x[1]))
     return [("PASS" if total <= budget else "FAIL",
-             f"first load: {total / 1e3:.0f} kB gzipped, budget {budget / 1e3:.0f} kB ({shares})")]
+             f"data of the first paint: {total / 1e3:.0f} kB gzipped, budget {budget / 1e3:.0f} kB ({shares})")]
