@@ -18,7 +18,7 @@ const bound = (l, v) => (isTimeLens(l) || l.format_value ? formatLensValue(l, v)
 // A lens's scale line. A lens an extension fills when its file loads has no domain until then: only its kind.
 const scaleLine = (l) => {
   if (l.scale_text) return esc(l.scale_text);
-  const scale = esc(l.scale === "log" ? t("core.pedia.scale.log") : l.scale === "linear" ? t("core.pedia.scale.linear") : l.scale);
+  const scale = esc(l.scale === "log" ? t("core.pedia.scale.log") : l.scale === "sqrt" ? t("core.pedia.scale.sqrt") : l.scale === "linear" ? t("core.pedia.scale.linear") : l.scale);
   if (!l.domain) return t("core.pedia.lenses.scaleOnly", { scale });
   return t("core.pedia.lenses.scale", { scale, from: bound(l, l.domain[0]), to: bound(l, l.domain[1]), unit: esc(l.unit) });
 };

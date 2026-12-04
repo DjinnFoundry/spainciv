@@ -54,17 +54,45 @@ class ModelTest(unittest.TestCase):
             for c, v in zip(self.doc["cuts"], row):
                 self.assertAlmostEqual(v, py_share(self.doc, self.doc["units"][k], c), places=12)
 
-    def test_half_edge_and_default_cut_agree_with_the_builder(self):
+    def test_the_median_band_is_the_builder_default_cut_rule(self):
         from pipeline.build.spain_sismo import default_cut
         bands = [{"from": b["from"], "to": b["to"]} for b in self.doc["bands"]]
-        got = model("out([M.halfEdge(doc, doc.spain), doc.units.map((u) => M.halfEdge(doc, u))]);")
-        self.assertEqual(got[0], self.doc["default_cut"])
-        self.assertEqual(got[1], [default_cut(u["principal"], bands) for u in self.doc["units"]])
+        edge = lambda k: bands[k + 1]["from"] if k + 1 < len(bands) else bands[-1]["from"]  # noqa: E731
+        got = model("out([M.medianBand(doc, doc.spain), doc.units.map((u) => M.medianBand(doc, u))]);")
+        self.assertEqual(edge(got[0]), self.doc["default_cut"])
+        self.assertEqual([edge(k) for k in got[1]], [default_cut(u["principal"], bands) for u in self.doc["units"]])
+
+    def test_the_default_cut_names_the_median_band_not_half(self):
+        # 97 % built before 2011 and only 3 % before 2001: the middle dwelling is from 2001 to 2010, and no sentence
+        # says «la mitad … antes de 2011» (Granadilla de Abona's shape)
+        got = model("""const u = { name: 'X', principal: doc.bands.map((b) => (b.from === 2001 ? 94 : b.from === 2011 ? 3 : b.from === 1991 ? 3 : 0)) };
+          out([M.housesLine(doc, u, doc.default_cut, 'es'), M.share(doc, u, 2011),
+               M.housesLine({ ...doc, default_cut: 1900 }, { name: 'Y', principal: doc.bands.map((b, k) => (k ? 0 : 5)) }, 1900, 'es')]);""")
+        self.assertEqual(got[0], "X: si se ordenan sus viviendas principales por edad, la del medio se construyó entre 2001 "
+                                 "y 2010.")
+        self.assertAlmostEqual(got[1], 0.97)
+        self.assertEqual(got[2], "Y: si se ordenan sus viviendas principales por edad, la del medio se construyó antes de "
+                                 "1900.")
+        en = model("out(M.housesLine(doc, doc.units[0], doc.default_cut, 'en'));", lang="en")
+        self.assertRegex(en, r"the one in the middle was built (between \d{4} and \d{4}|before the year \d{4})\.$")
+
+    def test_the_houses_domain_fits_each_cut(self):
+        got = model("out([M.fitDomain(doc.cuts.length ? M.hexValues(doc, 1981) : []), M.fitDomain(M.hexValues(doc, 1900)), "
+                    "M.fitDomain([]), M.fitDomain([0.5, 0.5])]);")
+        values = sorted(v for v in (py_share(self.doc, self.doc["units"][k], 1981) if k is not None else None
+                                    for k in self.doc["unit_of"]) if v is not None)
+        lo, hi = got[0]
+        self.assertLessEqual(lo, values[round(0.02 * (len(values) - 1))])
+        self.assertGreaterEqual(hi, values[round(0.98 * (len(values) - 1))])
+        self.assertLess(hi - lo, 0.5)  # far narrower than 0 to 100 %
+        self.assertLess(got[1][1], got[0][0])  # 1900 sits well below 1981
+        self.assertEqual(got[2:], [[0, 1], [0.49, 0.51]])
 
     def test_rounded_pga(self):
-        got = model("out([0.192, 0.26, 0.0146, 0.04, 0.249].map((x) => [M.roundG(x), M.gText(x, 'es'), M.gText(x, 'en')]));")
-        self.assertEqual(got, [[0.2, "0,2", "0.2"], [0.26, "0,26", "0.26"], [0.015, "0,015", "0.015"],
-                               [0.04, "0,04", "0.04"], [0.25, "0,25", "0.25"]])
+        got = model("out([0.192, 0.26, 0.0146, 0.04, 0.249, 0.027, 0.006].map((x) => [M.roundG(x), M.gText(x, 'es'), M.gText(x, 'en')]));")
+        self.assertEqual(got, [[0.19, "0,19", "0.19"], [0.26, "0,26", "0.26"], [0.01, "0,01", "0.01"],
+                               [0.04, "0,04", "0.04"], [0.25, "0,25", "0.25"], [0.03, "0,03", "0.03"],
+                               [0.006, "0,006", "0.006"]])
 
     def test_strongest_first_then_by_date(self):
         got = model("out(M.byIntensity(doc.quakes).slice(0, 3).map((q) => [q.int, q.place, q.date]));")
@@ -129,7 +157,8 @@ class PanelTest(unittest.TestCase):
             app.hash.update = () => hashUpdates++;
             const added = [];
             const addLens = app.addLens;
-            app.addLens = (l, o) => (added.push([l.id, l.group, o?.after ?? null]), addLens.call(app, l, o));
+            const names = [];
+            app.addLens = (l, o) => (added.push([l.id, l.group, o?.after ?? null]), names.push(l.name), addLens.call(app, l, o));
             (await import('./web/js/ext/sismo/index.js')).install(app);
             const lens = () => app.state.lens;
             const click = (cell) => handlers.some((f) => f({{ cell, city: null }}));
@@ -140,7 +169,8 @@ class PanelTest(unittest.TestCase):
             for (let i = 0; i < 5; i++) await tick();
             out({{ mode: app.mode, lens: lens()?.id ?? null, key: app.keys.get('sismo_corte')?.get() ?? null, loads, added,
                    overlays, painted: lens()?.values.filter((v) => v != null).length ?? null, name: lens()?.name ?? null,
-                   hashUpdates, site: els.get('[data-site]')?.innerHTML ?? null, refreshed: app.refreshed,
+                   hashUpdates, site: els.get('[data-site]')?.innerHTML ?? null, refreshed: app.refreshed, names,
+                   cutsHidden: els.get('[data-cutbox]')?.hidden ?? null, highlight: app.state.highlight ? [...app.state.highlight.cells] : null,
                    res: typeof res === 'undefined' ? null : res }});
         """, PRELUDE + SPAIN)
 
@@ -151,12 +181,17 @@ class PanelTest(unittest.TestCase):
         self.assertGreater(got["painted"], 5000)
         self.assertEqual(got["overlays"], ["sismo-quakes"])
         self.assertIn("Torrevieja", got["site"])
+        self.assertEqual(got["names"], ["Aceleración sísmica", "Viviendas anteriores a…"])  # no year before the file
+        self.assertTrue(got["cutsHidden"])  # the cuts change only the houses lens
+        self.assertEqual(got["refreshed"], 1)
 
     def test_the_houses_lens_from_a_link_with_a_cut(self):
         got = self.open("#lens=viviendas_antes&sismo_corte=1961")
         self.assertEqual((got["mode"], got["lens"], got["key"]), ("sismo", "viviendas_antes", "1961"))
         self.assertEqual(got["name"], "Viviendas anteriores a 1961")
         self.assertIn("1961", got["site"])
+        self.assertIs(got["cutsHidden"], False)
+        self.assertEqual(got["refreshed"], 1)  # the houses lens repaints once when the file arrives
         got = self.open("#lens=viviendas_antes&sismo_corte=1962")
         self.assertIsNone(got["key"])
         self.assertEqual(got["name"], "Viviendas anteriores a 1981")
@@ -180,12 +215,34 @@ class PanelTest(unittest.TestCase):
         cell = next(q["cell"] for q in doc["quakes"] if q["id"] == "1060340")  # Lorca 2011
         got = self.open("#lens=sismo", f"var res = [click({cell}), lens().tip({cell})];")
         self.assertTrue(got["res"][0])
+        self.assertEqual(got["highlight"], [cell])  # the card's hex is ringed on the map
         site = got["site"]
         self.assertIn("Lorca", site)
+        self.assertIn("magnitud 5,1 (Mw)", site)
+        self.assertRegex(site, r'<span class="wk-name">Lorca</span><span class="wk-val">VII</span>')
         self.assertIn("El suelo", site)
         self.assertIn("Las casas", site)
         self.assertIn("NE LORCA.MU", site)
         self.assertIn("2011 (VII)", got["res"][1])
+
+    def test_back_to_spain_clears_the_ring(self):
+        got = self.open("#lens=sismo", """click(cellOf('30'));
+            els.get('[data-site]').onclick({ target: { closest: (s) => (s === '[data-unpick]' ? {} : null) } });""")
+        self.assertIsNone(got["highlight"])
+
+    def test_a_city_without_a_hex_of_its_own_has_one_now(self):
+        doc = json.loads(BUILT.read_text())
+        code = {u["code"]: k for k, u in enumerate(doc["units"])}
+        for muni in ("15030", "31201", "24089", "39075", "17079", "37274", "28092"):  # A Coruña … Móstoles
+            with self.subTest(muni=muni):
+                self.assertIn(code[muni], doc["unit_of"])
+        cell = doc["unit_of"].index(code["15030"])
+        got = self.open("#lens=viviendas_antes", f"click({cell});")
+        self.assertIn('<h3 class="wk-h3">A Coruña</h3>', got["site"])
+        rest = doc["units"][code["15r"]]
+        self.assertIn("15030", rest["rest_of"])
+        cadiz = doc["units"][code["11r"]]
+        self.assertEqual((cadiz["with"], "11012" in cadiz["rest_of"]), (["Cádiz"], False))  # folded, said so
 
     def test_the_houses_tooltip_names_the_unit(self):
         for lang, word in (("es", "Resto de la provincia de Murcia"), ("en", "Rest of the province of Murcia")):

@@ -1,6 +1,6 @@
 // The rules of «¿Aguanta tu casa?», without the DOM (ext/sismo/index.js draws them; tests/test_sismo_js.py runs them
-// in node): the lens values, the share of main dwellings built before a cut, the half edge, the panel's sentences
-// (one rounded figure each, approx.js, DECISIONS A129) and the earthquakes' order. sismo.json
+// in node): the lens values and the houses lens's domain, the share of main dwellings built before a cut, the median
+// band, the panel's sentences (one rounded figure each, approx.js, DECISIONS A129) and the earthquakes' order. sismo.json
 // (pipeline/build/spain_sismo.py) holds the figures; nothing here mixes the ground with the houses (A273): no sentence
 // names both, and nothing is ordered by both.
 import { t } from "../../i18n.js";
@@ -12,7 +12,7 @@ import { approxPct, num } from "../../approx.js";
 export const GROUND_RAMP = ["#2a7060", "#348571", "#3f9b84", "#4cb197", "#5dc7ab", "#78dcc2"];
 export const HOUSES_RAMP = ["#8a432c", "#a2533a", "#b96549", "#cd795a", "#df8f6e", "#eea888"];
 export const MILLI = 1000;
-const TOLERANCE = 0.05; // a rounded PGA may be this far off, relative (approx.js's rule)
+const FIT = 0.02; // the houses lens's domain leaves out this share of hexes at each end
 
 /** Each hex's PGA in g (sismo.json keeps thousandths), null off land. */
 export const pgaValues = (doc) => doc.pga.map((v) => (v == null ? null : v / MILLI));
@@ -34,16 +34,27 @@ export function hexValues(doc, cut) {
   return doc.unit_of.map((k) => (k == null ? null : shares[k]));
 }
 
-/** The first band edge at which a unit's (or Spain's) dwellings built before it reach half of those of known year:
- *  the same rule as spain_sismo.default_cut. */
-export function halfEdge(doc, unit) {
+/** The houses lens's domain for some hex values: from the FIT quantile to the 1 − FIT one, to whole percents, so the
+ *  colours spread over the hexes at every cut (E573). [0, 1] without values. */
+export function fitDomain(values) {
+  const v = values.filter((x) => x != null).sort((a, b) => a - b);
+  if (!v.length) return [0, 1];
+  const at = (q) => v[Math.round(q * (v.length - 1))];
+  const lo = Math.floor(at(FIT) * 100) / 100, hi = Math.ceil(at(1 - FIT) * 100) / 100;
+  return hi > lo ? [lo, hi] : [Math.max(0, lo - 0.01), Math.min(1, lo + 0.01)];
+}
+
+/** The band (index into doc.bands) of a unit's middle dwelling once its dwellings of known year are ordered by age:
+ *  the first band at which those built so far reach half. Its next band's first year is spain_sismo.default_cut's
+ *  rule. */
+export function medianBand(doc, unit) {
   const total = unit.principal.reduce((s, v) => s + v, 0);
   let acc = 0;
   for (let k = 0; k < unit.principal.length - 1; k++) {
     acc += unit.principal[k];
-    if (2 * acc >= total) return doc.bands[k + 1].from;
+    if (2 * acc >= total) return k;
   }
-  return doc.bands.at(-1).from;
+  return unit.principal.length - 1;
 }
 
 /** A cut from a link: one of the file's cuts, else null. */
@@ -55,15 +66,13 @@ export function parseCut(v, doc) {
 /** The hash value of a cut: null for the file's default. */
 export const hashOf = (doc, cut) => (cut === doc.default_cut ? null : String(cut));
 
-/** A PGA in g rounded as people say it: one significant digit, two when one is more than TOLERANCE off. */
+/** A PGA in g as the panel's sentence says it: two decimals at most ("0,19", "0,05"), one significant digit below
+ *  0,01 g. The thousandths are in the fold. */
 export function roundG(x) {
   if (!(x > 0)) return 0;
-  for (const digits of [1, 2]) {
-    const step = 10 ** (Math.floor(Math.log10(x)) - digits + 1);
-    const v = Math.round(x / step) * step, d = Math.max(0, -Math.floor(Math.log10(step)));
-    if (Math.abs(v - x) <= TOLERANCE * x || digits === 2) return +v.toFixed(d);
-  }
-  return x;
+  if (x >= 0.01) return Math.round(x * 100) / 100;
+  const step = 10 ** Math.floor(Math.log10(x));
+  return +(Math.round(x / step) * step).toFixed(-Math.floor(Math.log10(step)));
 }
 
 /** A rounded PGA written in `lang`: "0,2", "0,015". */
@@ -80,12 +89,16 @@ export function groundLine(doc, cell, lang) {
   return t("sismo.site.ground", { g: gText(v / MILLI, lang) });
 }
 
-/** The houses' sentence for a unit (one figure): at the default cut, the edge before which half of them was built;
- *  at another cut, the rounded share before it. null for a unit without dwellings of known year. */
+/** The houses' sentence for a unit (one figure): at the default cut, the band of its middle dwelling by age; at
+ *  another cut, the rounded share before it. null for a unit without dwellings of known year. */
 export function housesLine(doc, unit, cut, lang) {
   const s = share(doc, unit, cut);
   if (s == null) return null;
-  if (cut === doc.default_cut) return t("sismo.site.half", { name: unit.name, year: halfEdge(doc, unit) });
+  if (cut === doc.default_cut) {
+    const b = doc.bands[medianBand(doc, unit)];
+    return b.from == null ? t("sismo.site.medianBefore", { name: unit.name, year: b.to + 1 })
+      : t("sismo.site.median", { name: unit.name, a: b.from, b: b.to });
+  }
   return t("sismo.site.share", { name: unit.name, pct: approxPct(s, lang), year: cut });
 }
 

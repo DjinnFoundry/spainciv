@@ -124,6 +124,26 @@ class DotsTest(unittest.TestCase):
         self.assertEqual(got["off"], [])  # not the lens on
         self.assertEqual(len(got["far"]), 0)  # out of view
 
+    def test_rings_stay_when_zoomed_in(self):
+        got = run("""
+            const { dotsOverlay } = await import('./web/js/ext/timeline/dots.js');
+            const grid = { R: 5, cx: (c) => c * 10, cy: () => 0 };
+            const app = { w: { grid, colors: ['#a', '#b'] } };
+            const o = dotsOverlay(app, { id: 'r', z: 40, active: () => true, cells: () => [[0, 1], [1, 8]], ring: '#fff',
+                                         hideZoomed: false });
+            const draw = (scale) => {
+              const ops = [];
+              const ctx = { beginPath() {}, arc: (x, y, r) => ops.push(['arc', x, +r.toFixed(4)]), fill() { ops.push(['fill']); },
+                            stroke() { ops.push(['stroke', this.strokeStyle, +this.lineWidth.toFixed(4)]); } };
+              o.draw(ctx, { scale, x: 0, y: 0, w: 100, h: 100 });
+              return ops;
+            };
+            out({ big: draw(2) });
+        """)
+        # Zoomed in (hexes 10 css px across, dots up to 9): still drawn; hollow, a dark casing then the ring's colour.
+        self.assertEqual(got["big"], [["arc", 0, 1.5], ["stroke", "rgba(12,9,20,.9)", 1.6], ["stroke", "#fff", 0.8],
+                                      ["arc", 10, 3.3], ["stroke", "rgba(12,9,20,.9)", 1.6], ["stroke", "#fff", 0.8]])
+
 
 @unittest.skipUnless(NODE, "node is not installed")
 class YearStepsTest(unittest.TestCase):

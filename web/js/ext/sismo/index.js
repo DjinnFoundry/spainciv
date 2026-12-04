@@ -2,23 +2,26 @@
 // E572-E575).
 //
 //   lens "sismo" in the hazards group, after the wildfires: each land hex takes the IGN's peak ground acceleration for
-//     a 475-year return period at its centre (linear, a fixed domain from 0 to the highest land hex); its tooltip adds
-//     the earthquakes of intensity VII or more whose epicentre is in the hex
+//     a 475-year return period at its centre (square-root scale from 0 to the highest land hex, E572); its tooltip
+//     adds the earthquakes of intensity VII or more whose epicentre is in the hex
 //   lens "viviendas_antes" in the daily-life group, after home ownership: the share of main dwellings built before the
-//     chosen cut (INE, Census 2021), by listed municipality or rest of province; its name carries the cut
+//     chosen cut (INE, Census 2021), by listed municipality or rest of province; its name carries the cut and its
+//     domain fits the hexes at that cut (model.fitDomain, E573)
 //   mode "sismo" (app/lensPanel.js): the dock, opened by either lens; a Ground | Houses switch moves between them and
-//     keeps it open. The answer to the title (this map cannot tell), the cut chips, the card of a clicked hex (ground,
-//     houses and the province's earthquakes, side by side and never combined), Spain's line and the strongest
-//     earthquakes without one, and a fold with the exact figures, the rules and the sources. On a phone the dock is
-//     the bottom sheet with the lens's colour key (panelKey).
-//   overlay "sismo-quakes": while the panel is open, a dot on each hex with an earthquake, bigger the stronger it was,
-//     over either lens. Drawn every frame over the cached map (like timeline/dots.js, whose sizing it shares), with a
-//     fixed colour so it reads on both ramps and at every zoom.
+//     keeps it open. The answer to the title (this map cannot tell), the earthquakes' key and switch, the cut chips
+//     (on the houses lens only), the card of a clicked hex (ringed on the map; ground, houses and the province's
+//     earthquakes, side by side and never combined), Spain's line and the strongest earthquakes without one, and a
+//     fold with the exact figures, the rules and the sources. On a phone the dock is the bottom sheet with the lens's
+//     colour key (panelKey).
+//   overlay "sismo-quakes": while the panel is open and the switch is on, a ring on each hex with an earthquake,
+//     bigger the stronger it was, over either lens: timeline/dots.js with `ring` (hollow, so the hex colour shows
+//     through) and at every zoom.
 //   URL hash: #lens=sismo or #lens=viviendas_antes, &sismo_corte=1971; the default cut is left out.
 // sismo.json loads the first time the panel opens. A cut change replaces the houses lens's `values` and repaints with
 // refreshLens() only, so A18 and A26 stay intact. The rules live in model.js.
 import { country } from "../../app/country.js";
 import { flyToCells } from "../../app/flyToCells.js";
+import { dotsOverlay } from "../timeline/dots.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
 import { esc, fixed, int, pct } from "../../format.js";
@@ -31,8 +34,9 @@ const IDS = { ground: "sismo", houses: "viviendas_antes" };
 const AFTER = { ground: "wildfires", houses: "homeownership" };
 const FLY_SCALE = 2.4; // css px per km at most when an earthquake's hex flies into view
 const TOP_QUAKES = 12; // the strongest earthquakes listed without a hex
-const DOT = { min: 4, per: 1.4, max: 11 }; // css px: min + per × log2(weight) (model.dotCells), as timeline/dots.js
-const DOT_FILL = "rgba(255,244,214,.92)", DOT_RIM = "rgba(12,9,20,.9)";
+const DOT = { min: 2.5, per: 1.1, max: 7 }; // ring radius in css px: min + per × log2(weight) (model.dotCells)
+const RING = "rgba(255,244,214,.95)";
+const BAR_BEFORE = M.HOUSES_RAMP[4], BAR_AFTER = "rgba(255,244,214,.28)"; // the card's bars: built before / after the cut
 
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
@@ -41,13 +45,13 @@ export function install(app) {
   const anchor = (k) => app.lensById.get(AFTER[k]);
   const ground = {
     id: IDS.ground, group: anchor("ground")?.group ?? "hazards", name: t("sismo.ground.lens"), emoji: "〰️",
-    format: "float", decimals: 2, unit: "g", scale: "linear", domain: [0, 0.3], higher_is: "neutral",
+    format: "float", decimals: 2, unit: "g", unit_in_value: true, scale: "sqrt", domain: [0, 0.3], higher_is: "neutral",
     source: "ign_peligrosidad", description: t("sismo.ground.desc"), ramp: M.GROUND_RAMP,
     values: new Array(n).fill(null), null_label: t("sismo.loading"), click_hint: t("sismo.clickHint"),
   };
   const houses = {
-    id: IDS.houses, group: anchor("houses")?.group ?? "life", name: t("sismo.houses.lens", { year: 1981 }), emoji: "🏚️",
-    format: "pct", decimals: 0, scale: "linear", domain: [0, 1], bounded: true, higher_is: "neutral",
+    id: IDS.houses, group: anchor("houses")?.group ?? "life", name: t("sismo.houses.lensBare"), emoji: "🏚️",
+    format: "pct", decimals: 0, scale: "linear", domain: [0, 1], higher_is: "neutral",
     unit: t("sismo.houses.unit"), source: "ine_censo_viviendas", description: t("sismo.houses.desc"),
     ramp: M.HOUSES_RAMP, values: new Array(n).fill(null), null_label: t("sismo.loading"), click_hint: t("sismo.clickHint"),
   };
@@ -57,6 +61,7 @@ export function install(app) {
   const ours = () => lenses.includes(app.state.lens);
 
   let doc = null, byCode = new Map(), cut = null, wanted = null, picked = null, token = 0, el = {}, mark = null, dots = [];
+  let showDots = true;
   const loading = () => (doc ? Promise.resolve(doc) : app.loadData(FILE).catch(() => null).then((d) => {
     if (!d?.pga || !d.units || d.pga.length !== n) return null;
     doc = d;
@@ -78,7 +83,8 @@ export function install(app) {
   };
 
   function paintHouses() {
-    Object.assign(houses, { values: M.hexValues(doc, cut), name: t("sismo.houses.lens", { year: cut }),
+    const values = M.hexValues(doc, cut);
+    Object.assign(houses, { values, domain: M.fitDomain(values), name: t("sismo.houses.lens", { year: cut }),
                             null_label: t("sismo.none"), note: doc.notes.units });
     if (app.state.lens === houses) app.refreshLens();
   }
@@ -91,26 +97,9 @@ export function install(app) {
     if (hash) app.hash.update();
   }
 
-  // --- the earthquakes' dots ---------------------------------------------------------------------------------------
-  const overlay = {
-    id: "sismo-quakes", z: 40,
-    draw(ctx, cam) {
-      const g = app.w.grid, s = cam.scale;
-      if (!doc || !ours() || !panel.dock) return;
-      const hw = cam.w / 2 / s + DOT.max / s, hh = cam.h / 2 / s + DOT.max / s;
-      ctx.lineWidth = 1.2 / s;
-      ctx.strokeStyle = DOT_RIM;
-      ctx.fillStyle = DOT_FILL;
-      for (const [c, w] of dots) {
-        const r = Math.min(DOT.max, DOT.min + DOT.per * Math.log2(w)), x = g.cx(c), y = g.cy(c);
-        if (Math.abs(x - cam.x) > hw || Math.abs(y - cam.y) > hh) continue;
-        ctx.beginPath();
-        ctx.arc(x, y, r / s, 0, 2 * Math.PI);
-        ctx.fill();
-        ctx.stroke();
-      }
-    },
-  };
+  // --- the earthquakes' rings --------------------------------------------------------------------------------------
+  const overlay = dotsOverlay(app, { id: "sismo-quakes", z: 40, active: () => !!doc && showDots && ours() && !!panel.dock,
+                                     cells: () => dots, size: DOT, ring: RING, hideZoomed: false });
   let offDots = null;
 
   // --- the panel ---------------------------------------------------------------------------------------------------
@@ -128,7 +117,7 @@ export function install(app) {
         if (!d) return message(dock, "sismo.loadError");
         cut = doc.cuts.includes(wanted) ? wanted : doc.default_cut; // a cut the file lacks: the default
         wanted = null;
-        if (ours()) app.refreshLens();
+        if (app.state.lens === ground) app.refreshLens(); // the houses lens repaints in paintHouses()
         paintHouses();
         build();
         render();
@@ -173,6 +162,9 @@ export function install(app) {
     const cell = ev.city ? ev.city.cell : ev.cell;
     if (cell == null || cell < 0 || app.w.raw.owner[cell] < 0) return true;
     picked = cell;
+    unmark();
+    mark = { cells: new Set([cell]) };
+    app.setHighlight(mark);
     render();
     return true;
   });
@@ -194,8 +186,12 @@ export function install(app) {
       <p>${esc(t("sismo.answer"))}</p>
       <div class="wk-jumps av-ctl" role="group" aria-label="${esc(t("sismo.switchLabel"))}" data-switch>${switches}</div>
       ${panelKey()}
-      <h3 class="wk-h3">${esc(t("sismo.cuts"))}</h3>
-      <div class="wk-jumps av-ctl" role="group" aria-label="${esc(t("sismo.cuts"))}" data-cuts>${chips}</div>
+      <div class="wk-jumps av-ctl"><button type="button" class="wk-btn" data-dots aria-pressed="true">${esc(t("sismo.dots"))}</button></div>
+      <p class="muted wk-note">${esc(t("sismo.dotsKey"))}</p>
+      <div data-cutbox>
+        <h3 class="wk-h3">${esc(t("sismo.cuts"))}</h3>
+        <div class="wk-jumps av-ctl" role="group" aria-label="${esc(t("sismo.cuts"))}" data-cuts>${chips}</div>
+      </div>
       <div data-site></div>
       <details class="mu-details">
         <summary>${esc(t("sismo.exactTitle"))}</summary>
@@ -209,7 +205,13 @@ export function install(app) {
         <p class="muted wk-note">${links}</p>
       </details>`;
     const q = (s) => dock.querySelector(s);
-    el = { site: q("[data-site]"), exact: q("[data-exact]"), cuts: q("[data-cuts]"), switch: q("[data-switch]") };
+    el = { site: q("[data-site]"), exact: q("[data-exact]"), cuts: q("[data-cuts]"), switch: q("[data-switch]"),
+           cutbox: q("[data-cutbox]"), dots: q("[data-dots]") };
+    el.dots.onclick = () => {
+      showDots = !showDots;
+      el.dots.setAttribute("aria-pressed", String(showDots));
+      app.requestDraw();
+    };
     el.cuts.onclick = (e) => {
       const b = e.target.closest?.("[data-cut]");
       if (b) choose(+b.dataset.cut);
@@ -221,6 +223,7 @@ export function install(app) {
     el.site.onclick = (e) => {
       if (e.target.closest?.("[data-unpick]")) {
         picked = null;
+        unmark();
         return render();
       }
       const c = e.target.closest?.("[data-cell]")?.dataset.cell;
@@ -230,18 +233,35 @@ export function install(app) {
     };
   }
 
+  // The map's name of a hex: the listed municipality whose unit it is (one may have claimed it, E573), else the
+  // municipality at its centre, else its province.
+  const hexName = (cell) => {
+    const k = doc.unit_of[cell], unit = k == null ? null : doc.units[k];
+    if (unit && !unit.rest_of) return unit.name;
+    const c = app.w.raw.county[cell];
+    return c >= 0 ? app.w.raw.counties[c].name : app.w.raw.states[app.w.raw.owner[cell]].name;
+  };
+
+  // A magnitude with its type as the catalogue gives it: «magnitud 5,1 (Mw)», «magnitud 5,7 (Mw estimada)».
+  const magText = (qk) => qk.mag == null ? "" : ` · ${t(qk.mag_type ? (qk.mag_est ? "sismo.quake.magEst" : "sismo.quake.mag")
+    : "sismo.quake.magNoType", { mag: fixed(qk.mag, 1), type: qk.mag_type })}`;
+
+  // A row leads with the map's municipality; the catalogue's own place («NE LORCA.MU») follows, as it writes it.
   const quakeRow = (qk) => {
     const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
       .format(new Date(qk.date + "T00:00:00Z"));
-    const mag = qk.mag != null ? ` · ${t("sismo.quake.mag", { mag: fixed(qk.mag, 1) })}` : "";
     return `<li><button type="button" class="wk-row" data-cell="${qk.cell}" title="${esc(t("sismo.quake.show"))}">
-      <span class="wk-name">${esc(qk.place)}</span><span class="wk-val">${esc(qk.int)}</span>
-      <span class="wk-amt muted">${esc(day)}${esc(mag)}</span></button></li>`;
+      <span class="wk-name">${esc(hexName(qk.cell))}</span><span class="wk-val">${esc(qk.int)}</span>
+      <span class="wk-amt muted">${esc(day)}${esc(magText(qk))} · ${esc(t("sismo.quake.place", { place: qk.place }))}</span></button></li>`;
   };
 
-  // «Sin Cartagena, Lorca, Molina de Segura y Murcia»: the listed municipalities a rest of province leaves out.
-  const restLine = (unit) => t("sismo.site.restOf", { list: new Intl.ListFormat(locale, { type: "conjunction" })
-    .format(unit.rest_of.map((c) => byCode.get(c)?.name ?? c)) });
+  // «Sin Cartagena, Lorca, Molina de Segura y Murcia»: the listed municipalities a rest of province leaves out; and
+  // those it keeps because they have no hex (E573).
+  const list = (names) => new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
+  const restLine = (unit) => [
+    unit.rest_of.length ? t("sismo.site.restOf", { list: list(unit.rest_of.map((c) => byCode.get(c)?.name ?? c)) }) : "",
+    unit.with ? t("sismo.site.restWith", { list: list(unit.with) }) : "",
+  ].filter(Boolean).join(" ");
 
   function siteCard(cell) {
     const l = lang();
@@ -255,19 +275,18 @@ export function install(app) {
     const w = (v) => `${(100 * v / top).toFixed(1)}%`;
     const bars = rows.map((b) => `<li class="wk-row wk-fixed">
         <span class="wk-name">${esc(b.name)}</span><span class="wk-val">${esc(pct(b.share, 0))}</span>
-        <span class="wk-bar" style="position:relative"><i style="width:${w(b.share)};background:${b.before ? M.HOUSES_RAMP[5] : M.HOUSES_RAMP[1]}"></i>
-        <i style="position:absolute;top:0;left:0;height:100%;width:${w(b.spain)};background:none;box-shadow:inset 0 0 0 1px rgba(255,244,214,.75)"></i></span></li>`).join("");
-    const county = app.w.raw.county[cell] >= 0 ? app.w.raw.counties[app.w.raw.county[cell]].name : prov.name;
+        <span class="wk-bar" style="position:relative"><i style="width:${w(b.share)};background:${b.before ? BAR_BEFORE : BAR_AFTER}"></i>
+        <i style="position:absolute;top:0;left:0;height:100%;width:${w(b.spain)};background:none;box-shadow:inset 0 0 0 2px rgba(255,244,214,.9)"></i></span></li>`).join("");
     return `
-      <h3 class="wk-h3">${esc(t("sismo.site.title", { name: county }))}</h3>
+      <h3 class="wk-h3">${esc(t("sismo.site.title", { name: hexName(cell) }))}</h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px">
         <section><h3 class="wk-h3">${esc(t("sismo.site.groundHead"))}</h3><p>${esc(groundText)}</p></section>
         <section><h3 class="wk-h3">${esc(t("sismo.site.housesHead"))}</h3>
           <p>${esc(homes ?? t("sismo.site.noHouses"))}</p>
-          ${unit?.rest_of ? `<p class="muted wk-note">${esc(restLine(unit))}</p>` : ""}
+          ${unit?.rest_of && restLine(unit) ? `<p class="muted wk-note">${esc(restLine(unit))}</p>` : ""}
         </section>
       </div>
-      ${unit ? `<p class="muted wk-note">${esc(t("sismo.barsNote"))}</p><ol class="wk-list">${bars}</ol>` : ""}
+      ${unit ? `<p class="muted wk-note">${esc(t("sismo.barsNote", { year: cut }))}</p><ol class="wk-list">${bars}</ol>` : ""}
       <h3 class="wk-h3">${esc(t("sismo.site.quakesHead", { name: prov.name }))}</h3>
       ${quakes.length ? `<ol class="wk-list">${quakes.map(quakeRow).join("")}</ol>` : `<p class="muted">${esc(t("sismo.site.noQuakes"))}</p>`}
       <div class="wk-jumps"><button type="button" class="wk-btn" data-unpick>${esc(t("sismo.site.clear"))}</button></div>`;
@@ -305,6 +324,7 @@ export function install(app) {
     const dock = panel.dock;
     dock.querySelectorAll("[data-cut]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.cut === cut)));
     dock.querySelectorAll("[data-lens]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lens === app.state.lens?.id)));
+    el.cutbox.hidden = app.state.lens !== houses; // a cut changes only the houses lens
     el.site.innerHTML = picked == null ? spainCard() : siteCard(picked);
     el.exact.innerHTML = exact(picked);
     const l = app.state.lens;
