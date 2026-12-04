@@ -122,7 +122,7 @@ class LadderTest(unittest.TestCase):
             out({ same: JSON.stringify(P.score(a)) === JSON.stringify(before) && JSON.stringify(before) === JSON.stringify(P.score(scripted())),
                   code: P.encode(a) === code, version: P.VERSION });
         """)
-        self.assertEqual(got, {"same": True, "code": True, "version": "P2"})
+        self.assertEqual(got, {"same": True, "code": True, "version": "P3"})
 
     def test_a_decoded_code_climbs_the_same_ladder(self):
         got = run("""

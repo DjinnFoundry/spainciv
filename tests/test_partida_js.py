@@ -1525,7 +1525,7 @@ class ScenarioTest(unittest.TestCase):
         self.assertEqual(got["years"], [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1981, 1991])
         self.assertEqual(got["today"], 2016)  # today's game keeps its years
         self.assertEqual((got["scenario"], got["parts"], got["play"]), ("1900", ["people"], 1991))
-        self.assertEqual(got["normal"], ["food", "production", "science", "culture", "people", "entorno"])
+        self.assertEqual(got["normal"], ["food", "production", "science", "culture", "people", "entorno", "oficios"])
 
     def test_only_the_residents_score(self):
         got = self.run9("""
@@ -1599,7 +1599,7 @@ class ScenarioTest(unittest.TestCase):
                   other: P.decode(d9, other), g: P.decode(d9, governed), govern: P.govern(h, 'people'), err: P.governError(h),
                   advisors: P.advisorGames(g).length, today: P.decode(d, code).warning });
         """)
-        self.assertRegex(got["code"], r"^P2-[0-9a-z]{6}-l-")
+        self.assertRegex(got["code"], r"^P3-[0-9a-z]{6}-l-")
         self.assertTrue(got["same"])
         self.assertIsNone(got["warning"])
         self.assertEqual(got["scenario"], "1900")

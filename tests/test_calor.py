@@ -156,6 +156,7 @@ class HeldTest(unittest.TestCase):
         with mock.patch("pipeline.countries.active", return_value=mock.Mock(id="es")), \
                 mock.patch.object(catalog, "active", return_value=mock.Mock(id="es")), \
                 mock.patch.object(catalog, "write_web", side_effect=lambda name, doc: out.setdefault(name, doc)), \
+                mock.patch.object(catalog, "write_web_raw"), \
                 mock.patch.object(catalog, "load_interim_payload", return_value={}), \
                 mock.patch.object(catalog, "read_manifest", return_value={}), \
                 mock.patch.dict("os.environ", {}, clear=True):
