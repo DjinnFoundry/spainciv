@@ -2,14 +2,15 @@
 // community, the score in a large hexagon, the Heritage victory, the points of each part, the mark against the best
 // game the search found (A209) and the site. A free game also draws Spain's land with its territories. A daily card
 // names the day's community, the same for every player that day, but draws no map and names no city, so it cannot show
-// anyone yet to play where the points are (DECISIONS E246, A133).
+// anyone yet to play where the points are (DECISIONS E246, A133). A scenario's card (A353) names it in the title, says
+// whether its goal was met in place of the victory and leaves out the breakdown of its one scoring part.
 import { country } from "../../app/country.js";
 import { SANS, SERIF, fit } from "../../app/share.js";
 import { int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { landBox } from "./albumPanel.js";
 import { CARD_H, CARD_W, DIM_GOLD, GOLD, cardSite, frameCard, hexagon, newCard } from "./card.js";
-import { COLORS, EMOJI, PARTS, heritageVictory, territory } from "./partida.js";
+import { COLORS, EMOJI, heritageVictory, objective, partsOf, territory } from "./partida.js";
 
 const SEA = "#0d2a47";
 const LAND = "rgb(78,74,62)";
@@ -41,7 +42,7 @@ export function fitSize(ctx, text, maxW, font, { max = 110, step = 6, min = 40 }
  *  mark (nota.js notaShare; none without a reference). */
 export function partidaCard(game, s, w, region = "", nota = "") {
   const { cv, ctx } = newCard();
-  const v = heritageVictory(game.data, territory(game));
+  const v = heritageVictory(game.data, territory(game)), sc = game.data.scenario;
   const free = game.mode !== "daily";
 
   if (free) {
@@ -81,7 +82,7 @@ export function partidaCard(game, s, w, region = "", nota = "") {
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#b9ab88";
   ctx.font = `italic 26px ${SERIF}`;
-  ctx.fillText(fit(ctx, t("game.pt.name"), width), x, 110);
+  ctx.fillText(fit(ctx, sc ? t("game.pt.name1900") : t("game.pt.name"), width), x, 110);
   ctx.fillStyle = GOLD;
   ctx.font = `40px ${SERIF}`;
   const head = free ? t("game.pt.mode.free") : t("game.pt.cardDaily", { n: game.day, region });
@@ -96,16 +97,20 @@ export function partidaCard(game, s, w, region = "", nota = "") {
   }
   ctx.font = `26px ${SERIF}`;
   const y0 = free ? 330 : 260;
-  ctx.fillText(fit(ctx, v.won ? t("game.pt.victory") : t("game.pt.noVictory"), width), x, y0);
+  const headline = sc ? t(objective(game).grew ? "game.pt.goal" : "game.pt.noGoal") : t(v.won ? "game.pt.victory" : "game.pt.noVictory");
+  ctx.fillText(fit(ctx, headline, width), x, y0);
   ctx.font = `17px ${SANS}`;
   ctx.fillStyle = "#d8cba8";
   ctx.fillText(fit(ctx, v.classes.map((c) => t(`game.pt.class.${c}`)).join(" · "), width), x, y0 + 38); // the classes reached
-  ctx.font = `22px ${SANS}`;
-  ctx.fillStyle = "#f3e6c4";
-  ctx.fillText(fit(ctx, PARTS.map((p) => `${EMOJI[p]} ${int(Math.round(s.parts[p]))}`).join("  "), width), x, y0 + 96);
+  const parts = partsOf(game.data);
+  if (parts.length > 1) { // a scenario's one part is the score itself
+    ctx.font = `22px ${SANS}`;
+    ctx.fillStyle = "#f3e6c4";
+    ctx.fillText(fit(ctx, parts.map((p) => `${EMOJI[p]} ${int(Math.round(s.parts[p]))}`).join("  "), width), x, y0 + 96);
+  }
   ctx.font = `italic 16px ${SANS}`;
   ctx.fillStyle = "#b9ab88";
-  ctx.fillText(fit(ctx, t("game.pt.cardRule"), width), x, y0 + 132);
+  ctx.fillText(fit(ctx, t(sc ? "game.pt.cardRule1900" : "game.pt.cardRule"), width), x, y0 + 132);
   if (nota) {
     ctx.font = `22px ${SERIF}`;
     ctx.fillStyle = GOLD;

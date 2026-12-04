@@ -305,6 +305,11 @@ def model_id(doc_: dict, people: list, lenses: dict, wonders: list, world: dict,
         "world": [world["owner"], world["grid"], world["water"], world["rivers"]],
         "nation": nation_yields,
     }
+    return short_id(body)
+
+
+def short_id(body) -> str:
+    """Six base-36 characters of a sha256 over `body` as sorted, compact JSON (A131)."""
     n = int(hashlib.sha256(json.dumps(body, separators=(",", ":"), sort_keys=True).encode()).hexdigest(), 16)
     digits = "0123456789abcdefghijklmnopqrstuvwxyz"
     out = ""

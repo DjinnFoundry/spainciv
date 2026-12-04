@@ -144,6 +144,11 @@ class BattlesLinkTest(unittest.TestCase):
         self.assertEqual(got["backed"]["window"], f"{start}–{start + 9}")
         self.assertEqual(got["lens"], got["castles"])
 
+    def test_another_link_does_not_open_the_panel(self):
+        # A link without the battles' keys (another extension's, pasted in the address bar) leaves the panel closed.
+        got = drive("await go(''); await paste('#juego=1&x=1'); out(shown());")
+        self.assertEqual((got["mode"], got["lens"]), (None, None))
+
     def test_a_link_with_a_century_and_every_age(self):
         got = drive("""
             await go('#lens=batallas&batallas_anio=1808&batallas_paso=100');

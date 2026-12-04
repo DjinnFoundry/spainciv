@@ -1492,6 +1492,273 @@ class RenderingTest(unittest.TestCase):
 
 
 
+# «Tres ciudades en 1900» (A352, A353): the same model on partida_1900.json, as partidaPanel.loadScenario builds it.
+SCENARIO = """
+const part9 = load('partida_1900');
+const d9 = P.partidaData({ w, part: part9, people: null, lenses: new Map(), wonders: [], resources: null,
+                           states: load('states'), nation: null });
+const in9 = (n, region) => d9.part.cells.find((c) => d9.nameOf(c) === n && (region == null || d9.regionOf(c) === region));
+// A free game of 1900: Madrid in 1900, Bilbao in 1901 (the census of 1910), Sevilla in 1920, every border by default.
+function played9() {
+  const g = P.newGame(d9, 'free');
+  P.found(g, in9('Madrid'));
+  P.endTurn(g);
+  P.found(g, in9('Bilbao'));
+  P.endTurn(g);
+  P.found(g, in9('Sevilla'));
+  while (!g.over) P.endTurn(g);
+  return g;
+}
+"""
+
+
+@unittest.skipUnless(G.NODE and (ROOT / "sites" / "es" / "data" / "partida_1900.json").exists(), "no node or no 1900 data")
+class ScenarioTest(unittest.TestCase):
+    def run9(self, body, lang="es"):
+        return run(SCENARIO + body, lang)
+
+    def test_the_turns_are_the_censuses(self):
+        got = self.run9("""
+            out({ years: Array.from({ length: P.TURNS }, (_, k) => P.yearOf(k, d9)), today: P.yearOf(0), scenario: d9.scenario,
+                  parts: P.partsOf(d9), normal: P.partsOf(d), play: P.playYear(played9()) });
+        """)
+        self.assertEqual(got["years"], [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1981, 1991])
+        self.assertEqual(got["today"], 2016)  # today's game keeps its years
+        self.assertEqual((got["scenario"], got["parts"], got["play"]), ("1900", ["people"], 1991))
+        self.assertEqual(got["normal"], ["food", "production", "science", "culture", "people", "entorno"])
+
+    def test_only_the_residents_score(self):
+        got = self.run9("""
+            const g = played9(), s = P.score(g);
+            const madrid1900 = P.perMyriad(P.territoryYields(d9, P.ring(P.newGame(d9, 'free'), in9('Madrid')), 1900).people, d9.spainPop(1900));
+            const all = Object.fromEntries(d9.part.years.map((y) => [y, P.perMyriad(P.territoryYields(d9, d9.part.cells, y).people, d9.spainPop(y))]));
+            out({ parts: s.parts, total: s.total, first: g.points[0][0].people, madrid1900, all,
+                  placed: Object.fromEntries(d9.part.years.map((y) => [y, d9.part.placed[y] / d9.part.spain_pop[y]])),
+                  victory: P.heritageVictory(d9, P.territory(g)), entorno: P.entornoGain(g, [P.frontier(g, 0)[0]]) });
+        """)
+        for k in ("food", "production", "science", "culture", "entorno"):
+            self.assertEqual(got["parts"][k], 0, k)
+        self.assertGreater(got["parts"]["people"], 0)
+        self.assertEqual(got["total"], round(got["parts"]["people"]))
+        # Madrid's unit of 1900 (540,109 residents and the 12 municipalities it took in by 1960) is spread over all its
+        # hexes by today's Padrón weights: the seven of the ring hold about a third of it.
+        self.assertGreater(got["madrid1900"], 50)
+        self.assertGreater(got["first"], got["madrid1900"])  # Madrid's first turn: its ring plus its first border hex
+        for y, share in got["all"].items():  # all of Spain is the share of its residents placed on the map
+            self.assertAlmostEqual(share, 1e4 * got["placed"][y], delta=0.5, msg=y)
+            self.assertGreater(got["placed"][y], 0.99, y)
+        self.assertEqual(got["victory"], {"won": False, "classes": []})
+        self.assertEqual(got["entorno"], 0)
+
+    def test_a_city_grows_by_the_most_residents(self):
+        got = self.run9("""
+            const g = P.newGame(d9, 'free');
+            P.found(g, in9('Madrid'));
+            const year = P.playYear(g), front = P.frontier(g, 0);
+            const best = front.reduce((b, c) => (d9.popOf(c, year) > d9.popOf(b, year) ? c : b), front[0]);
+            out({ default: P.growth(g)[0].cell, best, style: P.defaultStyle(d9), normal: P.defaultStyle(d) });
+        """)
+        self.assertEqual(got["default"], got["best"])
+        self.assertEqual((got["style"], got["normal"]), ("people", "culture"))
+
+    def test_the_goal(self):
+        for lang in ("es", "en"):
+            got = self.run9("""
+                const g = played9(), o = P.objective(g);
+                const cells = [...P.territory(g)];
+                const then = P.perMyriad(P.territoryYields(d9, cells, 1900).people, d9.spainPop(1900));
+                const now = P.perMyriad(P.territoryYields(d9, cells, 1991).people, d9.spainPop(1991));
+                out({ o, then, now, verdict: P.verdict(g, false, LANG), shared: P.verdict(g, true, LANG),
+                      share: P.shareText(g, P.score(g), 'https://x/#juego=partida&partida1900=' + P.encode(g)) });
+            """, lang)
+            o = got["o"]
+            self.assertAlmostEqual(o["then"], got["then"])
+            self.assertAlmostEqual(o["now"], got["now"])
+            self.assertEqual((o["first"], o["last"]), (1900, 1991))
+            self.assertEqual(o["grew"], got["now"] > got["then"])  # Madrid, Bilbao and Sevilla grew more than Spain
+            self.assertTrue(o["grew"])
+            self.assertIn("1991", got["verdict"])
+            # The share at the end as a percentage of the share at the start, one rounded figure.
+            pct = round(100 * o["now"] / o["then"])
+            self.assertRegex(got["verdict"], r"\d+\s?%")
+            self.assertLess(abs(int(re.search(r"(\d+)\s?%", got["verdict"]).group(1)) - pct), 0.1 * pct)
+            self.assertEqual(copy.web_problems(got["verdict"], lang), [])
+            self.assertEqual(copy.web_problems(got["shared"], lang), [])
+            self.assertNotRegex(got["share"], r"Madrid|Bilbao|Sevilla")
+            self.assertIn("1900", got["share"].splitlines()[0])
+            self.assertRegex(got["share"].splitlines()[2], r"^👥 \d+$")  # the one part that scores
+
+    def test_the_code(self):
+        got = self.run9("""
+            const g = played9(), code = P.encode(g), back = P.decode(d9, code);
+            const other = code.replace(d9.id, d9.id === 'zzzzzz' ? 'yyyyyy' : 'zzzzzz');
+            const h = P.newGame(d9, 'free');
+            P.found(h, in9('Madrid'));
+            const governed = P.encode(h) + 'g004';
+            out({ code, same: P.score(back.game).total === P.score(g).total, warning: back.warning, scenario: back.game.data.scenario,
+                  other: P.decode(d9, other), g: P.decode(d9, governed), govern: P.govern(h, 'people'), err: P.governError(h),
+                  advisors: P.advisorGames(g).length, today: P.decode(d, code).warning });
+        """)
+        self.assertRegex(got["code"], r"^P2-[0-9a-z]{6}-l-")
+        self.assertTrue(got["same"])
+        self.assertIsNone(got["warning"])
+        self.assertEqual(got["scenario"], "1900")
+        self.assertEqual(got["other"], {"error": "scenarioData"})  # a 1900 code made on other data is refused
+        self.assertEqual(got["g"], {"error": "illegal"})  # no hand-over in 1900
+        self.assertEqual((got["govern"], got["err"], got["advisors"]), ("scenario", "scenario", 0))
+        self.assertEqual(got["today"], "data")  # today's game would play it on today's data, with its notice
+
+    def test_the_explorer_works_in_1900(self):
+        got = self.run9("""
+            const g = P.newGame(d9, 'daily', 3), z = in9('Zaragoza', '02');
+            const err = P.explore(g, z);
+            const seen = g.seen.size;
+            P.endTurn(g);
+            P.found(g, z);
+            out({ err, seen, known: P.isKnown(g, z), sentence: P.previewSentence(P.newGame(d9, 'free'), z, LANG) });
+        """)
+        self.assertIsNone(got["err"])
+        self.assertGreaterEqual(got["seen"], 4)
+        self.assertTrue(got["known"])
+
+    def test_every_sentence_carries_one_rounded_figure(self):
+        for lang in ("es", "en"):
+            got = self.run9("""
+                const g = played9();
+                const f = P.newGame(d9, 'free');
+                P.found(f, in9('Bilbao'));
+                out({ prose: [...P.prose(g, LANG), ...P.prose(g, LANG, true), ...P.frontier(f, 0).map((c) => P.growthSentence(f, c, LANG)),
+                              P.previewSentence(f, in9('Bilbao'), LANG)] });
+            """, lang)
+            self.assertGreater(len(got["prose"]), 10)
+            if lang == "es":  # Madrid's hexes hold millions by 1991: «casi cuatro millones de habitantes»
+                self.assertTrue(any(re.search(r"millones de habitantes", x) for x in got["prose"]), got["prose"][:3])
+            for text in got["prose"]:
+                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
+
+    def test_the_button_comes_only_with_its_data_file(self):
+        self.assertFalse((ROOT / "web" / "data" / "partida_1900.json").exists())  # the US has no such file
+        got = G.run(ScenarioDockTest.DOCK.replace("'partida_1900', ", "") + """
+            h.hashes.juego.set('partida');
+            for (let k = 0; k < 200 && !gmPanel().includes('pt-'); k++) await tick();
+            out({ button: gmPanel().includes('pt-switch'), key: 'partida1900' in h.hashes });
+        """)
+        self.assertEqual(got, {"button": False, "key": False})
+
+
+@unittest.skipUnless(G.NODE and (ROOT / "sites" / "es" / "data" / "partida_1900.json").exists(), "no node or no 1900 data")
+class ScenarioDockTest(unittest.TestCase):
+    """The scenario as the page wires it (ext/game/index.js): links of either key (#partida, #partida1900), the switch, the
+    two saves and the stats, on the dock harness of test_game_js with its stand-in hash and localStorage."""
+
+    DOCK = G.GameDockTest.SETUP + """
+        setCountry({ country: { ...world.country, lang: LANG, locale: 'es-ES', game: true, site_url: 'x',
+          data: ['personajes', 'wonders', 'resources', 'infrastructure', 'partida_1900', 'partida', 'habitantes'] } }, null);
+        const { t } = await import('./web/js/i18n.js');
+        const { esc } = await import('./web/js/format.js');
+        const PT = await import('./web/js/ext/game/partida.js');
+        const h = harness();
+        Object.assign(h.app.data, { nation: load('nation'), resources: load('resources'), sources: load('sources') });
+        h.app.emit = () => {};
+        const panelEl = () => h.dock.querySelector('#gm-panel');
+        const gmPanel = () => String(panelEl().innerHTML);
+        const settle = async (test) => { for (let k = 0; k < 400 && !test(gmPanel()); k++) await tick(); return gmPanel(); };
+        const scenarioTitle = (html) => /<h3 class="gm-sub">[^<]*· 1900<\/h3>/.test(html);
+        const stored = (name) => mem.get('spainciv.' + name) ?? null;
+        // Codes: a free game of each data, made through the model on the files the tab loads.
+        const d9 = PT.partidaData({ w, part: load('partida_1900'), people: null, lenses: new Map(), wonders: [], resources: null,
+                                    states, nation: null });
+        const free9 = PT.newGame(d9, 'free');
+        PT.found(free9, d9.part.cells.find((c) => d9.nameOf(c) === 'Madrid'));
+        while (!free9.over) PT.endTurn(free9);
+        const code9 = PT.encode(free9);
+    """
+
+    def test_a_scenario_link_opens_on_the_scenario(self):
+        got = G.run(self.DOCK + """
+            // #juego=partida&partida1900=<code>, as the page reads it.
+            h.hashes.partida1900.set(code9);
+            h.hashes.juego.set('partida');
+            const html = await settle((x) => scenarioTitle(x) && x.includes('pt-end'));
+            out({ scenario: scenarioTitle(html), shared: html.includes(esc(t('game.pt.titleShared'))),
+                  notices: ['scenarioData', 'data'].filter((k) => html.includes(esc(t('game.pt.code.' + k)))) });
+        """)
+        self.assertEqual(got, {"scenario": True, "shared": True, "notices": []})
+
+    def test_a_scenario_code_without_its_key_and_a_later_todays_link(self):
+        got = G.run(self.DOCK + """
+            h.hashes.partida.set(code9); // #juego=partida&partida=<a 1900 code>, under today's key
+            h.hashes.juego.set('partida');
+            const lost = await settle((x) => scenarioTitle(x) && x.includes('pt-end'));
+            // Then a today's link arrives while the tab is open: the hash sets every key, #partida1900 to null.
+            const dd = await (await import('./web/js/ext/game/partidaPanel.js')).loadPartida(h.app, w);
+            const today = PT.newGame(dd, 'free');
+            PT.found(today, dd.part.cells.find((c) => dd.nameOf(c) === 'Madrid'));
+            while (!today.over) PT.endTurn(today);
+            h.hashes.partida1900.set(null);
+            h.hashes.partida.set(PT.encode(today));
+            const back = await settle((x) => !scenarioTitle(x) && x.includes('pt-end'));
+            out({ lost: scenarioTitle(lost), rescored: lost.includes(esc(t('game.pt.code.data'))),
+                  back: !scenarioTitle(back), backNotice: back.includes(esc(t('game.pt.code.data'))) });
+        """)
+        self.assertEqual(got, {"lost": True, "rescored": False, "back": True, "backNotice": False})
+
+    def test_switching_keeps_the_saves_apart_and_the_stats_out(self):
+        got = G.run(self.DOCK + """
+            h.hashes.juego.set('partida');
+            await settle((x) => x.includes('pt-switch'));
+            const before = stored('partida');
+            panelEl().querySelector('.pt-switch').onclick(); // «Jugar en 1900»
+            const shown = await settle(scenarioTitle);
+            // A daily game of 1900: one city founded in the day's community, then every turn to the end.
+            for (const c of d9.part.cells) { if (h.click(c) && JSON.parse(stored('partida1900') || '{}').daily?.code?.includes('f')) break; }
+            for (let k = 0; k < 10; k++) panelEl().querySelector('.pt-end-turn').onclick?.();
+            const finished = await settle((x) => x.includes('pt-end'));
+            const saved1900 = JSON.parse(stored('partida1900'));
+            panelEl().querySelector('.pt-switch').onclick(); // «Volver a la partida de hoy»
+            const today = await settle((x) => !scenarioTitle(x) && x.includes('pt-'));
+            out({ shown: scenarioTitle(shown), finished: finished.includes('pt-end'), daily: !!saved1900.daily?.code,
+                  stats1900: saved1900.stats ?? null, untouched: stored('partida') === before, today: !scenarioTitle(today),
+ });
+        """)
+        self.assertTrue(got["shown"])
+        self.assertTrue(got["finished"])
+        self.assertTrue(got["daily"])
+        self.assertIsNone(got["stats1900"])  # a scenario game counts in no stats
+        self.assertTrue(got["untouched"])  # today's save is not touched by the scenario
+        self.assertTrue(got["today"])
+
+    def test_a_link_arriving_while_the_game_loads_logs_nothing(self):
+        got = G.run(self.DOCK + """
+            const errors = [];
+            const error = console.error;
+            console.error = (...a) => { const m = a.map(String).join(' '); if (!m.includes('ExperimentalWarning')) errors.push(m); };
+            h.hashes.juego.set('partida');
+            await settle((x) => x.includes('pt-'));
+            h.close();
+            // A pasted link reopens the game: its juego key opens the dock, whose game is still loading when the code
+            // arrives (the dock is there, the game not yet).
+            h.hashes.juego.set('partida');
+            try { h.hashes.partida1900.set(code9); } catch (e) { errors.push(String(e)); }
+            const html = await settle((x) => scenarioTitle(x) && x.includes('pt-end'));
+            console.error = error;
+            out({ errors, opened: scenarioTitle(html) });
+        """)
+        self.assertEqual(got, {"errors": [], "opened": True})
+
+    def test_a_shared_scenario_game_of_today_says_1900(self):
+        got = G.run(self.DOCK + """
+            const sg = PT.newGame(d9, 'daily', P.dayNumber());
+            for (const c of d9.part.cells) if (!PT.foundError(sg, c)) { PT.found(sg, c); break; }
+            while (!sg.over) PT.endTurn(sg);
+            h.hashes.partida1900.set(PT.encode(sg));
+            h.hashes.juego.set('partida');
+            const html = await settle((x) => x.includes('pt-notice'));
+            out({ y1900: html.includes(esc(t('game.pt.code.today1900'))), today: html.includes(esc(t('game.pt.code.today'))) });
+        """)
+        self.assertEqual(got, {"y1900": True, "today": False})
+
+
 @unittest.skipUnless(G.NODE, "node is not installed")
 class LensIdsTest(unittest.TestCase):
     def test_every_lens_the_game_reads_is_in_lens_ids(self):

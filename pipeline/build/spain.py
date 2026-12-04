@@ -70,6 +70,7 @@ from . import spain_listas_espera
 from . import spain_despensa
 from . import spain_un_dia
 from . import spain_escuela_infantil
+from . import spain_poblacion_1900
 from . import spain_lattice, spain_renewables
 from . import spain_cazador
 from . import spain_repoblacion
@@ -98,6 +99,8 @@ REQUIRES += spain_torres.PRODUCES  # the coastal watchtowers (the _torres interi
 REQUIRES += spain_repoblacion.SOURCES
 PRODUCES += [f"{f}.json" for f in spain_deuda_anos.FILES]
 REQUIRES += spain_escuela_infantil.SOURCES
+REQUIRES += spain_poblacion_1900.SOURCES
+PRODUCES += [f"{spain_poblacion_1900.PLACES}.json"]
 PRODUCES += [f"{spain_escuela_infantil.FILE}.json"]
 PRODUCES += [f"{spain_torres.FILE}.json"]
 PRODUCES += [f"{f}.json" for f in spain_crime.FILES.values()]
@@ -787,6 +790,8 @@ def build() -> None:
         *fiesta_lens_list] + [
         {**lens, **LAND_LENSES[lens["id"]], "unit": LAND_UNIT, **national(hexes_mean(lens["values"], owner), "hexes", 4)}
         for lens in land_lenses(world, "corine")]
+    century, century_places = spain_poblacion_1900.lens(world, weights, padron)  # right after the density
+    lenses.insert(next(k for k, l in enumerate(lenses) if l["id"] == spain_poblacion_1900.AFTER) + 1, century)
     lenses += spain_daily.lenses(world, weights, proj, grid)
     after = next(k for k, lens in enumerate(lenses) if lens["id"] == "commuters") + 1
     health_lenses, health_files = spain_health.lenses(world, weights, lau["municipalities"], pops, year)
@@ -858,7 +863,8 @@ def build() -> None:
     write_web(f"{spain_habitantes.FILE}.json", spain_habitantes.doc(people, owner, vintage(padron_p["vintage"])))
     for name, doc in {**hacienda_files, **pmp_files, **crop_files, **livestock_files, **health_files, **energy_files,
                       **wait_files, **longevity_files, **caza_files,
-                      spain_escuela_infantil.FILE: nursery_places, **torres_files, **crime_files}.items():
+                      spain_escuela_infantil.FILE: nursery_places, spain_poblacion_1900.PLACES: century_places,
+                      **torres_files, **crime_files}.items():
         write_web(f"{name}.json", doc)
     for name, doc in work_files.items():
         write_web(name, doc)

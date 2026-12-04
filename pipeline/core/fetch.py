@@ -348,13 +348,14 @@ def download_prefix(
 class _KeptAlive:
     """One HTTP(S) connection to a host, reopened when the server drops it."""
 
-    def __init__(self, scheme: str, host: str, timeout: int):
+    def __init__(self, scheme: str, host: str, timeout: int, cafile: Path | None = None):
         self.cls = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
         self.host, self.timeout, self.conn = host, timeout, None
+        self.extra = {"context": _context(cafile)} if scheme == "https" and cafile else {}
 
     def get(self, path: str, headers: dict) -> tuple[int, bytes, http.client.HTTPMessage]:
         if self.conn is None:
-            self.conn = self.cls(self.host, timeout=self.timeout)
+            self.conn = self.cls(self.host, timeout=self.timeout, **self.extra)
         try:
             self.conn.request("GET", path, headers=headers)
             resp = self.conn.getresponse()
@@ -408,19 +409,20 @@ def _get_retried(conn: _KeptAlive, url: str, headers: dict, ok: tuple[int, ...],
 
 
 def get_many(urls, *, ok: tuple[int, ...] = (200, 404), headers: dict | None = None, delay: float = 0.0,
-             timeout: int = 120):
+             timeout: int = 120, cafile: Path | None = None):
     """GET many URLs of one server over a single kept-alive connection, yielding (url, status, body) in order, with
     nothing cached: for a source that keeps only an extract of each answer (boe_titulos). A status in `ok` is yielded
     as it came; HTTP 5xx, 429 and dropped connections are retried as in download_many(). A URL that still fails, or
     answers another status, is yielded with that status (0 for a connection that never answered) and an empty body,
-    so the caller can record it and go on. Requests are `delay` seconds apart. Raises OfflineError under --offline."""
+    so the caller can record it and go on. Requests are `delay` seconds apart; `cafile` as in download(). Raises
+    OfflineError under --offline."""
     urls = list(urls)
     if not urls:
         return
     if OFFLINE:
         raise OfflineError(f"--offline: cannot fetch {len(urls)} URLs (first {urls[0]})")
     scheme, host = _one_server(urls)
-    conn = _KeptAlive(scheme, host, timeout)
+    conn = _KeptAlive(scheme, host, timeout, cafile)
     req_headers = {"User-Agent": USER_AGENT, "Connection": "keep-alive", **(headers or {})}
     try:
         for url in urls:

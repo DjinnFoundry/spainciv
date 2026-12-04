@@ -166,6 +166,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | (`bloques.csv` European families) | No fetched source: the European family of each territorial party in `pipeline/sources/es/data/bloques.csv` cites (1) the European Parliament's open data, the record of each MEP (data.europarl.europa.eu), with Spain's MEPs, their national party and their group by date in `eurodiputados_pe.csv`, written by `pipeline/sources/es/tools/eurodiputados_pe.py`; (2) the members list of the European Free Alliance (efaparty.eu), facts from a public list; (3) ParlGov 2024, party families (Döring, Quaas, Hesse and Manow, doi:10.7910/DVN/2VZ5ZC); (4) Spanish Wikipedia for a party's history (a rename, a joint list) | EP: reuse allowed with the source acknowledged ([legal notice](https://www.europarl.europa.eu/legal-notice/en/)), each row citing its record; ParlGov: CC0; Wikipedia: CC BY-SA 4.0, cited by page | The second view of the vote lens's blocs, «Por familia europea» (E611, annex E611) |
 | `ine_secciones` | INE, «Contornos de secciones censales» on 1 January 2023 (`seccionado_2023.zip`, ETRS89 / UTM 30N shapefile, 36,462 sections), pinned by SHA-256; rings simplified to 20 m | CC BY 4.0 (INE legal notice), citing «Elaboración propia con datos del INE» | Where each section's polling stations go among the hexes (E594) |
 | `ine_alteraciones` | INE «Alteraciones de los municipios en los Censos de Población desde 1842» (one page per code, only the 386 codes an election has and another lacks) and the yearly lists of municipalities created and gone since 2021 (`codmun21`-`codmun26`) and in 2000 (`codmun01`) | CC BY 4.0, citing INE | Election lenses: mergers, absorptions, splits and code changes, so an old election lands on today's municipalities (F51) |
+| `ine_poblacion_censos` | INE «Alteraciones de los municipios en los Censos de Población desde 1842», the same intercensal pages read for their figures: población de derecho and de hecho of every municipality and province in the ten censuses 1900-1991, for every code of today's Padrón and every code a sentence of the 1910 census or later names, followed until nothing new turns up (10,772 municipal and 52 province pages, one second apart, gzip, then the codes a short province needed); kept as an extract (`paginas.json`), since the full pages are about 800 MB of whitespace | CC BY 4.0, citing INE | Lens «Habitantes: 1900 y hoy», the scenario «Tres ciudades en 1900», clue 2 of the hex game (A352-A354, E662-E664, F284) |
 | `ine_matrimonios` | INE tables 77172 and 37645 (MNP marriages by form of celebration: provinces, 150 main municipalities; 77172 also by month, with the «No residente» row) | CC BY 4.0, citing INE | Religious weddings lens: religious ÷ all marriages (2025), by residence; other municipalities take the rest of their province. «Bodas del mes»: 77172's months (F226) |
 | `effis_incendios` | EC JRC, EFFIS (Copernicus EMS) burnt-area perimeters 2016-2025, WFS, with each fire's start month (`FIREDATE`), id, commune and start and end (`FINALDATE`) | CC BY 4.0 | Wildfires lens: hectares burnt per hex, each fire's area shared among the hexes it covers; the Unciv fire season: the fires of 500 ha or more per tile class; the perimeters and dates of the big fires day by day; the Unciv fire aftermath: hectares burnt by season 2016-2022 (DECISIONS E263) |
 | `miteco_repoblaciones` | Ministerio para la Transición Ecológica y el Reto Demográfico, Estadística anual de proyectos y actuaciones forestales as the Anuario de Estadística Forestal publishes it by province: nine workbooks, 2016-2024 (sheet «1. RESUMEN REPOBLACIONES»: planting by aim and first or second planting, and reposición de marras) | Public-sector information, reusable citing the source and keeping its update date (Ley 37/2007; MITECO aviso legal) | The «Repoblado por cada 100 ha quemadas» lens, the Unciv fire aftermath and Replant forest: protective and productive planting by province, Spain's figures as the sum of the provinces; the vintage carries the update dates of the first and last workbook; a province without a row, or with an empty one, has no figure and is never filled in (DECISIONS A276, E263, E576-E578, F238, F239) |
@@ -593,6 +594,20 @@ territories never meet, the best triples of the top 15, a sequential pick and a 
 `partida_mejor.json`; the browser plays the code again and shows nothing when it was made on other data or rules
 (DECISIONS A208, A209, E508-E510, F204).
 
+**Tres ciudades en 1900.** «Jugar en 1900», under the tab's title, opens a scenario on `partida_1900.json`, loaded
+the first time it is pressed: the same board, foundings, border picks and explorer, but the ten turns are the ten
+censuses from 1900 to 1991 and each hex has the residents of that census (the lens «Habitantes: 1900 y hoy» below).
+Only the residents score, in ‱ of Spain's census total of the year: INE has no municipal figures of jobs or R&D for
+1900, so Food, Production, Science, Culture, the Entorno, gold and the Heritage victory are off, and a city that is
+not given a pick grows by the border hex with the most residents in the turn's census (today's heritage lists would be
+an anachronism). The goal, a game convention, is «Crecer más que España»: at the end, the share of Spain living in the
+final territory in 1991 against the share the same hexes held in 1900, said in one rounded sentence with the exact
+shares in the fold. The scenario plays in the day's community or free, keeps its games apart (`partida1900` in the
+browser), counts in no stats and has no reference game, advisors' games, hand-over or advisors' lines. Its code is
+`#juego=partida&partida1900=P2-<id>-<d<day>|l>-<turns>`, with partida_1900.json's id (its own key: clima's future
+mode already reads `#escenario`); one made on other data is refused, a scenario code pasted under `#partida` opens on
+the scenario by its id, and a `g` move is illegal (DECISIONS A352, A353, E663).
+
 **Recetario.** Each land hex gives the products its agricultural comarca stands out in, among 23: those the comarca
 has, per hectare of farmland, at least three times as much of as Spain in the Censo Agrario 2020 (a crop from 100 ha, a
 species from 10 holdings), or the one it comes closest in when none reaches that; and the sea when it touches ocean or
@@ -627,6 +642,21 @@ with. The log has a line for each promotion, naming what the law now asks for, a
 falls. Ranks score no points (the residents already score), travel in no game code and feed neither the hex game's
 clues, Unciv nor the advisors. The share text adds «🏘️ n ascensos» when there was any (DECISIONS A346-A348,
 E656-E658, F282).
+## Residents: 1900 and today
+
+The lens `poblacion_1900` («Habitantes: 1900 y hoy» / "Residents: 1900 and today", group people, right after the
+density) gives how many people live on each hex today for each one who lived there in 1900, on a diverging log scale
+centred on 1. INE's intercensal pages (`ine_poblacion_censos`) give each municipality's figures as it was at each
+census; `pipeline/build/spain_poblacion_1900.py` takes the codes with a 1900 figure to today's municipalities with the
+elections' chains (`spain_elecciones.units`, E121), joins the two municipalities of a land transfer for the censuses
+before it, joins a municipality with the one its later split-off went into (Argusino and Villar del Buey, through
+Cibanal), and spreads each unit over its hexes with today's Padrón weights. One tooltip line per unit gives its 1900
+and 2025 figures and names the municipalities it joins. Spain's figure is the Padrón ÷ Spain's 1900 total (2.61).
+The same units for every census from 1900 to 1991 make `partida_1900.json`, the scenario's data. Spain's total of
+each census is the sum of INE's province pages; in 1920, 1940, 1950, 1960 and 1991 it differs from the published
+census total, and the scenario's notes list by how much and in which provinces. `check` requires
+every province's municipal figures to add up exactly to INE's province total, census by census (DECISIONS A352,
+E662-E664, F284).
 
 ## Daily game: the Camino de Santiago
 

@@ -134,6 +134,15 @@ class LensTest(unittest.TestCase):
         self.assertEqual(got["kind"]["name"], f"Graneros hasta {last - 1}")
         self.assertEqual((got["backed"]["hash"], got["backed"]["name"]), (f"#lens=silos&silos_anio={last - 1}", f"Silos y graneros hasta {last - 1}"))
 
+    def test_another_link_does_not_open_the_panel(self):
+        # A link without the silos keys (another extension's, pasted in the address bar) leaves the panel closed.
+        got = drive("""
+            await go('');
+            await paste('#juego=1&x=1');
+            out({ mode: app.mode ?? null, lens: state.lens?.id ?? null });
+        """)
+        self.assertEqual(got, {"mode": None, "lens": None})
+
     def test_a_link_round_trip(self):
         got = drive("""
             await go('#lens=silos&silos_anio=1960&silos_tipo=silos');

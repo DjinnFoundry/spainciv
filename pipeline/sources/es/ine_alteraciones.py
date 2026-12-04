@@ -100,45 +100,55 @@ def codes_in(group: str, code: str) -> list[str]:
     return re.findall(CODE, group)
 
 
-def intercensal_events(page: str, code: str, url: str = "", strict: bool = True) -> tuple[list[dict], int]:
-    """The changes an intercensal page gives for `code`: ([{code, kind, into|from, effective (when the page dates it),
-    between_censuses: [before, census], url}], how many mirror sentences it had). Kinds: absorbed (into one or more),
-    merged (into one, or from several), split (from one or more), recoded (a new code for the same municipality: a
-    change of name or province; the new code's page gives the old code's event), gone (into none). Sentences of the
-    1970 census and earlier are not read (FIRST_CENSUS). A page without data gives none; a page for another code, or a
-    sentence of an unknown kind, fails (`strict`; fetch only looks for the changes it must follow)."""
+def page_sentences(page: str, code: str) -> list[str] | None:
+    """The sentences of changes of an intercensal page for `code`, as printed, without the footnotes; None for a page
+    without data. A page for another code fails."""
     if NO_DATA in page:
-        return [], 0
+        return None
     head = re.search(r"Municipio:(?:&nbsp;|\s)*(\d{5})", page)
     if not head or head.group(1) != code:
         raise ValueError(f"ine_alteraciones: the intercensal page for {code} is for {head.group(1) if head else 'none'}")
     block = re.search(r'<td class="alteraciones">(.*?)</td>', page, re.S)
-    events, mirrors = [], 0
+    out = []
     for p in re.findall(r"<p>(.*?)</p>", block.group(1), re.S) if block else []:
         s = clean(p)
-        if not s or FOOTNOTE.match(s):
-            continue
+        if s and not FOOTNOTE.match(s):
+            out.append(s)
+    return out
+
+
+def sentence_events(sentences: list[str], code: str, url: str = "", strict: bool = True, *,
+                    first_census: int = FIRST_CENSUS, clauses: list = CLAUSES, mirrors: list = MIRRORS,
+                    source: str = "ine_alteraciones") -> tuple[list[dict], int]:
+    """The changes `sentences` (page_sentences) give for `code`: ([{code, kind, into|from, effective (when the page
+    dates it), between_censuses: [before, census], url}], how many mirror sentences they had). Kinds: absorbed (into one
+    or more), merged (into one, or from several), split (from one or more), recoded (a new code for the same
+    municipality: a change of name or province; the new code's page gives the old code's event), gone (into none), and
+    whatever kinds a caller's own `clauses` add. Sentences of a census before `first_census` are not read. A sentence of
+    an unknown kind fails (`strict`)."""
+    events, n_mirrors = [], 0
+    for s in sentences:
         m = SENTENCE.match(s)
         if not m and not strict:
             continue
         if not m:
-            raise ValueError(f"ine_alteraciones {code}: unknown sentence {s!r}")
+            raise ValueError(f"{source} {code}: unknown sentence {s!r}")
         census, clause, when = int(m.group(1) or m.group(2) or m.group(3)), m.group(4), m.group(5)
-        if census < FIRST_CENSUS:
+        if census < first_census:
             continue
-        if any(r.match(clause) for r in MIRRORS):
-            mirrors += 1
+        if any(r.match(clause) for r in mirrors):
+            n_mirrors += 1
             continue
-        for rx, kind, field in CLAUSES:
+        for rx, kind, field in clauses:
             if c := rx.match(clause):
                 others = codes_in(c.group(1), code)
                 if field == "into" and not c.group(1) and kind == "absorbed":  # "los mismos municipios que lo formaron"
                     formed = [e["from"] for e in events if e["kind"] == "merged" and "from" in e]
                     if not formed:
-                        raise ValueError(f"ine_alteraciones {code}: {s!r}, and no sentence says what formed it")
+                        raise ValueError(f"{source} {code}: {s!r}, and no sentence says what formed it")
                     others = formed[-1]
                 if len(others) < MIN_CODES.get((kind, field), 1):
-                    raise ValueError(f"ine_alteraciones {code}: no codes in {s!r}")
+                    raise ValueError(f"{source} {code}: no codes in {s!r}")
                 own, field = (others[0], "into") if field == "was" else (code, field)
                 events.append({"code": own, "kind": kind, field: [code] if own != code else others,
                                "effective": when and ddmmyyyy(when),
@@ -146,8 +156,16 @@ def intercensal_events(page: str, code: str, url: str = "", strict: bool = True)
                 break
         else:
             if strict:
-                raise ValueError(f"ine_alteraciones {code}: unknown change {clause!r}")
-    return events, mirrors
+                raise ValueError(f"{source} {code}: unknown change {clause!r}")
+    return events, n_mirrors
+
+
+def intercensal_events(page: str, code: str, url: str = "", strict: bool = True) -> tuple[list[dict], int]:
+    """The changes an intercensal page gives for `code` (sentence_events of page_sentences), from the FIRST_CENSUS on:
+    the 1970 census and earlier predate every election. A page without data gives none; a page for another code, or a
+    sentence of an unknown kind, fails (`strict`; fetch only looks for the changes it must follow)."""
+    sentences = page_sentences(page, code)
+    return sentence_events(sentences, code, url, strict) if sentences is not None else ([], 0)
 
 
 def ddmmyyyy(text: str) -> str:
@@ -222,7 +240,8 @@ class IneAlteraciones(Source):
         "record of municipality changes between the censuses since 1842 (one page per municipality code, for the codes "
         "an election has and another lacks) and its yearly lists of municipalities created and gone since 2021, with "
         "their date of effect, and in 2000. Used only to carry an election's votes to today's municipalities.",
-        used_for=["Election lenses: the results of municipalities that have changed since, on today's map", "«Three cities» game"],
+        used_for=["Election lenses: the results of municipalities that have changed since, on today's map", "«Three cities» game",
+                  "Residents: 1900 and today lens and «Three cities in 1900» scenario"],
     )
 
     def page_path(self, code: str) -> str:

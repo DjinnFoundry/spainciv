@@ -193,5 +193,16 @@ class WantedTest(unittest.TestCase):
         self.assertEqual(A.wanted(per), {"01015", "01048", "01902", "02002"})
 
 
+class FirstCensusTest(unittest.TestCase):
+    """sentence_events reads from FIRST_CENSUS (1981), or from the census a caller asks for (ine_poblacion_censos: 1910)."""
+
+    def test_sentence_events_reads_from_first_census(self):
+        s = ["Entre el Censo de 1950 y el anterior, este municipio desaparece porque se integra en el municipio 28079 "
+             "(Madrid)"]
+        self.assertEqual(A.sentence_events(s, "28501"), ([], 0))  # ine_alteraciones reads from 1981
+        events, _ = A.sentence_events(s, "28501", first_census=1910)
+        self.assertEqual(events[0]["into"], ["28079"])
+
+
 if __name__ == "__main__":
     unittest.main()

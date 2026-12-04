@@ -599,6 +599,8 @@ class EnglishDataTest(unittest.TestCase):
         ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],
         ("hacienda_municipios.json", ".names[]"): [re.compile(r"^.+?(?=, € per inh\.)")],
         ("hacienda_pmp.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|sent no|no payments))")],
+        # the 1900 lens's lines name its unit's municipalities, today's and those of 1900, before the figures
+        ("poblacion_1900_municipios.json", ".names[]"): [re.compile(r"^.+?(?=: \d)")],
         ("hacienda_deuda_anos.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|under 0\.1|no |debt of))")],
         # the crime lenses' lines open with the municipality's name as the Padrón writes it ("Alfàs del Pi, l': 55.4"),
         # out of lenses.json since E614

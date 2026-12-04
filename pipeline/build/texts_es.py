@@ -201,7 +201,8 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   (", version ", ", versión "), (", consolidated ", ", consolidados a "), (", retrieved ", ", descargado el "),
                   (", wording of Ley ", ", redacción de la Ley "), ("; in force since ", "; vigente desde el "),
                   (", names of the newborns ", ", nombres de los nacidos "),
-                  ("BOE daily summaries, ", "Sumarios diarios del BOE, ")]
+                  ("BOE daily summaries, ", "Sumarios diarios del BOE, "),
+                  ("INE, censuses ", "INE, censos de ")]
 
 
 # The few vintages a Spanish source writes in Spanish, and their English.
@@ -605,7 +606,19 @@ SOURCES = {
         "desde 2021, con su fecha de efectos, y de 2000. Solo sirve para llevar los votos de una elección a los "
         "municipios de hoy.",
         "used_for": ["Lentes de elecciones: los resultados de los municipios que han cambiado desde entonces, en el "
-                     "mapa de hoy", "Juego «Tres ciudades»"],
+                     "mapa de hoy", "Juego «Tres ciudades»", "Lente «Habitantes: 1900 y hoy» y escenario «Tres ciudades "
+                     "en 1900»"],
+    },
+    "ine_poblacion_censos": {
+        "title": "Población de cada municipio en los censos desde 1900: «Alteraciones de los municipios en los Censos "
+        "de Población desde 1842»",
+        "license": _INE_LICENCE,
+        "description": "La población de derecho y de hecho de cada municipio, y de cada provincia, en los diez censos "
+        "de 1900 a 1991, del registro del INE de las alteraciones de los municipios entre censos desde 1842: una "
+        "página por código de municipio, para los municipios de hoy y para todos los que han desaparecido desde 1900, "
+        "con las frases que dicen cuáles se unieron, se integraron en otro o se separaron.",
+        "used_for": ["Lente «Habitantes: 1900 y hoy»", "Escenario «Tres ciudades en 1900» del juego «Tres ciudades»",
+                     "Pista de «Adivina el hexágono»"],
     },
     "ine_padron": {
         "title": "Cifras oficiales de población de los municipios (revisión del Padrón municipal), tabla 29005",

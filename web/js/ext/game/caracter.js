@@ -117,7 +117,7 @@ export function growthStyle(game) {
   const n = {};
   for (const e of picked) {
     // partida.js logs a picked hex without heritage as "picked": its residents say which kind it is.
-    const kind = e.why?.kind === "picked" ? (game.data.popOf(e.cell, yearOf(e.turn)) ? "people" : "none") : e.why?.kind;
+    const kind = e.why?.kind === "picked" ? (game.data.popOf(e.cell, yearOf(e.turn, game.data)) ? "people" : "none") : e.why?.kind;
     const s = STYLE_OF[kind];
     if (s) n[s] = (n[s] || 0) + 1;
   }

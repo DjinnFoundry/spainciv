@@ -14,7 +14,8 @@ WEB = ROOT / "sites" / "es" / "data"
 INTERIM = ROOT / "data" / "interim" / "es"
 
 BASIS = {
-    "density": "hexes_land", "income": "residents", "poverty": "residents", "age": "residents", "foreign_born": "source",
+    "density": "hexes_land", "poblacion_1900": "source",  # the Padrón ÷ INE's 1900 census total (E662)
+    "income": "residents", "poverty": "residents", "age": "residents", "foreign_born": "source",
     "bachelors": "source", "homeownership": "residents", "home": "source", "broadband": "source",
     "commuters": "source", "religious_weddings": "source", "life_expectancy": "source", "life_expectancy_65": "source",
     "oldest_old": "source", "centenarians": "source", "crime": "source", "tourist_homes": "source", "bars": "source",
