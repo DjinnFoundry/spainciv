@@ -152,6 +152,7 @@ test("cross_datasets correlates, fits, finds outliers and extremes", async () =>
   assert.ok(c.correlation["income × bachelors"].pearson > 0.8);
   assert.equal(Object.values(c.first_pair.quadrants).reduce((a, b) => a + b, 0), 52);
   assert.equal(c.first_pair.outliers.length, 3);
+  assert.match(c.weight, /every place counts once/);
   assert.equal(c.extremes.places.length, 3);
   assert.ok(c.extremes.places[0].score >= c.extremes.places[2].score);
   assert.ok(c.caveats.some((x) => /ecological/.test(x)));

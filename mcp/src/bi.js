@@ -433,7 +433,7 @@ export function createBI(site) {
      * and its outliers for the first pair, how the places fall in the quadrants around the medians, and the places
      * that are most extreme in the directions asked («high» or «low» for each).
      */
-    async crossDatasets({ datasets, level = "province", within = null, directions = null, weight = "places", limit = 10 }) {
+    async crossDatasets({ datasets, level = "province", within = null, directions = null, limit = 10 }) {
       if (datasets.length < 2) throw new Error("give two datasets or more");
       if (!LEVELS.includes(level) || level === "spain") throw new Error("level must be hex, municipality, city, province or community");
       const list = await datasetsFor(datasets);
@@ -446,7 +446,7 @@ export function createBI(site) {
       const rows = [];
       for (const p of places) {
         const xs = list.map((d) => measure(d, p).value);
-        if (xs.every((x) => x != null && Number.isFinite(x))) rows.push({ p, xs, w: weight === "residents" ? idx.residents(p.cells) : 1 });
+        if (xs.every((x) => x != null && Number.isFinite(x))) rows.push({ p, xs });
       }
       if (rows.length < 5) throw new Error(`only ${rows.length} places have every dataset at level ${level}: too few to cross`);
       const col = (k) => rows.map((r) => r.xs[k]);
@@ -477,10 +477,9 @@ export function createBI(site) {
         .sort((a, b) => b.s - a.s).slice(0, limit)
         .map(({ r, s }) => ({ place: brief(r.p), score: S.round(s, 3), values: Object.fromEntries(list.map((d, j) => [d.id, S.round(r.xs[j])])),
           percentiles: Object.fromEntries(list.map((d, j) => [d.id, S.round(pct[j][rows.indexOf(r)], 3)])) }));
-      const weighted = weight === "residents";
       return {
         level, within: inside ? brief(inside) : null, places_joined: rows.length, places_dropped: places.length - rows.length,
-        weight: weighted ? "summaries weighted by residents" : "every place counts once (correlations are unweighted)",
+        weight: "every place counts once, whatever its size, in the summaries and the correlations",
         summaries: Object.fromEntries(list.map((d, k) => [d.id, roundAll(S.summary(col(k)))])),
         correlation: matrix,
         first_pair: { x: list[0].id, y: list[1].id, line: fit && roundAll(fit), median_x: S.round(mx), median_y: S.round(my), quadrants, outliers },

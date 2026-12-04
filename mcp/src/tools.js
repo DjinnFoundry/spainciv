@@ -56,7 +56,7 @@ export const TOOLS = [
     description: "Joins two to six datasets at one level and says how they move together: each one's quantiles, Pearson and Spearman correlations, a fitted line with its outliers for the first pair, how the places fall around the medians, and the places most extreme in the directions given («high»/«low» per dataset), e.g. high hospital distance and high age. Correlations are between places, not people; the answer says so.",
     input: (z) => ({ datasets: z.array(id(z)).min(2).max(6), level: z.enum(["hex", "municipality", "city", "province", "community"]).default("province"),
       within: place(z).optional(), directions: z.array(z.enum(["high", "low"])).max(6).optional().describe("One per dataset, for the extremes; all «high» by default."),
-      weight: z.enum(["places", "residents"]).default("places"), limit: z.number().int().min(1).max(50).default(10), lang: lang(z) }),
+      limit: z.number().int().min(1).max(50).default(10), lang: lang(z) }),
     run: (ctx, a) => ctx.bi(a.lang).crossDatasets(a),
   },
   {
