@@ -37,12 +37,17 @@ def ring(kind, pos):
     return f"<gml:{kind}>\n<gml:LinearRing>\n<gml:posList srsDimension=\"2\">{pos}</gml:posList>\n</gml:LinearRing>\n</gml:{kind}>\n"
 
 
-def catastro(pos_rings, begin="1965", end="2001", use="1_residential", condition="functional", dwellings=4):
-    """A building as the Catastro writes it (bu-ext2d 2.0): text values, beginning and end."""
+def catastro(pos_rings, begin="1965", end="2001", use="1_residential", condition="functional", dwellings=4, ref="X",
+             official=None):
+    """A building as the Catastro writes it (bu-ext2d 2.0): text values, beginning and end, and, when given, its
+    officialArea (gross floor area, m²)."""
+    area = ("<bu-ext2d:officialArea>\n<bu-ext2d:OfficialArea>\n<bu-ext2d:officialAreaReference>grossFloorArea"
+            f"</bu-ext2d:officialAreaReference>\n<bu-ext2d:value uom=\"m2\">{official}</bu-ext2d:value>\n"
+            "</bu-ext2d:OfficialArea>\n</bu-ext2d:officialArea>\n") if official is not None else ""
     date = lambda y: f"{y}-01-01T00:00:00" if y else "--01-01T00:00:00"
     patches = "".join(f"<gml:PolygonPatch>\n{''.join(ring(k, p) for k, p in rings)}</gml:PolygonPatch>\n" for rings in pos_rings)
     return f"""<gml:featureMember>
-<bu-ext2d:Building gml:id="ES.SDGC.BU.X">
+<bu-ext2d:Building gml:id="ES.SDGC.BU.{ref}">
 <bu-core2d:conditionOfConstruction>{condition}</bu-core2d:conditionOfConstruction>
 <bu-core2d:dateOfConstruction>
 <bu-core2d:DateOfEvent>
@@ -54,7 +59,7 @@ def catastro(pos_rings, begin="1965", end="2001", use="1_residential", condition
 {patches}</gml:patches></gml:Surface></bu-core2d:geometry></bu-core2d:BuildingGeometry></bu-ext2d:geometry>
 <bu-ext2d:currentUse>{use}</bu-ext2d:currentUse>
 <bu-ext2d:numberOfDwellings>{dwellings}</bu-ext2d:numberOfDwellings>
-</bu-ext2d:Building>
+{area}</bu-ext2d:Building>
 </gml:featureMember>
 """
 
@@ -131,11 +136,10 @@ class ScanTest(unittest.TestCase):
     def test_the_foral_dialects(self):
         lon, lat = -1.6432, 42.8125
         cases = {"navarra": (bu.dialect("beginning", 4258), "beginning"), "bizkaia": (bu.dialect("end", 4258), "end"),
-                 "araba": (bu.dialect("anyPoint", 4258), "anyPoint"), "gipuzkoa": (bu.dialect("end", 3042), "end")}
+                 "araba": (bu.dialect("anyPoint", 4258), "anyPoint")}
         for name, (d, tag) in cases.items():
             with self.subTest(name):
-                epsg = 3042 if name == "gipuzkoa" else 4258
-                t = self.scan({"x.gml": gml([foral(square(lon, lat, epsg), tag, 1972, dwellings=3, demolished=1999)])}, d)
+                t = self.scan({"x.gml": gml([foral(square(lon, lat, 4258), tag, 1972, dwellings=3, demolished=1999)])}, d)
                 key, years = self.one(t)
                 self.assertEqual(key, bu.lattice_key(lon, lat))
                 self.assertEqual(list(years), [1972])  # the dateOfDemolition after it is not read
@@ -144,7 +148,7 @@ class ScanTest(unittest.TestCase):
     def test_lat_lon_order_is_read_as_such(self):
         d = bu.dialect("end", 4258)
         rings = [(True, [float(v) for v in square(-2.9253, 43.2630, 4258).split()])]
-        m2, lon, lat = bu.footprint(rings, d)
+        _, lon, lat = bu.footprint(rings, d)
         self.assertAlmostEqual(lon, -2.9253, places=6)
         self.assertAlmostEqual(lat, 43.2630, places=6)
 
@@ -157,9 +161,44 @@ class ScanTest(unittest.TestCase):
                       bu.dialect("beginning", 25830))
         _, years = self.one(t)
         self.assertEqual(sorted(years), [0, bu.FROM])  # undated kept as year 0; 1850 counts as 1900
-        self.assertEqual(t["left_out"], {"no_year": 1, "bad_year": 2, "ruin": 1, "no_geometry": 0})
+        self.assertEqual(t["left_out"], {"no_year": 1, "bad_year": 2, "ruin": 1, "no_geometry": 0, "not_a_building": 0})
         self.assertEqual(years[bu.FROM][:2], [0, years[bu.FROM][1]])  # industrial: all other
         self.assertEqual(t["dwellings"], {"28": [0, 0]})  # the undated one's 4 dwellings are not in the check
+
+    def test_what_is_not_a_building_is_left_out(self):
+        """The shapes the review found on the map, made up at their size (E689): Arcos de la Frontera's reservoir
+        (2P53006M01ARCO, 208.7 ha, officialArea 0), a whole rustic parcel of Cabrejas del Pinar filed around a 94 m²
+        building (182 ha), Lorca's 309 ha polygon around 500 m² of floor, Morón's air base (51.6 ha in 23 polygons
+        under 10 ha each, with 163 ha of floor area), and two that stay: a nuclear plant's building (a BICE of
+        another group) and one whose footprint is 1.9 times its floor area."""
+        lon, lat = -3.7038, 40.4168
+        side = lambda ha: math.sqrt(ha * 1e4)
+        big = lambda ha: square(lon, lat, 25830, side(ha), side(ha))
+        t = self.scan({"a.building.gml": gml([
+            catastro([[("exterior", big(208.7))]], ref="2P53006M01ARCO", use="", official=0),
+            catastro([[("exterior", big(182))]], ref="42039A00100001", use="2_agriculture", official=94),
+            catastro([[("exterior", big(309))]], ref="4723001XG0747S", use="4_3_publicServices", official=500),
+            catastro([[("exterior", big(51.6 / 23))]] * 23, ref="8866501TG6186N", use="3_industrial",
+                     official=1_629_796),
+            catastro([[("exterior", square(lon, lat, 25830))]], ref="1N43164M01CNV1", use="3_industrial", official=900),
+            catastro([[("exterior", square(lon, lat, 25830))]], ref="1525501YM2612N", official=W * H * 1.9),
+        ])}, bu.dialect("beginning", 25830))
+        self.assertEqual(t["left_out"]["not_a_building"], 4)
+        _, years = self.one(t)
+        self.assertEqual(years[1965][2], 2)
+        self.assertAlmostEqual(sum(years[1965][:2]), 2 * W * H, delta=0.01)
+
+    def test_the_size_limit_holds_for_sources_without_an_official_area(self):
+        lon, lat = -1.6432, 42.8125
+        t = self.scan({"x.gml": gml([foral(square(lon, lat, 4258, 320, 320), "beginning", 1972),
+                                     foral(square(lon, lat, 4258, 310, 310), "beginning", 1972)])},
+                      bu.dialect("beginning", 4258))
+        self.assertEqual((t["left_out"]["not_a_building"], t["buildings"]), (1, 1))  # 10.24 ha out, 9.61 ha in
+
+    def test_the_catastro_dialect_reads_beginning_not_end(self):
+        feat = catastro([[("exterior", square(-3.7, 40.4, 25830))]], begin="1965", end="2001").encode()
+        self.assertEqual(bu.year_of(feat, bu.dialect("beginning", 25830).date, 2026), 1965)
+        self.assertEqual(bu.year_of(feat, "end", 2026), 2001)
 
     def test_multi_patch_with_a_hole_is_exact(self):
         sq = lambda x0, y0, s: f"{x0} {y0} {x0 + s} {y0} {x0 + s} {y0 + s} {x0} {y0 + s} {x0} {y0}"
@@ -170,8 +209,8 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(years[1965][0], 100 - 4 + 25)
 
     def test_residential_split_by_percentage_else_evenly(self):
-        pos = square(-2.0, 43.3, 3042)
-        d = bu.dialect("end", 3042)
+        pos = square(-2.0, 43.3, 4258)
+        d = bu.dialect("end", 4258)
         t = self.scan({"x.gml": gml([foral(pos, "end", 1980, uses=(("commerceAndServices", 16), ("collectiveResidence", 74)))])}, d)
         _, years = self.one(t)
         self.assertAlmostEqual(years[1980][0] / (W * H), 74 / 90, places=4)
@@ -250,7 +289,8 @@ class FetchTest(unittest.TestCase):
                 fetch._record(source_id, {rel: fetch._entry(url, "x", len(body))})
             return []
 
-        with mock.patch.object(bu, "download_many", fake_many):
+        with mock.patch.object(bu, "download_many", fake_many), \
+                mock.patch.object(bu.shutil, "disk_usage", return_value=mock.Mock(free=100e9)):  # whatever this disk has
             with self.assertRaisesRegex(RuntimeError, "not zips"):
                 Toy().fetch()
         self.assertEqual(calls["items"][0][0], "https://example.org/a%20b.zip")

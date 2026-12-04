@@ -1,25 +1,31 @@
-"""INSPIRE Buildings (theme BU) in GML: the one parser of the five building sources of «Cómo creció tu pueblo»
-(DECISIONS A376, F292).
+"""INSPIRE Buildings (theme BU) in GML: the one parser of the four building sources of «Cómo creció tu pueblo»
+(DECISIONS A376, E689, F292).
 
-The Dirección General del Catastro (common regime) and the four foral cadastres (Navarra, Bizkaia, Álava, Gipuzkoa)
-publish every building of Spain as INSPIRE GML, each in its own dialect: bu-ext2d 2.0 (Catastro), bu-core2d and
-bu-base 4.0 (the foral ones), in projected UTM (easting northing), EPSG:3042 (northing easting) or EPSG:4258 (latitude
-longitude). This module reads one zip member as a stream of bytes (nothing is unzipped to disk), cuts it at each
+The Dirección General del Catastro (common regime) and three foral cadastres (Navarra, Bizkaia, Álava) publish their
+buildings as INSPIRE GML, each in its own dialect: bu-ext2d 2.0 (Catastro), bu-core2d and bu-base 4.0 (the foral
+ones), in projected UTM (easting northing) or EPSG:4258 (latitude longitude). Gipuzkoa's cadastre is not read (its
+feed is CC BY-SA, DECISIONS E690). This module reads one zip member as a stream of bytes (nothing is unzipped to disk), cuts it at each
 `</…:Building>` and takes from every building:
 
 * its **footprint**: m² of ground under it, the shoelace area of each patch's exterior rings minus its interior ones,
   in metres (UTM grid metres, or the latitude-longitude degrees scaled at the building's latitude, `geo.lonlat_scale`);
 * its **year**: the date tag the source publishes (`beginning`, the oldest construction unit still standing, for the
-  Catastro and Navarra; `end` for Bizkaia and Gipuzkoa; `anyPoint` for Álava), read inside `dateOfConstruction` only
+  Catastro and Navarra; `end` for Bizkaia; `anyPoint` for Álava), read inside `dateOfConstruction` only
   (Bizkaia repeats the same tags under dateOfDemolition and dateOfRenovation). No year (the Catastro writes
   `--01-01T00:00:00`) is 0; a year after the extraction or before 1000 is `bad_year`; a year before FROM counts as FROM;
 * its **use**: the residential share, by the `percentage` of each use when every use gives one, else split evenly;
 * its **dwellings** (they feed only `check`, against the census) and its **position**: the centre of the bounding box of
   its exterior rings, in longitude and latitude;
-* a building whose conditionOfConstruction is `ruin` no longer stands: counted in `left_out.ruin`, not drawn.
+* a building whose conditionOfConstruction is `ruin` no longer stands: counted in `left_out.ruin`, not drawn;
+* what is not a building is counted in `left_out.not_a_building`, not drawn (E689): a Catastro special property
+  (BICE) that is a dam or reservoir, a wind farm or a solar plant (NOT_BUILDING_BICE, by the reference's first two
+  characters, Circular 07.04/08P of the DG del Catastro); a feature whose polygons cover more than AREA_FACTOR times
+  its officialArea (the gross floor area the Catastro gives: 0 for a reservoir, a few hundred m² for a whole rustic
+  parcel drawn around a shed); and a feature over MAX_BUILDING_M2, where the sources file airfields, campuses, golf
+  courses, port esplanades and parcel outlines as one building (and a few huge factories go with them).
 
 Buildings are summed on a lattice of LATTICE degrees (about 200 m), keyed by `lattice_key`, so the sources never touch
-the hex grid (build/spain_edificado.py takes the lattice to hexes). `BuildingsSource` is the shared Source the five
+the hex grid (build/spain_edificado.py takes the lattice to hexes). `BuildingsSource` is the shared Source the four
 modules subclass: feed reading, the polite resumable download, the zip check and the parallel processing.
 """
 
@@ -48,6 +54,12 @@ MIN_FREE_GB = 15  # a fetch refuses to start with less free disk than this
 DELAY = 1.0  # seconds between two downloads of one server (the Catastro licence lets it cut off heavy downloaders)
 CENSUS_SPLIT = 1981  # the check compares the dwellings in buildings from before this year with the Censo 2021
 CHUNK = 1 << 24  # bytes read from a zip member at a time
+MAX_BUILDING_M2 = 100_000  # a feature over 10 ha is not counted as one building (a convention, E689)
+AREA_FACTOR = 2  # a polygon over twice the building's gross floor area is not its footprint (a convention, E689)
+# Catastro special properties that are not buildings: wind farms, solar plants and group-B dams («1P», «1S», «2P»;
+# Circular 07.04/08P, instrucción sexta). Thermal, nuclear and hydro plants, motorways, airports and ports keep their
+# buildings, whose oversized polygons the two rules above catch.
+NOT_BUILDING_BICE = ("1P", "1S", "2P")
 
 
 @dataclass(frozen=True)
@@ -60,8 +72,7 @@ class Dialect:
 
 
 # EPSG code → (UTM zone or 0 for degrees, pairs written y first)
-CRS = {25829: (29, False), 25830: (30, False), 25831: (31, False), 32628: (28, False), 3042: (30, True),
-       4258: (0, True)}
+CRS = {25829: (29, False), 25830: (30, False), 25831: (31, False), 32628: (28, False), 4258: (0, True)}
 
 
 def dialect(date: str, epsg: int) -> Dialect:
@@ -77,6 +88,8 @@ _USE_VALUE = re.compile(rb'CurrentUseValue/(\w+)|title="([^"]*)"')
 _PERCENT = re.compile(rb"percentage>\s*([\d.]+)\s*<")
 _PLAIN_USE = re.compile(rb"currentUse>([^<]+)<")  # the Catastro writes the value as text: 1_residential
 _DWELLINGS = re.compile(rb"numberOfDwellings[^>]*>\s*(\d+)\s*<")
+_BICE = re.compile(rb'gml:id="ES\.SDGC\.BU\.(' + b"|".join(c.encode() for c in NOT_BUILDING_BICE) + rb')\d{5}[EAPM]\d\d')
+_OFFICIAL_AREA = re.compile(rb"<[\w-]+:officialArea>.*?<[\w-]+:value[^>]*>\s*([\d.]+)\s*<", re.S)
 _DATE_TAGS = {tag: re.compile(rb":" + tag.encode() + rb">\s*(\d+)-") for tag in ("beginning", "end", "anyPoint")}
 
 
@@ -131,9 +144,19 @@ def footprint(rings: list[tuple[bool, list[float]]], d: Dialect) -> tuple[float,
     return max(sum(areas), 0.0) * scale, lon, lat
 
 
+def not_a_building(feat: bytes, m2: float) -> bool:
+    """A feature that is no building: a dam, wind farm or solar plant of the Catastro (NOT_BUILDING_BICE), one over
+    MAX_BUILDING_M2, or one whose polygons cover more than AREA_FACTOR times the officialArea it states (0 included;
+    the foral sources state none)."""
+    if m2 > MAX_BUILDING_M2 or _BICE.search(feat):
+        return True
+    m = _OFFICIAL_AREA.search(feat)
+    return bool(m) and m2 > AREA_FACTOR * float(m.group(1))
+
+
 def residential(value: bytes) -> bool:
-    """A use is residential: the Catastro's 1_residential, INSPIRE's residential and its dwelling kinds, Gipuzkoa's
-    collectiveResidence."""
+    """A use is residential: the Catastro's 1_residential, INSPIRE's residential and its dwelling kinds
+    (collectiveResidence, …)."""
     v = value.lower()
     return b"residen" in v or b"dwelling" in v
 
@@ -183,7 +206,7 @@ def lattice_centre(key: str) -> tuple[float, float]:
 
 
 def new_tally() -> dict:
-    return {"cells": {}, "left_out": {"no_year": 0, "bad_year": 0, "ruin": 0, "no_geometry": 0},
+    return {"cells": {}, "left_out": {"no_year": 0, "bad_year": 0, "ruin": 0, "no_geometry": 0, "not_a_building": 0},
             "dwellings": {}, "buildings": 0}
 
 
@@ -201,6 +224,9 @@ def scan(stream, d: Dialect, province: str, max_year: int, tally: dict | None = 
         m2, lon, lat = footprint(rings, d)
         if m2 <= 0:
             left["no_geometry"] += 1
+            continue
+        if not_a_building(feat, m2):
+            left["not_a_building"] += 1
             continue
         year = year_of(feat, d.date, max_year)
         if year < 0:
