@@ -264,9 +264,10 @@ class PanelTest(unittest.TestCase):
         self.assertEqual((got["renders"], got["closed"], got["open"]), (1, False, True))
 
     def test_the_share_line_goes_before_the_link(self):
-        # partidaPanel.js's shareText splices the line in before the last one, the link, and only when there is one.
+        # partidaPanel.js's shareText hands the line to P.shareText among its `extra` lines, which go before the link,
+        # and only when there is one (filter(Boolean)); the mark's line (nota.js) goes first.
         src = (GAME / "partidaPanel.js").read_text()
-        self.assertIn("const line = rc?.shareLine(g);\n    if (line) lines.splice(-1, 0, line);", src)
+        self.assertIn("[notaLine(g), rc?.shareLine(g)].filter(Boolean)", src)
 
 
 class RenderingTest(unittest.TestCase):
