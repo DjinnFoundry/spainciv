@@ -83,10 +83,29 @@ class Rules(unittest.TestCase):
             const doc = {json.dumps(DOC)};
             out(A.groupRows(doc.spain.groups, ['industria', 'construccion', 'comercio', 'servicios'], doc.names.groups)
               .map((r) => [r.label, r.value, r.text, r.color]));""")
-        self.assertEqual(got, [["Industria", -10, "−10 (−10,0 %)", "#8c510a"],
-                               ["Construcción", 20, "+20 (+10,0 %)", "#01665e"],
-                               ["Comercio, transporte y hostelería", 0, "0 (0,0 %)", "#01665e"],
-                               ["Resto de servicios", 90, "+90 (+22,5 %)", "#01665e"]])
+        # the ramp's second steps, which clear 3:1 on the advisor's panel (#16222f), not its darkest ends
+        self.assertEqual(got, [["Industria", -10, "−10 (−10,0 %)", "#d8b365"],
+                               ["Construcción", 20, "+20 (+10,0 %)", "#5ab4ac"],
+                               ["Comercio, transporte y hostelería", 0, "0 (0,0 %)", "#5ab4ac"],
+                               ["Resto de servicios", 90, "+90 (+22,5 %)", "#5ab4ac"]])
+
+    def test_a_change_that_rounds_to_zero_has_no_sign(self):
+        got = run("""
+            setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES' } }, null);
+            out([-3 / 70000, 1 / 40000, 0, -0.0005, 0.00049].map(A.signedRate));""")
+        self.assertEqual(got, ["0,0\u00a0%", "0,0\u00a0%", "0,0\u00a0%", "−0,1\u00a0%", "0,0\u00a0%"])
+
+    def test_the_credit_and_the_links(self):
+        got = run("""
+            setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES' } }, null);
+            out([A.creditHtml({ credit: 'Elaboración propia con datos del INE.',
+                                links: { method: 'https://m.example/a?b=1&c=2', table: 'https://t.example' } }),
+                 A.creditHtml({})]);""")
+        self.assertEqual(got, [
+            '<p class="adv-note adv-credit">Elaboración propia con datos del INE. '
+            '<a href="https://t.example" target="_blank" rel="noopener">Tabla 4721 del INE</a> · '
+            '<a href="https://m.example/a?b=1&amp;c=2" target="_blank" rel="noopener">Metodología municipal del DIRCE</a></p>',
+            ""])
 
     def test_a_province_row_and_its_click(self):
         got = run(f"""
@@ -139,6 +158,8 @@ class Built(unittest.TestCase):
                       "Información y comunicaciones", "Otros servicios personales"):
             self.assertIn(f'<span class="lb">{label}</span>', got["html"])
         self.assertIn("<summary>El resto de servicios, por grupos</summary>", got["html"])
+        self.assertIn("Elaboración propia con datos del INE (DIRCE, tabla 4721).", got["html"])
+        self.assertIn('href="https://www.ine.es/jaxiT3/Tabla.htm?t=4721"', got["html"])
         self.assertIn("Empresas activas", got["html"])
         self.assertEqual((got["rows"], got["missing"]), (52, []))
         self.assertEqual(got["flown"], [[got["teruel"], {"fly": True}]])
@@ -148,6 +169,7 @@ class Built(unittest.TestCase):
         self.assertTrue(got["headline"][0].startswith("Since 2023 Spain has "))
         self.assertIn('<span class="lb">Trade, transport and hospitality</span>', got["html"])
         self.assertIn("<summary>Other services, by group</summary>", got["html"])
+        self.assertIn("INE legal notice</a>", got["html"])
         self.assertNotIn("adv.eco.firms", got["html"])
 
 

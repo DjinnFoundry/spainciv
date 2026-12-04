@@ -17,15 +17,21 @@ const FILE = "empresas";
 const LENS = "empresas_saldo";
 const GROUPS = ["industria", "construccion", "comercio", "servicios"];
 const SERVICES = ["informacion", "financieras", "inmobiliarias", "profesionales", "educacion_sanidad", "otros"];
-// The lens's ends (BrBG): teal gained, brown lost.
-const GAIN = "#01665e";
-const LOSS = "#8c510a";
+// The lens's BrBG ramp one step in from its ends: teal gained, brown lost. The darkest ends read at about 2.5:1 on the
+// advisor's panel, under the 3:1 a graphic needs (WCAG 1.4.11); these clear it, and the text carries the sign.
+const GAIN = "#5ab4ac";
+const LOSS = "#d8b365";
+// The links empresas.json carries, in the order the footer shows them, with their labels.
+const LINKS = {
+  table: () => t("adv.eco.firms.link.table"), method: () => t("adv.eco.firms.link.method"),
+  ioe: () => t("adv.eco.firms.link.ioe"), licence: () => t("adv.eco.firms.link.licence"),
+};
 
 /** A whole change with its sign: "+2066", "−25", "0". */
 export const signedInt = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${int(Math.abs(v))}`;
 
-/** A change in per cent as the lens writes it: "+5,5 %", "−0,7 %", and no change as "0,0 %". */
-export const signedRate = (v) => (v === 0 ? pct(0, 1) : signedPct(v));
+/** A change in per cent as the lens writes it: "+5,5 %", "−0,7 %", and one that rounds to no change as "0,0 %". */
+export const signedRate = (v) => (Math.round(Math.abs(v) * 1000) === 0 ? pct(0, 1) : signedPct(v));
 
 /** {now, diff, rate} of a [first, last] pair. */
 export function change([a, b]) {
@@ -109,6 +115,7 @@ function render({ app, data }, host, doc) {
   barList(bars, { rows: groupRows(doc.spain.groups, GROUPS, doc.names?.groups), compact: true, diverging: true,
                   ariaLabel: t("adv.eco.firms.barsTitle", { first: doc.first, last: doc.last }) });
   const fold = document.createElement("details");
+  fold.className = "adv-fold";
   fold.innerHTML = `<summary>${esc(t("adv.eco.firms.fold"))}</summary>`;
   bars.appendChild(fold);
   barList(fold, { rows: groupRows(doc.spain.services, SERVICES, doc.names?.services), compact: true, diverging: true,
@@ -117,4 +124,13 @@ function render({ app, data }, host, doc) {
   createTable(table, tableOptions(doc, app, data.levels.states.field("name").label));
   const notes = ["break", "seat", "net", "scope"].map((k) => doc.notes?.[k]).filter(Boolean).map(esc);
   host.insertAdjacentHTML("beforeend", sourcesHtml(data, doc.sources || [], notes));
+  host.insertAdjacentHTML("beforeend", creditHtml(doc));
+}
+
+/** The citation INE's licence asks for and the file's links: the table, its method, the series break, the licence. */
+export function creditHtml(doc) {
+  const links = Object.entries(LINKS).filter(([k]) => doc.links?.[k]).map(([k, label]) =>
+    `<a href="${esc(doc.links[k])}" target="_blank" rel="noopener">${esc(label())}</a>`);
+  if (!doc.credit && !links.length) return "";
+  return `<p class="adv-note adv-credit">${[doc.credit && esc(doc.credit), links.join(" · ")].filter(Boolean).join(" ")}</p>`;
 }
