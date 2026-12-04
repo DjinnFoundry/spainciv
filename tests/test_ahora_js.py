@@ -270,15 +270,17 @@ class FastNightTest(unittest.TestCase):
     def test_the_sliced_build_equals_the_one_shot_build(self):
         got = run("""
             const steps = M.nightSteps({ grid, owner: world.owner, lonLat: geo.lonLat, region: geo.region }, 2000);
-            let r, n = 0;
-            while (!(r = steps.next()).done) n++;
+            let r;
+            const ran = [];
+            while (!(r = steps.next()).done) ran.push(r.value);
             const sliced = r.value, now = at('2026-12-04T16:45:00Z');
             const a = sliced.codes(now), b = night.codes(now);
-            out({ steps: n, codes: a.every((x, i) => x === b[i]), lines: JSON.stringify(sliced.lines(a, now)) === JSON.stringify(night.lines(b, now)),
+            out({ steps: [ran.filter((x) => x === 'lonlat').length, ran.filter((x) => x === 'neighbours').length, ran.length], codes: a.every((x, i) => x === b[i]), lines: JSON.stringify(sliced.lines(a, now)) === JSON.stringify(night.lines(b, now)),
                   land: JSON.stringify(sliced.landPoints) === JSON.stringify(night.landPoints),
                   region: Array.from({ length: grid.size }, (_, i) => sliced.region(i) === night.region(i)).every(Boolean) });
         """)
-        self.assertEqual(got["steps"], 13)  # 13 slices of 2000 hexes (12 full and the rest); the neighbours end it
+        # 13 slices of 2000 hexes for the lon/lat (12 full and the rest), then the neighbours in 12 yields and the return
+        self.assertEqual(got["steps"], [13, 12, 25])
         self.assertTrue(got["codes"] and got["lines"] and got["land"] and got["region"])
 
     def test_lines_kept_while_no_hex_crosses_the_horizon(self):
@@ -548,14 +550,15 @@ class ExtensionTest(unittest.TestCase):
             const now = new Date(), fresh = night.lines(night.codes(now), now);
             out({ n: after.length, kept: after.every((l, k) => l.edges === before[k].edges),
                   same: JSON.stringify(after) === JSON.stringify(fresh), kinds: after.map((l) => l.kind),
-                  builds: performance.getEntriesByName('ahora-build').length,
+                  builds: performance.getEntriesByName('ahora-build').map((e) => e.detail),
                   night: performance.getEntriesByName('ahora-night').length });
         """, now="2026-12-04T16:45:00Z")
         self.assertGreater(got["n"], 0)
         self.assertTrue(got["kept"])
         self.assertTrue(got["same"])
         self.assertEqual(set(got["kinds"]), {"sunset"})
-        self.assertEqual(got["builds"], 5)  # four slices of 6,500 hexes at most, then the neighbours
+        # four slices of 6,500 hexes for the lon/lat, four for the neighbours, each measure naming its step
+        self.assertEqual(got["builds"], ["lonlat"] * 4 + ["neighbours"] * 4)
         self.assertEqual(got["night"], 1)
 
     def test_off_removes_the_overlay_and_the_card(self):

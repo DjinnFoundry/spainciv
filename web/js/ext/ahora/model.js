@@ -78,11 +78,12 @@ export function hexGeo(projection, grid) {
   };
 }
 
-const SLICE = 6500; // hexes per step of nightSteps: about 25 to 35 ms at CPU ×4 (A304)
+const SLICE = 6500; // hexes per step of nightSteps (DECISIONS A304)
 
 /** nightSteps(opts, slice) → a generator that builds createNight(opts) in steps, one task each for a caller that wants
- *  them (ahora/index.js runs one per idle callback): the hexes' lon/lat and region `slice` at a time, then each region's
- *  table of neighbours; its return value is the night. */
+ *  them (ahora/index.js runs one per idle callback): the hexes' lon/lat and region `slice` at a time (each step yields
+ *  "lonlat"), then each region's table of neighbours, `slice` hexes at a time ("neighbours"); its return value is the
+ *  night, after the last neighbours. */
 export function* nightSteps({ grid, owner, lonLat, region }, slice = SLICE) {
   const n = grid.size;
   const lon = new Float64Array(n), sinLat = new Float64Array(n), cosLat = new Float64Array(n), reg = new Uint8Array(n);
@@ -94,9 +95,8 @@ export function* nightSteps({ grid, owner, lonLat, region }, slice = SLICE) {
     cosLat[i] = Math.cos(y * RAD);
     reg[i] = region(i, ll);
     if (owner[i] >= 0) landPoints.push({ cell: i, lon: x, lat: y });
-    if ((i + 1) % slice === 0 && i + 1 < n) yield;
+    if ((i + 1) % slice === 0 || i + 1 === n) yield "lonlat";
   }
-  yield;
   // Each region's hexes in ascending order and, for each, its six neighbours' indices in the region (−1: off the grid
   // or in another region), so a minute's line reads typed arrays instead of a Map (lines()).
   const local = new Int32Array(n);
@@ -105,17 +105,17 @@ export function* nightSteps({ grid, owner, lonLat, region }, slice = SLICE) {
     for (let i = 0; i < n; i++) if (reg[i] === r) local[i] = m++;
     const cells = new Int32Array(m);
     for (let i = 0; i < n; i++) if (reg[i] === r) cells[local[i]] = i;
-    return { region: r, cells };
+    return { region: r, cells, nb: new Int32Array(m * 6) };
   });
-  for (const R of regions) {
-    const { region: r, cells } = R, nb = new Int32Array(cells.length * 6);
+  let done = 0;
+  for (const { region: r, cells, nb } of regions) {
     for (let k = 0; k < cells.length; k++) {
       for (let d = 0; d < 6; d++) {
         const j = grid.neighbour(cells[k], d);
         nb[6 * k + d] = j >= 0 && reg[j] === r ? local[j] : -1;
       }
+      if (++done % slice === 0 && done < n) yield "neighbours";
     }
-    R.nb = nb;
   }
   return night({ grid, owner, n, lon, sinLat, cosLat, reg, landPoints, regions });
 }

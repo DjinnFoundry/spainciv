@@ -2,20 +2,22 @@
 //
 //   node web/dev/perf/ahora.mjs <url of the map> [--cpu 4] [--phone] [--runs 5] [--ticks 12] [--at sunset|midday|<ISO>]
 //
-// The page's clock is set to the moment `--at` (sunset: 16:45 UTC today, when hexes cross the horizon over the
-// peninsula every minute in December; midday: 12:00 UTC, no line) and steps one minute per tick, so every tick
-// recomputes a real new minute. Each run is a new tab: the page loads with the toggle on, and the run prints the build
-// slices («ahora-build»), the raster, the first paint, the ticks («ahora-night», the whole minute with the card), the
-// overlay's draw (100 draws onto a canvas the size of the map) and the JS of the map's frames during a drag of the
-// map, with the night on and off (main.js perf.frame). The last line has the medians over the runs and the load
-// average. Both moments by default.
+// The page's clock is set to the moment `--at` and steps one minute per tick, so every tick recomputes a real new
+// minute. The two moments are on a fixed day, the winter solstice of 2026, so runs compare across the year: sunset is
+// 16:45 UTC, when the line crosses the peninsula (sun/solar.js sunTimesUTC: sunset at 16:25 UTC in Barcelona, 17:01
+// in A Coruña) and hexes cross the horizon every minute; midday is 12:00 UTC, no line. Each run is a new tab: the page
+// loads with the toggle on, and the run prints the build slices («ahora-build», [step, ms] with the step model.js
+// nightSteps names), the raster, the first paint and the canvas's paint inside it («ahora-canvas»), the ticks
+// («ahora-night», the whole minute with the card), the overlay's draw (100 draws onto a canvas the size of the map)
+// and the JS of the map's frames during a drag of the map, with the night on and off (main.js perf.frame). The last
+// line has the medians over the runs and the load average. Both moments by default.
 import { args, emulate, loadAverage, openTab, sleep, stats } from "./cdp.mjs";
 
 const o = args(process.argv.slice(2), { phone: false, cpu: "4", runs: "5", ticks: "12", at: "", wait: "60000" });
 const base = o._[0];
 if (!base) throw new Error("usage: node ahora.mjs <url> [--cpu 4] [--phone] [--runs 5] [--ticks 12] [--at sunset|midday|ISO]");
-const today = new Date().toISOString().slice(0, 10);
-const MOMENTS = { sunset: `${today}T16:45:00Z`, midday: `${today}T12:00:00Z` };
+const DAY = "2026-12-21";
+const MOMENTS = { sunset: `${DAY}T16:45:00Z`, midday: `${DAY}T12:00:00Z` };
 const moments = o.at ? [MOMENTS[o.at] ?? o.at] : Object.values(MOMENTS);
 
 // The page's Date starts at the moment and moves with real time; __clock.step(ms) jumps ahead.
@@ -32,7 +34,8 @@ const clock = (iso) => `(() => {
 
 const MEASURES = `(() => {
   const m = (n) => performance.getEntriesByName(n).map((e) => +e.duration.toFixed(1));
-  return { build: m("ahora-build"), raster: m("ahora-raster"), paint: m("ahora-paint") };
+  const build = performance.getEntriesByName("ahora-build").map((e) => [e.detail, +e.duration.toFixed(1)]);
+  return { build, raster: m("ahora-raster"), paint: m("ahora-paint"), canvas: m("ahora-canvas")[0] };
 })()`;
 
 const TICKS = (n) => `(async () => {
@@ -108,8 +111,10 @@ for (const at of moments) {
 const load = await loadAverage();
 for (const at of moments) {
   const rs = all.filter((r) => r.at === at), pick = (f) => stats(rs.flatMap(f));
-  console.log(JSON.stringify({ at, cpu: +o.cpu, phone: o.phone, load, buildSlice: pick((r) => r.build), buildMax: pick((r) => [Math.max(...r.build)]),
-    raster: pick((r) => r.raster), paint: pick((r) => r.paint), tick: pick((r) => [r.tick]), draw: pick((r) => [r.draw?.median]),
+  const slices = (step) => pick((r) => r.build.filter(([s]) => s === step).map(([, ms]) => ms));
+  console.log(JSON.stringify({ at, cpu: +o.cpu, phone: o.phone, load, lonlat: slices("lonlat"), neighbours: slices("neighbours"),
+    buildMax: pick((r) => [Math.max(...r.build.map(([, ms]) => ms))]),
+    raster: pick((r) => r.raster), paint: pick((r) => r.paint), canvas: pick((r) => [r.canvas]), tick: pick((r) => [r.tick]), draw: pick((r) => [r.draw?.median]),
     dragOn: pick((r) => [r.dragOn]), dragOff: pick((r) => [r.dragOff]) }));
 }
 process.exit(0);

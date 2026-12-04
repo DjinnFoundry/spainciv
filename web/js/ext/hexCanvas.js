@@ -17,8 +17,7 @@ export function pixel(css) {
 /** The pixel rows of each hex on a canvas `width` px wide whose origin is world (x0, y0), at `k` px per km:
  *  start and len (flat pixel index and run length of each row), first (each hex's range in them) and box (each hex's
  *  pixel box, x0 y0 x1 y1). A pixel belongs to the hex that holds its centre. Typed arrays throughout, sized for the
- *  most rows a hex can span, with no array per hex: Spain's 25,926 hexes take about 8 ms at CPU ×4 instead of 109
- *  (DECISIONS A304). */
+ *  most rows a hex can span, with no array per hex (measures in DECISIONS A304). */
 export function rasterise(grid, cells, x0, y0, k, width) {
   const R = grid.R, half = grid.W / 2, n = cells.length, most = n * (Math.ceil(2 * R * k) + 2);
   const start = new Int32Array(most), len = new Int32Array(most), first = new Int32Array(n + 1), box = new Int32Array(n * 4);
