@@ -40,14 +40,15 @@ export function valuesFor(k, latest, base, votes, index) {
 }
 
 /** A list as the panel and the tooltip name it: its party's name in the legend (doc.parties) when it has one, else
- *  its siglas; a list that counts with another (PSC with PSOE) adds the other's name, "PSC (PSOE)". */
+ *  its siglas; a list that counts with another (PSC with PSOE) adds the other's name, "PSC (PSOE)", unless its siglas
+ *  already name it ("PSE-EE (PSOE)", "PSE-EE/PSOE", "IU-EB" with IU). */
 export function listLabel(lists, k, parties) {
   const name = (l) => (l.party != null && parties[l.party] ? parties[l.party].name : l.siglas);
   const l = lists[k];
   if (!l) return "?";
   if (l.head == null) return name(l);
   const head = name(lists[l.head]);
-  return l.siglas === head ? head : `${l.siglas} (${head})`;
+  return l.siglas.split(/[^\p{L}\p{N}]+/u).includes(head) ? l.siglas : `${l.siglas} (${head})`;
 }
 
 /** The tooltip's lists for land cell `j`: [{label, share}] of the election's most voted lists there (`top`, `per`
@@ -82,7 +83,8 @@ export function coverage(c) {
 // "list" | "bloc" | "other", list?, bloc?, view?, share}], the most voted list first; data/elecciones_cuotas/<id>.json
 // has one land-cells array per option, each hex's share of the valid vote in ‰. The blocs come in two views (A300):
 // "territorial", keys "bloc:<id>", with the nationalists apart, and "familia", keys "familia:<id>", with them by their
-// European family; elecciones.json's voto.blocs lists every bloc of both, [{id, key, view, name}].
+// European family; a list option names its bloc in each view (`blocs`, {view: key}); elecciones.json's voto.blocs
+// lists every bloc of both, [{id, key, view, name, short}].
 
 /** The lens id of the vote-share lens. */
 export const VOTE = "voto";
@@ -109,15 +111,17 @@ export function viewOf(key) {
 // without a European family.
 const PAIRED = { territorial: "sin", sin: "territorial" };
 
-/** The key that stands for `key` in `view` among an election's `options`: the bloc of the same id, else its PAIRED
- *  one, else the view's first bloc (Centro in 1996 is only in the familia view). A list, the rest, or a bloc of `view`
- *  already stay as they are. */
+/** The key that stands for `key` in `view` among an election's `options`, so that changing the view shows something
+ *  of it: a bloc of the other view becomes the bloc of the same id, else its PAIRED one, else null, the election's
+ *  most voted list (Centro in 1996 is only in the familia view); a list, or null for the most voted one, becomes its
+ *  bloc in `view`, and stays if it has none there; the rest, or a bloc of `view` already, stay as they are. */
 export function counterpart(options, key, view) {
   const from = viewOf(key);
-  if (!from || from === view) return key;
+  if (from === view) return key;
+  if (!from) return options[optionIndex(options, key)].blocs?.[view] ?? key;
   const id = key.slice(key.indexOf(":") + 1);
   const mine = options.filter((o) => o.kind === "bloc" && o.view === view);
-  return (mine.find((o) => o.bloc === id) ?? mine.find((o) => o.bloc === PAIRED[id]) ?? mine[0])?.key ?? key;
+  return (mine.find((o) => o.bloc === id) ?? mine.find((o) => o.bloc === PAIRED[id]))?.key ?? null;
 }
 
 /** The share of option `k` per cell, 0–1 (null off the land or without a result): a fresh array. */
@@ -127,10 +131,14 @@ export function shareValues(file, k, index) {
   return Array.from(index, (j) => (j < 0 || shares[j] == null ? null : shares[j] / 1000));
 }
 
-/** How the panel, the heading and the tooltip name an option. */
-export function optionLabel(option, lists, parties, voto) {
+/** How the panel, the heading and the tooltip name an option; `short`, how the option picker names a bloc, under a
+ *  group that names its view. */
+export function optionLabel(option, lists, parties, voto, short = false) {
   if (!option) return "?";
-  if (option.kind === "bloc") return voto.blocs.find((b) => b.key === option.key)?.name ?? option.bloc;
+  if (option.kind === "bloc") {
+    const b = voto.blocs.find((x) => x.key === option.key);
+    return (short ? b?.short : null) ?? b?.name ?? option.bloc;
+  }
   if (option.kind === "other") return voto.others;
   return listLabel(lists, option.list, parties);
 }

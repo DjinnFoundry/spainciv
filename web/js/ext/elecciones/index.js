@@ -12,7 +12,7 @@
 //     one = the latest
 //   with the vote lens: the option picker and the view of the blocs (E611, E612: the nationalists apart or by their
 //     European family); the view goes in the link through the option's key (partido=familia:centro, A301), so a list
-//     opens in the default view
+//     opens in the default view, and a link changed in place (Back, Forward) does the same as a reload
 // elecciones.json (the panel's data and the latest election's tooltip lists) loads the first time a lens opens;
 // elecciones_votos.json (the other elections) only when one of them is asked for, or play starts. Until it is there the
 // map and the panel stay on the election shown and the panel says it is loading; if it fails, the panel says so and
@@ -159,8 +159,10 @@ export function install(app) {
       if (voteLoading) needShares(k).then((d) => {
         if (doc.elections[k] !== e) return;
         voteFailed = !d;
-        if (d) paint();
-        else {
+        if (d) {
+          paint();
+          render(); // the panel's status, no longer loading
+        } else {
           voteLoading = false;
           if (vote.election_date === e.date) opt = vote.option; // back to the option the map still shows
           render();
@@ -266,7 +268,7 @@ export function install(app) {
   });
 
   // The vote lens's option: a party clave, "bloc:<id>", "familia:<id>" or "otros"; the election's most voted list is the
-  // default and leaves the key out. A bloc's key sets the view of the blocs; a list's leaves it as it is.
+  // default and leaves the key out. A bloc's key sets the view of the blocs; any other, the default view, as a reload.
   app.hash.register(OPTION_KEY, {
     get: () => {
       if (!vote || !panel.dock) return null;
@@ -276,7 +278,7 @@ export function install(app) {
     set(v) {
       if (!vote) return;
       opt = M.parseOption(v);
-      view = M.viewOf(opt) ?? view;
+      view = M.viewOf(opt) ?? "territorial";
       if (doc && panel.dock && k != null) {
         paint();
         render();
@@ -341,8 +343,7 @@ export function install(app) {
       render();
       app.hash.update();
     };
-    // Another view of the blocs: a bloc on the map becomes its counterpart there; a list stays, and only the blocs the
-    // picker offers change.
+    // Another view of the blocs: what the map shows becomes its counterpart there (a list, its bloc in that view).
     el.view.onchange = () => {
       view = el.view.value;
       const to = M.counterpart(doc.elections[k].options, opt, view);
@@ -404,15 +405,17 @@ export function install(app) {
     if (ours(l)) panel.updateKey(l, l === vote ? t("elecciones.key.voto", { name: oName }) : t(`elecciones.key.${l.id}`));
   }
 
-  /** The option picker's groups for election `e`: its lists, its blocs in the view chosen, the rest; each with Spain's
-   *  share. */
+  /** The option picker's groups for election `e`: its lists, its blocs in the view chosen (by their short names, under
+   *  a group that names the view), the rest; each with Spain's share. */
   function optionGroups(e) {
-    const item = (o) => `<option value="${esc(o.key)}">${esc(M.optionLabel(o, e.lists, doc.parties, doc.voto))} · ${esc(pct(o.share, 1))}</option>`;
+    const item = (o) => `<option value="${esc(o.key)}">${esc(M.optionLabel(o, e.lists, doc.parties, doc.voto, true))} · ${esc(pct(o.share, 1))}</option>`;
     const group = (kind, label) => {
       const items = e.options.filter((o) => o.kind === kind && (kind !== "bloc" || o.view === view)).map(item).join("");
       return items ? `<optgroup label="${esc(label)}">${items}</optgroup>` : "";
     };
-    return group("list", t("elecciones.voto.lists")) + group("bloc", t("elecciones.voto.blocs")) + e.options.filter((o) => o.kind === "other").map(item).join("");
+    const viewName = doc.voto.views?.find((x) => x.id === view)?.name;
+    const blocs = viewName ? `${t("elecciones.voto.blocs")} · ${viewName}` : t("elecciones.voto.blocs");
+    return group("list", t("elecciones.voto.lists")) + group("bloc", blocs) + e.options.filter((o) => o.kind === "other").map(item).join("");
   }
 
   function listNames(list) {
