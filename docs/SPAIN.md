@@ -208,6 +208,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `wikidata_torres` | Wikidata SPARQL, two queries: watchtowers (Q947103 and subclasses) in Spain with a point (P625), whether they are Bien de Interés Cultural (P1435), their municipality and Spanish Wikipedia title, and other languages' labels where the Spanish one carries wiki markup; and sacks (Q19841484) or slave raids (Q7539194) located in Spain, with their English label, date (P585, P580), point or their place's (P276) and participants (P710) | CC0 | Coastal watchtowers lens; the Unciv mod's raid event and coastal watchtower (DECISIONS A232-A235, E532-E535, F216, F217, F246) |
 | `fega_silos` | FEGA (Fondo Español de Garantía Agraria): the page «Silos y parcelas» (663 silos and 275 granaries built from 1945 to 1986, 2,684,947 t, 98 units kept in the Red Básica, «21 unidades» today), read with regular expressions that fail if a sentence changes; the table of the units it owns (February 2026: 18 units, 24 silos, 146,100 t, a capacity per silo) and the table of units sold since 2015, both PDFs transcribed by hand into `pipeline/sources/es/data/fega_silos.csv` (`tools/fega_silos_pdf.py`, poppler's `pdftotext -layout`) without buyers or prices; `process` refuses a PDF whose SHA256 is not the CSV's. The auction results PDF is cached for provenance only | FEGA's legal notice: reuse citing the source and without altering the content | Wheat silos panel, the land advisor's section, the Unciv mod's grain silo (DECISIONS A177, E465-E468, F171) |
 | `boe_titulos` | Boletín Oficial del Estado, open-data API: the daily summary of every day from 1 September 1960 (the first it serves) in XML, kept as a per-year extract of the items about noble titles; the text of Ley 20/2022 (act.php, art. 41.1) | BOE reuse terms: cite «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» with a link to www.boe.es, do not present the work as official, give the date of the last update; personal data under the GDPR (no name past the raw extract) | Titles named after a municipality and Latest succession lenses and their panel (`titulos.json`; DECISIONS A260, A261, E560-E563, F230, F231) |
+| `boe_leyes` | Boletín Oficial del Estado: the page of each of nine laws in the historical collection of the Gazeta (`buscar/doc.php?id=<ref>`: official title, «Gaceta de Madrid» number, publication date, pages, department, PDF link; the PDF is not downloaded) and the open-data API of consolidated legislation (`legislacion-consolidada/id/<ref>/metadatos`: signed, in force, last update; a 404 is recorded and makes no claim). The references, years, a title keyword and the short names are pinned in `pipeline/sources/es/data/leyes_gaceta.csv`; `process` fails on a year or keyword that does not match, another gazette, or a date on or after 29 December 1978 | BOE standard reuse licence: cite «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» with a link to www.boe.es, do not present the work as official, mark consolidated text as informative with its update date; laws carry no copyright (art. 13 TRLPI) | The Unciv mod's policy branch «Gaceta de Madrid» (DECISIONS A358-A360, E668-E670, F286) |
 | `osrm_contraste` | FOSSGIS OSRM server (routing.openstreetmap.de, car profile) over OpenStreetMap: 57 routes, a fixed sample of the CartoCiudad routes (10 per length band, plus Carmona's), and 40 long trips between the largest towns of the peninsular provinces (10 per straight-line band, F107) plus Madrid–València as an example kept out of the medians, cached as JSON lines; its `fetch` reads the `cartociudad_salud`, `siane` and `ine_padron` interims (A73) | ODbL 1.0 (© OpenStreetMap contributors); routes from OSRM; at most one request a second | Hospital and Urgent care notes: how CartoCiudad's times compare (F69); the route lens's note: how its times compare (E258); «¿Tren o coche?»: how the car of its lens compares on long trips (E413); no time on the map comes from it |
 | `osm_carreteras` | Geofabrik's free shapefiles of OpenStreetMap, roads layer only, for the 17 communities, Ceuta, Melilla and the Canaries (19 dated zips checked against their `.md5`, 3.1 GB downloaded, 1.2 GB kept), plus one Overpass query for the main roads a car may not use | ODbL 1.0 (© OpenStreetMap contributors); extracts by Geofabrik GmbH | Route lens and panel (`rutas.json`): the road graph at OSRM's car speeds (DECISIONS F106, A86, A87); «¿A cuánto la playa?»: the driving time to the coast, over the same graph (E318); «¿Tren o coche?»: the car's time (E413) |
 | `aemet_avisos` | AEMET OpenData, archive of Meteoalerta warnings in CAP 1.2 (`avisos_cap/archivo`), every issuance from 18-06-2018 to 29-11-2026 in 1,544 two-day windows; the 1,544 tars are one row in the Almanac | AEMET Nota legal: reuse citing AEMET as the author, with the date of the last update, without suggesting AEMET endorses the map; the archive's `metadatos.json` is kept | Orange and red warnings lens (`avisos.json`): days with an orange or red warning in force, by zone and year; the Unciv storm on the coast (DECISIONS E240-E244, F100, F101, A313) |
@@ -1222,7 +1223,8 @@ the site is served or packaged, `pipeline/play.py` makes from it:
   waters), `jsons/Nations.json` (the 17 autonomous communities
   as civilizations, Ceuta and Melilla as city-states), `jsons/Events.json` and `jsons/GlobalUniques.json` (the fire
   season, E95, and the raids on the coast, E534), `jsons/Buildings.json` (the buildable Spanish wonders, E259, and the
-  olive mill, E428), `jsons/TileImprovements.json` (the coastal watchtower, E535),
+  olive mill, E428), `jsons/TileImprovements.json` (the coastal watchtower, E535), `jsons/Policies.json` (the policy
+  branch «Gaceta de Madrid», A358),
   `jsons/translations/Spanish.properties` (the Spanish of the nations, the fire season and the wonders, one file
   for every feature, written by `unciv.properties`: A32; English is the mod's own text), `maps/España` (the map, gzip
   + base64 as Unciv saves it, naming the mod in `mapParameters.mods` so choosing it turns the mod on, with each
@@ -1230,7 +1232,8 @@ the site is served or packaged, `pipeline/play.py` makes from it:
   `Images/NationPortraits/`
   (each nation's flag on a disc), `Images/NationIcons/` (the city-banner icon of each community; a city-state's
   banner uses Unciv's own icon of its type) and `Images/BuildingIcons/` (each wonder's silhouette and the mill's
-  millstone), `Images/ImprovementIcons/` (the watchtower's black silhouette, like Unciv's own), all in one atlas (`game.atlas`, `game.png`, `Atlases.json`, which
+  millstone), `Images/ImprovementIcons/` (the watchtower's black silhouette, like Unciv's own), `Images/PolicyIcons/`
+  (each law's white silhouette, tinted by the policy picker) and `Images/PolicyBranchIcons/` (the branch's, a gazette's front page), all in one atlas (`game.atlas`, `game.png`, `Atlases.json`, which
   Android needs), `preview.png`, a bilingual `README.md` and `LICENSE` (CC BY 4.0);
 - `unciv/espana`: the bare map for the game without mods, saved as `España` by the page's link: the same map without
   the pig, the communities or the fire season, which only exist with the mod; Spain starts in Madrid and "Any Civ"
@@ -1307,6 +1310,22 @@ there was forest (several communities report all of theirs as one type) and the 
 protective and productive planting (reposición de marras, of that year's planting or an earlier one; Anuario de
 Estadística Forestal, the lens's years); turns, technology and the forest appearing when the work ends are
 conventions, and so is the loop it allows: felling the replanted forest gives production like any forest.
+
+Laws of the Gaceta («Leyes de la Gaceta», `pipeline/build/spain_unciv_leyes.py`, source `boe_leyes`, A358-A360,
+E668-E670): an eleventh policy branch, «Gaceta de Madrid», beside the ten of Gods & Kings, which stay as they are. It
+opens in the Industrial era with +2 culture in each civilization's capital, and completing it gives +10% culture in every city. Its
+nine members are laws published in the Gaceta de Madrid from 1833 to 1916, a selection on themes the game already has (the provincial division, Mendizábal's
+sale decree, weights and measures, railways, public instruction, forests, water, the Civil Code and national parks),
+none requiring another. The BOE gives each one's official title, number and publication date, and its consolidated
+legislation says whether a law is in force (today the Civil Code only; a law outside that collection is called
+neither in force nor repealed). The era follows the year as for the wonders (from 1870, Modern: water, the Civil Code
+and national parks wait with `Only available <starting from the [Modern era]>`), and each effect, the opener, the
+finisher and the AI priorities (Tradition's) are conventions the Civilopedia, the page and the README state. Each
+law's Civilopedia says why its effect using only what its official title says, links to its published text and ends with the BOE's citation; the Civil Code's adds that its
+consolidated text is for information only and when it was last updated. The one-time 300 gold of Mendizábal's decree
+is Standard speed's, modified by game speed like every one-time gain of Gods & Kings. Two effects repeat a base one and
+multiply with it (the provincial division with Tradition's opener, the railways with Trade Unions); the page says so.
+The branch counts towards the cultural victory's five completed branches.
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
 `pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,

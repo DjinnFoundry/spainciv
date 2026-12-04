@@ -290,6 +290,38 @@ summary { cursor: pointer; color: var(--gold); }
       acepta.</li>
   </ul>
 
+  <h2>Leyes de la Gaceta</h2>
+  <p>El mod añade una rama de políticas, <b>$laws_branch</b>, junto a las de Civilization V, que siguen igual. Se abre
+  en la $laws_era y da $laws_opener de cultura en la capital. Sus $laws_n políticas son leyes publicadas en la Gaceta
+  de Madrid entre $laws_first y $laws_last; cada una se adopta por separado y ninguna pide otra. Completar la rama da
+  un $laws_complete % más de cultura en todas las ciudades. La página de cada ley en la Civilopedia enlaza a su texto
+  publicado en el BOE.</p>
+  <div class="scroll"><table id="laws">
+    <tr><th>Ley</th><th>Efecto en el juego</th><th>Publicada</th><th>Era</th><th>BOE</th></tr>
+    $law_rows
+  </table></div>
+  <ul>
+    <li>Dato (BOE, colección histórica de la Gazeta, consultada el $laws_retrieved): el título oficial, el número de la
+      Gaceta y la fecha de publicación de cada ley. La colección reúne los diarios oficiales de $laws_gazeta_from a
+      $laws_gazeta_to. Si la ley está en la legislación consolidada del BOE, su API dice si sigue en vigor. En vigor según
+      esa API: $laws_in_force. Una ley que no está en la legislación consolidada no se da ni por vigente ni por
+      derogada.</li>
+    <li>Convención: el efecto de cada ley; la frase que lo explica en la Civilopedia solo dice lo que dice su título
+      oficial.</li>
+    <li>Convención: la era, por el año de publicación con las mismas fechas que las maravillas. Las publicadas desde
+      $laws_later_from piden la $laws_later_era.</li>
+    <li>Convención: la cultura de la apertura, que va a la capital de cada civilización, y la de la rama completa, y
+      las prioridades de la IA, las de Tradición.</li>
+    <li>Convención: dos efectos repiten uno de serie y se acumulan con él (Unciv multiplica los porcentajes). La División provincial abarata las fronteras
+      como la apertura de Tradición, y juntas las dejan en un $laws_border_left % del coste; la Ley de Ferrocarriles rebaja las vías
+      como Sindicatos, y juntas dejan el mantenimiento en un $laws_road_left %.</li>
+    <li>Convención: la victoria cultural pide, entre otras cosas, completar $laws_victory ramas, y con esta hay una más
+      donde elegir.</li>
+    <li>Las $laws_n leyes son una selección, con temas que el juego ya tiene; el resto de la Gaceta y todas las leyes
+      posteriores a $laws_last quedan fuera. Los nombres cortos son los habituales en la historia de España; el
+      título oficial va tal cual en la Civilopedia.</li>
+  </ul>
+
   <h2>Temporada de incendios</h2>
   <p>El mod añade un suceso: cada $fire_check turnos (en el 5, el 10, el 15…), cada civilización mayor puede sufrir un
   gran incendio en su territorio; las ciudades-estado, no. Cuantas más casillas tiene, más probable es, y las colinas y
@@ -740,7 +772,7 @@ summary { cursor: pointer; color: var(--gold); }
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, el IGME, el INE y el Ministerio de Agricultura; Estatutos de Autonomía en el BOE; los incendios, del
   EFFIS (Copernicus); las repoblaciones, las vías pecuarias, los escenarios de sequía y los cortes de luz, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
-  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0); las torres de la costa, los saqueos y los grandes personajes, de Wikidata (CC0); las huelgas, del Ministerio de Trabajo y Economía Social y la Seguridad Social; la peligrosidad sísmica, del IGN; los avisos costeros, de AEMET; el viento, del Global Wind Atlas (CC BY 4.0); la irradiación, de PVGIS (Comisión Europea, CC BY 4.0); la zonificación para renovables, del Ministerio para la Transición Ecológica; los balnearios, del Imserso (BOE). El mod se publica con licencia CC BY 4.0.
+  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0); las torres de la costa, los saqueos y los grandes personajes, de Wikidata (CC0); las huelgas, del Ministerio de Trabajo y Economía Social y la Seguridad Social; la peligrosidad sísmica, del IGN; los avisos costeros, de AEMET; el viento, del Global Wind Atlas (CC BY 4.0); la irradiación, de PVGIS (Comisión Europea, CC BY 4.0); la zonificación para renovables, del Ministerio para la Transición Ecológica; los balnearios, del Imserso (BOE); las leyes de la Gaceta, del BOE (<a href="https://www.boe.es">basado en datos de la Agencia Estatal Boletín Oficial del Estado</a>). El mod se publica con licencia CC BY 4.0.
   Unciv es de Yair Morgenstern y sus colaboradores (MPL 2.0).</p>
 </main>
 </body>

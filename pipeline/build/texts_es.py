@@ -775,6 +775,22 @@ SOURCES = {
         "particulares).",
         "used_for": ["Lente Silos del trigo", "Consejero de la Tierra", "Edificio del mod de Unciv"],
     },
+    "boe_leyes": {
+        "title": "Boletín Oficial del Estado: nueve leyes de la Gaceta de Madrid, 1833-1916 (colección histórica de la "
+        "Gazeta y API de datos abiertos de legislación consolidada)",
+        "publisher": "Agencia Estatal Boletín Oficial del Estado",
+        "license": "Licencia estándar de reutilización del BOE (https://www.boe.es/informacion/aviso_legal/index.php"
+        "#reutilizacion): reutilización, también comercial, citando «Basado en datos de la Agencia Estatal Boletín "
+        "Oficial del Estado» con un enlace a https://www.boe.es, sin presentarlo como oficial, marcando el texto "
+        "consolidado como informativo y con la fecha de su última actualización; las leyes no tienen derechos de "
+        "autor (art. 13 TRLPI)",
+        "description": "De cada una de nueve leyes publicadas en la Gaceta de Madrid entre 1833 y 1916, su página en la "
+        "colección histórica del BOE (título oficial, número de la Gaceta, fecha de publicación, páginas, "
+        "departamento, PDF) y, si la ley está en la legislación consolidada del BOE, la fecha en que se firmó, si "
+        "sigue en vigor y la fecha de la última actualización de su texto consolidado. Los nombres cortos son los "
+        "habituales en la historia de España.",
+        "used_for": ["Mod de Unciv: la rama de políticas «Gaceta de Madrid»"],
+    },
     "wikidata_maravillas": {
         "title": "Wikidata: nombres, fecha de inicio y coordenadas de los monumentos de España que se construyen como "
         "maravillas en Unciv",

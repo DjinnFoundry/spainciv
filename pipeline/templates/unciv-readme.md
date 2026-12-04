@@ -86,6 +86,27 @@ $replant_marras_es ha de repoblación protectora y productora. No en colinas de 
 turnos, la tecnología y que el bosque esté al terminar; talar ese bosque da producción como cualquier otro, y el ciclo
 se puede repetir.
 
+### Leyes de la Gaceta
+
+Una rama de políticas nueva, «$laws_branch_es», junto a las de Civilization V, que no cambian: se abre en la
+$laws_era_es con $laws_opener_es de cultura en la capital de cada civilización y completarla da un $laws_complete_es %
+más de cultura en todas las ciudades. Sus $laws_n_es leyes se publicaron en la Gaceta de Madrid entre $laws_first_es y
+$laws_last_es; ninguna pide otra. Dato (BOE, colección histórica de la Gazeta, $laws_gazeta_from_es-$laws_gazeta_to_es,
+consultada el $laws_retrieved_es): título oficial, número de la Gaceta y fecha de publicación; en vigor según la API de
+legislación consolidada: $laws_in_force_es. Una ley que no está en la legislación consolidada no se da ni por vigente
+ni por derogada. Convención: el efecto de cada ley (la frase de la Civilopedia solo dice lo que dice su título
+oficial), la era (por el año de publicación, como las maravillas: desde $laws_later_from_es, la $laws_later_era_es), la
+cultura de la apertura y de la rama completa y las prioridades de la IA (las de Tradición). La División provincial se
+acumula con la apertura de Tradición (fronteras al $laws_border_left_es % del coste) y la Ley de Ferrocarriles con Sindicatos
+(vías al $laws_road_left_es % del mantenimiento). La victoria cultural pide, entre otras cosas, completar
+$laws_victory_es ramas, y con esta hay una más donde elegir. Las $laws_n_es leyes son una selección, con temas que el
+juego ya tiene; el resto de la Gaceta y todas las leyes posteriores a $laws_last_es quedan fuera. Basado en datos de la
+Agencia Estatal Boletín Oficial del Estado (https://www.boe.es).
+
+| Ley | Efecto en el juego | Publicada | Era | BOE |
+|---|---|---|---|---|
+$law_rows_es
+
 ### Temporada de incendios
 
 Cada $fire_check_es turnos, cada civilización mayor puede sufrir un gran incendio en su territorio. Puede enviar
@@ -367,6 +388,27 @@ report all of theirs as one type); and plants that did not take, that year or ea
 $replant_marras_en ha of protective and productive planting. Not on desert or snow hills. Convention: the turns, the
 technology and the forest being there when the work ends; felling that forest gives production like any other, and
 the loop can be repeated.
+
+### Laws of the Gaceta
+
+A new policy branch, “$laws_branch_en”, beside Civilization V's, which do not change: it opens in the $laws_era_en
+with $laws_opener_en culture in each civilization's capital, and completing it gives $laws_complete_en% more culture in
+every city. Its $laws_n_en laws were published in the Gaceta de Madrid between $laws_first_en and $laws_last_en; none
+needs another. Data (BOE, historical collection of the Gazeta, $laws_gazeta_from_en-$laws_gazeta_to_en, read on
+$laws_retrieved_en): official title, Gaceta number and publication date; in force by the API of consolidated
+legislation: $laws_in_force_en. A law outside the consolidated legislation is called neither in force nor repealed.
+Convention: each law's effect (the Civilopedia's sentence says only what its official title says), the era (from the
+year it was published, as the wonders: from $laws_later_from_en, the $laws_later_era_en), the culture of the opener and
+of the completed branch, and the AI's priorities (Tradition's). The Provincial Division stacks with Tradition's opener
+(borders at $laws_border_left_en% of the cost) and the Railways Act with Trade Unions (roads at $laws_road_left_en% of the
+upkeep). The cultural victory needs, among other things, $laws_victory_en completed branches, and this one adds a
+branch to choose from. The $laws_n_en laws are a selection, on themes the game already has; the rest of the Gaceta and
+every law after $laws_last_en are left out. Basado en datos de la Agencia Estatal Boletín Oficial del Estado
+(https://www.boe.es).
+
+| Law | Effect in the game | Published | Era | BOE |
+|---|---|---|---|---|
+$law_rows_en
 
 ### Fire season
 

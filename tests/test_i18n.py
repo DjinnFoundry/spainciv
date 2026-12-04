@@ -340,14 +340,15 @@ class SpanishDataTest(unittest.TestCase):
              "values_by",  # lenses.json: "state", a lens with one value per province (the surnames)
              "values_from"}  # lenses.json: "lenses/<id>", the file of a lens's values (DECISIONS A178)
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes and drought terrains,
-    # Unciv's filters;
+    # Unciv's filters, and the uniques of the laws of the Gaceta (the branch's opener and finisher too), Unciv's templates;
     # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
     # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js);
     # mudarte.json: the cities.json field or lenses.json lens a criterion reads; expediciones.json: a card's lens and the
     # kinds of the deal's pattern; parecidos.json: the lens ids of a trivial group and of an agreement row or the control;
     # consejeros_<key>.json: the panel, measure, operation, level and lens ids of each line, a character's initials and
     # the language code of a quote's original; hacienda_cien_municipios.json: its column names, which the browser reads.
-    FILE_CODES = {("unciv.json", "class"), ("unciv.json", "terrain"), ("aire.json", "area"), ("aire.json", "rural"),
+    FILE_CODES = {("unciv.json", "class"), ("unciv.json", "terrain"), ("unciv.json", "uniques"),
+                  ("unciv.json", "opener"), ("unciv.json", "complete"), ("aire.json", "area"), ("aire.json", "rural"),
                   ("aire.json", "method"),
                   ("mudarte.json", "field"), ("mudarte.json", "lens"), ("expediciones.json", "lens"),
                   ("expediciones.json", "pattern"), ("parecidos.json", "lens_ids"),
@@ -523,6 +524,8 @@ class EnglishDataTest(unittest.TestCase):
         # the first and last corsair raids, Wikidata's English labels (Spanish where it has none), which keep the Spanish
         # names of their places («Monastery of San Ginés de la Jara raid»), like the lens's names
         ("unciv.json", ".summary.coast_raids.sacks.first[]"), ("unciv.json", ".summary.coast_raids.sacks.last[]"),
+        # the laws of the Gaceta: the branch's name and each official title, as the BOE writes them (DECISIONS A359)
+        ("unciv.json", ".summary.laws.branch"), ("unciv.json", ".summary.laws.laws[].title"),
         ("sources.json", "[].publisher"),  # bodies by their own names (Instituto Nacional de Estadística, ADEAC…)
         # a noble title's place as the BOE writes it, and the municipality whose name it shares, as INE writes it
         ("titulos.json", ".titles[].place"), ("titulos.json", ".titles[].municipality"),
@@ -679,6 +682,8 @@ class EnglishDataTest(unittest.TestCase):
                    r"Sistema de Información Urbana|Normas Subsidiarias|Delimitación de Suelo Urbano|Plan General|"
                    r"Red de Carreteras del Estado|Gobierno de Navarra|Plan Nacional de Aforos|"
                    r"Red Nacional de Silos y Graneros|"
+                   # the gazette the laws were published in, and the BOE's citation, word for word (its licence)
+                   r"Gaceta de Madrid|Basado en datos de la Agencia Estatal Boletín Oficial del Estado|"
                    r"(?:Criterios técnicos del )?Mapa de Tráfico|"
                    r"Catálogo Nacional de Hospitales|Catálogo de Centros de Atención Urgente Extrahospitalaria|"
                    r"Universitat de València|"  # a university's own name (empleo_publico.json, the sources)

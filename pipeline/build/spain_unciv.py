@@ -51,7 +51,8 @@ to 2 in its Civilopedia (spain_unciv_escuela_infantil.summary, summary.nursery_s
 community's own figure against Spain's: a strike (MITES, spain_unciv_huelgas, summary.strikes), an earthquake with a
 building that spares a city its penalty (IGN, spain_unciv_sismo, summary.earthquakes) and a storm on the coast (AEMET,
 spain_unciv_temporal, summary.coastal_storms). A community's great people take the names of those born in it
-(Wikidata, spain_unciv_personajes, summary.great_people).
+(Wikidata, spain_unciv_personajes, summary.great_people). A policy branch, «Gaceta de
+Madrid», holds nine laws of 1833-1916 with their BOE title, number and date (spain_unciv_leyes.summary, summary.laws).
 """
 
 from __future__ import annotations
@@ -74,6 +75,7 @@ from . import spain_unciv_silos as silos
 from . import spain_unciv_escuela_infantil as nursery
 from . import spain_unciv_drought as drought
 from . import spain_unciv_cortes as cortes
+from . import spain_unciv_leyes as leyes
 from . import spain_unciv_wonders as wonders
 from . import spain_unciv_caza as caza
 from .spain_cazador import province_km2
@@ -101,7 +103,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
             "escasez.json", "inpro_rogativas", "_torres", spain_nombres.BABIES, *nursery.SOURCES, "patentes.json",
             "cortes.json", "huelgas.json", "sismo.json", "avisos.json", "parque.json", "balnearios.json",
-            "wikidata_personajes", "personajes.json"]
+            "wikidata_personajes", "personajes.json", "boe_leyes"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -745,6 +747,7 @@ def build() -> None:
         "spas": balnearios.summary(spa_doc, spa_placed, spa_unplaced),
         "great_people": personajes.summary(load_interim("wikidata_personajes"), load_web("personajes.json"),
                                            nation_list),
+        "laws": leyes.summary(load_interim("boe_leyes")),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})
