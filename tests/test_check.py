@@ -263,6 +263,19 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(check.cell_values(web["lenses.json"]["lenses"][-1], web["world.json"]["owner"]),
                          [0.5, 0.5, None, 0.5, 0.5, None])
 
+    def test_a_signed_change_lens_passes_and_county_formats_stay(self):
+        # A change as a fraction with its sign (A389): a lens may say so; a county column may not.
+        web, interim = dataset()
+        web["lenses.json"]["lenses"].append({**web["lenses.json"]["lenses"][0], "id": "change", "format": "signed_pct",
+                                             "scale": "linear", "domain": [-0.1, 0.1],
+                                             "values": [-0.05, 0.02, None, 0.3, -0.4, None]})
+        self.assertEqual(self.levels(self.run_check(web, interim), "FAIL"), [])
+        self.assertNotIn("signed_pct", check.COUNTY_FORMATS)
+        self.assertEqual(check.COUNTY_FORMATS, {"int", "usd", "eur", "pct", "float", "minutes", "duration", "years",
+                                                "text", "km2"})
+        web["counties.json"]["fields"][3]["format"] = "signed_pct"
+        self.assertTrue(self.run_check(web, interim).failed)
+
     def test_field_sources_of_the_country_pass(self):
         web, interim = dataset()
         web["nation.json"]["field_sources"] = {"growth": "acs_5yr", "y_science": "acs_5yr"}

@@ -235,7 +235,7 @@ Produced by `pipeline/build/lenses.py`.
              {"id": "life", "name": "Daily life"}, {"id": "land", "name": "Land"}],
   "lenses": [{
     "id": "density", "group": "people", "name": "Population", "icon": "l-people", "emoji": "👥",
-    "unit": "people / km²", "format": "int|usd|pct|float|minutes|years|duration",   // pct: 0..1; duration: minutes, shown "2 h 36 min"
+    "unit": "people / km²", "format": "int|usd|pct|signed_pct|float|minutes|years|duration",   // pct: 0..1; signed_pct: a change as a fraction, shown "+5,5 %" (A389); duration: minutes, shown "2 h 36 min"
     "scale": "log|linear", "domain": [1, 2000],   // 2nd-98th percentile of the hex values, computed at build time; a lens built in the browser may also use "sqrt" (ext/sismo) "ramp": ["#..", "..."], "higher_is": "good|bad|neutral",
     "source": "acs_5yr", "description": "...",
     "values": [number|null],       // per cell; null on non-US cells
