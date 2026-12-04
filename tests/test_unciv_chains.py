@@ -580,9 +580,11 @@ class PageAndReadmeTest(unittest.TestCase):
             page = " ".join(page.split())
             for needle in rows[lang]:
                 self.assertIn(needle, page, (lang, needle))
-            # The dam's old 2 in 3, false with the rogation (the raids keep a sentence of their own that starts the same).
-            self.assertNotIn("no llega otro aviso. Si puede pagar, la IA paga", page)
-            self.assertNotIn("no other warning comes. When it can pay, the AI pays", page)
+            # The dam's old 2 in 3, false with the rogation, read in the drought's section only: the raids and the
+            # blackout keep sentences of their own that start the same.
+            drought = page.split("<h2>Sequía</h2>" if lang == "es" else "<h2>Drought</h2>")[1].split("<h2>")[0]
+            self.assertNotIn("no llega otro aviso. Si puede pagar, la IA paga", drought)
+            self.assertNotIn("no other warning comes. When it can pay, the AI pays", drought)
         self.assertNotIn("drought_ai", self.readme)
 
     def test_no_percentage_wraps_on_the_spanish_page(self):

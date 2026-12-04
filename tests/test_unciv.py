@@ -1500,7 +1500,7 @@ class BuildableWondersTest(unittest.TestCase):
         for icon in icons:
             self.assertIn(f"{self.summary['mod']['name']}/Images/{icon}.png", self.names)
             self.assertIn(icon, regions)
-        self.assertIn("size: 1024, 512", atlas)
+        self.assertIn("size: 1024, 1024", atlas)  # one page: the icons of the wonders, buildings and improvements
         from pipeline.core import png
         for w in self.entries:
             if w["base"]:
@@ -2094,7 +2094,8 @@ class ReplantTest(unittest.TestCase):
         for line in self.replant["pedia"]:
             for lang in ("es", "en"):
                 self.assertEqual(popup_problems(pick(line, lang), lang), [], pick(line, lang))
-        self.assertEqual(json.loads(self.read("jsons/TileImprovements.json")),
+        on_zip = json.loads(self.read("jsons/TileImprovements.json"))  # beside the coastal watchtower (A233)
+        self.assertEqual([i for i in on_zip if i["name"] == self.improvement["name"]],
                          unciv.kept_numbers_json([self.improvement]))
 
     def test_the_spanish_translation(self):

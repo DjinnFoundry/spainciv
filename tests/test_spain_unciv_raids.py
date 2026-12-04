@@ -175,7 +175,7 @@ class BuiltTest(unittest.TestCase):
         improvements = json.loads(self.read("jsons/TileImprovements.json"))
         schema = json.loads((SCHEMAS / "TileImprovements.schema.json").read_text())
         self.assertEqual(schema_errors(improvements, schema, SCHEMAS), [])
-        (tower,) = improvements
+        (tower,) = [i for i in improvements if i["name"] == R.IMPROVEMENT]  # beside the replanting (E577)
         self.assertEqual((tower["name"], tower["techRequired"], tower["culture"], tower["terrainsCanBeBuiltOn"]),
                          (R.IMPROVEMENT, "Engineering", 1, ["Land"]))
         self.assertEqual(tower["uniques"], ["Can only be built on [Coastal] tiles",
@@ -186,7 +186,7 @@ class BuiltTest(unittest.TestCase):
     def test_only_the_tagged_nations_can_build_it(self):
         """The improvement's Only available line names the same tag the five Mediterranean nations carry, so Galicia,
         Asturias or Canarias never see it offered (Unciv: TileImprovementFunctions, OnlyAvailable)."""
-        (tower,) = json.loads(self.read("jsons/TileImprovements.json"))
+        (tower,) = [i for i in json.loads(self.read("jsons/TileImprovements.json")) if i["name"] == R.IMPROVEMENT]
         gates = [u for u in tower["uniques"] if u.startswith("Only available")]
         self.assertEqual(gates, [ev.only_available(f"<for [{R.NATION_TAG}] Civilizations>")])
         nations = json.loads(self.read("jsons/Nations.json"))

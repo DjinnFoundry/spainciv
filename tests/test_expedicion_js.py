@@ -230,7 +230,7 @@ class CronistaTest(unittest.TestCase):
         self.assertEqual(got["key"], got["key1"])
         self.assertTrue(got["why"]["untouched"] and got["why"]["max"] and got["why"]["newLens"])
         self.assertEqual(got["line"], "expedicion.cronista.new")
-        self.assertEqual(got["distinct"], 593)  # recounted after the merge
+        self.assertEqual(got["distinct"], 594)  # the cards of expediciones.json (docs/SPAIN.md quotes the same count)
 
     def test_the_foggiest_province_with_a_card_of_the_slot_wins(self):
         got = run(CRONISTA + """

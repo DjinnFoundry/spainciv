@@ -504,6 +504,7 @@ class EnglishDataTest(unittest.TestCase):
         ("resources.json", ".items[].name"),
         ("wonders.json", ".wonders[].name"), ("wonders.json", ".wonders[].short"), ("wonders.json", ".wonders[].metrics.municipality"),
         ("lenses.json", ".lenses[].names[]"),  # museums, castles, dishes, fiestas, beaches, denominations: see NAMED_SUFFIX
+        ("torres_lugares.json", ".names[]"),  # the coastal towers and raids, Wikidata's labels, out of lenses.json (A297)
         # the nearest hospital or urgent care point, as the Ministerio de Sanidad's catalogues name it, and its town
         ("hospital_destinos.json", ".names[]"), ("urgencias_destinos.json", ".names[]"),
         ("centrales_renovables.json", ".names[]"),  # the renewable plants, as powerplantmatching and OSM name them
