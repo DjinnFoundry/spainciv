@@ -42,7 +42,7 @@ from ..core.store import load_interim, load_interim_payload, load_web, write_web
 from ..countries import active
 from .spain_rutas import anchor_index, place_name
 from .texts_es import vintage
-from .world import WATER
+from .world import COAST, OCEAN, WATER
 
 REQUIRES = ["_world", "siane", "natural_earth_es", "rutas.json"]
 FILE = "playa.json"
@@ -383,10 +383,16 @@ def foreign_coast(ne: dict, on_sea: Callable[[Point], bool], spain: list[Edge]) 
     return out
 
 
-def sea_hex(grid: HexGrid, owner: list[int], xy: Point) -> bool:
-    """Is the map point on a sea hex (off the grid counts as sea)? Lakes and reservoirs are land on the map."""
+def sea_cell(owner: list[int], water: list[int], c: int) -> bool:
+    """Is cell `c` sea? A lake or reservoir hex has owner WATER too, but its water code is LAKE: it is not sea, and the
+    land around it is not shore."""
+    return owner[c] == WATER and water[c] in (OCEAN, COAST)
+
+
+def sea_hex(grid: HexGrid, owner: list[int], water: list[int], xy: Point) -> bool:
+    """Is the map point on a sea hex (off the grid counts as sea)? Lakes and reservoirs are not sea."""
     c = grid.cell_at(*xy)
-    return c < 0 or owner[c] == WATER
+    return c < 0 or sea_cell(owner, water, c)
 
 
 def edge_owners(siane: dict) -> dict[Edge, str]:
@@ -421,9 +427,9 @@ def build() -> None:
     doc = load_web("rutas.json", texts=True)
     proj = active().world_projection(world)
     grid = HexGrid(**world["grid"])
-    owner = world["owner"]
-    coast, border_edges = coastline(siane, ne, lambda p: sea_hex(grid, owner, proj(*p)))
-    abroad = foreign_coast(ne, lambda p: (c := grid.cell_at(*proj(*p))) >= 0 and owner[c] == WATER,
+    owner, water = world["owner"], world["water"]
+    coast, border_edges = coastline(siane, ne, lambda p: sea_hex(grid, owner, water, proj(*p)))
+    abroad = foreign_coast(ne, lambda p: (c := grid.cell_at(*proj(*p))) >= 0 and sea_cell(owner, water, c),
                            coast + [e for e, _ in border_edges])
     borders, coast_km = km_by_name(border_edges), sum(flat_km(*e) for e in coast)
     print(f"    coast {coast_km:.0f} km; borders " + ", ".join(f"{k} {v:.0f} km" for k, v in sorted(borders.items()))
@@ -545,7 +551,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     doc = json.loads(path.read_text())
     world = json.loads(world_path.read_text())
     grid = HexGrid(**world["grid"])
-    owner, states = world["owner"], world["states"]
+    owner, water, states = world["owner"], world["water"], world["states"]
     km, n_places = doc["km"], len(doc["places"])
     bad = []
     lo, hi = COAST_KM
@@ -567,7 +573,7 @@ def check(web_dir) -> list[tuple[str, str]]:
         bad.append(f"{len(missing)} land hexes without km: {missing[:6]}")
     if off := [c for c in range(grid.size) if owner[c] < 0 and any(doc[k][c] is not None for k in lens_keys)]:
         bad.append(f"{len(off)} hexes off land with values: {off[:6]}")
-    shore = [c for c in land if km[c] is not None and any(owner[n] == WATER for n in grid.neighbours(c))]
+    shore = [c for c in land if km[c] is not None and any(sea_cell(owner, water, n) for n in grid.neighbours(c))]
     if far := [c for c in shore if km[c] > SHORE_MAX_KM]:
         bad.append(f"{len(far)} hexes next to the sea more than {SHORE_MAX_KM} km from it: "
                    + ", ".join(f"{c} ({km[c]} km)" for c in far[:6]))
