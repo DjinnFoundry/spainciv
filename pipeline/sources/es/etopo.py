@@ -13,7 +13,7 @@ class EtopoEs(Etopo):
         license="Public domain (U.S. Government work)",
         description="Land elevation and sea depth every 1 arc-minute (~1.85 km), about 25 samples per 10 km hex. Each "
         "hex's relief (flat, hills, mountains, peaks) comes from the mean and roughness of the land samples inside it.",
-        used_for=["Relief (hills, mountains)", "Hill-shading", "Sea depth"],
+        used_for=["Relief (hills, mountains)", "Hill-shading", "Sea depth", "«Three cities» game"],
     )
     STRIDE = 1
     # The map rectangle (peninsula, Balearics, Ceuta and Melilla plus the margin, reaching south-west to the Canary

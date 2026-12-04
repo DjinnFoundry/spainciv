@@ -3,7 +3,8 @@
 // share text and card, and a shared game opened from a link. It also draws the game on the map: one overlay (z 110)
 // whose Path2D outlines are built again only when the game or the previewed hex changes (DECISIONS A130; no static
 // layer, so a drag keeps repainting only its strips, A18, A26). It frames the day's community, a new city and a shared
-// game in the view, and tells the map's tooltip what a click does while the tab takes the clicks.
+// game in the view, and tells the map's tooltip what a click does while the tab takes the clicks. In explore mode
+// («Mandar al explorador», E500) it outlines where the explorer can go and the hexes it would reveal (A200).
 // The model is partida.js; ext/game/index.js imports this module the first time the tab opens.
 import { country } from "../../app/country.js";
 import { FLY_SCALE, creditsBelowTopBar, phoneCover } from "../../app/flyToCells.js";
@@ -61,6 +62,9 @@ export function partidaTab(app, data, { shareUrl }, day) {
   let rival = null; // {game, score}: the sharer's daily game, shown beside one's own of the same day once it is over
   let framed = null; // the game the view was last framed for
   let selected = -1, preview = -1, pending = -1;
+  let exploring = false; // explore mode: a click sends the explorer
+  let moved = 0; // bumped when the game changes or another is shown, never on a hover: the reach is worked out again then
+  let reachAt = -1, reachCells = null, reachPath = null;
   let voices = []; // the advisors' lines on the last founding
   let el = null, offOverlay = null, offHint = null, mark = null, version = 0, paths = null, pathsAt = -1;
   const lineDocs = new Map(); // advisor key → Promise<consejeros doc | null>
@@ -85,6 +89,11 @@ export function partidaTab(app, data, { shareUrl }, day) {
   function changed() {
     version++;
     app.requestDraw();
+  }
+  // Where the explorer can go now (a Set), worked out once per change of the game.
+  function reachable() {
+    if (reachAt !== moved) [reachAt, reachCells, reachPath] = [moved, new Set(P.reach(game())), null];
+    return reachCells;
   }
 
   // --- the map ------------------------------------------------------------------------------------------------------
@@ -118,11 +127,21 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const border = !g.over && selected >= 0 ? P.frontier(g, selected) : [];
     const front = border.length ? hexes(new Path2D(), border, 0.9) : null;
     const year = P.playYear(g);
-    const labels = border.map((cell) => ({ cell, text: P.myriadText(P.hexPoints(data, cell, year), lang) }));
+    const label = (faint) => (cell) => ({ cell, faint, text: P.myriadText(P.hexPoints(data, cell, year), lang) });
+    // With a city selected, the hexes the explorer saw just beyond its frontier carry their points too, fainter.
+    const labels = [...border.map(label(false)), ...(border.length ? P.seenBeyond(g, selected) : []).map(label(true))];
     const next = g.over || shared ? [] : P.growth(g).filter((x) => x.cell >= 0);
-    const ring = preview >= 0 && selected < 0 && playing() && !P.foundError(g, preview) ? outline(new Path2D(), P.ring(g, preview)) : null;
+    const scouting = exploring && playing();
+    const ring = preview >= 0 && selected < 0 && !scouting && playing() && !P.foundError(g, preview) ? outline(new Path2D(), P.ring(g, preview)) : null;
+    // Before the first city the reach is the whole community or all of Spain, whose edge is already on the map.
+    if (scouting && g.cities.length) {
+      const cells = reachable(); // first: a change of the game drops the old outline
+      reachPath ||= outline(new Path2D(), cells);
+    }
+    const target = scouting && preview >= 0 ? outline(new Path2D(), P.revealed(data, preview)) : null;
     const rv = shownRival(g) && [...P.territory(rival.game)];
-    return { cities, front, labels, next, ring, rival: rv && { fill: hexes(new Path2D(), rv), edge: outline(new Path2D(), rv) } };
+    return { cities, front, labels, next, ring, reach: scouting && g.cities.length ? reachPath : null, target,
+      rival: rv && { fill: hexes(new Path2D(), rv), edge: outline(new Path2D(), rv) } };
   }
   let hatch = null;
   function hatchPattern(ctx) {
@@ -192,26 +211,39 @@ export function partidaTab(app, data, { shareUrl }, day) {
       // The points each border hex would add every turn, once the hexes are wide enough to hold them.
       if (paths.labels.length && 2 * grid.R * s >= LABEL_PX) {
         const px = 11 / s;
-        ctx.font = `600 ${px}px system-ui, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.lineWidth = 3 / s;
         ctx.strokeStyle = "rgba(20,14,4,.9)";
         ctx.fillStyle = "#fff8e6";
-        for (const { cell, text } of paths.labels) {
+        for (const { cell, text, faint } of paths.labels) {
           const x = grid.cx(cell), y = grid.cy(cell) - grid.R * 0.45;
+          ctx.font = `${faint ? "italic 500" : "600"} ${px}px system-ui, sans-serif`; // seen, not on the border
+          ctx.globalAlpha = faint ? 0.5 : 1;
           ctx.strokeText(text, x, y);
           ctx.fillText(text, x, y);
         }
+        ctx.globalAlpha = 1;
       }
-      if (paths.ring) {
+      if (paths.reach) {
+        ctx.strokeStyle = "rgba(20,14,4,.75)";
+        ctx.lineWidth = 3 / s;
+        ctx.stroke(paths.reach);
+        ctx.setLineDash([3 / s, 3 / s]);
+        ctx.strokeStyle = "#bfe3ff";
+        ctx.lineWidth = 1.5 / s;
+        ctx.stroke(paths.reach);
+        ctx.setLineDash([]);
+      }
+      for (const p of [paths.ring, paths.target]) {
+        if (!p) continue;
         ctx.setLineDash([6 / s, 4 / s]);
         ctx.strokeStyle = "rgba(20,14,4,.85)";
         ctx.lineWidth = 4 / s;
-        ctx.stroke(paths.ring);
+        ctx.stroke(p);
         ctx.strokeStyle = "#fff1c4";
         ctx.lineWidth = 2 / s;
-        ctx.stroke(paths.ring);
+        ctx.stroke(p);
         ctx.setLineDash([]);
       }
       ctx.restore();
@@ -264,6 +296,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const g = game();
     if (!playing()) return false; // a finished or shared game lets the map open its panels
     const touch = ev.pointerType === "touch" || ev.pointerType === "pen";
+    if (exploring) return scout(g, cell, touch);
     const k = g.held.get(cell);
     if (selected >= 0 && P.frontier(g, selected).includes(cell)) {
       const err = P.pick(g, selected, cell);
@@ -305,10 +338,39 @@ export function partidaTab(app, data, { shareUrl }, day) {
     el?.querySelector(".pt-city:last-of-type")?.scrollIntoView?.({ block: "start" }); // its heading, under the turn bar
     return true;
   }
+  // Explore mode: send the explorer to `cell` (on a touch screen, a first tap previews it, as founding does).
+  function scout(g, cell, touch) {
+    const err = P.exploreError(g, cell);
+    if (err) {
+      pending = -1;
+      app.ui.toast(t(`game.pt.err.${err}`));
+      return true;
+    }
+    if (touch && pending !== cell) {
+      pending = cell;
+      setPreview(cell);
+      el.querySelector(".pt-preview")?.scrollIntoView?.({ block: "nearest" });
+      return true;
+    }
+    P.explore(g, cell);
+    exploring = false;
+    pending = preview = -1;
+    reveal(P.revealed(data, cell));
+    after();
+    el?.querySelector(".pt-preview")?.scrollIntoView?.({ block: "nearest" });
+    return true;
+  }
+  function setExploring(on) {
+    exploring = on;
+    selected = preview = pending = -1;
+    after(false);
+  }
+
   // Select city k (-1: none) to choose where it grows; its territory and border come into view, close enough for the
   // border's points.
   function select(k) {
     selected = k;
+    exploring = false;
     preview = -1;
     if (k >= 0) frame({ cells: new Set([...game().cities[k].cells, ...P.frontier(game(), k)]) }, CITY_SCALE);
     after(false);
@@ -321,6 +383,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     P.endTurn(g);
     reveal(g.log.slice(before).map((e) => e.cell));
     selected = -1;
+    exploring = false;
     if (g.over) finish(g);
     after();
     el?.querySelector(g.over ? ".pt-end" : ".pt-turn")?.scrollIntoView?.({ block: "nearest" });
@@ -333,6 +396,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   }
 
   function after(store = true) {
+    moved++;
     if (store) persist();
     changed();
     render();
@@ -350,9 +414,11 @@ export function partidaTab(app, data, { shareUrl }, day) {
   function hover(cell) {
     if (!el || pending >= 0) return;
     const g = game();
+    if (exploring) return setPreview(playing() && reachable().has(cell) ? cell : -1);
     const canFound = selected < 0 && g.cities.length < P.CITIES && data.isLand(cell) && !g.held.has(cell);
-    const border = selected >= 0 && P.frontier(g, selected).includes(cell);
-    setPreview(playing() && (canFound || border) ? cell : -1);
+    const border = selected >= 0 && !P.exploredThisTurn(g) && P.frontier(g, selected).includes(cell);
+    const seen = g.seen.has(cell) && !g.held.has(cell);
+    setPreview(playing() && (canFound || border || seen) ? cell : -1);
   }
 
   // What a click on `cell` does while the tab takes the clicks, for the map's tooltip: null keeps the map's own line
@@ -360,8 +426,11 @@ export function partidaTab(app, data, { shareUrl }, day) {
   function clickHint(cell) {
     const g = game();
     if (!el || !playing()) return null;
+    if (exploring) return P.scoutTurnError(g) || !reachable().has(cell) ? "" : t("game.pt.tip.explore"); // cached reach
     const k = g.held.get(cell);
-    if (selected >= 0 && P.frontier(g, selected).includes(cell)) return t("game.pt.tip.pick", { name: g.cities[selected].name });
+    if (selected >= 0 && P.frontier(g, selected).includes(cell)) {
+      return P.exploredThisTurn(g) ? "" : t("game.pt.tip.pick", { name: g.cities[selected].name });
+    }
     if (k != null) return t("game.pt.tip.select", { name: g.cities[k].name });
     return P.foundError(g, cell) ? "" : t("game.pt.tip.found");
   }
@@ -421,29 +490,52 @@ export function partidaTab(app, data, { shareUrl }, day) {
   }
 
   // With a city selected: the border hex under the pointer, else the one the city takes now (its pick or default).
+  // Once the explorer has used up the turn, only the default: there is no pick to make.
   function growHtml(g) {
-    const next = P.growth(g).find((x) => x.k === selected);
-    const cell = preview >= 0 ? preview : next?.cell ?? -1;
+    const next = P.growth(g).find((x) => x.k === selected), spent = P.exploredThisTurn(g);
+    const cell = preview >= 0 && !spent ? preview : next?.cell ?? -1;
     if (cell < 0) return "";
     const city = g.cities[selected].name, name = data.nameOf(cell);
     const head = cell === next?.cell && !next.picked ? t("game.pt.growDefault", { city, name }) : t("game.pt.growPreview", { city, name });
     return `<h4>${esc(head)}</h4><p>${esc(P.growthSentence(g, cell, lang))}</p>
-      ${bodyHtml([cell], P.playYear(g), { perHex: true })}`;
+      ${bodyHtml([cell], P.playYear(g), { perHex: true })}
+      ${spent ? `<p class="pt-hint muted">${esc(t("game.pt.err.explored"))}</p>` : ""}`;
   }
 
+  // A hex's terrain, as the map's tooltip has it (CORINE Land Cover 2018, ETOPO1): all a site shows before it is known.
+  function terrainHtml(cell) {
+    const { name, elev } = P.terrainOf(data, cell);
+    return `<p class="pt-terrain">${esc(t("game.pt.terrain", { what: name || t("core.tip.land"), m: int(elev) }))}</p>`;
+  }
+  const hint = (cell, tap, click) => `<p class="pt-hint muted">${esc(t(pending === cell ? tap : click))}</p>`;
+
+  // The preview, by priority (E502): a selected city's border; explore mode; a site to found on (its figures only once
+  // known); a hex the explorer saw; failing those, this turn's scout report.
   function previewHtml() {
     const g = game();
     if (!playing()) return "";
-    if (selected >= 0) return growHtml(g);
-    if (preview < 0) return "";
-    const err = P.foundError(g, preview);
-    if (err) return "";
-    const cells = P.ring(g, preview), year = P.yearOf(g.turn);
-    return `<h4>${esc(t("game.pt.preview", { name: data.nameOf(preview) }))}</h4>
-      <p>${esc(P.previewSentence(g, preview, lang))}</p>
-      ${bodyHtml(cells, year, { perHex: true })}
-      <p class="pt-hint muted">${esc(t(pending === preview ? "game.pt.tapAgain" : "game.pt.clickToFound"))}</p>`;
+    if (selected >= 0 && (preview < 0 || P.frontier(g, selected).includes(preview))) return growHtml(g);
+    if (exploring) {
+      const how = `game.pt.exploreHow${g.cities.length ? "" : "First"}${touchFirst() ? "Touch" : ""}`;
+      return preview < 0 ? `<p class="pt-hint">${esc(t(how))}</p>` : `<h4>${esc(t("game.pt.exploreHere", { name: data.nameOf(preview) }))}</h4>${terrainHtml(preview)}
+        <p>${esc(P.exploreSentence(g, preview))}</p>${hint(preview, "game.pt.tapAgainExplore", "game.pt.clickToExplore")}`;
+    }
+    if (preview < 0) {
+      const sc = P.scouts(g).find((e) => e.turn === g.turn);
+      return sc ? seenHtml(t("game.pt.seenFrom", { name: data.nameOf(sc.cell), n: P.revealed(data, sc.cell).length }), P.revealed(data, sc.cell)) : "";
+    }
+    if (selected < 0 && !P.foundError(g, preview)) {
+      const known = P.siteKnown(g, preview);
+      return `<h4>${esc(t("game.pt.preview", { name: data.nameOf(preview) }))}</h4>
+        ${known ? "" : terrainHtml(preview)}
+        <p>${esc(P.previewSentence(g, preview, lang))}</p>
+        ${known ? bodyHtml(P.ring(g, preview), P.yearOf(g.turn), { perHex: true }) : ""}
+        ${hint(preview, "game.pt.tapAgain", "game.pt.clickToFound")}`;
+    }
+    return g.seen.has(preview) && !g.held.has(preview) ? seenHtml(t("game.pt.seenHex", { name: data.nameOf(preview) }), [preview]) : "";
   }
+  // What the explorer saw: `cells`' figures under `head`, which says whether they are one hex or a trip's sum.
+  const seenHtml = (head, cells) => `<h4>${esc(head)}</h4>${bodyHtml(cells, P.playYear(game()), { perHex: true })}`;
 
   // The exact figures of a city and where they come from (A128, A129: prose carries one rounded figure).
   function exactHtml(c, year) {
@@ -530,7 +622,9 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${["daily", "free"].map((m) => `<label><input type="radio" name="pt-mode" value="${m}"${(challenge ? "daily" : mode) === m ? " checked" : ""}> ${esc(t(`game.pt.mode.${m}`))}</label>`).join("")}</fieldset>`;
     const turn = g.over ? "" : `<div class="pt-turn"><p><b>${esc(t("game.pt.turn", { n: g.turn + 1, max: P.TURNS }))}</b> · ${year}
         ${g.cities.length < P.CITIES ? `<span class="muted">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.leftLast" : "game.pt.left", { n: P.CITIES - g.cities.length }))}</span>` : ""}</p>
-      <button type="button" class="btn pt-end-turn">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.lastTurn" : "game.pt.endTurn"))}</button></div>`;
+      <div class="pt-turn-btns">${shared || P.scoutTurnError(g) || !reachable().size ? "" : `<button type="button" class="btn pt-explore" aria-pressed="${exploring}"
+        title="${esc(t("game.pt.exploreTitle"))}">${esc(t(exploring ? "game.pt.exploreCancel" : "game.pt.explore"))}</button>`}
+      <button type="button" class="btn pt-end-turn">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.lastTurn" : "game.pt.endTurn"))}</button></div></div>`;
     const log = g.log.length ? `<details class="pt-log"${g.over ? "" : " open"}><summary>${esc(t("game.pt.log"))}</summary><ol>${[...g.log].reverse().slice(0, g.over ? undefined : 9)
       .map((e) => `<li><span class="muted">${P.yearOf(e.turn)}</span> ${esc(P.logLine(g, e))}</li>`).join("")}</ol></details>` : "";
     el.innerHTML = `<div class="pt">
@@ -546,7 +640,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${log}
       <p class="pt-legend muted">${esc(t("game.pt.legend"))}</p>
       <details class="pt-rules"><summary>${esc(t("game.pt.rules"))}</summary>
-        ${["found", "grow", "score", "victory"].map((k) => `<p>${esc(t(`game.pt.rule.${k}`))}</p>`).join("")}
+        ${["found", "grow", "explore", "score", "victory"].map((k) => `<p>${esc(t(`game.pt.rule.${k}`))}</p>`).join("")}
         <p class="muted">${esc(data.part.notes.census)}</p><p class="muted">${esc(data.part.notes.gold)}</p></details></div>`;
     wire(g);
   }
@@ -560,6 +654,11 @@ export function partidaTab(app, data, { shareUrl }, day) {
     el.querySelector(".pt-modes")?.addEventListener("change", (e) => setMode(e.target.value));
     const end = el.querySelector(".pt-end-turn");
     if (end) end.onclick = endTurn;
+    const scoutBtn = el.querySelector(".pt-explore");
+    if (scoutBtn) scoutBtn.onclick = () => {
+      setExploring(!exploring);
+      el.querySelector(".pt-explore")?.focus();
+    };
     el.querySelectorAll(".pt-select").forEach((b) => (b.onclick = () => {
       const k = Number(b.dataset.city);
       select(selected === k ? -1 : k);
@@ -599,6 +698,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     mode = m;
     if (m !== "daily" || rival?.game.day !== day) rival = null;
     selected = preview = pending = -1;
+    exploring = false;
     voices = [];
     notice = "";
   }
@@ -644,6 +744,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       }
     }
     selected = preview = pending = -1;
+    exploring = false;
     framed = null;
     enter();
   }
@@ -651,6 +752,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   /** The tab is shown (in `into`, or where it was): the overlay, the day's community, the panel. */
   function enter(into = el) {
     el = into;
+    moved++; // the game shown may be another one (a mode, a link)
     offOverlay ||= app.registerOverlay(overlay);
     offHint ||= setClickHint(clickHint);
     highlight();
@@ -665,6 +767,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     leave() {
       el = null;
       pending = preview = -1;
+      exploring = false;
       framed = null;
       offOverlay?.();
       offHint?.();

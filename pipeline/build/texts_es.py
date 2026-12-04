@@ -357,7 +357,7 @@ SOURCES = {
         "321 pastizal, 32x y 333 matorral, 33x desnudo → suelo desnudo, 4xx humedales, 5xx agua), para que el mapa use "
         "las mismas reglas de cubierta en todos los países.",
         "used_for": ["Cubierta del suelo de los hexágonos (biomas)", "Proporciones de bosque, cultivos y superficie construida",
-                     "Panel «¿Dónde te mudarías?»"],
+                     "Panel «¿Dónde te mudarías?»", "Juego «Tres ciudades»"],
     },
     "etopo_es": {
         "title": "Modelo global de relieve ETOPO1 (España, resolución completa)",
@@ -366,7 +366,7 @@ SOURCES = {
         "description": "Altitud del terreno y profundidad del mar cada minuto de arco (unos 1,85 km), unas 25 muestras por "
         "hexágono de 10 km. El relieve de cada hexágono (llano, colinas, montañas, cumbres) sale de la media y de la "
         "rugosidad de sus muestras de tierra.",
-        "used_for": ["Relieve (colinas, montañas)", "Sombreado del relieve", "Profundidad del mar"],
+        "used_for": ["Relieve (colinas, montañas)", "Sombreado del relieve", "Profundidad del mar", "Juego «Tres ciudades»"],
     },
     "noaa_solar": {
         "title": "Calculadora solar de la NOAA: ecuaciones de posición del Sol (Solar Calculation Details)",

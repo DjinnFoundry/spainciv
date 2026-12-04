@@ -1304,7 +1304,11 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 /* Sticky flush with the dock's top edge (top: minus .game-dock's top padding), so nothing scrolls past above it. */
 .pt-turn { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin: 6px 0; padding: 6px 8px; background: #16222e; border: 1px solid rgba(201,164,92,.45); border-radius: 6px; }
+.pt-turn { flex-wrap: wrap; }
 .pt-turn p { margin: 0; }
+.pt-turn-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.pt-explore[aria-pressed="true"] { border-color: #bfe3ff; color: #bfe3ff; }
+.pt-terrain { font-size: 13px; color: var(--ink-dim); }
 .pt-preview:not(:empty) { margin: 6px 0; padding: 4px 8px; border: 1px dashed rgba(255,241,196,.6); border-radius: 6px; }
 .pt-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
 .pt-chip { padding: 2px 6px; border-radius: 10px; background: rgba(0,0,0,.3); border: 1px solid rgba(201,164,92,.3); font-size: 12px;

@@ -1,6 +1,6 @@
 // «Tres ciudades» / "Three cities", without the DOM: the game's view of the data, its rules, the score, the game code
 // and every sentence the tab shows. partidaPanel.js draws it; tests/test_partida_js.py runs it in node on Spain's data
-// (DECISIONS A130-A134, E373-E382).
+// (DECISIONS A130-A134, A200, E373-E382, E500-E502).
 //
 // Three foundations over ten turns, the Padrón of 1 January 2016 to 2025. A city is its founding hex and its land
 // neighbours (radius 1); at every turn's end each city takes one hex of its frontier, the one the player picked or the
@@ -11,12 +11,19 @@
 // ‱ of Spain's. In the daily game the three cities go in the community of the day, drawn from the 17 with the hex
 // game's day number, generator and seed (puzzle.js); in the free game anywhere on land.
 //
+// What the tab's figures may show is what the player knows (E500): the territory, its frontier, what the explorer saw,
+// and everything once the game is over. Elsewhere a hex shows only its terrain. Sending the explorer uses up the turn.
+//
 // Only moves travel in a game code, so the score is always worked out again here, on the data the browser has.
 import { t } from "../../i18n.js";
 import { approx, num } from "../../approx.js";
+import { terrainOf as worldTerrain } from "../../world.js";
 import { dailyCell, shuffled } from "./puzzle.js";
 
-export const VERSION = "P1"; // the code's format and rules (A131): another value is rejected
+export const VERSION = "P2"; // the code's format and rules (A131, A200): one not in VERSIONS is rejected
+// P1 has no explorer: its codes still play, with the same rules, and refuse an `x` move.
+export const VERSIONS = Object.freeze(["P1", "P2"]);
+export const REACH = 2; // the explorer goes this many steps from the territory at most (E500)
 export const TURNS = 10;
 export const FIRST_YEAR = 2016;
 export const CITIES = 3;
@@ -92,7 +99,7 @@ export function newGame(data, mode = "free", day = null) {
   return {
     data, mode, day: mode === "daily" ? day : null, region: mode === "daily" ? dailyRegion(day) : null,
     turn: 0, cities: [], held: new Map(), picks: [], moves: Array.from({ length: TURNS }, () => []),
-    log: [], points: [], over: false,
+    log: [], points: [], over: false, seen: new Set(), // seen: the hexes the explorer revealed
   };
 }
 
@@ -135,6 +142,7 @@ export function defaultPick(game, k, taken = new Set()) {
 export function foundError(game, cell) {
   const { data } = game;
   if (game.over) return "over";
+  if (exploredThisTurn(game)) return "explored";
   if (game.cities.length >= CITIES) return "noMore";
   if (!data.isLand(cell)) return "notLand";
   if (game.held.has(cell)) return "own";
@@ -164,6 +172,7 @@ function dropPick(game, k) {
 /** City k takes `cell` at the end of this turn instead of its default; picking the same hex again drops the pick. */
 export function pick(game, k, cell) {
   if (game.over) return "over";
+  if (exploredThisTurn(game)) return "explored";
   if (!game.cities[k]) return "noCity";
   if (game.picks[k] === cell) {
     dropPick(game, k);
@@ -189,6 +198,97 @@ export function growth(game) {
   }
   return out;
 }
+
+// --- what the player knows and the explorer (E500) -------------------------------------------------------------------
+
+/** The explorer's trips, in order: the log entries {turn, cell, scout: true}. */
+export const scouts = (game) => game.log.filter((e) => e.scout);
+export const exploredThisTurn = (game) => game.log.some((e) => e.scout && e.turn === game.turn);
+const landAround = (data, c) => [0, 1, 2, 3, 4, 5].map((d) => data.grid.neighbour(c, d)).filter((j) => data.isLand(j));
+/** What the explorer sees from `cell`: the hex and its land neighbours. */
+export const revealed = (data, cell) => [cell, ...landAround(data, cell)];
+
+/** Whether the tab may show a hex's figures: the game is over, the hex is the player's or on a city's frontier (a land
+ *  hex next to the territory), or the explorer saw it. */
+export function isKnown(game, c) {
+  if (game.over || game.held.has(c) || game.seen.has(c)) return true;
+  return game.data.isLand(c) && landAround(game.data, c).some((j) => game.held.has(j));
+}
+
+/** Whether every hex a city founded on `cell` would start with is known: its preview shows figures only then. */
+export const siteKnown = (game, cell) => ring(game, cell).every((c) => isKnown(game, c));
+
+/** Where the explorer can go, in cell order: the land hexes at most REACH steps from the territory that are not known.
+ *  Before the first city, every hex where it could be founded (the community of the day, or all of Spain). */
+export function reach(game) {
+  const { data } = game;
+  if (!game.cities.length) {
+    return data.part.cells.filter((c) => (game.mode !== "daily" || data.regionOf(c) === game.region) && !isKnown(game, c));
+  }
+  return [...withinReach(data, game.held.keys())].filter((c) => data.isLand(c) && !isKnown(game, c)).sort((a, b) => a - b);
+}
+
+// The cells at most REACH steps from `cells` (any hex, `cells` included), as a Set.
+function withinReach(data, cells) {
+  const near = new Set(cells);
+  let edge = [...near];
+  for (let s = 0; s < REACH; s++) {
+    const next = [];
+    for (const c of edge) {
+      for (let d = 0; d < 6; d++) {
+        const j = data.grid.neighbour(c, d);
+        if (j < 0 || near.has(j)) continue;
+        near.add(j);
+        next.push(j);
+      }
+    }
+    edge = next;
+  }
+  return near;
+}
+
+/** Why the explorer cannot go out this turn, wherever (null when it can): the turn bar shows its button only then. */
+export function scoutTurnError(game) {
+  if (game.over) return "over";
+  if (game.turn === TURNS - 1) return "last"; // nothing seen could still be used
+  if (game.moves[game.turn].some((m) => m[0] === "f")) return "foundedThisTurn";
+  return exploredThisTurn(game) ? "explored" : null;
+}
+
+/** Why the explorer cannot go to `cell` now (null when it can). */
+export function exploreError(game, cell) {
+  const { data } = game;
+  const turnErr = scoutTurnError(game);
+  if (turnErr) return turnErr;
+  if (!data.isLand(cell)) return "notLand";
+  if (!game.cities.length && game.mode === "daily" && data.regionOf(cell) !== game.region) return "exploreOutside";
+  if (isKnown(game, cell)) return "known"; // the territory, its frontier or a hex seen already
+  return reach(game).includes(cell) ? null : "reach";
+}
+
+/** The hexes the explorer saw near city k, beyond its frontier: seen, not held, not on k's frontier and at most REACH
+ *  steps from k's territory, in cell order. With k selected they carry their points, fainter (E502). */
+export function seenBeyond(game, k) {
+  const cells = game.cities[k]?.cells;
+  if (!cells || !game.seen.size) return [];
+  const front = new Set(frontier(game, k)), near = withinReach(game.data, cells);
+  return [...game.seen].filter((c) => near.has(c) && !game.held.has(c) && !front.has(c)).sort((a, b) => a - b);
+}
+
+/** Send the explorer to `cell`: it reveals the hex and its land neighbours and uses up the turn, so this turn's border
+ *  picks are dropped and the cities grow by their default rule. → error key or null. */
+export function explore(game, cell) {
+  const err = exploreError(game, cell);
+  if (err) return err;
+  game.picks.forEach((p, k) => p != null && dropPick(game, k));
+  for (const c of revealed(game.data, cell)) game.seen.add(c);
+  game.log.push({ turn: game.turn, cell, scout: true });
+  game.moves[game.turn].push(`x${cellCode(cell)}`);
+  return null;
+}
+
+/** A hex's terrain, as the map's tooltip names it: {name: CORINE cover · ETOPO1 relief ("" when neither), elev (m)}. */
+export const terrainOf = (data, cell) => worldTerrain(data.w, cell);
 
 /** Why `cell` joined a city, for its log line: a castle, museum or fiesta by name, else its BIC; failing those, the
  *  player's pick, else its residents in `year` (the default's tie-break), else nothing. */
@@ -292,8 +392,8 @@ export function heritageVictory(data, cells) {
 
 export const cellCode = (cell) => cell.toString(36).padStart(CELL_DIGITS, "0");
 
-/** The game's code: P1-<id>-<d<day>|l>-<turn 1>.<turn 2>…, the empty turns at the end left out. A game not over
- *  writes its turns up to the one being played. */
+/** The game's code: P2-<id>-<d<day>|l>-<turn 1>.<turn 2>…, the empty turns at the end left out; a turn is its foundings
+ *  and picks, or one exploration `x<cell>`. A game not over writes its turns up to the one being played. */
 export function encode(game) {
   const head = `${VERSION}-${game.data.id}-${game.mode === "daily" ? `d${game.day}` : "l"}`;
   const turns = game.moves.slice(0, game.over ? TURNS : game.turn + 1).map((m) => m.join(""));
@@ -302,7 +402,7 @@ export function encode(game) {
 }
 
 const CODE = /^([A-Za-z0-9]+)-([0-9a-z]+)-(d[1-9]\d*|l)(?:-([0-9a-z.]*))?$/;
-const MOVE = new RegExp(`^([fabc])([0-9a-z]{${CELL_DIGITS}})$`);
+const MOVE = new RegExp(`^([fabcx])([0-9a-z]{${CELL_DIGITS}})$`);
 
 /**
  * The saved game of `mode` ({code, ended, day?} from localStorage) on this data, for day `day`: {game, warning}. A daily
@@ -333,7 +433,7 @@ export const rivalShown = (game, rival) => !!rival && rival.game !== game && gam
 export function decode(data, code, { ended = TURNS } = {}) {
   const m = CODE.exec(String(code || "").trim());
   if (!m) return { error: "format" };
-  if (m[1] !== VERSION) return { error: "version" };
+  if (!VERSIONS.includes(m[1])) return { error: "version" };
   const daily = m[3][0] === "d";
   const game = newGame(data, daily ? "daily" : "free", daily ? Number(m[3].slice(1)) : null);
   const turns = m[4] ? m[4].split(".") : [];
@@ -343,9 +443,10 @@ export function decode(data, code, { ended = TURNS } = {}) {
     if (seg.length % (CELL_DIGITS + 1)) return { error: "format" };
     for (let p = 0; p < seg.length; p += CELL_DIGITS + 1) {
       const mv = MOVE.exec(seg.slice(p, p + CELL_DIGITS + 1));
-      if (!mv) return { error: "format" };
+      if (!mv || (mv[1] === "x" && m[1] === "P1")) return { error: "format" };
+      if (mv[1] === "x" && seg.length > CELL_DIGITS + 1) return { error: "illegal" }; // an exploration is the whole turn
       const cell = parseInt(mv[2], 36);
-      const err = mv[1] === "f" ? found(game, cell) : pick(game, LETTER.indexOf(mv[1]), cell);
+      const err = mv[1] === "f" ? found(game, cell) : mv[1] === "x" ? explore(game, cell) : pick(game, LETTER.indexOf(mv[1]), cell);
       if (err) return { error: "illegal" };
     }
     if (k < ended) endTurn(game);
@@ -376,8 +477,9 @@ export function goldYear(data, fips, year) {
   return { year: y, value: y == null ? null : row[String(y)], last: y != null && y < year };
 }
 
-/** The log line of a hex joining a city. */
+/** The log line of an entry: the explorer's trip, or a hex joining a city. */
 export function logLine(game, entry) {
+  if (entry.scout) return t("game.pt.log.explore", { name: game.data.nameOf(entry.cell) });
   const name = game.cities[entry.k].name, w = entry.why;
   if (w.kind === "heritage") return t("game.pt.log.heritage", { name, n: w.n });
   if (w.kind === "castles") return t("game.pt.log.castles", { name, what: w.name });
@@ -423,11 +525,19 @@ export function growthSentence(game, cell, lang) {
   return x < 2 ? t("game.pt.s.growOne") : t("game.pt.s.grow", { n: approx(x, lang) });
 }
 
-/** What the preview of a site says: its residents in the year being played. */
+/** What the preview of a site says: its residents in the year being played, or, when the explorer has not seen all of
+ *  it, that only its terrain is known. */
 export function previewSentence(game, cell, lang) {
+  if (!siteKnown(game, cell)) return t("game.pt.s.unknownSite");
   const year = playYear(game);
   const people = territoryYields(game.data, ring(game, cell), year).people;
   return people ? t("game.pt.s.previewPeople", { n: approx(people, lang), year }) : t("game.pt.s.previewEmpty");
+}
+
+/** What sending the explorer to `cell` would show: how many hexes not known yet, at the cost of the turn. */
+export function exploreSentence(game, cell) {
+  const n = revealed(game.data, cell).filter((c) => !isKnown(game, c)).length;
+  return t("game.pt.s.explorePreview", { n });
 }
 
 /** Every sentence of running prose the tab shows for a game (the figures in chips, tables and the «Cifras exactas y
@@ -444,10 +554,12 @@ export function prose(game, lang, shared = false) {
 /** A ‱ figure as a chip writes it: one decimal below ten, whole above. */
 export const myriadText = (x, lang) => num(x < 10 ? Math.round(x * 10) / 10 : Math.round(x), x < 10 ? 1 : null, lang);
 
-/** What a finished game shares: the title, the score, the victory, a line of parts, the link. No place (E246). */
+/** What a finished game shares: the title (with its explorations), the score, the victory, a line of parts, the link.
+ *  No place (E246). */
 export function shareText(game, s, url) {
-  const v = heritageVictory(game.data, territory(game));
-  const head = game.mode === "daily" ? t("game.pt.share.daily", { n: game.day }) : t("game.pt.share.free");
+  const v = heritageVictory(game.data, territory(game)), n = scouts(game).length;
+  const title = game.mode === "daily" ? t("game.pt.share.daily", { n: game.day }) : t("game.pt.share.free");
+  const head = n ? t("game.pt.share.explored", { head: title, n }) : title;
   return [head, t("game.pt.share.score", { n: s.total }) + (v.won ? ` · ${t("game.pt.victory")}` : ""),
     PARTS.map((p) => `${EMOJI[p]} ${Math.round(s.parts[p])}`).join(" "), url].join("\n");
 }
