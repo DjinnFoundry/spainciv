@@ -1511,6 +1511,18 @@ SOURCES = {
         "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Calendario de fiestas (fiestas.json)",
                      "Panel «¿Dónde te mudarías?»", "Escalera de fiestas en Unciv"],
     },
+    "ine_dirce_municipios": {
+        "title": "Empresas activas por municipio y actividad principal (DIRCE), tabla 4721",
+        "publisher": "Instituto Nacional de Estadística (INE)",
+        "license": _INE_LICENCE,
+        "description": "Empresas activas a 1 de enero de cada año por municipio, del Directorio Central de Empresas "
+        "del INE, contadas donde cada una tiene su sede, en los grupos de actividad del INE: industria, construcción, "
+        "comercio-transporte-hostelería y el resto de los servicios (toda la CNAE-09 salvo la agricultura, la pesca, la administración "
+        "pública y los hogares que emplean a alguien). Solo se usan los años desde el 1 de enero de 2023: el INE avisa "
+        "de que los anteriores no son comparables. Por debajo de 1.000 habitantes el INE da solo el total; una casilla "
+        "de menos de 4 empresas es secreta.",
+        "used_for": ["Lente de saldo de empresas", "Consejero de Economía (empresas activas)"],
+    },
     "ine_viviendas_turisticas": {
         "title": "Viviendas turísticas, plazas y plazas por vivienda turística por municipio (INE, estadística "
         "experimental, tabla 39363)",

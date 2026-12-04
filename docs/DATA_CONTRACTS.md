@@ -235,7 +235,7 @@ Produced by `pipeline/build/lenses.py`.
              {"id": "life", "name": "Daily life"}, {"id": "land", "name": "Land"}],
   "lenses": [{
     "id": "density", "group": "people", "name": "Population", "icon": "l-people", "emoji": "👥",
-    "unit": "people / km²", "format": "int|usd|pct|float|minutes|years|duration",   // pct: 0..1; duration: minutes, shown "2 h 36 min"
+    "unit": "people / km²", "format": "int|usd|pct|signed_pct|float|minutes|years|duration",   // pct: 0..1; signed_pct: a change as a fraction, shown "+5,5 %" (A389); duration: minutes, shown "2 h 36 min"
     "scale": "log|linear", "domain": [1, 2000],   // 2nd-98th percentile of the hex values, computed at build time; a lens built in the browser may also use "sqrt" (ext/sismo) "ramp": ["#..", "..."], "higher_is": "good|bad|neutral",
     "source": "acs_5yr", "description": "...",
     "values": [number|null],       // per cell; null on non-US cells
@@ -1068,6 +1068,7 @@ residents it holds), and a municipality without a rate is left out of both sums.
 | `affiliates` | `float`, `decimals` 0 | Social Security affiliations per 100 residents aged 15–64 | `good` | a `>=N` total counts N; employees where the employer's account is, so it passes 100; `null_label`: under 5, or not listed; the description gives the latest NACIONAL row against the municipalities' sum; `national`, `period` |
 | `wage_share` | `float`, `decimals` 1 | % of residents' gross income | `neutral` | ADRH 30825: Σ wages ÷ Σ gross income of the hex's municipalities (Padrón × gross income per person × share); `also_sources` `["ine_adrh"]`; `null_label`: INE publishes no figure (small, or statistical confidentiality) |
 | `wage` | `eur` | mean annual wage per wage earner, € | `good` | AEAT by province of residence, each municipality its province's; `null_label`: the foral territories |
+| `empresas_saldo` | `signed_pct`, `decimals` 1 | change in active businesses since 1 January of the first comparable year (2023) | `neutral` | INE DIRCE (`ine_dirce_municipios`), right after the labour lenses; units with a numeric total in both years and 100 businesses or more in the first carry their own change, the rest of each province is the province's total less them (secret municipalities included); a hex is the residents-weighted mean of its municipalities' rates; symmetric `domain` [−m, m] (m the 98th percentile of \|rate\| on land, `spain_migration.shared_domain`), `ramp` BrBG 7 (E211); `national` Spain's row; `note` (always shown): counted at the head office, a net change; `touch_details`; `units` for the own units of one municipality; `values_from` `lenses/empresas_saldo`; `places_from` `empresas_lugares`: one line per unit, up to three per hex, the most residents first ("Madrid: 297.693 empresas activas a 1 de enero de 2025, 15.601 más que en 2023 (+5,5 %). Industria −25; construcción +2066; comercio, transporte y hostelería +2096; resto de servicios +11.464."; a secret group "industria: secreto estadístico"; no groups "El INE no da sectores por debajo de 1.000 habitantes."; a rest's group that an own unit without sectors leaves unknown "…: sin cifra, porque un municipio con cifra propia no tiene sectores", and no group known in one sentence; "Resto de la provincia de Teruel (224 municipios sin cifra propia): …"); the description computes the median absolute change over the window of the municipalities with 4 to 19 businesses in the first year (`median_change`); `pipeline/build/spain_empresas.py`, DECISIONS E698–E700 |
 
 **`trabajo.json`** (Spain, written by `spain.py` from `spain_trabajo.lenses`; loaded by `web/js/ext/trabajo` the first
 time its panel opens): `{"vintage": {lens: text}, "months": ["2006-01", …, "2026-10"] (every month, no gap), "years":
@@ -2958,6 +2959,44 @@ Interims. `epsap.json` = `{"edition", "updated": {"zip", "pdf"}, "dates", "publi
 "credit", "provinces": {code: {"groups", "functions", "types"}}, "abroad": {same}}`, the provinces after corrections.
 `ine_ecp_provincias.json` = `{"date": "2026-01-01", "label": "Definitivo", "provinces": {code: int}, "spain": int,
 "url"}`.
+### empresas.json (lazy, Spain)
+
+Built by `pipeline/build/spain_empresas.py` (written by spain.py) from `ine_dirce_municipios` (F296), and loaded by the
+Economy advisor's «Empresas activas» section (`web/js/ext/advisors/views/economyFirms.js`, A388) after the public
+employees, only where the page settings list it (`data`). About 9 kB, plus `empresas.en.json` with the English texts.
+
+```jsonc
+{
+  "version": 1, "sources": ["ine_dirce_municipios"], "vintage": Text,   // «1 de enero de 2025»
+  "first": 2023, "last": 2025,                    // the interim's first (comparable) and last years
+  "spain": {"total": [first, last], "groups": {"industria" | "construccion" | "comercio" | "servicios": [first, last]},
+            "services": {"informacion" | "financieras" | "inmobiliarias" | "profesionales" | "educacion_sanidad" |
+                         "otros": [first, last]}},
+  "provinces": {"pp": {"total": [first, last], "groups": {…the four…}}},   // all 52, INE's own rows
+  "headline": [Text, …],                          // two or three sentences, one rounded figure each (A128/A129)
+  "notes": {"break" | "seat" | "net" | "scope": Text},
+  "names": {"groups": {g: Text}, "services": {g: Text}},
+  "credit": Text, "links": {"table" | "method" | "ioe" | "licence": url}   // under the section's sources
+}
+```
+
+* `headline`: Spain's change since `first`, then the group that moved most the same way and the one that moved most the
+  other way, if any (`spain_empresas.headline`), each passing `game_copy.web_problems` and `headline_problems`.
+* `empresas_lugares.json` (same builder, lazy) is the lens's `places_from` file, `{names, labels}`.
+* `spain_empresas.check` fails a missing lens or one not `signed_pct`, a domain that is not symmetric, a `national` that is
+  not Spain's row, provinces that do not add up to Spain, a headline that breaks the copy rules or a missing note in either
+  language, files over `BUDGET` gzipped (`empresas_lugares` 95 kB, `empresas` 4 kB per language); on the country's own map
+  it also builds the units again from the interim (none under 100 in the first year, every code with a numeric total in
+  both years and 100 or more in the first in an own unit, own units and rests adding up to each province's total in
+  both years) and ties `last` to the interim's last year.
+
+Interim. `ine_dirce_municipios.json` = `{"table": 4721, "first_comparable": 2023, "years": [2023, …],
+"groups": ["total", "industria", "construccion", "comercio", "servicios"], "service_groups": […the six…], "spain": {group
+or service group: [int per year]}, "provinces": {"pp": {the same}}, "municipalities": {"ccccc": {"name", "total" and the
+four groups: [int | "s" | null per year]}}, "before": {"year": 2022, "total": Spain's total} | null}`. `"s"` is a secret
+cell (`.` in the CSV) and `null` one INE does not publish at that size (`""`); no year before `first_comparable` reaches it
+but Spain's total of the year before, which the lens description quotes to show the break.
+
 ### sismo.json (lazy, Spain)
 
 Built by `pipeline/build/spain_sismo.py` (`COUNTRIES = ("es",)`) from `_world`, `siane` (municipality names),

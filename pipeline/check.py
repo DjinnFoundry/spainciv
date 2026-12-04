@@ -47,7 +47,8 @@ COVER_KEYS = [
 ]
 PCT_KEYS = ["forest", "crop", "pasture", "grass", "shrub", "wetland", "developed"]
 YIELD_KEYS = ["food", "production", "gold", "science", "culture"]
-LENS_FORMATS = {"int", "usd", "eur", "pct", "float", "minutes", "duration", "years", "category"}
+# "signed_pct": a change as a fraction, written with its sign ("+5,5 %"), as web/js/ui/lenses.js formats it (A389)
+LENS_FORMATS = {"int", "usd", "eur", "pct", "signed_pct", "float", "minutes", "duration", "years", "category"}
 LENS_SCALES = {"log", "linear"}
 HIGHER_IS = {"good", "bad", "neutral"}
 NATIONAL_BASES = ("source", "residents", "hexes", "hexes_land", "hexes_covered", "provinces_area")  # a lens's national_basis (docs/DATA_CONTRACTS.md, DECISIONS E204)
@@ -60,7 +61,7 @@ ECON_KEYS = ["population", "employed", "yields", "jobs", "median_income", "media
 GROWTH_MAX = 0.25  # the pipeline nulls |growth| above this (see pipeline/build/growth.py)
 CITY_RANK_BASE = ["population", "gdp", "gdp_per_capita", "growth"]
 PEERS = 5
-COUNTY_FORMATS = (LENS_FORMATS - {"category"}) | {"text", "km2"}  # categorical county columns are "text"
+COUNTY_FORMATS = (LENS_FORMATS - {"category", "signed_pct"}) | {"text", "km2"}  # categorical county columns are "text"
 COUNTY_TEXT = ["geoid", "name", "state", "cbsa"]
 NOT_ADDITIVE = {"oil", "gas"}  # resource types whose item values are play areas (summary value is null)
 

@@ -35,6 +35,7 @@ BASIS = {
     "un_dia": "source",  # the time-use survey's Spain row, INE's estimator on the microdata
     "escuela_infantil": "source",  # the Ministry's TOTAL row of the 0-2 net enrolment rate
     "casas_vacias": "source", "casas_semanas": "source",  # INE's Spain row of table 59531
+    "empresas_saldo": "source",  # the change of INE's DIRCE row for Spain (E698)
     # the SIU's published row for Spain, over the municipalities with a map
     "suelo_urbano": "source", "suelo_urbanizable": "source",
     "wind_speed": "hexes", "solar_ghi": "hexes",
@@ -129,6 +130,8 @@ class SpainLensesTest(unittest.TestCase):
         sisle = interim("sisle_listas_espera")
         for lid, lst in (("surgery_wait", "surgery"), ("specialist_wait", "consult")):
             self.assertEqual(self.lenses[lid]["national"], sisle["lists"][lst]["nation"][sisle["latest"]]["days"])
+        firms = interim("ine_dirce_municipios")["spain"]["total"]
+        self.assertEqual(self.lenses["empresas_saldo"]["national"], round(firms[-1] / firms[0] - 1, 3))
 
     def test_figures_read_as_spain_does(self):
         """The figures DECISIONS E204 quotes, as a guard against a wrong unit or a basis gone astray."""

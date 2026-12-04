@@ -309,13 +309,16 @@ class PublishedTest(unittest.TestCase):
         casas = {"total": 1000, "vacias": 300, "bajo": 50, "esporadico_251_500": 60, "esporadico_501_750": 90}
         # INE's own province share of very low plus sporadic use: (50 + 60 + 90) ÷ 1,000
         self.assertEqual(P.published_figures("casas_semanas", {"provinces": {"12": casas}}, {}), {"12": 0.2})
+        # The change of the province's own total (E698), not a mean of its municipalities' rates.
+        firms = {"provinces": {"28": {"total": [503018, 513575, 526588]}}}
+        self.assertAlmostEqual(P.published_figures("empresas_saldo", firms, {})["28"], 526588 / 503018 - 1)
 
     def test_shrunk_lenses_take_the_published_figure(self):
         # A lens whose hexes are drawn towards Spain's rate would bias the sparse provinces' figures, and a mean by
         # residents understates a share of dwellings (casas_semanas): they take the source's own, whatever the hexes say.
         self.assertEqual({lid for lid, basis in P.LENSES.items() if basis == "published"},
-                         {"oldest_old", "centenarians", "casas_semanas"})
-        self.assertTrue({"oldest_old", "centenarians", "casas_semanas"} <= set(P.PUBLISHED))
+                         {"oldest_old", "centenarians", "casas_semanas", "empresas_saldo"})
+        self.assertTrue({"oldest_old", "centenarians", "casas_semanas", "empresas_saldo"} <= set(P.PUBLISHED))
         fips = fixture()[0]
         own = {f: 1.0 + i / 10 for i, f in enumerate(fips) if f not in P.OUT}
         doc = fixture_doc(published={"centenarians": own}, extra={"centenarians": [5.0] * 52})

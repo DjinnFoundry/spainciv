@@ -75,6 +75,7 @@ class Change(NamedTuple):
     codigo: str  # the source's code (a segregation's parent)
     destino: tuple[str, ...]  # the map municipalities it becomes (a segregation's new municipality); () for sin_destino
     tipo: str
+    fecha: str = ""  # the change's date (YYYY-MM-DD), "" when the file gives none
 
 
 def load_changes(path: Path = CHANGES) -> list[Change]:
@@ -83,7 +84,7 @@ def load_changes(path: Path = CHANGES) -> list[Change]:
     out = []
     with open(path, encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
-            ch = Change(r["fuente"], r["codigo"], tuple(r["destino"].split()), r["tipo"])
+            ch = Change(r["fuente"], r["codigo"], tuple(r["destino"].split()), r["tipo"], r["fecha"])
             if ch.tipo not in KINDS or ch.fuente not in ("todas", "sepe", "ss") or bool(ch.destino) == (ch.tipo == "sin_destino"):
                 raise ValueError(f"{path.name}: bad row {r}")
             out.append(ch)

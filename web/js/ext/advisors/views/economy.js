@@ -13,6 +13,7 @@ import { country } from "../../../app/country.js";
 import { mountHacienda } from "./hacienda.js";
 import { mountStrikes } from "./economyStrikes.js";
 import { mountStaff } from "./economyStaff.js";
+import { mountFirms } from "./economyFirms.js";
 
 export const METRO_MIN = 250000;
 const short = (s) => String(s || "").replace(/\s*\(.*\)\s*$/, "");
@@ -227,11 +228,11 @@ export function mount(ctx) {
     t("adv.eco.c2", { gdpVintage: esc(nation.gdp_vintage || "BEA"), vintage: esc(nation.vintage || "ACS") }),
     t("adv.eco.c3"),
   ]));
-  // Spain's public finance, once data/hacienda.json loads, then Spain's days not worked due to strikes (huelgas.json)
-  // and its public employees (empleo_publico.json), in that order (each section takes its place before it loads);
-  // nothing where the map has none
+  // Spain's public finance, once data/hacienda.json loads, then Spain's days not worked due to strikes (huelgas.json),
+  // its public employees (empleo_publico.json) and its active businesses (empresas.json), in that order (each section
+  // takes its place before it loads); nothing where the map has none
   Promise.resolve(mountHacienda(ctx)).catch((e) => console.error("hacienda section failed", e))
-    .finally(() => { mountStrikes(ctx); mountStaff(ctx); });
+    .finally(() => { mountStrikes(ctx); mountStaff(ctx); mountFirms(ctx); });
 
   return {
     onMapHover(h) {

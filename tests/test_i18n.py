@@ -636,6 +636,9 @@ class EnglishDataTest(unittest.TestCase):
         ("centenarios_municipios.json", ".names[]"): [re.compile(r"^.+?(?=: \d)")],
         # the empty homes lines open with the municipality's name as the Padrón writes it (not a pooled group's line)
         ("casas.json", ".names[]"): [re.compile(r"^(?!Municipalities under ).+?(?= \(with |: \d)")],
+        # the businesses lens's lines open with the municipality's name as the Padrón writes it, two joined by a
+        # segregation or the rest of a province, each with its note in brackets ("Galdakao and Usansolo (added up: …): 1,616")
+        ("empresas_lugares.json", ".names[]"): [re.compile(r"^.+?(?=(?: \([^()]*\))?: \d)")],
         # the crops, irrigation and livestock lenses' lines open with the agricultural comarca's name as INE writes it
         **{(f, ".names[]"): [re.compile(r"^.+?(?= \(agricultural comarca)")]
            for f in ("cultivos_comarcas.json", "regadio_comarcas.json")},
@@ -707,6 +710,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Inventario de Entes del Sector Público Local|"
                    r"Dirección General del Catastro|ponencias? de valores|Contribución Territorial Rústica|"
                    r"Estadística de Precios de Suelo|"
+                   r"Directorio Central de Empresas|"
                    r"Sistema de Información Urbana|Normas Subsidiarias|Delimitación de Suelo Urbano|Plan General|"
                    r"Red de Carreteras del Estado|Gobierno de Navarra|Plan Nacional de Aforos|"
                    r"Red Nacional de Silos y Graneros|"

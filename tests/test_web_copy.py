@@ -158,6 +158,14 @@ class BuiltTextsTest(unittest.TestCase):
             for lang in LANGS:
                 self.assertEqual(copy.headline_problems(it["title"][lang], lang), [], (it["id"], lang, it["title"][lang]))
 
+    def test_the_businesses_section_headline(self):
+        # The Economy advisor's «Empresas activas» (spain_empresas, A388): one rounded figure a sentence.
+        lines = read_web(DATA, "empresas.json", LANGS)["headline"]
+        self.assertGreaterEqual(len(lines), 2)
+        for text in lines:
+            for lang in LANGS:
+                self.assertEqual(copy.web_problems(text[lang], lang), [], text[lang])
+
     @unittest.skipUnless(X.NODE and X.BUILT, "node is not installed or expediciones.json is not built")
     def test_expedition_cards(self):
         for lang in LANGS:
