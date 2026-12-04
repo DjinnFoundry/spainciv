@@ -763,7 +763,7 @@ Padrón, a 2025 row, `modelled` above its yield, an empty `gdp_pc` and an `id` t
 such file and no tab.
 
 **`recetario.json`** + `recetario.en.json` (Spain, `pipeline/build/spain_recetario.py`; loaded by «Tres ciudades» the
-first time the tab opens, only when the page lists it; DECISIONS A220-A224, E520-E523): about 130 kB, 30 kB gzipped.
+first time the tab opens, only when the page lists it; DECISIONS A220-A223, A296, E520-E523): about 130 kB, 30 kB gzipped.
 `{"version": 2, "sources": ["wikidata_recetas", "gastronomia_es", "calidad_diferenciada", "ine_censo_cultivos",
 "ine_censo_agrario"], "vintage": {"wikidata", "census": Text}, "thresholds": {"density": 3, "ha": 100, "holdings": 10},
 "products": [{"id", "name": Text, "emoji", "kind": "crop"|"livestock"|"coast", "census": [census lines or species] |

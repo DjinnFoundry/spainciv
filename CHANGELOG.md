@@ -15,7 +15,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   provincia; el registro lleva una línea por turno con las recetas nuevas; la sección bajo las ciudades lista lo que
   da tu tierra y las recetas a las que les falta un producto, con el hexágono más cercano que lo da; y «Tu recetario»
   guarda en el navegador lo que descubres en tus partidas, con «Fuera del recetario» para los platos cuyos
-  ingredientes no casan con ningún producto. No suma puntos ni cambia el código de partida (A220-A224, E520-E523,
+  ingredientes no casan con ningún producto. No suma puntos ni cambia el código de partida (A220-A223, A296, E520-E523,
   F210, F211).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa

@@ -416,7 +416,7 @@ the missing product; the log gives one line a turn to the recipes found. «Tu re
 recipe found in one's own daily and free games, grouped by kind, with its ingredients, the provinces whose cuisine the
 Spanish Wikipedia lists it under and a link to its Wikidata item; «Fuera del recetario» lists the items none of whose
 ingredients the book can match to a product. Recipes score no points and travel in no game code: the turn each one was
-found follows from the moves. The share text adds «🥘 n recetas» when the game found any (DECISIONS A220-A224,
+found follows from the moves. The share text adds «🥘 n recetas» when the game found any (DECISIONS A220-A223, A296,
 E520-E523, F210, F211).
 
 ## Daily game: the Camino de Santiago
