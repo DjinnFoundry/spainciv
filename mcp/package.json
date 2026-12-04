@@ -7,7 +7,7 @@
   "homepage": "https://spainciv.djinnfoundry.com/agentes.html",
   "repository": { "type": "git", "url": "git+https://github.com/DjinnFoundry/spainciv.git", "directory": "mcp" },
   "bin": { "spainciv-mcp": "dist/cli.js" },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": ["dist", "README.md", "LICENSE", "THIRD_PARTY_LICENSES"],
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "node scripts/build.js",
@@ -15,12 +15,11 @@
     "prepack": "node scripts/build.js",
     "worker:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run"
   },
-  "dependencies": {
+  "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "esbuild": "0.28.2",
+    "wrangler": "4.169.1",
     "zod": "4.6.7"
   },
-  "devDependencies": {
-    "esbuild": "0.28.2",
-    "wrangler": "4.169.1"
-  }
+  "overrides": { "ws": "8.23.0" }
 }

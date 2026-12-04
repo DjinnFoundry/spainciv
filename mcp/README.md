@@ -127,5 +127,7 @@ node scripts/demo.js                       # records demo/transcript.json on the
 
 ## Licence
 
-MIT, like spainciv (the bundle includes code of spainciv and of usaciv by Andrej Karpathy). Unciv is MPL 2.0 and is
-downloaded from its own releases, never bundled. The data keep their sources' licences, which every answer names.
+MIT, like spainciv (the bundle includes code of spainciv and of usaciv by Andrej Karpathy). The package has no
+dependencies: the MCP SDK and zod are bundled from the exact versions of `package-lock.json`, and
+`THIRD_PARTY_LICENSES` carries their licences. Unciv is MPL 2.0 and is downloaded from its own releases, never
+bundled. The data keep their sources' licences, which every answer names.
