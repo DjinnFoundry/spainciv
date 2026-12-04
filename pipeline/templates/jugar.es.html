@@ -289,26 +289,33 @@ summary { cursor: pointer; color: var(--gold); }
 
   <h2>Leyes de la Gaceta</h2>
   <p>El mod añade una rama de políticas, <b>$laws_branch</b>, junto a las de Civilization V, que siguen igual. Se abre
-  en la $laws_era y da $laws_opener de cultura en la capital, donde se imprimía la Gaceta. Sus $laws_n políticas son
-  leyes publicadas en la Gaceta de Madrid entre $laws_first y $laws_last; cada una se adopta por separado y ninguna
-  pide otra. Completar la rama da un $laws_complete % más de cultura en todas las ciudades. La página de cada ley en
-  la Civilopedia enlaza a su texto publicado en el BOE.</p>
+  en la $laws_era y da $laws_opener de cultura en la capital. Sus $laws_n políticas son leyes publicadas en la Gaceta
+  de Madrid entre $laws_first y $laws_last; cada una se adopta por separado y ninguna pide otra. Completar la rama da
+  un $laws_complete % más de cultura en todas las ciudades. La página de cada ley en la Civilopedia enlaza a su texto
+  publicado en el BOE.</p>
   <div class="scroll"><table id="laws">
-    <tr><th>Ley</th><th>Publicada</th><th class=n>Gaceta núm.</th><th>Era</th><th>Efecto en el juego</th><th>BOE</th></tr>
+    <tr><th>Ley</th><th>Efecto en el juego</th><th>Publicada</th><th>Era</th><th>BOE</th></tr>
     $law_rows
   </table></div>
   <ul>
     <li>Dato (BOE, colección histórica de la Gazeta, consultada el $laws_retrieved): el título oficial, el número de la
       Gaceta y la fecha de publicación de cada ley. La colección reúne los diarios oficiales de $laws_gazeta_from a
       $laws_gazeta_to. Si la ley está en la legislación consolidada del BOE, su API dice si sigue en vigor. En vigor según
-      esa API: $laws_in_force. Una ley que no está en esa colección no se da ni por vigente ni por derogada.</li>
-    <li>Convención: el efecto de cada ley; la frase que lo explica en la Civilopedia dice qué hizo la ley según su
-      título.</li>
+      esa API: $laws_in_force. Una ley que no está en la legislación consolidada no se da ni por vigente ni por
+      derogada.</li>
+    <li>Convención: el efecto de cada ley; la frase que lo explica en la Civilopedia solo dice lo que dice su título
+      oficial.</li>
     <li>Convención: la era, por el año de publicación con las mismas fechas que las maravillas. Las publicadas desde
       $laws_later_from piden la $laws_later_era.</li>
-    <li>Convención: la cultura de la apertura y de la rama completa, y las prioridades de la IA, las de Tradición.</li>
-    <li>Convención: la victoria cultural pide completar $laws_victory ramas, y con esta hay una más donde elegir.</li>
-    <li>Fuera: las leyes posteriores a $laws_last. Los nombres cortos son los habituales en la historia de España; el
+    <li>Convención: la cultura de la apertura, que va a la capital de cada civilización, y la de la rama completa, y
+      las prioridades de la IA, las de Tradición.</li>
+    <li>Convención: dos efectos repiten uno de serie y se acumulan con él (Unciv multiplica los porcentajes). La División provincial abarata las fronteras
+      como la apertura de Tradición, y juntas las dejan en un $laws_border_left % del coste; la Ley de Ferrocarriles rebaja las vías
+      como Sindicatos, y juntas dejan el mantenimiento en un $laws_road_left %.</li>
+    <li>Convención: la victoria cultural pide, entre otras cosas, completar $laws_victory ramas, y con esta hay una más
+      donde elegir.</li>
+    <li>Las $laws_n leyes son una selección, con temas que el juego ya tiene; el resto de la Gaceta y todas las leyes
+      posteriores a $laws_last quedan fuera. Los nombres cortos son los habituales en la historia de España; el
       título oficial va tal cual en la Civilopedia.</li>
   </ul>
 

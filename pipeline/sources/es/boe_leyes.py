@@ -192,7 +192,7 @@ class BoeLeyes(Source):
             return parse_consolidated(json.loads(path.read_text(encoding="utf-8")), ref)
         if ref in absent:
             return None
-        raise RuntimeError(f"boe_leyes: nothing cached for {ref} in the consolidated API; run fetch boe_leyes")
+        raise RuntimeError(f"boe_leyes: nothing cached for {ref} in the consolidated API; run fetch boe_leyes --country es")
 
     def process(self):
         rows = table()
@@ -202,8 +202,10 @@ class BoeLeyes(Source):
         absent = set(json.loads(absent_path.read_text(encoding="utf-8"))["refs"])
         laws = []
         for row in rows:
-            page = (self.raw_dir / doc_file(row["boe"])).read_text(encoding="utf-8")
-            laws.append(law(row, page, self.consolidated(row["boe"], absent)))
+            path = self.raw_dir / doc_file(row["boe"])
+            if not path.exists():
+                raise RuntimeError(f"boe_leyes: no page cached for {row['boe']}; run fetch boe_leyes --country es")
+            laws.append(law(row, path.read_text(encoding="utf-8"), self.consolidated(row["boe"], absent)))
         if len({x["id"] for x in laws}) != len(laws) or len({x["boe"] for x in laws}) != len(laws):
             raise RuntimeError("boe_leyes: a law or a reference is repeated in the table")
         files = [doc_file(x["boe"]) for x in laws] + [api_file(x["boe"]) for x in laws if x["consolidated"]]

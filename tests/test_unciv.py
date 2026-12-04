@@ -989,7 +989,8 @@ class ModAndPageTest(unittest.TestCase):
                                  f"Images/BuildingIcons/{pick(self.doc['summary']['nursery_school']['name'], 'en')}.png",
                                  # the laws of the Gaceta (spain_unciv_leyes)
                                  *(f"Images/PolicyIcons/{pick(x['name'], 'en')}.png"
-                                   for x in self.doc["summary"]["laws"]["laws"])})
+                                   for x in self.doc["summary"]["laws"]["laws"]),
+                                 f"Images/PolicyBranchIcons/{self.doc['summary']['laws']['branch']}.png"})
         read = lambda p: z.read(f"{self.folder}/{p}")
         options = json.loads(read("jsons/ModOptions.json"))
         self.assertEqual((options["isBaseRuleset"], options["topics"]), (False, ["unciv-mod-maps"]))

@@ -16,7 +16,7 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   jsons/translations/Spanish.properties (the Spanish of all of them),
   maps/<map name>, Images/ (each mod resource's icon, each nation's flag in NationPortraits/, each major nation's
   city-banner icon in NationIcons/, each new building's in BuildingIcons/, each new improvement's in
-  ImprovementIcons/ and each law's in PolicyIcons/) and the atlas of those images (game.atlas,
+  ImprovementIcons/, each law's in PolicyIcons/ and its branch's in PolicyBranchIcons/) and the atlas of those images (game.atlas,
   game.png, Atlases.json), preview.png,
   README.md and LICENSE; Unciv's "Download mod from URL" takes it as is, and its contents are what the mod's GitHub
   repository holds;
@@ -83,6 +83,7 @@ PORTRAIT, NATION_ICON = "NationPortraits/{name}", "NationIcons/{name}"  # a nati
 BUILDING_ICON = "BuildingIcons/{name}"  # a buildable wonder's icon, and the silo's
 IMPROVEMENT_ICON = "ImprovementIcons/{name}"  # a tile improvement's icon: the coastal watchtower's and the replanting's
 POLICY_ICON = "PolicyIcons/{name}"  # a law's icon (spain_unciv_leyes)
+POLICY_BRANCH_ICON = "PolicyBranchIcons/{name}"  # the policy branch's icon, in the picker and the Civilopedia
 ATLAS = "game"  # the atlas Atlases.json lists: game.atlas and its page game.png
 ATLAS_COLUMNS = 10  # images per row of the atlas page
 TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translations are keyed by the English
@@ -166,6 +167,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
     images[IMPROVEMENT_ICON.format(name=pick(summary["replant"]["name"], TEXT_LANG))] = sapling_icon()
     for law in summary["laws"]["laws"]:
         images[POLICY_ICON.format(name=pick(law["name"], TEXT_LANG))] = policy_icon(*leyes.icon_shapes(law["id"]))
+    images[POLICY_BRANCH_ICON.format(name=summary["laws"]["branch"])] = policy_icon(*leyes.branch_icon_shapes())
     return {
         "jsons/ModOptions.json": json_bytes(options),
         "jsons/TileResources.json": json_bytes(tile_resources_json()),
@@ -951,6 +953,7 @@ def replant_fields(summary: dict, lang: str) -> dict:
 
 
 NO_LAW_IN_FORCE = tr("ninguna", "none")
+GACETA_NO = tr("núm.", "no.")
 
 
 def laws_fields(summary: dict, lang: str) -> dict:
@@ -963,8 +966,10 @@ def laws_fields(summary: dict, lang: str) -> dict:
     return {"laws_branch": s["branch"], "laws_n": len(s["laws"]), "laws_first": s["laws"][0]["published"][:4],
             "laws_last": s["laws"][-1]["published"][:4], "laws_era": leyes.era_name(s["era"], lang),
             "laws_later_era": pick(and_list([leyes.era_name(e, lang) for e in later]), lang),
-            "laws_later_from": min(y for y, e in wonders.ERA_FROM if e in later),
+            "laws_later_from": min(y for y, e in wonders.ERA_FROM if e in later),  # leyes.summary: `later` is never empty
             "laws_opener": leyes.OPENER_CULTURE, "laws_complete": leyes.COMPLETE_CULTURE_PCT,
+            "laws_border_left": leyes.stacked_left(leyes.BORDER_PCT, leyes.TRADITION_BORDER_PCT),
+            "laws_road_left": leyes.stacked_left(leyes.ROAD_PCT, leyes.TRADE_UNIONS_ROAD_PCT),
             "laws_victory": leyes.CULTURAL_VICTORY_BRANCHES, "laws_gazeta_from": leyes.GAZETA_FROM,
             "laws_gazeta_to": leyes.GAZETA_TO, "laws_retrieved": day(s["retrieved"]),
             "laws_in_force": pick(and_list([pick(x["name"], lang) for x in in_force]) if in_force else NO_LAW_IN_FORCE,
@@ -973,18 +978,19 @@ def laws_fields(summary: dict, lang: str) -> dict:
 
 
 def law_rows(summary: dict, lang: str) -> list[tuple[list[str], str]]:
-    """(cells, link) of each law in `lang`: name, published, Gaceta number, era, effect and BOE reference, which links
-    to the page of the published text."""
-    return [([pick(x["name"], lang), pick(date_text(date.fromisoformat(x["published"])), lang), str(x["number"]),
-              leyes.era_name(x["era"], lang), pick(x["effect"], lang), x["boe"]], x["doc_url"])
+    """(cells, link) of each law in `lang`: name, effect (second, so that a phone shows it), the day it was published
+    with the Gaceta's number, era and BOE reference, which links to the page of the published text."""
+    return [([pick(x["name"], lang), pick(x["effect"], lang),
+              f"{pick(date_text(date.fromisoformat(x['published'])), lang)}, {pick(GACETA_NO, lang)} {x['number']}",
+              leyes.era_name(x["era"], lang), x["boe"]], x["doc_url"])
             for x in summary["laws"]["laws"]]
 
 
 def law_rows_html(rows: list[tuple[list[str], str]]) -> str:
-    """The page's table of laws: the number as a number, the reference as a link."""
+    """The page's table of laws, the reference as a link."""
     def row(cells: list[str], href: str) -> str:
         *text, ref = cells
-        return ("<tr>" + "".join(f"<td{' class=n' if k == 2 else ''}>{escape(c)}</td>" for k, c in enumerate(text))
+        return ("<tr>" + "".join(f"<td>{escape(c)}</td>" for c in text)
                 + f'<td><a href="{escape(href)}">{escape(ref)}</a></td></tr>')
     return "".join(row(cells, href) for cells, href in rows)
 

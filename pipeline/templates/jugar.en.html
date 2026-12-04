@@ -282,28 +282,34 @@ summary { cursor: pointer; color: var(--gold); }
 
   <h2>Laws of the Gaceta</h2>
   <p>The mod adds a policy branch, <b>$laws_branch</b>, beside Civilization V's, which stay as they are. It opens in
-  the $laws_era and gives $laws_opener culture in the capital, where the Gaceta was printed. Its $laws_n policies are
-  laws published in the Gaceta de Madrid between $laws_first and $laws_last; each is adopted on its own and none needs
-  another. Completing the branch gives $laws_complete% more culture in every city. Each law's Civilopedia page links
-  to its published text at the BOE.</p>
+  the $laws_era and gives $laws_opener culture in the capital. Its $laws_n policies are laws published in the Gaceta
+  de Madrid between $laws_first and $laws_last; each is adopted on its own and none needs another. Completing the
+  branch gives $laws_complete% more culture in every city. Each law's Civilopedia page links to its published text at
+  the BOE.</p>
   <div class="scroll"><table id="laws">
-    <tr><th>Law</th><th>Published</th><th class=n>Gaceta no.</th><th>Era</th><th>Effect in the game</th><th>BOE</th></tr>
+    <tr><th>Law</th><th>Effect in the game</th><th>Published</th><th>Era</th><th>BOE</th></tr>
     $law_rows
   </table></div>
   <ul>
     <li>Data (BOE, historical collection of the Gazeta, read on $laws_retrieved): each law's official title, the
       Gaceta's number and the date it was published. The collection holds the official gazettes from $laws_gazeta_from
       to $laws_gazeta_to. When a law is in the BOE's consolidated legislation, its API says whether it is still in
-      force. In force by that API: $laws_in_force. A law outside that collection is called neither in force nor repealed.</li>
-    <li>Convention: each law's effect; the sentence that explains it in the Civilopedia says what the law did, from
-      its title.</li>
+      force. In force by that API: $laws_in_force. A law outside the consolidated legislation is called neither in
+      force nor repealed.</li>
+    <li>Convention: each law's effect; the sentence that explains it in the Civilopedia says only what the law's
+      official title says.</li>
     <li>Convention: the era, from the year it was published, by the same dates as the wonders. Those published from
       $laws_later_from need the $laws_later_era.</li>
-    <li>Convention: the culture of the opener and of the completed branch, and the AI's priorities, Tradition's.</li>
-    <li>Convention: the cultural victory asks for $laws_victory completed branches, and this one adds a branch to
-      choose from.</li>
-    <li>Left out: laws after $laws_last. The short names are the usual ones in Spanish history; the official title is
-      quoted as it is in the Civilopedia.</li>
+    <li>Convention: the culture of the opener, which goes to each civilization's capital, and of the completed branch,
+      and the AI's priorities, Tradition's.</li>
+    <li>Convention: two effects repeat a base one and stack with it (Unciv multiplies the percentages). The Provincial Division makes borders cheaper as
+      Tradition's opener does, and together they leave $laws_border_left% of the cost; the Railways Act cuts road upkeep as Trade
+      Unions does, and together they leave $laws_road_left% of it.</li>
+    <li>Convention: the cultural victory needs, among other things, $laws_victory completed branches, and this one adds
+      a branch to choose from.</li>
+    <li>The $laws_n laws are a selection, on themes the game already has; the rest of the Gaceta and every law after
+      $laws_last are left out. The short names are the usual ones in Spanish history; the official title is quoted as
+      it is in the Civilopedia.</li>
   </ul>
 
   <h2>Fire season</h2>

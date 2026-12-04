@@ -1,15 +1,18 @@
 """The laws of the «Gaceta de Madrid» (pipeline/sources/es/boe_leyes.py, pipeline/build/spain_unciv_leyes.py; DECISIONS
 A358-A360, E668-E670, F286): the BOE page and API parsers on trimmed copies of real answers (tests/fixtures/boe_leyes),
-the checks of `process`, the era rule, jsons/Policies.json against Unciv 5.0.1's schema, the Civilopedia lines in both
+fetch and process on a temporary raw folder (the 404s, a 500, what is missing), the checks of `process`, the era rule, jsons/Policies.json against Unciv 5.0.1's schema, the Civilopedia lines in both
 languages, the translations, the icons, the page and the README, and check() on the built site."""
 
+import io
 import json
 import re
 import shutil
 import tempfile
 import unittest
+import urllib.error
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 from pipeline import countries, play
 from pipeline.build import game_copy
@@ -18,6 +21,7 @@ from pipeline.build import spain_unciv_silos as silos
 from pipeline.build import spain_unciv_wonders as wonders
 from pipeline.build import unciv
 from pipeline.build.texts_es import date_text
+from pipeline.core import fetch
 from pipeline.core.lang import pick
 from pipeline.sources.es import boe_leyes as B
 from tests.test_unciv import SCHEMAS, built, page_text, schema_errors
@@ -121,15 +125,110 @@ class ProcessChecksTest(unittest.TestCase):
             self.assertLess(int(row["year"]), B.CUTOFF.year)
 
 
+def page_for(row: dict) -> str:
+    """A Gazeta page for a row of the table: the water act's, its date moved to the row's year, its reference the
+    row's and the row's keyword in its title."""
+    text = page("BOE-A-1879-4436").replace("1879", row["year"]).replace("BOE-A-" + row["year"] + "-4436", row["boe"])
+    return text.replace("aguas.</h3>", f"aguas, {row['keyword']}.</h3>")
+
+
 def interim(consolidated: bool) -> dict:
-    """A boe_leyes interim for the nine laws: the water act's page for each, its date moved to the table's year."""
+    """A boe_leyes interim for the nine laws (page_for), the Civil Code consolidated if `consolidated`."""
     laws = []
     for row in ROWS.values():
-        text = page("BOE-A-1879-4436").replace("1879", row["year"]).replace("BOE-A-" + row["year"] + "-4436", row["boe"])
-        text = text.replace("aguas.</h3>", f"aguas, {row['keyword']}.</h3>")
         c = B.parse_consolidated(metadata(), "BOE-A-1889-4763") if consolidated and row["id"] == "codigo_civil" else None
-        laws.append(B.law(row, text, c))
+        laws.append(B.law(row, page_for(row), c))
     return {"retrieved": "2026-12-04", "cutoff": "1978-12-29", "laws": laws}
+
+
+CIVIL = ROWS["codigo_civil"]["boe"]
+
+
+class FetchProcessTest(unittest.TestCase):
+    """fetch and process on a temporary raw folder, with Source.download faked: the Civil Code's API answer is the
+    fixture, the other laws' are 404 unless `fail` names one for another status."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.raw = Path(tmp.name)
+        self.fail: dict[str, int] = {}
+        self.asked: list[str] = []
+        for p in (mock.patch.object(fetch, "RAW", self.raw), mock.patch("pipeline.core.source.RAW", self.raw),
+                  mock.patch.object(B.time, "sleep"), mock.patch("sys.stdout", io.StringIO()),
+                  mock.patch.object(B.BoeLeyes, "download", self.download)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.src = B.BoeLeyes()
+
+    def download(self, url, rel_path, *, force=False, headers=None):
+        ref = re.search(r"BOE-A-\d{4}-\d+", url).group(0)
+        self.asked.append(rel_path)
+        if rel_path == B.api_file(ref):
+            if ref == CIVIL:
+                body = (FIXTURES / "BOE-A-1889-4763.metadatos.json").read_text(encoding="utf-8")
+            else:
+                raise urllib.error.HTTPError(url, self.fail.get(ref, 404), "error", {}, None)
+        else:
+            body = page_for(next(r for r in ROWS.values() if r["boe"] == ref))
+        dest = self.raw / "boe_leyes" / rel_path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(body, encoding="utf-8")
+        manifest = fetch.read_manifest("boe_leyes")
+        manifest[rel_path] = {"url": url, "retrieved": f"2026-12-0{1 + len(self.asked) % 3}T10:00:00+00:00"}
+        fetch.manifest_path("boe_leyes").write_text(json.dumps(manifest))
+        return dest
+
+    def absent(self) -> dict:
+        return json.loads((self.raw / "boe_leyes" / B.ABSENT).read_text(encoding="utf-8"))
+
+    def test_a_404_is_recorded_and_process_reads_it(self):
+        self.src.fetch()
+        others = [r["boe"] for r in ROWS.values() if r["boe"] != CIVIL]
+        self.assertEqual(self.absent()["refs"], others)
+        out = self.src.process()
+        by_id = {x["id"]: x for x in out["laws"]}
+        self.assertEqual(by_id["codigo_civil"]["consolidated"]["in_force"], True)
+        self.assertTrue(all(x["consolidated"] is None for k, x in by_id.items() if k != "codigo_civil"))
+        self.assertEqual(out["retrieved"], "2026-12-03")  # the latest of the files used
+        self.assertEqual(sorted(out["_files"]), sorted([B.doc_file(r["boe"]) for r in ROWS.values()]
+                                                       + [B.api_file(CIVIL)]))
+
+    def test_a_second_fetch_asks_the_404s_again_and_keeps_what_is_cached(self):
+        self.src.fetch()
+        self.asked.clear()
+        self.src.fetch()
+        self.assertEqual(sorted(self.asked), sorted(B.api_file(r["boe"]) for r in ROWS.values() if r["boe"] != CIVIL))
+
+    def test_another_status_propagates(self):
+        self.fail[ROWS["aguas"]["boe"]] = 500
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.src.fetch()
+        self.assertEqual(caught.exception.code, 500)
+        self.assertFalse((self.raw / "boe_leyes" / B.ABSENT).exists())
+
+    def test_process_without_fetch_fails_clearly(self):
+        with self.assertRaisesRegex(RuntimeError, "nothing cached; run fetch"):
+            self.src.process()
+
+    def test_a_missing_page_or_api_answer_fails_clearly(self):
+        self.src.fetch()
+        page_path = self.raw / "boe_leyes" / B.doc_file(ROWS["montes"]["boe"])
+        text = page_path.read_text(encoding="utf-8")
+        page_path.unlink()
+        with self.assertRaisesRegex(RuntimeError, f"no page cached for {ROWS['montes']['boe']}; run fetch"):
+            self.src.process()
+        page_path.write_text(text, encoding="utf-8")
+        (self.raw / "boe_leyes" / B.api_file(CIVIL)).unlink()
+        with self.assertRaisesRegex(RuntimeError, f"nothing cached for {CIVIL} in the consolidated API; run fetch"):
+            self.src.process()
+
+    def test_a_repeated_law_fails(self):
+        self.src.fetch()
+        rows = B.table()
+        with mock.patch.object(B, "table", return_value=rows + [rows[0]]):
+            with self.assertRaisesRegex(RuntimeError, "repeated"):
+                self.src.process()
 
 
 class SummaryTest(unittest.TestCase):
@@ -145,13 +244,31 @@ class SummaryTest(unittest.TestCase):
     def test_a_404_says_nothing_about_force(self):
         s = L.summary(interim(consolidated=False))
         for law in s["laws"]:
-            self.assertFalse(law["in_force"])
+            self.assertIsNone(law["in_force"])  # neither in force nor repealed (E670)
             text = " ".join(pick(t, lang) for t in law["pedia"] for lang in L.LANGS).lower()
             for word in ("vigor", "deroga", "in force", "repeal", "informativo", "information only"):
                 self.assertNotIn(word, text, law["id"])
         with_api = {x["id"]: x for x in L.summary(interim(consolidated=True))["laws"]}
         self.assertTrue(with_api["codigo_civil"]["in_force"])
+        self.assertIsNone(with_api["aguas"]["in_force"])
         self.assertEqual(len(with_api["codigo_civil"]["pedia"]), len(with_api["aguas"]["pedia"]) + 1)
+
+    def test_a_branch_without_a_later_law_fails(self):
+        data = interim(consolidated=False)
+        data["laws"] = [x | {"published": "1850-01-01"} for x in data["laws"]]
+        with self.assertRaisesRegex(ValueError, "no law is later than the Industrial era"):
+            L.summary(data)
+
+    def test_a_title_with_unciv_markup_is_quoted_without_it(self):
+        self.assertEqual(L.official_title("Ley «de» [aguas] {x} <y>"), "Ley ‘de’ (aguas) (x) ‹y›")
+        data = interim(consolidated=False)
+        data["laws"][0] = data["laws"][0] | {"title": "Real decreto [sobre] la división {civil} <de> «España»"}
+        title = pick(L.summary(data)["laws"][0]["pedia"][1], "es")
+        self.assertIsNone(L.MARKUP.search(title), title)
+
+    def test_the_stacked_cuts_multiply(self):
+        self.assertEqual(L.stacked_left(25, 25), 56)
+        self.assertEqual(L.stacked_left(33, 33), 45)
 
     def test_the_interim_must_hold_every_law(self):
         data = interim(consolidated=False)
@@ -198,6 +315,8 @@ class BuiltTest(unittest.TestCase):
         for u in uniques:
             self.assertTrue(any(p.match(u) for p in allowed), u)
         self.assertTrue(pattern(L.TEMPLATES["OnlyAvailable"]).match("Only available <starting from the [Modern era]>"))
+        gold = next(x for x in self.laws if x["id"] == "desamortizacion")["uniques"]
+        self.assertEqual(gold, ["Gain [300] [Gold] <(modified by game speed)>"])  # as Gods & Kings' one-time gains
         self.assertFalse(pattern(L.TEMPLATES["StatsPerCity"]).match("[+1 Happiness] in all cities"))
 
     def test_only_available_on_the_later_laws(self):
@@ -262,7 +381,7 @@ class BuiltTest(unittest.TestCase):
                 for a, b in unciv.translation_pieces(en, es):
                     self.assertIn(f"{a}{unciv.PROPERTIES_SEP}{b}", props)
                     self.assertGreater(len(a.split()), 1)  # never a single word (A185)
-        self.assertEqual(pairs["Gaceta de Madrid Complete"], "Gaceta de Madrid completa")
+        self.assertEqual(pairs["Gaceta de Madrid Complete"], "Gaceta de Madrid Completada")  # «Tradición Completada»
         self.assertEqual(pairs["Water Act"], "Ley de Aguas")
         self.assertIn("Published in the Gaceta de Madrid on 19 June = Se publicó en la Gaceta de Madrid el 19 de junio de",
                       props)  # the year outside the braces (A185)
@@ -270,14 +389,15 @@ class BuiltTest(unittest.TestCase):
         self.assertEqual(z.splitlines(), props)
 
     def test_icons_are_white_silhouettes(self):
-        names = {f"Images/PolicyIcons/{pick(x['name'], 'en')}.png" for x in self.laws}
+        names = {f"Images/PolicyIcons/{pick(x['name'], 'en')}.png" for x in self.laws} | {
+            "Images/PolicyBranchIcons/Gaceta de Madrid.png"}
         self.assertLessEqual(names, set(self.entries))
-        for law in self.laws:
-            px = play.policy_icon(*L.icon_shapes(law["id"]))
+        for law, shapes in [*((x["id"], L.icon_shapes(x["id"])) for x in self.laws), ("branch", L.branch_icon_shapes())]:
+            px = play.policy_icon(*shapes)
             opaque = [px[i:i + 4] for i in range(0, len(px), 4) if px[i + 3]]
-            self.assertGreater(len(opaque), 600, law["id"])
-            self.assertTrue(all(p[:3] == b"\xff\xff\xff" for p in opaque), law["id"])
-            self.assertLess(len(opaque), unciv.ICON_PX ** 2 * 0.8, law["id"])
+            self.assertGreater(len(opaque), 600, law)
+            self.assertTrue(all(p[:3] == b"\xff\xff\xff" for p in opaque), law)
+            self.assertLess(len(opaque), unciv.ICON_PX ** 2 * 0.8, law)
         atlas = self.entries["game.atlas"].decode()
         for name in names:
             self.assertIn(name[len("Images/"):-len(".png")], atlas)
@@ -288,13 +408,20 @@ class BuiltTest(unittest.TestCase):
             html = page_text(play.page_html(ES, self.summary, lang).encode("utf-8"))
             for law in self.laws:
                 day = pick(date_text(date.fromisoformat(law["published"])), lang)
-                self.assertIn(f"<td>{pick(law['name'], lang)}</td><td>{day}</td><td class=n>{law['number']}</td>", html)
+                published = f"{day}, {'núm.' if lang == 'es' else 'no.'} {law['number']}"
+                self.assertIn(f"<td>{pick(law['name'], lang)}</td><td>{pick(law['effect'], lang)}</td><td>{published}</td>",
+                              html)
                 self.assertIn(f'<a href="{law["doc_url"]}">{law["boe"]}</a>', html)
-                self.assertIn(f"| {pick(law['name'], lang)} | {day} | {law['number']} |", readme)
+                self.assertIn(f"| {pick(law['name'], lang)} | {pick(law['effect'], lang)} | {published} |", readme)
                 self.assertIn(f"[{law['boe']}]({law['doc_url']})", readme)
         es = page_text(play.page_html(ES, self.summary, "es").encode("utf-8"))
         self.assertIn("En vigor según\n      esa API: Código Civil.", es)
         self.assertIn("de 1661 a\n      1959", es)
+        self.assertIn("Una ley que no está en la legislación consolidada no se da", es)
+        self.assertIn("entre otras cosas", es)
+        self.assertIn("las dejan en un 56 % del coste", es)
+        self.assertIn("una selección", es)
+        self.assertNotIn("imprimía", es)
         self.assertIn("Basado en datos de la Agencia Estatal Boletín Oficial del Estado", readme)
         self.assertIn("Basado en datos de la Agencia Estatal Boletín Oficial del Estado", play.LICENSE.replace("\n", " "))
 
@@ -316,6 +443,34 @@ class CheckTest(unittest.TestCase):
             self.assertEqual(level, "FAIL")
             self.assertIn("Tradition is a base name", message)
         self.assertEqual(L.check(tempfile.gettempdir() + "/no-such-site"), [])
+
+    def broken(self, change) -> str:
+        """check()'s FAIL message on a copy of the built site with `change(laws)` applied to both languages' laws."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("unciv.json", "unciv.en.json"):
+                doc = json.loads((ES.web_data_dir / name).read_text())
+                change({x["id"]: x for x in doc["summary"]["laws"]["laws"] if "id" in x} if name == "unciv.json"
+                       else None)
+                (Path(tmp) / name).write_text(json.dumps(doc))
+            (level, message), = L.check(tmp)
+            self.assertEqual(level, "FAIL")
+            return message
+
+    def test_a_wrong_in_force_line_fails(self):
+        def in_force_without_line(laws):
+            if laws:
+                laws["aguas"]["in_force"] = True
+        self.assertIn("BOE-A-1879-4436: the in-force line does not follow the API", self.broken(in_force_without_line))
+
+        def no_update(laws):
+            if laws:
+                laws["codigo_civil"]["updated"] = None
+        self.assertIn("BOE-A-1889-4763: the in-force line does not follow the API", self.broken(no_update))
+
+        def repealed_with_update(laws):
+            if laws:
+                laws["aguas"]["updated"] = "2026-01-01"
+        self.assertIn("BOE-A-1879-4436: the in-force line does not follow the API", self.broken(repealed_with_update))
 
 
 if __name__ == "__main__":
