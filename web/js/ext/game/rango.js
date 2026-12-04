@@ -1,5 +1,5 @@
-// The ranks of «Tres ciudades», without the DOM: a city is an aldea, a villa, a ciudad or an urbe by the Padrón
-// residents of its territory that year, with the cuts of art. 26.1 of Ley 7/1985 (rangos.json), and each rank opens the
+// The ranks of «Tres ciudades», without the DOM: a city has the rank of aldea, villa, ciudad or urbe by the Padrón
+// residents of its territory that year, with the cuts of art. 26.1 of Ley 7/1985 (rangos.json), and each rank adds the
 // services that paragraph lists. rangoPanel.js draws it; tests/test_rango_js.py runs it in node on Spain's data
 // (DECISIONS A346-A348, E656-E658).
 //
@@ -81,10 +81,17 @@ const nameOf = (rd, i) => rd.ranks[i].name;
 // The services ranks (from, to] open, as one list.
 const opened = (rd, from, to) => list(rd.ranks.slice(from + 1, to + 1).flatMap((r) => r.services.map((s) => s.name)));
 
-/** The card's line: the rank now and the services its paragraph lists. */
+/** The card's line: the rank now and the services its paragraph lists, which above the first rank add to those of the
+ *  ranks below («además», says the law). */
 export function cityLine(rd, game, k) {
-  const r = rd.ranks[rankNow(rd, game, k)];
-  return t("game.rg.city", { rank: r.name, list: list(r.services.map((s) => s.name)) });
+  const i = rankNow(rd, game, k), r = rd.ranks[i];
+  return t(i ? "game.rg.cityAdds" : "game.rg.city", { rank: r.name, list: list(r.services.map((s) => s.name)) });
+}
+
+/** The card's sentence on city k's last change of rank, while the log may have scrolled it away; null without any. */
+export function changeSentence(rd, game, k) {
+  const c = changes(rd, game).filter((x) => x.k === k).at(-1);
+  return c ? t(c.to > c.from ? "game.rg.wentUp" : "game.rg.wentDown", { rank: nameOf(rd, c.to), year: yearOf(c.turn) }) : null;
 }
 
 /** The card's sentence: how many residents city k lacks for the next rank, one rounded figure; null at the top. */
@@ -99,6 +106,13 @@ export function citySentence(rd, game, k) {
 export function growLine(rd, game, k, cell) {
   const to = promotes(rd, game, k, cell);
   return to == null ? null : t("game.rg.grow", { city: game.cities[k].name, rank: nameOf(rd, to) });
+}
+
+/** The map tooltip's addition on that hex, where the pointer is: the rank it brings and that it scores nothing; else
+ *  null. */
+export function tipLine(rd, game, k, cell) {
+  const to = promotes(rd, game, k, cell);
+  return to == null ? null : t("game.rg.tip", { rank: nameOf(rd, to) });
 }
 
 /** A known site's line: the rank a city founded there would start with; null while it is not known. */
@@ -120,12 +134,12 @@ export function logLines(rd, game) {
 /** The rules paragraph: its head and rangos.json's notes. */
 export const rules = (rd) => [t("game.rg.rules"), rd.doc.notes.rule, rd.doc.notes.titles];
 
-/** Every sentence of running prose the ranks show for a game (A132's copy rules): the cards' lines and sentences, and
- *  the log's. The rules go in a fold (A129). */
+/** Every sentence of running prose the ranks show for a game (A132's copy rules): the cards' lines and sentences, the
+ *  border's lines and tooltips, and the log's. The rules go in a fold (A129). */
 export function prose(rd, game) {
   const out = [];
-  game.cities.forEach((_, k) => out.push(cityLine(rd, game, k), citySentence(rd, game, k)));
-  if (!game.over) game.cities.forEach((_, k) => out.push(...frontier(game, k).map((c) => growLine(rd, game, k, c))));
+  game.cities.forEach((_, k) => out.push(cityLine(rd, game, k), changeSentence(rd, game, k), citySentence(rd, game, k)));
+  if (!game.over) game.cities.forEach((_, k) => out.push(...frontier(game, k).flatMap((c) => [growLine(rd, game, k, c), tipLine(rd, game, k, c)])));
   return [...out, ...logLines(rd, game).map((l) => l.text)].filter(Boolean);
 }
 

@@ -1,8 +1,9 @@
 """The ranks of «Tres ciudades» (web/js/ext/game/rango.js; DECISIONS A346-A348, E656-E658), run with node on Spain's
 data: the strict cuts, the ladder of the scripted game in Aragón, the residents against territoryYields, the turn of
 each change, the border hexes that promote a city against a brute force, an unknown site, the score untouched, a
-decoded code, a demotion, the copy rules and the share line; then the panel's hooks (rangoPanel.js) inside
-partidaPanel.js on a stand-in map: the card, the fold, the «▲» labels, the log and the rules. Skipped without node."""
+decoded code, a demotion, cities named after a municipality larger or far smaller than their territory, the copy rules
+and the share line; then the panel's hooks (rangoPanel.js) inside partidaPanel.js on a stand-in map: the card, the
+fold, the plain labels and the tooltip, the log, the rules and the recetario beside the ranks. Skipped without node."""
 
 import re
 import unittest
@@ -52,7 +53,7 @@ class LadderTest(unittest.TestCase):
         last = [lad[-1] for lad in got["ladders"]]
         self.assertEqual([(l["year"], l["people"]) for l in last], [(2025, 21654), (2025, 19495), (2025, 391294)])
         self.assertEqual(got["short"], [{"n": 28347, "rank": 3}, {"n": 506, "rank": 2}, None])
-        self.assertEqual(got["sentences"][1], "Jaca está a más de 500 vecinos de ser ciudad.")
+        self.assertEqual(got["sentences"][1], "Jaca está a más de 500 vecinos del rango de ciudad.")
         self.assertIsNone(got["sentences"][2])  # an urbe has nothing to climb
         self.assertEqual(got["changes"], [{"turn": 6, "k": 0, "from": 1, "to": 2}])
         # The ladder's residents are the city card's (territoryYields) for the cells and year of each turn…
@@ -66,8 +67,8 @@ class LadderTest(unittest.TestCase):
             const g = scripted();
             out({ log: R.logLines(rd, g), ladders: g.cities.map((_, k) => R.ladder(rd, g, k)) });
         """)
-        self.assertEqual(got["log"], [{"turn": 6, "text": "Alcañiz sube a ciudad: la ley le pide protección civil, "
-                                       "atención social inmediata, bomberos e instalaciones deportivas."}])
+        self.assertEqual(got["log"], [{"turn": 6, "text": "Alcañiz sube al rango de ciudad: la ley le pide protección "
+                                       "civil, evaluación y atención social, bomberos e instalaciones deportivas."}])
         lad = got["ladders"][0]
         at = next(i for i, l in enumerate(lad) if l["turn"] == 6)
         self.assertEqual((lad[at - 1]["rank"], lad[at]["rank"]), (1, 2))
@@ -111,7 +112,7 @@ class LadderTest(unittest.TestCase):
         self.assertIsNone(got["line"])
         if got["known"]:
             self.assertEqual(got["z"], 3)
-            self.assertEqual(got["zLine"], "Nacería como urbe.")
+            self.assertEqual(got["zLine"], "Nacería con rango de urbe.")
 
     def test_the_rank_changes_no_score_and_no_code(self):
         got = run("""
@@ -133,20 +134,47 @@ class LadderTest(unittest.TestCase):
 
     def test_a_demotion(self):
         # A Padrón made up for the test: every hex of the territory loses half its residents from 2020 on.
-        for lang, want in (("es", "Zaragoza baja a "), ("en", "Zaragoza drops to ")):
+        want = {"es": "Zaragoza baja al rango de villa: con menos vecinos, la ley ya no le pide protección civil, "
+                      "evaluación y atención social, bomberos, instalaciones deportivas, transporte urbano y medio "
+                      "ambiente urbano.",
+                "en": "Zaragoza drops to town rank: with fewer residents, the law no longer requires civil protection, "
+                      "social needs assessment and care, a fire service, public sports facilities, urban public "
+                      "transport, and care of the urban environment."}
+        for lang in ("es", "en"):
             got = run("""
                 const z = Object.create(d);
                 z.popOf = (c, year) => (year >= 2020 ? Math.floor(d.popOf(c, year) / 50) : d.popOf(c, year));
                 const g = P.newGame(z, 'free');
                 P.found(g, inAragon('Zaragoza'));
                 while (!g.over) P.endTurn(g);
-                out({ changes: R.changes(rd, g), log: R.logLines(rd, g), share: R.shareLine(rd, g) });
+                out({ changes: R.changes(rd, g), log: R.logLines(rd, g), share: R.shareLine(rd, g), card: R.changeSentence(rd, g, 0) });
             """, lang)
             self.assertTrue(got["changes"])
             self.assertTrue(all(c["to"] < c["from"] for c in got["changes"]))
             self.assertEqual(got["changes"][0]["turn"], 4)  # 2020
-            self.assertTrue(got["log"][0]["text"].startswith(want), got["log"][0]["text"])
+            self.assertEqual(got["log"][0]["text"], want[lang])
+            self.assertEqual(got["card"], {"es": "Bajó al rango de villa en 2020.", "en": "Dropped to town rank in 2020."}[lang])
             self.assertIsNone(got["share"])  # a demotion is no promotion
+
+    def test_the_territory_is_not_the_namesake(self):
+        # E657, notes.titles: the rank counts the residents of the territory's hexes. Every foundable site named Cuenca
+        # founds below urbe in 2016, although the municipality of Cuenca had 55,102 residents in that year's Padrón;
+        # Gelsa (1,098) founds as a villa and reaches urbe by 2018, growing by default into Zaragoza.
+        got = run("""
+            const g0 = P.newGame(d, 'free');
+            const cuenca = d.part.cells.filter((c) => d.nameOf(c) === 'Cuenca' && P.foundError(g0, c) === null)
+              .map((c) => R.rankOf(rd, R.peopleOf(d, P.ring(g0, c), 2016)));
+            const g = P.newGame(d, 'free');
+            P.found(g, inAragon('Gelsa'));
+            while (!g.over) P.endTurn(g);
+            out({ cuenca, gelsa: R.ladder(rd, g, 0).map((l) => [l.year, l.rank]), zaragoza: g.cities[0].cells.some((c) => d.nameOf(c) === 'Zaragoza') });
+        """)
+        self.assertGreater(len(got["cuenca"]), 5)
+        self.assertEqual(max(got["cuenca"]), 2)
+        self.assertGreater(got["cuenca"].count(1), len(got["cuenca"]) // 2)  # most start as a villa
+        self.assertEqual(got["gelsa"][0], [2016, 1])
+        self.assertEqual(next(y for y, r in got["gelsa"] if r == 3), 2018)
+        self.assertTrue(got["zaragoza"])
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
@@ -179,10 +207,31 @@ class CopyTest(unittest.TestCase):
         self.assertIsNone(run("out(R.shareLine(rd, P.newGame(d, 'free')));"))
 
     def test_english_ranks_and_lists(self):
-        got = run("const g = scripted(); out({ line: R.cityLine(rd, g, 1), short: R.citySentence(rd, g, 1), log: R.logLines(rd, g)[0].text });", "en")
-        self.assertEqual(got["line"], "Rank: town · public park, public library, and waste treatment")
-        self.assertEqual(got["short"], "Jaca is over 500 residents short of being a city.")
-        self.assertTrue(got["log"].startswith("Alcañiz becomes a city: the law asks it for civil protection"))
+        got = run("""
+            const g = scripted(), f = P.newGame(d, 'free');
+            P.found(f, inAragon('Jaca'));
+            out({ line: R.cityLine(rd, g, 1), short: R.citySentence(rd, g, 1), log: R.logLines(rd, g)[0].text,
+                  change: R.changeSentence(rd, g, 0), none: R.changeSentence(rd, g, 1), first: R.cityLine(rd, f, 0) });
+        """, "en")
+        self.assertEqual(got["line"], "Rank: town · adds a public park, a public library, and waste treatment")
+        self.assertEqual(got["short"], "Jaca is over 500 residents short of city rank.")
+        self.assertEqual(got["log"], "Alcañiz rises to city rank: the law now requires civil protection, social needs "
+                                     "assessment and care, a fire service, and public sports facilities.")
+        self.assertEqual(got["change"], "Rose to city rank in 2022.")
+        self.assertIsNone(got["none"])  # Jaca never changed rank
+
+    def test_the_first_rank_lists_its_own_and_the_others_add(self):
+        # «además», says the law from b) on: the card says what a rank adds, and the first rank's line has no «suma».
+        got = run("""
+            const g = scripted(), z = Object.create(d);
+            z.popOf = () => 100;
+            const v = P.newGame(z, 'free');
+            P.found(v, inAragon('Jaca'));
+            out([R.cityLine(rd, g, 1), R.cityLine(rd, g, 2), R.cityLine(rd, v, 0)]);
+        """)
+        self.assertEqual(got[0], "Rango: villa · suma parque público, biblioteca pública y tratamiento de residuos")
+        self.assertEqual(got[1], "Rango: urbe · suma transporte urbano y medio ambiente urbano")
+        self.assertTrue(got[2].startswith("Rango: aldea · alumbrado público, cementerio,"), got[2])
 
 
 # The tab in node (test_partida_mejor_js.PANEL) with the ranks' section loaded as loadPartida loads it.
@@ -224,8 +273,10 @@ class PanelTest(unittest.TestCase):
         return MJ.run(PANEL + body, lang)
 
     def test_the_card_the_fold_the_log_and_the_rules(self):
-        for lang, want in (("es", ("Rango: villa", "Jaca está a", "Para ser ciudad", "Alcañiz sube a ciudad", "Rango (regla del juego).")),
-                           ("en", ("Rank: town", "Jaca is", "To be a city", "Alcañiz becomes a city", "Rank (a game rule)."))):
+        for lang, want in (("es", ("Rango: villa", "Jaca está a", "Para el rango de ciudad", "Alcañiz sube al rango de ciudad",
+                                   "Rango (regla del juego).", "Subió al rango de ciudad en 2022.")),
+                           ("en", ("Rank: town", "Jaca is", "For city rank", "Alcañiz rises to city rank", "Rank (a game rule).",
+                                   "Rose to city rank in 2022."))):
             got = self.panel("""
                 store.clear();
                 tab = tabOn(ARAGON_DAY);
@@ -237,6 +288,8 @@ class PanelTest(unittest.TestCase):
                 self.assertIn(w, got["text"], (lang, w))
             self.assertIn("«c) En los Municipios con población superior a 20.000 habitantes", got["text"])  # Alcañiz's paragraph
             self.assertIn('href="https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392#a26"', got["html"])
+            self.assertIn({"es": "redacción de la Ley 27/2013; vigente desde el 31 de diciembre de 2013",
+                           "en": "wording of Ley 27/2013; in force since 31 December 2013"}[lang], got["text"])
             # Newest first: the line of 2022 comes before that year's hexes, so it reads after them.
             log = re.findall(r"<li><span class=\"muted\">(\d{4})</span> ([^<]*)</li>", got["html"])
             at = next(i for i, (_, text) in enumerate(log) if text.startswith(want[3]))
@@ -270,11 +323,12 @@ class PanelTest(unittest.TestCase):
         """)
         self.assertGreaterEqual(got["target"], 0)
         self.assertNotIn("Nacería", got["unknown"])
-        self.assertIn(f"Nacería como {got['rank']}.", got["known"])
+        self.assertIn(f"Nacería con rango de {got['rank']}.", got["known"])
 
-    def test_the_marks_and_the_previews_while_playing(self):
-        # The scripted game played through the tab up to its last turn (2025), then Jaca selected: the border labels
-        # with a «▲» are the hexes that carry it over 20,000, and hovering one says so.
+    def test_plain_labels_the_tooltip_and_the_preview_while_playing(self):
+        # The scripted game played through the tab up to its last turn (2025), then Jaca selected. The border labels
+        # carry no mark (a rank scores nothing, A348); the map tooltip of a hex that carries Jaca over 20,000 says the
+        # rank it brings and that it scores nothing, and hovering it says so in the preview.
         got = self.panel("""
             store.clear();
             tab = tabOn(ARAGON_DAY);
@@ -286,19 +340,56 @@ class PanelTest(unittest.TestCase):
             tab.click(inAragon('Jaca'), {}); // a held hex: selects its city
             const drawn = labels(), border = P.frontier(g, 1);
             const want = border.filter((c) => R.promotes(rd, g, 1, c) != null);
-            const hovered = want.length ? hoverText(want[0]) : '';
             const plain = border.find((c) => R.promotes(rd, g, 1, c) == null);
-            const other = plain != null ? hoverText(plain) : '';
-            out({ turn: g.turn, border: border.length, want: want.length, marked: drawn.filter((s) => s.endsWith(' ▲')).length,
-                  labelled: drawn.length, hovered, other });
+            out({ turn: g.turn, border: border.length, want: want.length, labelled: drawn.length,
+                  marked: drawn.filter((s) => /[▲^]$/.test(s)).length,
+                  tip: want.length ? d.rango.tip(g, 1, want[0]) : '', plainTip: plain != null ? d.rango.tip(g, 1, plain) : '',
+                  hovered: want.length ? hoverText(want[0]) : '', other: plain != null ? hoverText(plain) : '',
+                  // A tap on a phone picks the hex at once and shows the pick in the preview (no hover there).
+                  tapped: want.length && tab.click(want[0], { pointerType: 'touch' }) ? text() : '' });
         """)
         self.assertEqual(got["turn"], 9)
         self.assertGreater(got["want"], 0)  # some hex takes Jaca over 20,000 in 2025
         self.assertLess(got["want"], got["border"])
         self.assertGreaterEqual(got["labelled"], got["border"])
-        self.assertEqual(got["marked"], got["want"])
-        self.assertIn("Con este hexágono, Jaca sube a ciudad.", got["hovered"])
-        self.assertNotIn("sube a ciudad", got["other"])
+        self.assertEqual(got["marked"], 0)
+        self.assertEqual(got["tip"], "sube al rango de ciudad, que no da puntos")
+        self.assertIsNone(got["plainTip"])
+        # The tab's clickHint (the map tooltip) adds each section's tip to the border hex's line.
+        src = (GAME / "partidaPanel.js").read_text()
+        self.assertIn('t("game.pt.tip.pick", { name: g.cities[selected].name }) + sectionTips(g, cell)', src)
+        self.assertIn("sections.map((s) => s.tip?.(g, selected, cell)).filter(Boolean).map((x) => ` · ${x}`)", src)
+        self.assertIn("Con este hexágono, Jaca sube al rango de ciudad.", got["hovered"])
+        self.assertNotIn("rango de ciudad", got["other"])
+        self.assertIn("Con este hexágono, Jaca sube al rango de ciudad.", got["tapped"])
+
+    def test_beside_the_recetario(self):
+        # A347: with both sections, a turn's log reads its hexes, then the recipes, then the ranks (newest first on
+        # screen, so the other way round), and the share text has the mark's line, the recipes' and the ranks', in
+        # that order; each section's rules paragraph is in the rules fold.
+        got = self.panel("""
+            const { recetarioSection } = await import('./web/js/ext/game/recetarioPanel.js');
+            d.recetario = recetarioSection(app, d, load('recetario'));
+            store.clear();
+            tab = tabOn(ARAGON_DAY);
+            play();
+            finish();
+            out({ html: el.innerHTML, text: text() });
+        """)
+        log = re.findall(r"<li><span class=\"muted\">(\d{4})</span> ([^<]*)</li>", got["html"])
+        kind = lambda s: "rank" if "rango de" in s else "recipe" if s.startswith("Receta") else "hex"
+        years = {y for y, s in log if kind(s) == "rank"} & {y for y, s in log if kind(s) == "recipe"}
+        self.assertTrue(years, "no turn with both a recipe and a promotion")
+        for year in years:
+            order = [kind(s) for y, s in log if y == year]
+            self.assertEqual(order, sorted(order, key=["rank", "recipe", "hex"].index), (year, order))
+        share = re.search(r'<pre class="gm-share">([^<]*)</pre>', got["html"]).group(1)
+        nota, recipes, ranks, link = share.split("\n")[-4:]
+        self.assertIn("de la mejor partida que encontró el juego", nota)
+        self.assertRegex(recipes, r"^🥘 \d+ recetas$")
+        self.assertEqual((ranks, link), ("🏘️ 1 ascenso", "https://x/"))
+        self.assertIn("Rango (regla del juego).", got["text"])
+        self.assertIn("Recet", got["text"])
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
@@ -312,15 +403,12 @@ class LoadTest(unittest.TestCase):
 
 
 class RenderingTest(unittest.TestCase):
-    def test_the_ranks_draw_no_layer_of_their_own(self):
-        # A346: the «▲» goes in the labels the tab already draws; no overlay, static layer or repaint (A18, A26).
+    def test_the_ranks_draw_nothing_on_the_map(self):
+        # A346: no overlay, static layer or repaint (A18, A26), and no mark on the labels the tab draws.
         for f in GAME.glob("rango*.js"):
             src = f.read_text()
-            for call in ("registerOverlay", "registerStaticLayer", "invalidate", "requestDraw"):
+            for call in ("registerOverlay", "registerStaticLayer", "invalidate", "requestDraw", "mark:"):
                 self.assertNotIn(call, src, (f.name, call))
-        src = (GAME / "partidaPanel.js").read_text()
-        body = re.search(r"function build\(\) \{(.*?)\n  \}", src, re.S).group(1)
-        self.assertIn('" ▲"', body)
 
 
 if __name__ == "__main__":

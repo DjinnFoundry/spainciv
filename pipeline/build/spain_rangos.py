@@ -8,7 +8,8 @@ name for the game, and `services` fails when a paragraph's text has anything lef
 separators are taken out. A new wording of the law then stops the build instead of passing silently.
 
 The rank is a game rule (E657): a city's territory counts as one municipality, and its residents are the Padrón's
-(partida.json, habitantes.json). The rank scores nothing; the residents already score (A348).
+(partida.json, habitantes.json), those of its hexes and not those of the municipality that names it. The rank scores
+nothing; the residents already score (A348).
 """
 
 from __future__ import annotations
@@ -36,26 +37,27 @@ RANKS = [("aldea", tr("aldea", "village")), ("villa", tr("villa", "town")), ("ci
          ("urbe", tr("urbe", "large city"))]
 
 # Each paragraph's services: the law's phrase, verbatim, and the name the game gives it. Most names keep the law's
-# words; a long phrase gets a short name that says the same service.
+# words; a long phrase gets a short name that says the same service. The English names carry an article where the
+# service is countable, since the log runs them into a sentence.
 SERVICES = {
     "a": [("alumbrado público", tr("alumbrado público", "street lighting")),
-          ("cementerio", tr("cementerio", "cemetery")),
+          ("cementerio", tr("cementerio", "a cemetery")),
           ("recogida de residuos", tr("recogida de residuos", "waste collection")),
           ("limpieza viaria", tr("limpieza viaria", "street cleaning")),
           ("abastecimiento domiciliario de agua potable", tr("agua potable a domicilio", "drinking water to homes")),
           ("alcantarillado", tr("alcantarillado", "sewers")),
           ("acceso a los núcleos de población", tr("acceso a los núcleos de población", "access roads to settlements")),
           ("pavimentación de las vías públicas", tr("pavimentación de las vías públicas", "paved public roads"))],
-    "b": [("parque público", tr("parque público", "public park")),
-          ("biblioteca pública", tr("biblioteca pública", "public library")),
+    "b": [("parque público", tr("parque público", "a public park")),
+          ("biblioteca pública", tr("biblioteca pública", "a public library")),
           ("tratamiento de residuos", tr("tratamiento de residuos", "waste treatment"))],
     "c": [("protección civil", tr("protección civil", "civil protection")),
           ("evaluación e información de situaciones de necesidad social y la atención inmediata a personas en situación "
-           "o riesgo de exclusión social", tr("atención social inmediata", "immediate social care")),
-          ("prevención y extinción de incendios", tr("bomberos", "fire service")),
+           "o riesgo de exclusión social", tr("evaluación y atención social", "social needs assessment and care")),
+          ("prevención y extinción de incendios", tr("bomberos", "a fire service")),
           ("instalaciones deportivas de uso público", tr("instalaciones deportivas", "public sports facilities"))],
     "d": [("transporte colectivo urbano de viajeros", tr("transporte urbano", "urban public transport")),
-          ("medio ambiente urbano", tr("medio ambiente urbano", "urban environment"))],
+          ("medio ambiente urbano", tr("medio ambiente urbano", "care of the urban environment"))],
 }
 
 # A paragraph's intro, before its list: «a) En todos los Municipios:», «b) En los Municipios con población superior a
@@ -95,45 +97,44 @@ def doc(payload: dict) -> dict:
     names = {r["id"]: r["name"] for r in ranks}
     return {
         "version": VERSION, "source": SOURCE,
-        "law": {"id": LAW_ID, "article": ARTICLE, "version": law["version"]["id_norma"],
-                "in_force": law["version"]["in_force"], "url": PAGE},
+        "law": {"id": LAW_ID, "article": ARTICLE, "url": PAGE, "consolidated": law["version"]["id_norma"],
+                "wording": {"id": law["wording"]["id_norma"], "law": law["wording"]["law"],
+                            "in_force": law["wording"]["in_force"]}},
         "vintage": vintage(payload.get("vintage")),
         "ranks": ranks,
         "notes": {
-            "rule": tr("Una ciudad es {aldea}, {villa}, {ciudad} o {urbe} según los vecinos de su territorio ese año, "
-                       "con los cortes del artículo 26.1 de la Ley 7/1985 de Bases del Régimen Local: más de {villa_n}, "
-                       "{ciudad_n} y {urbe_n} habitantes. Cada rango abre los servicios que ese artículo exige a un "
-                       "municipio de ese tamaño. El rango no suma puntos, porque los vecinos ya puntúan.",
-                       "A city is a {aldea}, a {villa}, a {ciudad} or a {urbe} by the residents of its territory that "
+            "rule": tr("Una ciudad tiene rango de {aldea}, {villa}, {ciudad} o {urbe} según los vecinos de su territorio "
+                       "ese año, con los cortes del artículo 26.1 de la Ley 7/1985 de Bases del Régimen Local: más de "
+                       "{villa_n}, {ciudad_n} y {urbe_n} habitantes. Cada rango suma los servicios que ese artículo "
+                       "exige a un municipio de ese tamaño. El rango no da puntos, porque los vecinos ya puntúan.",
+                       "A city has {aldea}, {villa}, {ciudad} or {urbe} rank by the residents of its territory that "
                        "year, with the cuts of article 26.1 of Spain's Ley 7/1985 on local government: more than "
-                       "{villa_n}, {ciudad_n} and {urbe_n} inhabitants. Each rank opens the services that article "
+                       "{villa_n}, {ciudad_n} and {urbe_n} inhabitants. Each rank adds the services that article "
                        "requires of a municipality that size. The rank scores no points, since the residents already "
                        "score.").format(**names, **{f"{k}_n": v for k, v in cuts.items()}),
-            "titles": tr("Aquí el territorio cuenta como un solo municipio, aunque reúna varios. {aldea}, {villa}, "
-                         "{ciudad} y {urbe} nombran tramos de población; los títulos históricos de villa o de ciudad "
-                         "que tienen algunos pueblos no cuentan.",
-                         "Here the territory counts as one municipality, even when it spans several. {aldea}, {villa}, "
-                         "{ciudad} and {urbe} name population bands; the historic titles of villa or ciudad that some "
-                         "Spanish towns hold do not count.").format(
-                **{k: v.map(lambda s, _: s[0].upper() + s[1:]) if k == "aldea" else v for k, v in names.items()}),
+            "titles": tr("Aquí el territorio cuenta como un solo municipio, aunque reúna varios, y su rango sale de los "
+                         "vecinos de sus hexágonos, no de los del municipio que da nombre a la ciudad. Puede quedarse "
+                         "corto: una ciudad llamada Cuenca puede nacer {villa} aunque el municipio de Cuenca pase de "
+                         "{urbe_n} vecinos en el Padrón. O ir mucho más allá: una llamada Gelsa, un pueblo de unos mil "
+                         "vecinos, llega a {urbe} si crece hasta los barrios de Zaragoza. {aldea}, {villa}, {ciudad} y "
+                         "{urbe} nombran tramos de población; los títulos históricos de villa o de ciudad que tienen "
+                         "algunos pueblos no cuentan.",
+                         "Here the territory counts as one municipality, even when it spans several, and its rank comes "
+                         "from the residents of its hexes, not from those of the municipality that names the city. It "
+                         "can fall short: a city named Cuenca can start at {villa} rank although the municipality of "
+                         "Cuenca has more than {urbe_n} residents in the Padrón. Or go far beyond: one named Gelsa, a "
+                         "village of about a thousand residents, reaches {urbe} rank if it grows into the suburbs of "
+                         "Zaragoza. {aldea}, {villa}, {ciudad} and {urbe} name population bands; the historic titles of "
+                         "villa or ciudad that some Spanish towns hold do not count.").format(
+                **{k: v.map(lambda s, _: s[0].upper() + s[1:]) if k == "aldea" else v for k, v in names.items()},
+                urbe_n=cuts["urbe"]),
         },
     }
 
 
-def fits(base, overlay) -> bool:
-    """Whether an overlay (rangos.en.json) only replaces texts of the file: every key it has is in the file, a list
-    index within its list, and every value it gives replaces a string. Its numbers and shape are then the file's."""
-    if isinstance(overlay, str):
-        return isinstance(base, str)
-    if not isinstance(overlay, dict):
-        return False
-    if isinstance(base, list):
-        return all(k.isdigit() and int(k) < len(base) and fits(base[int(k)], v) for k, v in overlay.items())
-    return isinstance(base, dict) and all(k in base and fits(base[k], v) for k, v in overlay.items())
-
-
-def problems(doc_: dict, overlay: dict | None = None) -> list[str]:
-    """What is wrong with rangos.json and its English overlay."""
+def problems(doc_: dict) -> list[str]:
+    """What is wrong with rangos.json. Its English overlay holds only texts, which tests/test_i18n.py checks for every
+    data file."""
     out = []
     ranks = doc_.get("ranks", [])
     if [r.get("paragraph") for r in ranks] != list(LETTERS):
@@ -148,8 +149,6 @@ def problems(doc_: dict, overlay: dict | None = None) -> list[str]:
         for s in r.get("services", []):
             if s.get("legal") not in r.get("law_text", ""):
                 out.append(f"{r.get('id')}: «{s.get('legal')}» is not in its paragraph")
-    if overlay is not None and not fits(doc_, overlay):
-        out.append("the English file differs from the Spanish in shape or numbers")
     return out
 
 
@@ -162,11 +161,11 @@ def check(web_dir) -> list[tuple[str, str]]:
     over = web / overlay_name(FILE, "en")
     if not over.exists():
         return [("FAIL", f"{FILE}: {over.name} missing")]
-    bad = problems(base, json.loads(over.read_text()))
+    bad = problems(base)
     if bad:
         return [("FAIL", f"{FILE}: {m}") for m in bad]
     return [("PASS", f"{FILE}: {len(base['ranks'])} ranks, cuts "
-                     f"{', '.join(str(r['over']) for r in base['ranks'][1:])} ({base['law']['version']})")]
+                     f"{', '.join(str(r['over']) for r in base['ranks'][1:])} (wording of {base['law']['wording']['law']})")]
 
 
 def build() -> None:

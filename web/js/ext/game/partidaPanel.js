@@ -160,9 +160,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const cities = g.cities.map((c) => ({ fill: hexes(new Path2D(), c.cells), edge: outline(new Path2D(), c.cells) }));
     const border = !g.over && selected >= 0 ? P.frontier(g, selected) : [];
     const front = border.length ? hexes(new Path2D(), border, 0.9) : null;
-    // A border hex that would promote the city gets a «▲» (a section's mark: the ranks, A346).
-    const up = (cell) => sections.some((s) => s.mark?.(g, selected, cell));
-    const label = (faint) => (cell) => ({ cell, faint, text: P.myriadText(P.hexGain(g, cell), lang) + (!faint && up(cell) ? " ▲" : "") });
+    const label = (faint) => (cell) => ({ cell, faint, text: P.myriadText(P.hexGain(g, cell), lang) });
     // With a city selected, the hexes the explorer saw just beyond its frontier carry their points too, fainter.
     const labels = [...border.map(label(false)), ...(border.length ? P.seenBeyond(g, selected) : []).map(label(true))];
     const next = g.over || shared ? [] : P.growth(g).filter((x) => x.cell >= 0);
@@ -492,13 +490,15 @@ export function partidaTab(app, data, { shareUrl }, day) {
 
   // What a click on `cell` does while the tab takes the clicks, for the map's tooltip: null keeps the map's own line
   // (a finished or shared game lets the map open its panels).
+  // What a section adds to a border hex's tooltip, after « · » (the ranks: the rank it brings, A346).
+  const sectionTips = (g, cell) => sections.map((s) => s.tip?.(g, selected, cell)).filter(Boolean).map((x) => ` · ${x}`).join("");
   function clickHint(cell) {
     const g = game();
     if (!el || !playing()) return null;
     if (exploring) return P.scoutTurnError(g) || !reachable().has(cell) ? "" : t("game.pt.tip.explore"); // cached reach
     const k = g.held.get(cell);
     if (selected >= 0 && P.frontier(g, selected).includes(cell)) {
-      return P.exploredThisTurn(g) ? "" : t("game.pt.tip.pick", { name: g.cities[selected].name });
+      return P.exploredThisTurn(g) ? "" : t("game.pt.tip.pick", { name: g.cities[selected].name }) + sectionTips(g, cell);
     }
     if (k != null) return t("game.pt.tip.select", { name: g.cities[k].name });
     return P.foundError(g, cell) ? "" : t("game.pt.tip.found");
