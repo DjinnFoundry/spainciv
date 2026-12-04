@@ -387,7 +387,11 @@ class SpanishDataTest(unittest.TestCase):
     # (file, key) whose values are first names as INE writes them, in capitals and without accents (E548): some are
     # Spanish words ("MARIA DEL CARMEN", "LUZ") and some English ones.
     FIRST_NAMES = {("nombres_bebes.json", "names"), ("nombres_decadas.json", "names")}
-    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES | SILOS | RECETARIO | LAW | FIRST_NAMES  # (file, key) left out of the check
+    # (file, key) whose values are the twinned places and their countries as Wikidata labels them in each language
+    # ("Mar del Plata" in English, "East Grinstead" in Spanish), the villages that hold a pact in its town rows ("Pola de
+    # Siero") and its column names (DECISIONS E680, E681).
+    TWINNED = {("hermanados.json", "name"), ("hermanados.json", "rows"), ("hermanados.json", "columns")}
+    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES | SILOS | RECETARIO | LAW | FIRST_NAMES | TWINNED  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark

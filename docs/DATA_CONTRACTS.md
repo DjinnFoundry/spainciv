@@ -3785,6 +3785,54 @@ year in which no geography or form lacks a month, the twelve months add up to th
 religious is the total in every month. A year that fails is skipped and named in `process()`'s output; with none,
 `months` is null and `bodas.json` is not written. The annual figures never depend on it (F226).
 
+### hermanados.json (lazy, Spain)
+
+Built by `pipeline/build/spain_hermanados.py` (`COUNTRIES = ("es",)`) from `wikidata_hermanamientos` (F290) with the
+`_world` and `siane` interims and world.json's size. Read by «Hermanados» (`web/js/ext/hermanados`) the first time the
+lens opens; a map without the file (the US) installs nothing. About 170 kB (40 kB gzipped), plus `hermanados.en.json`
+with the English names of places and countries that differ.
+
+```jsonc
+{
+  "version": 1, "source": "wikidata_hermanamientos", "vintage": Text, "date": "2026-12-04",   // the query's day
+  "countries": [{"name": Text, "qids": [QID…], "twinnings": n}],   // groups of current countries (E681), most
+      // twinnings first; the index is the id; a disputed place's group joins its names with " / "; qids [] is «País sin
+      // registrar» (no current country)
+  "places": [{"name": Text|null, "county": k|-1, "country": i|-1, "xy": [x, y]|null, "in_frame": bool}],
+      // a Spanish municipality: county ≥ 0, country -1, name null or the village that holds the pact («Luarca»), xy its
+      // capital on the map (in the Canary inset for the islands); a place abroad: county -1, its group, xy its point
+      // without the inset (km, may lie far off the map), in_frame when on the map and not under the Canary box; a
+      // place abroad with a namesake among the same town's partners carries its region («Kansas City (Misuri)»)
+  "towns": {"columns": ["county", "cell", "xy", "true_xy", "links"],
+            "rows": [[k, cell, [x, y], [x, y]|null, [[place, start_year|null, local_name|null], …]], …]},
+      // every municipality with a twinning: its capital's hex (spain_fiesta.municipality_cells) and point; true_xy, the
+      // point without the inset, only for the Canaries; local_name: its own village that holds the pact
+  "spain": {"towns": n, "twinnings": n, "between_spanish": n},
+  "left_out": {"unknown_code": n, "unnamed": n, "itself": n, "spain_unplaced": n, "spain_other": n}
+      // partners the builder left out (E680): spain_other, a partner in Spain that is neither a municipality nor a
+      // settlement; spain_unplaced, a settlement with no point or outside every outline
+}
+```
+
+A pair of Spanish municipalities is in both towns' `links` and once in `between_spanish` and `twinnings`; every other
+link counts once, under its place's group. `twinnings` = Σ `countries[].twinnings` + `between_spanish`.
+
+`check()` fails on: a county or cell out of range or off land; a Spanish point off the map; `true_xy` on a town that
+is not Canarian (or missing on one that is); a town with no link or with the same partner twice; a start year outside
+1000-2100; a Spanish pair not listed back; a place abroad with no name or group; totals that are not the sums of the
+rows; countries out of order; and the anchors, thresholds that live edits do not trip: Madrid with 30 twinnings or
+more, Francia first, 1,000 to 3,000 twinnings in all; a file over 200 kB. A NOTE gives the places abroad off the map,
+and another any partner in Spain left out (`left_out.spain_*` above 0). A missing file is a NOTE (the source needs a
+fetch).
+
+Interim. `wikidata_hermanamientos.json`: `links` = `[{ine (5 digits), partner (QID), start (year|null), local
+(QID|null), local_name (str|null), from: ["in"|"out", …]}]`, one per (municipality, partner) after E680's rules;
+`places` = `{QID: {es, en, coord: [lon, lat]|null, ine, countries: [QID…], settled?: bool, region?: {es, en}}}` for
+every partner named by a statement (`settled` for a partner in Spain without an INE code, `region` for a namesake);
+`countries` = `{QID: {es, en}}`; `merged` = `[[ine, kept QID, merged QID…]]`, one pact recorded on a place and on one
+it lies in; `counts`: `rows` of the two answers, `deprecated`, `provinces` and `other_codes` (rows too),
+`ended_pairs` and `merged` (partners folded into another).
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").

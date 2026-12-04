@@ -47,6 +47,7 @@ import playa from "./en/playa.js";
 import parque from "./en/parque.js";
 import rci from "./en/rci.js";
 import cien from "./en/cien.js";
+import hermanados from "./en/hermanados.js";
 import aguas from "./en/aguas.js";
 import cazador from "./en/cazador.js";
 import trenCoche from "./en/trenCoche.js";
@@ -66,4 +67,4 @@ import agosto from "./en/agosto.js";
 import oficios from "./en/oficios.js";
 import vida from "./en/vida.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...ahora, ...clima, ...embalses, ...escasez, ...cortes, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...unDia, ...avisos, ...mudarte, ...apellidos, ...nombres, ...chimeneas, ...tuberias, ...canadas, ...calzadas, ...play, ...railHistory, ...batallas, ...titulos, ...incendios, ...rutas, ...trenCoche, ...idaVuelta, ...playa, ...rci, ...cien, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas, ...vuelta, ...huelgas, ...patentes, ...sismo, ...empleoPublico, ...camino, ...bodas, ...recetario, ...rango, ...agosto, ...vida, ...parque, ...oficios };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...ahora, ...clima, ...embalses, ...escasez, ...cortes, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...unDia, ...avisos, ...mudarte, ...apellidos, ...nombres, ...chimeneas, ...tuberias, ...canadas, ...calzadas, ...play, ...railHistory, ...batallas, ...titulos, ...incendios, ...rutas, ...trenCoche, ...idaVuelta, ...playa, ...rci, ...cien, ...hermanados, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas, ...vuelta, ...huelgas, ...patentes, ...sismo, ...empleoPublico, ...camino, ...bodas, ...recetario, ...rango, ...agosto, ...vida, ...parque, ...oficios };

@@ -999,6 +999,16 @@ SOURCES = {
         "suma cada rango.",
         "used_for": ["Juego «Tres ciudades»: rangos"],
     },
+    "wikidata_hermanamientos": {
+        "title": "Wikidata: hermanamientos de los municipios españoles (P190)",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (dominio público)",
+        "description": "Cada hermanamiento («entidad administrativa hermanada», P190) anotado en la ficha de un municipio "
+        "español (código INE, P772) o en la de la otra ciudad, con sus fechas de inicio y fin (P580, P582), y el nombre, "
+        "la posición (P625) y el país (P17) de cada ciudad hermanada. La propiedad P190 mezcla hermanamientos oficiales "
+        "con acuerdos de amistad o cooperación, y los voluntarios solo los han anotado para una parte de los municipios.",
+        "used_for": ["Lente Hermanados"],
+    },
     "bandera_azul": {
         "title": "Playas con Bandera Azul 2026-2027 (ADEAC)",
         "publisher": "ADEAC (Asociación de Educación Ambiental y del Consumidor), programa Bandera Azul",

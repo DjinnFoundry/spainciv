@@ -206,6 +206,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `wikidata_batallas` | Wikidata SPARQL: items whose P31 is in the battle (Q178561) or siege (Q188055) trees, with coordinates (P625) in a box around Spain (filtered on the server with `geof:longitude/latitude`), or without coordinates and with Spain as their country or their location's country (P17, P276); then, in batches of 200, their dates (P585, P580, P582 with rank, precision and calendar model), their labels, types, every P625, P361 (part of) with its labels, sitelinks and es/en Wikipedia titles, and their locations (P276); and the class trees of river, strait and mountain range, whose points are no battlefield | CC0; Wikipedia only as link titles | Battles and sieges lens and its panel (`batallas.json`), a clue of the daily game (DECISIONS E270-E308, F112, F113) |
 | `wikidata_silos` | Wikidata SPARQL, one query: every item that is part of (P361) the Red Nacional de Silos y Graneros (Q27882848), with P31, P625, P571 (referenced to Barciela 2007), P149 (the SENPA type, «Tipo D»), P2046 (floor area, referenced to SENPA 1978), P5816 and P576 (demolished), P131, its Spanish label and its Spanish Wikipedia title. No item has a capacity | CC0; Wikipedia only as link titles | Wheat silos lens and panel (`silos.json`), the land advisor's section, a clue of the daily game (DECISIONS A176, E465-E468, F171) |
 | `wikidata_torres` | Wikidata SPARQL, two queries: watchtowers (Q947103 and subclasses) in Spain with a point (P625), whether they are Bien de Interés Cultural (P1435), their municipality and Spanish Wikipedia title, and other languages' labels where the Spanish one carries wiki markup; and sacks (Q19841484) or slave raids (Q7539194) located in Spain, with their English label, date (P585, P580), point or their place's (P276) and participants (P710) | CC0 | Coastal watchtowers lens; the Unciv mod's raid event and coastal watchtower (DECISIONS A232-A235, E532-E535, F216, F217, F246) |
+| `wikidata_hermanamientos` | Wikidata SPARQL, four steps cached by the text of each query: every P190 statement (twinned administrative body) on an item with an INE code (P772), every one on an item that names such an item, and, in chunks of 200 partners, their es/en/mul labels, point (P625), INE code and country statements (P17) with rank and end date | CC0 | Twinned towns lens and panel (DECISIONS A370, A371, E680-E682, F290) |
 | `fega_silos` | FEGA (Fondo Español de Garantía Agraria): the page «Silos y parcelas» (663 silos and 275 granaries built from 1945 to 1986, 2,684,947 t, 98 units kept in the Red Básica, «21 unidades» today), read with regular expressions that fail if a sentence changes; the table of the units it owns (February 2026: 18 units, 24 silos, 146,100 t, a capacity per silo) and the table of units sold since 2015, both PDFs transcribed by hand into `pipeline/sources/es/data/fega_silos.csv` (`tools/fega_silos_pdf.py`, poppler's `pdftotext -layout`) without buyers or prices; `process` refuses a PDF whose SHA256 is not the CSV's. The auction results PDF is cached for provenance only | FEGA's legal notice: reuse citing the source and without altering the content | Wheat silos panel, the land advisor's section, the Unciv mod's grain silo (DECISIONS A177, E465-E468, F171) |
 | `boe_titulos` | Boletín Oficial del Estado, open-data API: the daily summary of every day from 1 September 1960 (the first it serves) in XML, kept as a per-year extract of the items about noble titles; the text of Ley 20/2022 (act.php, art. 41.1) | BOE reuse terms: cite «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» with a link to www.boe.es, do not present the work as official, give the date of the last update; personal data under the GDPR (no name past the raw extract) | Titles named after a municipality and Latest succession lenses and their panel (`titulos.json`; DECISIONS A260, A261, E560-E563, F230, F231) |
 | `boe_leyes` | Boletín Oficial del Estado: the page of each of nine laws in the historical collection of the Gazeta (`buscar/doc.php?id=<ref>`: official title, «Gaceta de Madrid» number, publication date, pages, department, PDF link; the PDF is not downloaded) and the open-data API of consolidated legislation (`legislacion-consolidada/id/<ref>/metadatos`: signed, in force, last update; a 404 is recorded and makes no claim). The references, years, a title keyword and the short names are pinned in `pipeline/sources/es/data/leyes_gaceta.csv`; `process` fails on a year or keyword that does not match, another gazette, or a date on or after 29 December 1978 | BOE standard reuse licence: cite «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» with a link to www.boe.es, do not present the work as official, mark consolidated text as informative with its update date; laws carry no copyright (art. 13 TRLPI) | The Unciv mod's policy branch «Gaceta de Madrid» (DECISIONS A358-A360, E668-E670, F286) |
@@ -1207,6 +1208,31 @@ The public series ends in 2021. When GECOS lists a newer year, `check --country 
     UV_FROZEN=1 uv run python -m pipeline build --country es
 
 and the mean moves to the new last five years.
+
+## Twinned towns
+
+«Hermanados» / "Twinned towns" (Government, after «Confianza en los demás»; `#lens=hermanados&hermano=11012`) paints
+each land hex by how many twinnings Wikidata records for the municipalities whose capital it holds, in classes (none,
+1, 2 to 4, 5 to 9, 10 or more; a convention of this map), and rings those with one at the national view (`spots`). Its
+panel finds a town with the search of «Cada 100 €» or a tap on a hex, gives the national sentences with the exact
+figures in a fold, and lists the town's partners by country with the year of the pact when Wikidata has it. Picking a
+town draws a line to each Spanish partner and to each partner abroad that falls on the map, and one ray per country to
+the edge of the part of the screen nothing covers for those outside it, with a chip «Cuba · 3» that steps around the
+legend and the town's own name; a ray gives the direction from the town, not a route. While a town is chosen the
+minimap and the lens's rings give way.
+Wikidata's P190 mixes official twinnings with friendship and cooperation pacts and covers about one municipality in
+twelve: the panel's footer says so. Either side's statement counts; a pair whose pact Wikidata ends is left out
+unless a later statement renews it; a pact recorded on a city and on the municipality it lies in counts once; a
+disputed partner counts once, under a group with its countries' names joined, and the exact figures list every such
+group (DECISIONS A370, A371, E680-E682, F290).
+`pipeline/build/spain_hermanados.py` writes `hermanados.json` (docs/DATA_CONTRACTS.md). To take Wikidata as it is today:
+
+    UV_FROZEN=1 uv run python -m pipeline fetch wikidata_hermanamientos --country es --force
+    UV_FROZEN=1 uv run python -m pipeline process wikidata_hermanamientos --country es
+    UV_FROZEN=1 uv run python -m pipeline build spain_hermanados --country es
+
+`check` holds Madrid to 30 twinnings or more, France to first place and the total between 1,000 and 3,000: thresholds
+that live edits do not trip.
 
 ## Publishing
 
