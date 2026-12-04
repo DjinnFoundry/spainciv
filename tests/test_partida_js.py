@@ -6,19 +6,14 @@ import json
 import re
 import unittest
 
-from pipeline.build import game_copy as copy
+from pipeline.build import game_copy as copy, node_site
 from pipeline.core.paths import ROOT
 from tests import test_game_js as G
 
 GAME = ROOT / "web" / "js" / "ext" / "game"
 
-# Spain's data (test_game_js.LOAD) and the game's view of it.
-PRELUDE = G.LOAD + """
-const P = await import('./web/js/ext/game/partida.js');
-const part = load('partida'), hab = load('habitantes'), nation = load('nation').nation.yields;
-await lensValues(P.LENS_IDS); // what loadPartida fetches before the tab opens
-const d = P.partidaData({ w, part, people: hab.people, lenses, wonders: load('wonders').wonders, resources: load('resources'),
-                          states: load('states'), nation });
+# Spain's data and the game's view of it (node_site.PARTIDA: P, d), with a scripted game.
+PRELUDE = node_site.PARTIDA + """
 const inAragon = (n) => d.part.cells.find((c) => d.nameOf(c) === n && d.regionOf(c) === '02');
 const ARAGON_DAY = 3; // dailyRegion(3) is Aragón (see DailyTest)
 const { t } = await import('./web/js/i18n.js');

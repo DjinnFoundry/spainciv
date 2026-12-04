@@ -670,14 +670,14 @@ export const entornoRuleVars = (data, lang) => ({
 /** A ‱ figure as a chip writes it: one decimal below ten, whole above. */
 export const myriadText = (x, lang) => num(x < 10 ? Math.round(x * 10) / 10 : Math.round(x), x < 10 ? 1 : null, lang);
 
-/** What a finished game shares: the title (with its explorations), the score, the victory, a line of parts, the link.
- *  No place (E246). */
-export function shareText(game, s, url) {
+/** What a finished game shares: the title (with its explorations), the score, the victory, a line of parts, the `extra`
+ *  lines (the mark, nota.js), the link. No place (E246). */
+export function shareText(game, s, url, extra = []) {
   const v = heritageVictory(game.data, territory(game)), n = scouts(game).length;
   const title = game.mode === "daily" ? t("game.pt.share.daily", { n: game.day }) : t("game.pt.share.free");
   const head = n ? t("game.pt.share.explored", { head: title, n }) : title;
   return [head, t("game.pt.share.score", { n: s.total }) + (v.won ? ` · ${t("game.pt.victory")}` : ""),
-    PARTS.map((p) => `${EMOJI[p]} ${Math.round(s.parts[p])}`).join(" "), url].join("\n");
+    PARTS.map((p) => `${EMOJI[p]} ${Math.round(s.parts[p])}`).join(" "), ...extra, url].join("\n");
 }
 
 // A fiesta's name in its lens ends with its declaration in brackets, «(Autonómica · Fiesta de Interés Turístico

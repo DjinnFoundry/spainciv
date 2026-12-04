@@ -133,6 +133,7 @@ def is_stale(mod: ModuleType) -> bool:
     if not all(p.exists() for p in inputs):
         return True  # let build() fail with its own clear message
     inputs += helper_files(Path(mod.__file__))
+    inputs += [Path(p) for p in getattr(mod, "SCRIPTS", ())]  # the browser code a builder runs in node
     return max((p.stat().st_mtime for p in inputs), default=0) >= min(p.stat().st_mtime for p in outs)
 
 

@@ -17,6 +17,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   universidad. Solo cuentan los ríos que dibuja el mapa; el Miño, el Júcar o el Segura no. Los códigos pasan a `P2`; un
   `P1` se juega otra vez con las reglas de hoy y avisa. El entorno nombra el mismo río que «Adivina el hexágono», y el
   mapa escribe Záncara con tilde, Tajo en la raya y Garona en el Val d'Aran (A204-A206, E504-E506, F202).
+- **La nota de «Tres ciudades».** Al acabar, la partida se compara con la mejor que encontró una búsqueda del propio
+  juego con las mismas reglas: en la comunidad del día o, en la partida libre, en toda España. Una frase bajo el total
+  da la proporción con una sola cifra redonda («Tu partida suma casi el 40 % de los puntos de la mejor que encontró
+  el juego»); con más puntos dice que la supera y con los mismos que la iguala. Un pliegue enseña la tabla de esa
+  partida, las cifras exactas, cómo se buscó y un botón que la dibuja rayada en el mapa, con sus tres fundaciones
+  marcadas. Si es la comunidad de hoy y la partida de hoy no ha acabado, el pliegue no enseña sus ciudades, y un enlace
+  a un día que aún no ha llegado no se abre. El texto para compartir y la tarjeta llevan la proporción, sin
+  sitios. Las referencias están en `partida_mejor.json`, que se construye ejecutando en node la búsqueda del navegador
+  (A208, A209, E508-E510, F204).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
@@ -864,6 +873,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Tarjeta de «Tres ciudades».** La tarjeta del día cortaba un total de cinco cifras («35,…»); ahora la cifra se
+  achica hasta caber en el hexágono (A209).
 - **Balnearios en el móvil.** En la vista de toda España, los anillos de los balnearios gallegos se enredaban. Ahora cada marca no pasa de la mitad de la distancia a la vecina, y las muy juntas son puntos de su color (A188).
 - **El error de dibujo de la casilla de Madrid.** Un vuelo del mapa con la página aún sin tamaño (una pestaña oculta, o mientras se maqueta) dejaba la escala en NaN y la casilla de la capital rompía al pintar el capitolio. Ahora, sin tamaño, la vista salta al destino (A189).
 - **Unciv ya no cambia los años del mod.** Las fechas de Wikidata de las maravillas, el año y la fecha de los silos y la campaña de la almazara salían como «1.563», «2.026-2-18» o «2.024/25» (y «1,563» en inglés), porque Unciv reformatea cada número que traduce. Ahora esos números van fuera de la parte que Unciv traduce y salen como se escriben (A185). La fuente de los silos ya no sale como «[Silos y parcelas]»: la Civilopedia dibuja « y » como corchetes, y el mod rechaza esos signos en sus textos.

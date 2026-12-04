@@ -149,6 +149,20 @@ class PlanningTest(unittest.TestCase):
         cli.output_path("src1").unlink()
         self.assertTrue(cli.is_stale(self.builders["a"]))
 
+    def test_a_changed_script_is_stale(self):
+        """SCRIPTS: the browser code a builder runs in node (spain_partida_mejor) counts as its code."""
+        script = self.code / "rules.js"
+        self._touch(script, -150)
+        for f in self.code.iterdir():
+            os.utime(f, (time.time() - 200, time.time() - 200))
+        self.builders["b"].SCRIPTS = (script,)
+        self._build()
+        self.assertFalse(cli.is_stale(self.builders["b"]))
+        self._touch(script, +50)
+        self.assertTrue(cli.is_stale(self.builders["b"]))
+        self.assertFalse(cli.is_stale(self.builders["a"]), "only the builder that runs it")
+        self.assertEqual(self._build(), ["b", "c", "cat"])
+
 
 
 class OfflineCliTest(unittest.TestCase):

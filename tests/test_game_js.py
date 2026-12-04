@@ -4,36 +4,11 @@ answer. Run with node; skipped without it."""
 
 import json
 import re
-import shutil
-import subprocess
 import unittest
 
-from pipeline.core.paths import ROOT
+from pipeline.build.node_site import ES_DATA, LOAD, NODE, NodeError, run as node_run
 
-NODE = shutil.which("node")
-
-# Spain's data in `lang` (with its overlay) and the world prepared as the map prepares it (load, out)…
-LOAD = """
-import { readFileSync } from 'node:fs';
-import { setCountry } from './web/js/app/country.js';
-import { overlay } from './web/js/app/data.js';
-const LANG = %(lang)s;
-const file = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
-const load = (n) => (LANG === 'es' ? file(n) : overlay(file(n), file(`${n}.${LANG}`)));
-const world = load('world');
-setCountry({ country: { ...world.country, lang: LANG, locale: LANG === 'es' ? 'es-ES' : 'en-IE' } }, null);
-const { prepareWorld } = await import('./web/js/world.js');
-const { mapProjection } = await import('./web/js/geo.js');
-const cities = load('cities');
-const w = prepareWorld(world, cities, {});
-const lenses = new Map(load('lenses').lenses.map((l) => [l.id, l]));
-// Lenses as the map has them: some without values until app.lensValues fetches their file (DECISIONS A178).
-const { createLensValues } = await import('./web/js/app/lensValues.js');
-const lensValues = createLensValues({ fetchJSON: async (path) => file(path), owner: world.owner, byId: (id) => lenses.get(id) });
-const proj = mapProjection(world.country.projection);
-const out = (x) => console.log(JSON.stringify(x));
-"""
-# …and the puzzle module with its data.
+# Spain's data as the map prepares it (node_site.LOAD: load, out) and the puzzle module with its data.
 PRELUDE = LOAD + """
 const { formatLensValue } = await import('./web/js/ui/lenses.js');
 const P = await import('./web/js/ext/game/puzzle.js');
@@ -51,11 +26,11 @@ const own = (cell) => [w.raw.counties[w.raw.county[cell]].name, ...w.raw.states[
 
 
 def run(body: str, lang: str = "es", prelude: str = PRELUDE):
-    script = prelude % {"lang": json.dumps(lang)} + body
-    res = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
-    if res.returncode:
-        raise AssertionError(res.stderr)
-    return json.loads(res.stdout)
+    """node_run, with a failing script as a test failure (node's stderr), not an error."""
+    try:
+        return node_run(body, lang, ES_DATA, prelude)
+    except NodeError as err:
+        raise AssertionError(str(err)) from None
 
 
 @unittest.skipUnless(NODE, "node is not installed")

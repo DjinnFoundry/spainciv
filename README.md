@@ -157,8 +157,8 @@ lists the public data behind the map.
   (the Padrón years 2016 to 2025); each turn every city takes one hex, the one you pick or the one with the most
   heritage, and scores its Food, Production, Science and Culture (INE census and R&D statistic) and its residents of
   that year in ten-thousandths of Spain's. Wonders of three of the four classes win a Heritage victory; the daily
-  mode draws one community for everyone, and a finished game shares its moves as a link
-  ([#juego=partida](https://spainciv.djinnfoundry.com/#juego=partida)).
+  mode draws one community for everyone, a finished game says what share it makes of the best game the search found
+  there, and it shares its moves as a link ([#juego=partida](https://spainciv.djinnfoundry.com/#juego=partida)).
 - **Camino de Santiago**: another tab in the same panel walks the Camino Francés, one of its 33 FEAACS stages for each
   day you find the hex, from Saint-Jean-Pied-de-Port to Santiago, with a pilgrim passport stamped town by town. The goal
   is Saint James's Day, 25 July, of the 2027 Holy Year (or 2032 for a start after 23 June 2027), and when the deadline
@@ -184,9 +184,12 @@ ES modules and Canvas 2D, with no npm and no build step.
 ```bash
 uv run --locked python -m pipeline serve --country es  # Spain at http://127.0.0.1:8765, data included
 uv run --locked python -m pipeline serve               # original United States map
-uv run --locked python -m pipeline all --country es    # rebuild Spain, downloads ~730 MB of source data
+uv run --locked python -m pipeline all --country es    # rebuild Spain, downloads ~730 MB of source data (needs Node)
 uv run --locked python -m unittest discover -s tests   # Python tests and browser-module checks via Node
 ```
+
+Rebuilding Spain needs [Node](https://nodejs.org/) as well: `partida_mejor.json` is made by running the game's own
+search module (`web/js/ext/game/mejor.js`) in node, so its rules are not written twice.
 
 The Ouigo and Renfe Feve timetables come from the Ministry of Transport's NAP, which wants a free account's key:
 set `NAP_API_KEY` before `fetch horarios_tren --country es`. Without it Ouigo comes from a public copy and Renfe

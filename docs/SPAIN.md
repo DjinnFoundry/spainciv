@@ -439,6 +439,22 @@ Progress saved on other data is replayed on today's with a notice. The data are 
 (`pipeline/build/spain_partida.py`); the model is `web/js/ext/game/partida.js`, drawn by `partidaPanel.js` and
 `partidaCard.js` (DECISIONS A130-A134, A200, A204-A206, E373-E382, E500-E502, E504-E506, F146, F147, F200).
 
+At the end, a game is compared with the best one a search found under the same rules: in the day's community for a
+daily game, a challenge or a passed daily game, in all of Spain for a free game. One sentence under the total gives
+its points as a share of that reference, one rounded figure ("Tu partida suma casi el 40 % de los puntos de la mejor
+que encontró el juego"); "supera" with more points, "iguala" with the same, "menos del 0,1 %" below a thousandth. A fold under it holds the reference's table by city, the exact
+points and share, how it was found (the best the search found, not the best possible, so it can be beaten; its
+borders may leave the community; the community comes back every 17 days with the same reference) and a button that
+draws it hatched on the map, in the passed game's layer, with a ring on each founding hex. While today's daily game is
+not over, a reference of today's community (a challenge of an earlier day in the same 17-day round) shows only the
+sentence and the exact figures, not its cities or its map, and a code of a day still to come is refused. The share text and the card add the share, with no place.
+The search is `web/js/ext/game/mejor.js`, which plays only through `partida.js`: three cities founded in turn 1, each
+turn's border hex picked by most points or by a one-step look-ahead, over single-city games, the best triple whose
+territories never meet, the best triples of the top 15, a sequential pick and a local search.
+`pipeline/build/spain_partida_mejor.py` runs it in node at build time and writes each reference as a game code in
+`partida_mejor.json`; the browser plays the code again and shows nothing when it was made on other data or rules
+(DECISIONS A208, A209, E508-E510, F204).
+
 ## Daily game: the Camino de Santiago
 
 The game panel's «Camino» tab (`#juego=camino`, only where the site has `camino.json`) walks the Camino Francés one
