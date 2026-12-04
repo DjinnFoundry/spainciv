@@ -1324,6 +1324,156 @@ class RenderingTest(unittest.TestCase):
 
 
 
+# «Tres ciudades en 1900» (A352, A353): the same model on partida_1900.json, as partidaPanel.loadScenario builds it.
+SCENARIO = """
+const part9 = load('partida_1900');
+const d9 = P.partidaData({ w, part: part9, people: null, lenses: new Map(), wonders: [], resources: null,
+                           states: load('states'), nation: null });
+const in9 = (n, region) => d9.part.cells.find((c) => d9.nameOf(c) === n && (region == null || d9.regionOf(c) === region));
+// A free game of 1900: Madrid in 1900, Bilbao in 1901 (the census of 1910), Sevilla in 1920, every border by default.
+function played9() {
+  const g = P.newGame(d9, 'free');
+  P.found(g, in9('Madrid'));
+  P.endTurn(g);
+  P.found(g, in9('Bilbao'));
+  P.endTurn(g);
+  P.found(g, in9('Sevilla'));
+  while (!g.over) P.endTurn(g);
+  return g;
+}
+"""
+
+
+@unittest.skipUnless(G.NODE and (ROOT / "sites" / "es" / "data" / "partida_1900.json").exists(), "no node or no 1900 data")
+class ScenarioTest(unittest.TestCase):
+    def run9(self, body, lang="es"):
+        return run(SCENARIO + body, lang)
+
+    def test_the_turns_are_the_censuses(self):
+        got = self.run9("""
+            out({ years: Array.from({ length: P.TURNS }, (_, k) => P.yearOf(k, d9)), today: P.yearOf(0), scenario: d9.scenario,
+                  parts: P.partsOf(d9), normal: P.partsOf(d), play: P.playYear(played9()) });
+        """)
+        self.assertEqual(got["years"], [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1981, 1991])
+        self.assertEqual(got["today"], 2016)  # today's game keeps its years
+        self.assertEqual((got["scenario"], got["parts"], got["play"]), ("1900", ["people"], 1991))
+        self.assertEqual(got["normal"], ["food", "production", "science", "culture", "people", "entorno"])
+
+    def test_only_the_residents_score(self):
+        got = self.run9("""
+            const g = played9(), s = P.score(g);
+            const madrid1900 = P.perMyriad(P.territoryYields(d9, P.ring(P.newGame(d9, 'free'), in9('Madrid')), 1900).people, d9.spainPop(1900));
+            const all = Object.fromEntries(d9.part.years.map((y) => [y, P.perMyriad(P.territoryYields(d9, d9.part.cells, y).people, d9.spainPop(y))]));
+            out({ parts: s.parts, total: s.total, first: g.points[0][0].people, madrid1900, all,
+                  placed: Object.fromEntries(d9.part.years.map((y) => [y, d9.part.placed[y] / d9.part.spain_pop[y]])),
+                  victory: P.heritageVictory(d9, P.territory(g)), entorno: P.entornoGain(g, [P.frontier(g, 0)[0]]) });
+        """)
+        for k in ("food", "production", "science", "culture", "entorno"):
+            self.assertEqual(got["parts"][k], 0, k)
+        self.assertGreater(got["parts"]["people"], 0)
+        self.assertEqual(got["total"], round(got["parts"]["people"]))
+        # Madrid's unit of 1900 (540,109 residents and the 12 municipalities it took in by 1960) is spread over all its
+        # hexes by today's Padrón weights: the seven of the ring hold about a third of it.
+        self.assertGreater(got["madrid1900"], 50)
+        self.assertGreater(got["first"], got["madrid1900"])  # Madrid's first turn: its ring plus its first border hex
+        for y, share in got["all"].items():  # all of Spain is the share of its residents placed on the map
+            self.assertAlmostEqual(share, 1e4 * got["placed"][y], delta=0.5, msg=y)
+            self.assertGreater(got["placed"][y], 0.99, y)
+        self.assertEqual(got["victory"], {"won": False, "classes": []})
+        self.assertEqual(got["entorno"], 0)
+
+    def test_a_city_grows_by_the_most_residents(self):
+        got = self.run9("""
+            const g = P.newGame(d9, 'free');
+            P.found(g, in9('Madrid'));
+            const year = P.playYear(g), front = P.frontier(g, 0);
+            const best = front.reduce((b, c) => (d9.popOf(c, year) > d9.popOf(b, year) ? c : b), front[0]);
+            out({ default: P.growth(g)[0].cell, best, style: P.defaultStyle(d9), normal: P.defaultStyle(d) });
+        """)
+        self.assertEqual(got["default"], got["best"])
+        self.assertEqual((got["style"], got["normal"]), ("people", "culture"))
+
+    def test_the_goal(self):
+        for lang in ("es", "en"):
+            got = self.run9("""
+                const g = played9(), o = P.objective(g);
+                const cells = [...P.territory(g)];
+                const then = P.perMyriad(P.territoryYields(d9, cells, 1900).people, d9.spainPop(1900));
+                const now = P.perMyriad(P.territoryYields(d9, cells, 1991).people, d9.spainPop(1991));
+                out({ o, then, now, verdict: P.verdict(g, false, LANG), shared: P.verdict(g, true, LANG),
+                      share: P.shareText(g, P.score(g), 'https://x/#juego=partida&escenario=1900&partida=' + P.encode(g)) });
+            """, lang)
+            o = got["o"]
+            self.assertAlmostEqual(o["then"], got["then"])
+            self.assertAlmostEqual(o["now"], got["now"])
+            self.assertEqual((o["first"], o["last"]), (1900, 1991))
+            self.assertEqual(o["grew"], got["now"] > got["then"])  # Madrid, Bilbao and Sevilla grew more than Spain
+            self.assertTrue(o["grew"])
+            self.assertIn("1991", got["verdict"])
+            # The share at the end as a percentage of the share at the start, one rounded figure.
+            pct = round(100 * o["now"] / o["then"])
+            self.assertRegex(got["verdict"], r"\d+\s?%")
+            self.assertLess(abs(int(re.search(r"(\d+)\s?%", got["verdict"]).group(1)) - pct), 0.1 * pct)
+            self.assertEqual(copy.web_problems(got["verdict"], lang), [])
+            self.assertEqual(copy.web_problems(got["shared"], lang), [])
+            self.assertNotRegex(got["share"], r"Madrid|Bilbao|Sevilla")
+            self.assertIn("1900", got["share"].splitlines()[0])
+            self.assertRegex(got["share"].splitlines()[2], r"^👥 \d+$")  # the one part that scores
+
+    def test_the_code(self):
+        got = self.run9("""
+            const g = played9(), code = P.encode(g), back = P.decode(d9, code);
+            const other = code.replace(d9.id, d9.id === 'zzzzzz' ? 'yyyyyy' : 'zzzzzz');
+            const h = P.newGame(d9, 'free');
+            P.found(h, in9('Madrid'));
+            const governed = P.encode(h) + 'g004';
+            out({ code, same: P.score(back.game).total === P.score(g).total, warning: back.warning, scenario: back.game.data.scenario,
+                  other: P.decode(d9, other), g: P.decode(d9, governed), govern: P.govern(h, 'people'), err: P.governError(h),
+                  advisors: P.advisorGames(g).length, today: P.decode(d, code).warning });
+        """)
+        self.assertRegex(got["code"], r"^P2-[0-9a-z]{6}-l-")
+        self.assertTrue(got["same"])
+        self.assertIsNone(got["warning"])
+        self.assertEqual(got["scenario"], "1900")
+        self.assertEqual(got["other"], {"error": "scenarioData"})  # a 1900 code made on other data is refused
+        self.assertEqual(got["g"], {"error": "illegal"})  # no hand-over in 1900
+        self.assertEqual((got["govern"], got["err"], got["advisors"]), ("scenario", "scenario", 0))
+        self.assertEqual(got["today"], "data")  # today's game would play it on today's data, with its notice
+
+    def test_the_explorer_works_in_1900(self):
+        got = self.run9("""
+            const g = P.newGame(d9, 'daily', 3), z = in9('Zaragoza', '02');
+            const err = P.explore(g, z);
+            const seen = g.seen.size;
+            P.endTurn(g);
+            P.found(g, z);
+            out({ err, seen, known: P.isKnown(g, z), sentence: P.previewSentence(P.newGame(d9, 'free'), z, LANG) });
+        """)
+        self.assertIsNone(got["err"])
+        self.assertGreaterEqual(got["seen"], 4)
+        self.assertTrue(got["known"])
+
+    def test_every_sentence_carries_one_rounded_figure(self):
+        for lang in ("es", "en"):
+            got = self.run9("""
+                const g = played9();
+                const f = P.newGame(d9, 'free');
+                P.found(f, in9('Bilbao'));
+                out({ prose: [...P.prose(g, LANG), ...P.prose(g, LANG, true), ...P.frontier(f, 0).map((c) => P.growthSentence(f, c, LANG)),
+                              P.previewSentence(f, in9('Bilbao'), LANG)] });
+            """, lang)
+            self.assertGreater(len(got["prose"]), 10)
+            if lang == "es":  # Madrid's hexes hold millions by 1991: «casi cuatro millones de habitantes»
+                self.assertTrue(any(re.search(r"millones de habitantes", x) for x in got["prose"]), got["prose"][:3])
+            for text in got["prose"]:
+                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
+
+    def test_the_button_comes_only_with_its_data_file(self):
+        src = (GAME / "index.js").read_text()
+        self.assertIn('const scenarioOn = partidaOn && !!country().data?.includes("partida_1900");', src)
+        self.assertFalse((ROOT / "web" / "data" / "partida_1900.json").exists())  # the US has no such file
+
+
 @unittest.skipUnless(G.NODE, "node is not installed")
 class LensIdsTest(unittest.TestCase):
     def test_every_lens_the_game_reads_is_in_lens_ids(self):

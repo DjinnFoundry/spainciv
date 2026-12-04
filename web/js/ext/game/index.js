@@ -9,7 +9,8 @@
 // it; without it the game still plays, it just forgets. The "Encargo" tab (#juego=encargo) is the advisors' daily
 // request (requests.js, drawn by requestsPanel.js, loaded the first time the tab opens). The «Tres ciudades» tab
 // (#juego=partida, a game code in #partida=…) is partida.js, drawn by partidaPanel.js, loaded the same way, on a map
-// whose page lists its data file. The "Diario" tab is this browser's log of the game (diary.js, drawn by
+// whose page lists its data file; its scenario «Tres ciudades en 1900» (#escenario=1900 beside a game code) is a second
+// controller of the same module on partida_1900.json, loaded when the player first asks for it. The "Diario" tab is this browser's log of the game (diary.js, drawn by
 // diaryPanel.js, loaded the first time the tab opens): the hex, the request and the expeditions write to it through
 // app.game.log. The "Camino" tab (#juego=camino, where the site has camino.json) walks the Camino Francés a stage per
 // win (camino.js, drawn by caminoPanel.js, loaded the first time it is needed; DECISIONS A146).
@@ -35,6 +36,7 @@ const MODE = "game";
 const HASH_KEY = "juego";
 const REQUEST_HASH = "encargo"; // #juego=encargo opens the request tab
 const PARTIDA = "partida"; // #juego=partida opens «Tres ciudades»; #partida=<code> carries a shared game
+const SCENARIO = "escenario"; // #escenario=1900 beside #partida=<code>: the code is a game of «Tres ciudades en 1900»
 const CAMINO_HASH = "camino"; // #juego=camino opens the Camino tab
 const MARK_Z = 110; // the numbered hexes go over the city banners (drawn between z 100 and the overlays above it)
 const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a hex about 14 px across)
@@ -74,11 +76,17 @@ export function install(app) {
   let dock = null, mark = null, offOverlay = null, offRequest = null, token = 0;
   let request = null; // the request tab's controller (requestsPanel.js) for its day
   let requestLoad = null; // a promise of {m: requestsPanel.js, g: its data}, made the first time the tab opens
-  let partida = null; // the «Tres ciudades» tab's controller (partidaPanel.js)
+  let partida = null; // the «Tres ciudades» tab's controller shown (partidaPanel.js): today's game's or the scenario's
+  let partidaToday = null, partidaScenario = null; // the two controllers, each made the first time it is shown
   let partidaLoad = null; // a promise of {m: partidaPanel.js, d: its data}, made the first time the tab opens
-  let partidaCode = null; // a game code from a link, opened once the tab has loaded
+  let scenarioLoad = null; // a promise of the scenario's data, made the first time it is asked for
+  let partidaCode = null; // the last game code from a link
+  let pendingCode = null; // that code, until its controller has loaded and opened it
+  let codeScenario = null; // the scenario of the code (#escenario), or null
+  let wantScenario = false; // the scenario is shown in the tab
   let diaryLoad = null; // a promise of diaryPanel.js, made the first time the tab opens
   const partidaOn = !!country().data?.includes(PARTIDA);
+  const scenarioOn = partidaOn && !!country().data?.includes("partida_1900");
   const caminoOn = !!country().data?.includes("camino");
   let camino = null; // the Camino tab's controller (caminoPanel.js)
   let caminoDoc = null; // camino.json once loaded
@@ -132,13 +140,17 @@ export function install(app) {
       else if (v == null && app.mode === MODE) app.setMode(null);
     },
   });
-  // A shared «Tres ciudades» game: read once from the link, never written back (progress is kept in the browser).
+  // A shared «Tres ciudades» game: read once from the link, never written back (progress is kept in the browser). Its
+  // scenario's key is registered first, so it is set before the code.
+  if (scenarioOn) app.hash.register(SCENARIO, { get: () => null, set: (v) => (codeScenario = v === "1900" ? v : null) });
   if (partidaOn) app.hash.register(PARTIDA, {
     get: () => null,
     set: (v) => {
       if (!v || v === partidaCode) return;
-      partidaCode = v;
-      if (partida) partida.open(v);
+      partidaCode = pendingCode = v;
+      wantScenario = !!codeScenario;
+      openPending();
+      if (partidaToday && tab === PARTIDA && dock) renderPartidaTab(); // shows it, or loads the scenario and opens it
     },
   });
 
@@ -553,15 +565,27 @@ export function install(app) {
   // The «Tres ciudades» tab: its module and data (partida.json, about 400 kB) load the first time it opens. A game code
   // from a link opens once they have.
   function renderPartidaTab() {
-    dock.innerHTML = head() + panel(partida ? "" : `<p class="gm-loading muted">${esc(t("game.loading"))}</p>`);
+    const shown = wantScenario ? partidaScenario : partidaToday;
+    dock.innerHTML = head() + panel(shown ? "" : `<p class="gm-loading muted">${esc(t("game.loading"))}</p>`);
     wireHead();
-    if (partida) return partida.enter(dock.querySelector("#gm-panel"));
+    if (shown) {
+      partida = shown;
+      return partida.enter(dock.querySelector("#gm-panel"));
+    }
     partidaLoad ||= import("./partidaPanel.js").then(async (m) => ({ m, d: await m.loadPartida(app, w) }));
     partidaLoad
-      .then(({ m, d }) => {
+      .then(async ({ m, d }) => {
         if (!game || !d) throw new Error("partida data unavailable");
-        partida ||= m.partidaTab(app, d, { shareUrl }, game.day);
-        if (partidaCode) partida.open(partidaCode);
+        const opts = { shareUrl, scenario: scenarioOn ? switchScenario : null };
+        partidaToday ||= m.partidaTab(app, d, opts, game.day);
+        if (wantScenario && !partidaScenario) {
+          scenarioLoad ||= m.loadScenario(app, w);
+          const s = await scenarioLoad;
+          if (!s) throw new Error("partida_1900 data unavailable");
+          partidaScenario ||= m.partidaTab(app, s, opts, game.day);
+        }
+        partida = wantScenario ? partidaScenario : partidaToday;
+        openPending();
         if (tab === PARTIDA && dock) render();
       })
       .catch((err) => {
@@ -569,6 +593,27 @@ export function install(app) {
         partidaLoad = null;
         if (tab === PARTIDA && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.unavailable"))}</p>`;
       });
+  }
+
+  // «Jugar en 1900» (on) or «Volver a la partida de hoy» (off): the tab shows the other controller, loading the
+  // scenario's data the first time.
+  function switchScenario(on) {
+    partida?.leave();
+    partida = null;
+    wantScenario = on;
+    if (tab === PARTIDA && dock) renderPartidaTab();
+  }
+
+  // The code of a link on the controller of its scenario, once that one has loaded: whether it was opened.
+  function openPending() {
+    const ctl = codeScenario ? partidaScenario : partidaToday;
+    if (!pendingCode || !ctl) return false;
+    const code = pendingCode;
+    pendingCode = null;
+    if (partida !== ctl) partida?.leave();
+    partida = ctl;
+    ctl.open(code);
+    return true;
   }
 
   // The diary tab: its module loads the first time it opens; what it shows is read from storage on every paint. A

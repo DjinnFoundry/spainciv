@@ -1362,6 +1362,8 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-notice { padding: 6px 8px; border: 1px solid var(--gold); border-radius: 6px; background: rgba(90,74,36,.35); }
 .pt-modes { display: flex; gap: 14px; margin: 6px 0; padding: 0; border: 0; }
 .pt-modes label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.pt-scenario { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0; font-size: 13px; }
+.pt-scenario .btn { flex: none; }
 /* Sticky flush with the dock's top edge (top: minus .game-dock's top padding), so nothing scrolls past above it. */
 .pt-turn { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin: 6px 0; padding: 6px 8px; background: #16222e; border: 1px solid rgba(201,164,92,.45); border-radius: 6px; }
@@ -1438,7 +1440,7 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .rc-outside a { color: var(--gold-bright); }
 @media (max-width: 700px) {
   .pt-turn { top: -18px; }
-  .pt-turn .btn, .pt-select, .pt-lens, .pt-modes label, .pt-gov .btn, .pt-ghost, .rc-toggle { min-height: 40px; }
+  .pt-turn .btn, .pt-select, .pt-lens, .pt-modes label, .pt-gov .btn, .pt-switch, .pt-ghost, .rc-toggle { min-height: 40px; }
 }
 
 /* ---------- «Eclipses de Sol» (ext/eclipses) ---------- */

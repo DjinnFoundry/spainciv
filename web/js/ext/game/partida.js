@@ -20,8 +20,13 @@
 // «Que gobierne un consejero» (A212, E512-E515): each of the five advisors tied to the score plays by one measure
 // (STYLES). The player can hand the rest of a game to one, and a finished game is set beside the five advisors' own
 // games of the same day.
+//
+// A scenario (A352, A353) is the same game on other data: partida_1900.json names it (`scenario`) and gives its turns'
+// years. «Tres ciudades en 1900» plays the ten censuses from 1900 to 1991 and scores only the residents (SCENARIOS):
+// there are no municipal figures of jobs or R&D for 1900, and today's heritage would be an anachronism. No hand-over,
+// no advisors' games, no Heritage victory; its goal, a game convention, is to grow more than Spain (objective).
 import { t } from "../../i18n.js";
-import { approx, approxPct, num, numberWords } from "../../approx.js";
+import { approx, approxPct, deMillions, num, numberWords } from "../../approx.js";
 import { terrainOf as worldTerrain } from "../../world.js";
 import { dailyCell, shuffled } from "./puzzle.js";
 import { ON_KM, RIVER_KM, riverReach, touchesSea } from "./shore.js";
@@ -58,6 +63,12 @@ export const LENS_IDS = Object.freeze([...new Set([...PATRIMONIO, ...NAMED, "cro
 // The advisors tied to the score, by what each one scores (A134): Territorio for Food, Economía for Production,
 // Conocimiento for Science, Cultura for Culture, Población for residents. Their order is the `g` move's index (A212).
 export const ADVISORS = Object.freeze(["land", "economy", "knowledge", "culture", "people"]);
+// What a scenario changes (A353): the parts that score and the advisor whose measure is the default growth.
+export const SCENARIOS = Object.freeze({ 1900: Object.freeze({ parts: Object.freeze(["people"]), growth: "people" }) });
+/** The scenario of the game's data ({parts, growth}), or null for the game of today's data. */
+export const scenarioOf = (data) => (data?.scenario ? SCENARIOS[data.scenario] : null);
+/** The parts that score on `data`. */
+export const partsOf = (data) => scenarioOf(data)?.parts || PARTS;
 const sumOf = (cells, f) => cells.reduce((s, c) => s + f(c), 0);
 // A yield of `cells` per resident of the census year, its measured part alone: the part E374 estimates for
 // municipalities under 500 residents follows the province, not the place, and would only add noise.
@@ -81,9 +92,10 @@ export const STYLES = Object.freeze({
 /** The community of puzzle `day`: the same day number, generator and seed as «Adivina el hexágono», over REGIONS. */
 export const dailyRegion = (day) => dailyCell(REGIONS, day, ORDER);
 
-export const yearOf = (turn) => FIRST_YEAR + turn;
+/** The year of `turn`: the Padrón's 2016 + turn, or a scenario's own (`data`: its census of that turn). */
+export const yearOf = (turn, data = null) => (data?.scenario ? data.part.years[turn] : FIRST_YEAR + turn);
 /** The year being played: the turn's, or the last once the game is over. */
-export const playYear = (game) => yearOf(Math.min(game.turn, TURNS - 1));
+export const playYear = (game) => yearOf(Math.min(game.turn, TURNS - 1), game.data);
 
 /**
  * The game's view of the data. part: partida.json; people: habitantes.json's people; lenses: Map id → lens (the
@@ -111,8 +123,9 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
   // The great river the puzzle names when one is within ON_KM, else the nearest of every river the map draws.
   const riverAt = (c) => on(great(c)) ?? on(every(c));
   let rivers = null;
+  const scenario = part.scenario ?? null;
   return {
-    w, grid, part, people, nation, lens, wondersAt, itemsAt, types, id: part.id,
+    w, grid, part, people, nation: nation || {}, lens, wondersAt, itemsAt, types, id: part.id, scenario,
     wonderRank: (wd) => rank.get(wd),
     isLand,
     /** The river of the map whose line passes within ON_KM of the hex's centre, by name, or null. */
@@ -122,9 +135,11 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
     /** Whether the hex has the sea beside it. */
     coastAt: (c) => touchesSea(grid, w.water, c),
     index: (c) => idx[c],
-    yieldOf: (key, c) => part.yields[key][idx[c]],
-    modelledOf: (key, c) => part.modelled[key][idx[c]],
-    popOf: (c, year) => (year === part.years.at(-1) ? people[c] || 0 : part.pop[String(year)]?.[idx[c]] ?? 0),
+    // A scenario has no yields: 0 (not null, which says «no Science figure»).
+    yieldOf: (key, c) => (part.yields ? part.yields[key][idx[c]] : 0),
+    modelledOf: (key, c) => (part.modelled ? part.modelled[key][idx[c]] : 0),
+    // Today's game reads its last year from habitantes.json; a scenario has every year in its file.
+    popOf: (c, year) => (!scenario && year === part.years.at(-1) ? people[c] || 0 : part.pop[String(year)]?.[idx[c]] ?? 0),
     spainPop: (year) => part.spain_pop[String(year)],
     patrimonio: (c) => PATRIMONIO.reduce((s, id) => s + value(id, c), 0),
     value,
@@ -190,8 +205,12 @@ export function advisorPick(game, k, style, taken = new Set()) {
   return bestBy(frontier(game, k), (c) => (taken.has(c) ? null : [m(data, [c], year), data.popOf(c, year)]));
 }
 
-/** The hex a city takes when the player picks none: Cultura's, the most patrimonio (E377). */
-export const defaultPick = (game, k, taken = new Set()) => advisorPick(game, k, "culture", taken);
+/** The measure a city grows by when the player picks none: Cultura's, the most patrimonio (E377); in a scenario its own
+ *  (1900: the most residents of the turn's census, A353). */
+export const defaultStyle = (data) => scenarioOf(data)?.growth || "culture";
+
+/** The hex a city takes when the player picks none (defaultStyle). */
+export const defaultPick = (game, k, taken = new Set()) => advisorPick(game, k, defaultStyle(game.data), taken);
 
 /** Where advisor `style` founds now (E513): the legal hex, in `region` (null: anywhere), whose new territory has the
  *  most of its measure, then the most residents in the turn's year, then the lower cell. Only the part of the new
@@ -266,7 +285,7 @@ export function growth(game) {
   const out = game.cities.map((_, k) => ({ k, cell: game.picks[k] ?? -1, picked: game.picks[k] != null }));
   for (const g of out) {
     if (g.picked) continue;
-    g.cell = advisorPick(game, g.k, game.governor ?? "culture", taken);
+    g.cell = advisorPick(game, g.k, game.governor ?? defaultStyle(game.data), taken);
     if (g.cell >= 0) taken.add(g.cell);
   }
   return out;
@@ -366,11 +385,11 @@ export const terrainOf = (data, cell) => worldTerrain(data.w, cell);
 /** Why `cell` joined a city, for its log line: a castle, museum or fiesta by name, else its BIC; failing those, the
  *  player's pick, else its residents in `year` (the default's tie-break), else nothing. */
 export function reason(data, cell, year, picked = false) {
-  for (const id of NAMED) {
+  for (const id of data.scenario ? [] : NAMED) { // today's heritage says nothing of a scenario's year
     const l = data.lens(id), ks = l?.labels?.[cell];
     if (ks?.length) return { kind: id, name: l.names[ks[0]] };
   }
-  const bic = data.value("heritage", cell);
+  const bic = data.scenario ? 0 : data.value("heritage", cell);
   if (bic) return { kind: "heritage", n: bic };
   if (picked) return { kind: "picked" };
   return { kind: data.popOf(cell, year) ? "people" : "none" };
@@ -379,7 +398,7 @@ export function reason(data, cell, year, picked = false) {
 /** «Fin del turno»: every city grows by its hex, the turn scores with its year's residents, the next turn starts. */
 export function endTurn(game) {
   if (game.over) return "over";
-  const year = yearOf(game.turn);
+  const year = yearOf(game.turn, game.data);
   for (const { k, cell, picked } of growth(game)) {
     if (cell < 0) continue;
     game.cities[k].cells.push(cell);
@@ -399,6 +418,7 @@ export function endTurn(game) {
 /** Why the game cannot be handed to an advisor now (null when it can): "governed", "over" or "noCity" (the player
  *  founds first, so the hand-over follows one decision of theirs). */
 export function governError(game) {
+  if (game.data.scenario) return "scenario"; // the advisors measure today's yields (A353)
   if (game.governor) return "governed";
   if (game.over) return "over";
   if (exploredThisTurn(game)) return "explored"; // the explorer used up the turn: nobody founds or picks in it
@@ -457,6 +477,7 @@ const hexYieldPoints = (data, c) => YIELDS.reduce((s, k) => s + perMyriad(data.y
  *  ENTORNO's order. river: a river of the map within ON_KM; coast: the sea beside it; wonder: a hex of `held`, `c` or
  *  one of its neighbours, holds a wonder (the first of wonders.json's order is named). */
 export function entornoOf(data, held, c) {
+  if (data.scenario) return []; // the entorno adds to yields a scenario does not score (A353)
   const out = [], river = data.riverAt(c);
   if (river) out.push({ kind: "river", name: river });
   if (data.coastAt(c)) out.push({ kind: "coast" });
@@ -485,7 +506,7 @@ export function entornoCounts(data, held, cells) {
  *  (every city's hexes); without it, it is 0. */
 export function turnParts(data, cells, year, held = null) {
   const y = territoryYields(data, cells, year);
-  const out = Object.fromEntries(YIELDS.map((k) => [k, perMyriad(y[k], data.nation[k])]));
+  const out = Object.fromEntries(YIELDS.map((k) => [k, data.scenario ? 0 : perMyriad(y[k], data.nation[k])]));
   out.people = perMyriad(y.people, data.spainPop(year));
   out.entorno = held ? entornoPoints(data, held, cells) : 0;
   return out;
@@ -557,6 +578,7 @@ export function wondersIn(data, cells) {
 
 /** The Heritage victory (E380): {won, classes: the CLASSES reached, in their order}. */
 export function heritageVictory(data, cells) {
+  if (data.scenario) return { won: false, classes: [] }; // off in a scenario (A353)
   const got = new Set(wondersIn(data, cells).map((wd) => wd.rule));
   const classes = CLASSES.filter((c) => got.has(c));
   return { won: classes.length >= VICTORY_CLASSES, classes };
@@ -609,6 +631,8 @@ export function decode(data, code, { ended = TURNS } = {}) {
   const m = CODE.exec(String(code || "").trim());
   if (!m) return { error: "format" };
   if (m[1] !== VERSION && !LEGACY.includes(m[1])) return { error: "version" };
+  // A scenario's code is played only on the data it was made on: another id may be today's game (A353).
+  if (data.scenario && m[2] !== data.id) return { error: "scenarioData" };
   const daily = m[3][0] === "d";
   const game = newGame(data, daily ? "daily" : "free", daily ? Number(m[3].slice(1)) : null);
   const turns = m[4] ? m[4].split(".") : [];
@@ -672,7 +696,7 @@ export const advisorRegion = (game) => game.region ?? (game.cities[0] ? game.dat
  *  game's community, every turn played its way. [{key, game, score, victory}], [] while the game is under way or
  *  when a free game founded nothing. */
 export function advisorGames(game) {
-  if (!game.over) return [];
+  if (!game.over || game.data.scenario) return [];
   if (!played.has(game)) {
     const region = advisorRegion(game);
     played.set(game, region == null ? [] : ADVISORS.map((key) => {
@@ -725,7 +749,7 @@ export function comparisonSentences(game, lang) {
 /** The year the province GDP per inhabitant is read for in `year`, and whether it is an earlier one (the last
  *  published). */
 export function goldYear(data, fips, year) {
-  const row = data.part.gdp_pc[fips] || {};
+  const row = data.part.gdp_pc?.[fips] || {}; // a scenario has none
   const years = Object.keys(row).map(Number).filter((y) => y <= year);
   const y = years.length ? Math.max(...years) : null;
   return { year: y, value: y == null ? null : row[String(y)], last: y != null && y < year };
@@ -744,7 +768,7 @@ const GOVERNED = {
 export function logLine(game, entry, lang) {
   if (entry.scout) return t("game.pt.log.explore", { name: game.data.nameOf(entry.cell) });
   const name = game.cities[entry.k].name, w = entry.why;
-  const gov = GOVERNED[entry.by]?.(STYLES[entry.by](game.data, [entry.cell], yearOf(entry.turn)), lang);
+  const gov = GOVERNED[entry.by]?.(STYLES[entry.by](game.data, [entry.cell], yearOf(entry.turn, game.data)), lang);
   if (gov) return t(`game.pt.log.gov.${entry.by}`, { name, hex: game.data.nameOf(entry.cell), ...gov });
   if (w.kind === "heritage") return t("game.pt.log.heritage", { name, n: w.n });
   if (w.kind === "castles") return t("game.pt.log.castles", { name, what: w.name });
@@ -760,12 +784,14 @@ export function citySentences(game, k, lang) {
   const { data } = game, c = game.cities[k];
   const year = playYear(game);
   const now = territoryYields(data, c.cells, year).people;
-  const was = territoryYields(data, c.cells.slice(0, c.start), yearOf(c.founded)).people; // the city as founded
-  const out = [now ? t("game.pt.s.people", { name: c.name, n: approx(now, lang), year }) : t("game.pt.s.empty", { name: c.name })];
+  const founded = yearOf(c.founded, data);
+  const was = territoryYields(data, c.cells.slice(0, c.start), founded).people; // the city as founded
+  // «casi cuatro millones de habitantes»: a Madrid of today's game, or most cities of 1991.
+  const out = [now ? deMillions(t("game.pt.s.people", { name: c.name, n: approx(now, lang), year })) : t("game.pt.s.empty", { name: c.name })];
   const change = now - was;
-  if (year > yearOf(c.founded)) {
-    out.push(change === 0 ? t("game.pt.s.same", { year: yearOf(c.founded) })
-      : t(change > 0 ? "game.pt.s.more" : "game.pt.s.fewer", { n: approx(Math.abs(change), lang), year: yearOf(c.founded) }));
+  if (year > founded) {
+    out.push(change === 0 ? t("game.pt.s.same", { year: founded })
+      : t(change > 0 ? "game.pt.s.more" : "game.pt.s.fewer", { n: approx(Math.abs(change), lang), year: founded }));
   }
   const prov = data.provinceOf(c.cell), g = goldYear(data, prov?.fips, year);
   if (g.value != null) {
@@ -776,11 +802,32 @@ export function citySentences(game, k, lang) {
 
 /** The verdict at the end: the Heritage victory, or how far it was; `shared`: someone else's game, in the third
  *  person. */
-export function verdict(game, shared = false) {
+export function verdict(game, shared = false, lang = "es") {
+  if (game.data.scenario) return objectiveSentence(game, shared, lang);
   const v = heritageVictory(game.data, territory(game)), say = (k) => t(`game.pt.${shared ? "shared" : "s"}.${k}`);
   if (v.won) return say(v.classes.length === CLASSES.length ? "victoryAll" : "victory");
   if (!v.classes.length) return say("noWonders");
   return say(v.classes.length === 1 ? "short1" : "short2");
+}
+
+// --- the scenario's goal (A353) ----------------------------------------------------------------------------------
+
+/** «Crecer más que España», a game convention: the final territory's share of Spain's residents in the last census
+ *  against the same hexes' share in the first. {first, last (years), then, now (‱, unrounded), people: {then, now},
+ *  grew, ratio (now ÷ then; null when the hexes had nobody)}. */
+export function objective(game) {
+  const { data } = game, cells = [...territory(game)], first = yearOf(0, data), last = yearOf(TURNS - 1, data);
+  const people = { then: territoryYields(data, cells, first).people, now: territoryYields(data, cells, last).people };
+  const then = perMyriad(people.then, data.spainPop(first)), now = perMyriad(people.now, data.spainPop(last));
+  return { first, last, then, now, people, grew: now > then, ratio: then ? now / then : null };
+}
+
+/** The goal in one sentence with one rounded figure (A128, A129): the territory's share of Spain at the end as a
+ *  percentage of the same hexes' share at the start («el 140 %»); `shared`: someone else's game. */
+export function objectiveSentence(game, shared = false, lang = "es") {
+  const o = objective(game), who = shared ? "shared" : "s";
+  if (o.ratio == null) return t(`game.pt.${who}.goalNone`);
+  return t(`game.pt.${who}.${o.grew ? "goalMet" : "goalMissed"}`, { x: approxPct(o.ratio, lang), last: o.last, first: o.first });
 }
 
 /** What a border pick says: what hex `cell` would add each turn, its entorno included, one rounded figure. */
@@ -820,7 +867,7 @@ export function previewSentence(game, cell, lang) {
   if (!siteKnown(game, cell)) return t("game.pt.s.unknownSite");
   const year = playYear(game);
   const people = territoryYields(game.data, ring(game, cell), year).people;
-  return people ? t("game.pt.s.previewPeople", { n: approx(people, lang), year }) : t("game.pt.s.previewEmpty");
+  return people ? deMillions(t("game.pt.s.previewPeople", { n: approx(people, lang), year })) : t("game.pt.s.previewEmpty");
 }
 
 /** What sending the explorer to `cell` would show: how many hexes not known yet, at the cost of the turn. */
@@ -836,7 +883,7 @@ export function prose(game, lang, shared = false) {
   const out = [];
   game.cities.forEach((_, k) => out.push(...citySentences(game, k, lang)));
   for (const e of game.log) out.push(logLine(game, e, lang));
-  if (game.over) out.push(verdict(game, shared));
+  if (game.over) out.push(verdict(game, shared, lang));
   if (game.over && !shared) out.push(...comparisonSentences(game, lang));
   return out;
 }
@@ -854,13 +901,15 @@ export const myriadText = (x, lang) => num(x < 10 ? Math.round(x * 10) / 10 : Ma
 /** What a finished game shares: the title (with its explorations), the score, the victory, a line of parts, who
  *  governed, how many advisors it beat, the `extra` lines (the mark, nota.js), the link. No place (E246). */
 export function shareText(game, s, url, extra = []) {
-  const v = heritageVictory(game.data, territory(game)), n = scouts(game).length;
-  const title = game.mode === "daily" ? t("game.pt.share.daily", { n: game.day }) : t("game.pt.share.free");
+  const v = heritageVictory(game.data, territory(game)), n = scouts(game).length, sc = game.data.scenario;
+  const key = `game.pt.share.${game.mode === "daily" ? "daily" : "free"}${sc ? sc : ""}`;
+  const title = t(key, { n: game.day });
   const head = n ? t("game.pt.share.explored", { head: title, n }) : title;
-  const gov = game.governor && t("game.pt.share.gov", { name: t(`adv.${game.governor}.name`), year: yearOf(game.governedAt) });
+  const gov = game.governor && t("game.pt.share.gov", { name: t(`adv.${game.governor}.name`), year: yearOf(game.governedAt, game.data) });
   const adv = advisorGames(game).length && t("game.pt.share.adv", { n: advisorsBeaten(game), max: ADVISORS.length });
-  return [head, t("game.pt.share.score", { n: s.total }) + (v.won ? ` · ${t("game.pt.victory")}` : ""),
-    PARTS.map((p) => `${EMOJI[p]} ${Math.round(s.parts[p])}`).join(" "), gov, adv, ...extra, url].filter(Boolean).join("\n");
+  const won = v.won ? ` · ${t("game.pt.victory")}` : sc && objective(game).grew ? ` · ${t("game.pt.goal")}` : "";
+  return [head, t("game.pt.share.score", { n: s.total }) + won,
+    partsOf(game.data).map((p) => `${EMOJI[p]} ${Math.round(s.parts[p])}`).join(" "), gov, adv, ...extra, url].filter(Boolean).join("\n");
 }
 
 // A fiesta's name in its lens ends with its declaration in brackets, «(Autonómica · Fiesta de Interés Turístico
