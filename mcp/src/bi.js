@@ -231,6 +231,16 @@ export function createBI(site) {
       throw new Error(`${ds.id} does not add up over places (${METHODS.own_level}). Use level ${ds.native_level}${ds.native_level === "hex" ? " or municipality" : ""}.`);
   }
 
+  /** Refuses a `where` condition that cannot mean anything for its dataset, before any place is read. */
+  function checkCondition(w, ds) {
+    const cat = ds.format === "category";
+    if (cat && w.op !== "in" && w.op !== "not_in") throw new Error(`${ds.id} is categorical: use op «in» or «not_in» with category names (${ds.lens.categories.slice(0, 6).map((c) => c.name).join(", ")}...)`);
+    if (!cat && (w.op === "in" || w.op === "not_in")) throw new Error(`${ds.id} is numeric: «in» and «not_in» take category names; use «between» with [min, max]`);
+    if (!cat && w.op === "between" && !(Array.isArray(w.value) && w.value.length === 2 && w.value.every((x) => typeof x === "number")))
+      throw new Error(`«between» takes [min, max] as two numbers (${ds.id})`);
+    if (!cat && w.op !== "between" && typeof w.value !== "number") throw new Error(`«${w.op}» takes a number (${ds.id}), in the dataset's own unit: ${ds.unit}`);
+  }
+
   const methodAt = (ds, p) => (ds.kind === "padron" ? ds.method : p.level === "hex" ? "value" : p.level === "municipality" ? "main_hex" : ds.method);
 
   /** A value as the web writes it (the lens's own format), in the site's language. */
@@ -246,21 +256,21 @@ export function createBI(site) {
     const native = ds.native_level;
     if (ds.kind === "padron") return null;
     if (levelOrder[level] < levelOrder[native]) {
-      return `This dataset is given by ${native}: every hex of a ${native} carries the ${native}'s figure, so at level ${level} you get the ${native}'s figure again, not one of the ${level}'s own.`;
+      return `${ds.id} is given by ${native}: every hex of a ${native} carries the ${native}'s figure, so at level ${level} you get the ${native}'s figure again, not one of the ${level}'s own.`;
     }
-    if (level === "municipality") return METHODS.main_hex;
+    if (level === "municipality") return `At level municipality, a figure is ${METHODS.main_hex}.`;
     return null;
   }
 
   /** The row of one place: its figures for `list` (datasets), formatted, with how each was made. */
-  function row(list, p, speakNow) {
+  function row(list, p, speakNow, { method = true } = {}) {
     speakNow();
     const values = {};
     for (const ds of list) {
       const m = measure(ds, p);
       const v = m.value;
-      const out = { value: ds.format === "category" ? (v == null ? null : ds.lens.categories[v]?.name) : S.round(v, 5), display: display(ds, v),
-        method: methodAt(ds, p) };
+      const out = { value: ds.format === "category" ? (v == null ? null : ds.lens.categories[v]?.name) : S.round(v, 5), display: display(ds, v) };
+      if (method) out.method = methodAt(ds, p);
       if (m.distribution) out.distribution = m.distribution.slice(0, 6);
       if (p.level !== "hex" && p.level !== "municipality") out.coverage = { hexes_with_value: m.n, hexes: m.of, residents_share: m.residents_share };
       if (ds.kind === "padron") out.coverage = { municipalities_with_value: m.n, municipalities: m.of };
@@ -303,13 +313,16 @@ export function createBI(site) {
         const text = ` ${fold([d.id.replace(/_/g, " "), d.name, d.unit, d.description, d.source?.title].filter(Boolean).join(" "))}`;
         return words.every((w) => text.includes(` ${w}`));
       };
+      // One line per dataset and each source once, by title and date: the licence, the link and the dataset's notes
+      // come with describe_dataset and with every figure.
+      const sources = {};
       const rows = [...cat.values()].filter((d) => (!group || d.group === group) && matches(d))
         .map((d) => {
-          const c = card(d);
-          delete c.method_text;
-          return c;
+          const { method_text, note, group_name, format, also_sources, national_basis, source, ...c } = card(d);
+          sources[source.id] = { title: source.title, publisher: source.publisher, vintage: source.vintage };
+          return { ...c, source: source.id };
         });
-      return { count: rows.length, groups: (await site.groups()).map((g) => ({ id: g.id, name: g.name })), methods: METHODS, datasets: rows,
+      return { count: rows.length, groups: (await site.groups()).map((g) => ({ id: g.id, name: g.name })), methods: METHODS, datasets: rows, sources,
         series: SERIES.map((s) => ({ id: s.id, name: s.name[site.lang], levels: s.levels })) };
     },
 
@@ -339,14 +352,14 @@ export function createBI(site) {
       const spain = idx.spain();
       const spainRow = row(list, spain, speakNow);
       const peersCache = new Map();
-      const out = [];
+      const out = [], notes = new Set();
       for (const q of places) {
         const { place: p, alternatives } = await place(q, level);
         const values = row(list, p, speakNow);
         for (const ds of list) {
           const v = values[ds.id];
           const w = levelWarning(ds, p.level);
-          if (w) v.level_note = w;
+          if (w) notes.add(w);
           if (ds.format !== "category" && p.level !== "spain" && v.value != null) {
             const key = `${ds.id}|${p.level}`;
             if (!peersCache.has(key)) peersCache.set(key, idx.all(p.level).map((x) => numeric(ds, x)).filter((x) => x != null));
@@ -360,7 +373,7 @@ export function createBI(site) {
         out.push({ place: brief(p), alternatives: alternatives.length ? alternatives : undefined, values });
       }
       return { spain: { values: spainRow, published: Object.fromEntries(list.filter((d) => d.national != null).map((d) => [d.id, { value: d.national, display: display(d, d.national), basis: d.national_basis }])) },
-        places: out, datasets: Object.fromEntries(list.map((d) => [d.id, card(d)])) };
+        places: out, notes: notes.size ? [...notes] : undefined, datasets: Object.fromEntries(list.map((d) => [d.id, card(d)])) };
     },
 
     /**
@@ -372,9 +385,11 @@ export function createBI(site) {
       const ids = [...new Set([...datasets, ...where.map((w) => w.dataset), ...(order_by ? [order_by] : [])])];
       const list = await datasetsFor(ids);
       for (const ds of list) refuseLevel(ds, level);
+      const byId = new Map(list.map((d) => [d.id, d]));
+      for (const w of where) checkCondition(w, byId.get(w.dataset));
+      if (order_by && byId.get(order_by).format === "category") throw new Error(`${order_by} is categorical: it has no order. Rank by a numeric dataset, or keep its categories with where {op: "in"}.`);
       const inside = within ? (await place(within)).place : null;
       const speakNow = await site.speak();
-      const byId = new Map(list.map((d) => [d.id, d]));
       const test = (w, v) => {
         if (v == null) return false;
         const ds = byId.get(w.dataset);
@@ -404,10 +419,12 @@ export function createBI(site) {
         const sign = order === "asc" ? 1 : -1;
         kept.sort((a, b) => (a.raw[order_by] == null) - (b.raw[order_by] == null) || sign * (a.raw[order_by] - b.raw[order_by]));
       }
-      const rows = kept.slice(0, Math.min(limit, 200)).map(({ p }, k) => ({ rank: order_by ? k + 1 : undefined, place: brief(p), values: row(list, p, speakNow) }));
+      const rows = kept.slice(0, Math.min(limit, 200)).map(({ p }, k) => ({ rank: order_by ? k + 1 : undefined, place: brief(p), values: row(list, p, speakNow, { method: false }) }));
       const notes = list.map((d) => levelWarning(d, level)).filter(Boolean);
       if (level === "municipality") notes.push(`At level municipality, ${idx.muniAt.size} hexes hold the main towns of ${idx.world.counties.length} municipalities: municipalities sharing a hex share its figure, so ties are common. The Padrón datasets (residents, residents_change) are the only ones given by municipality.`);
-      return { level, within: inside ? brief(inside) : null, matched: kept.length, of: places.length, rows,
+      const sample = places[0];
+      return { level, within: inside ? brief(inside) : null, matched: kept.length, of: places.length,
+        method: sample ? Object.fromEntries(list.map((d) => [d.id, methodAt(d, sample)])) : {}, rows,
         notes: [...new Set(notes)], datasets: Object.fromEntries(list.map((d) => [d.id, card(d)])) };
     },
 

@@ -11,8 +11,9 @@ test("the catalogue has every lens and the Padrón, with source, licence and dat
   const all = await bi.listDatasets();
   assert.equal(all.count, lenses.size + 2);
   const income = all.datasets.find((d) => d.id === "income");
-  assert.equal(income.source.id, "ine_adrh");
-  assert.ok(income.source.license && income.source.vintage && income.source.publisher);
+  assert.equal(income.source, "ine_adrh");
+  assert.ok(all.sources.ine_adrh.title && all.sources.ine_adrh.vintage && all.sources.ine_adrh.publisher);
+  assert.ok(JSON.stringify(all).length < 60000); // the first call of a session: one line per dataset
   assert.equal(income.method, "resident_mean");
   assert.ok(all.datasets.find((d) => d.id === "residents"));
   assert.deepEqual(all.series.map((s) => s.id), SERIES.map((s) => s.id));
@@ -109,8 +110,9 @@ test("a place carries its ratio to Spain, percentile and how it was made", async
   assert.ok(prov.values.age.percentile_among_peers > 0.5);
   assert.equal(prov.values.residents.coverage.municipalities, 183);
   assert.equal(muni.values.age.method, "main_hex");
-  assert.match(muni.values.age.level_note, /main town/);
-  assert.match(muni.values.escuela_infantil.level_note, /given by community/);
+  assert.ok(r.notes.some((n) => /^At level municipality, .*main town/.test(n)));
+  assert.ok(r.notes.some((n) => /^escuela_infantil is given by community/.test(n)));
+  assert.equal(r.notes.length, new Set(r.notes).size);
   assert.equal(muni.values.residents.value, muni.place.residents);
   assert.equal(prov.values.languages.distribution[0].category, "Solo castellano");
   assert.ok(r.datasets.age.source.title);
@@ -130,6 +132,18 @@ test("query_places filters, ranks and refuses a level finer than the data", asyn
   const m = await bi.queryPlaces({ level: "municipality", datasets: ["residents"], order_by: "residents", limit: 2 });
   assert.deepEqual(m.rows.map((r) => r.place.name), ["Madrid", "Barcelona"]);
   assert.ok(m.notes.some((n) => /share its figure/.test(n)));
+  assert.deepEqual(m.method, { residents: "municipal_sum" });
+  assert.equal(m.rows[0].values.residents.method, undefined); // once for the level, not on every row
+});
+
+test("query_places refuses a condition that cannot mean anything, and says what would", async () => {
+  const q = (where, more = {}) => bi.queryPlaces({ level: "province", datasets: ["age"], where, ...more });
+  await assert.rejects(q([{ dataset: "age", op: "in", value: [40] }]), /numeric: «in» and «not_in» take category names; use «between»/);
+  await assert.rejects(q([{ dataset: "age", op: "between", value: 40 }]), /«between» takes \[min, max\]/);
+  await assert.rejects(q([{ dataset: "age", op: ">", value: "40" }]), /takes a number \(age\), in the dataset's own unit/);
+  await assert.rejects(q([{ dataset: "languages", op: ">", value: 1 }]), /languages is categorical: use op «in» or «not_in»/);
+  await assert.rejects(q([], { datasets: ["languages"], order_by: "languages" }), /categorical: it has no order/);
+  assert.equal((await q([{ dataset: "age", op: "between", value: [40, 45] }])).rows.every((r) => r.values.age.value >= 40 && r.values.age.value <= 45), true);
 });
 
 test("cross_datasets correlates, fits, finds outliers and extremes", async () => {
