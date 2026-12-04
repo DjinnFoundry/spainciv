@@ -72,6 +72,7 @@ from . import spain_un_dia
 from . import spain_escuela_infantil
 from . import spain_lattice, spain_renewables
 from . import spain_cazador
+from . import spain_repoblacion
 from . import spain_lens_units
 from .spain_lens_units import units as unit_figures
 from .spain_food import food_lens
@@ -94,6 +95,7 @@ PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain
             ] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES + [spain_lens_units.INTERIM]
 REQUIRES += spain_deuda_anos.SOURCES
 REQUIRES += spain_torres.PRODUCES  # the coastal watchtowers (the _torres interim)
+REQUIRES += spain_repoblacion.SOURCES
 PRODUCES += [f"{f}.json" for f in spain_deuda_anos.FILES]
 REQUIRES += spain_escuela_infantil.SOURCES
 PRODUCES += [f"{spain_escuela_infantil.FILE}.json"]
@@ -832,6 +834,8 @@ def build() -> None:
     lenses += [spain_un_dia.lens(world)]  # what people do at each slot of the day, by community (group life)
     nursery, nursery_places = spain_escuela_infantil.lens(world)  # by community, right after «Estudios superiores»
     lenses.insert(next(k for k, l in enumerate(lenses) if l["id"] == spain_escuela_infantil.AFTER) + 1, nursery)
+    after_fires = next(k for k, lens in enumerate(lenses) if lens["id"] == spain_repoblacion.AFTER) + 1
+    lenses[after_fires:after_fires] = spain_repoblacion.lenses(world)
     save_interim(spain_lens_units.INTERIM, spain_lens_units.take(lenses, world, weights, pops, year))
     set_domains(lenses, DOMAIN_NOTE)
     compact_by_state(lenses, owner, len(world["states"]))

@@ -26,6 +26,7 @@ BASIS = {
     "livestock": "source",  # all the census's UGT ÷ the area of the comarcas with figures
     # the animals hunted in the provinces with a figure ÷ their area (spain_cazador, E445)
     "caza_conejo": "provinces_area", "caza_corzo": "provinces_area", "caza_jabali": "provinces_area",
+    "repoblacion": "source",  # Spain's planting over its land hexes' burnt (spain_repoblacion, E576)
     "apellidos_diez": "source", "apellido": "source",  # Spain's ten surnames, and GARCIA's ‰ of Spain (INE's national rows)
     "surgery_wait": "source", "specialist_wait": "source",  # SISLE's SNS row
     "despensa": "source",  # the household panel's T.ESPAÑA column (MAPA)

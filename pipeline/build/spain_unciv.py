@@ -68,6 +68,8 @@ from . import spain_unciv_caza as caza
 from .spain_cazador import province_km2
 from . import spain_unciv_almazara as almazara
 from . import spain_unciv_raids as raids
+from . import spain_unciv_repoblar as repoblar
+from .spain_repoblacion import overlap
 from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
 from . import spain_nombres
@@ -544,6 +546,11 @@ def nations(world: dict, grid: unciv.Grid, fine: HexGrid, tiles, padron: dict, n
     return out
 
 
+
+def replant_summary(rep: dict, effis: dict) -> dict:
+    """summary.replant (spain_unciv_repoblar) over the years of the planted per burnt lens: those both sources cover."""
+    return repoblar.summary(rep, overlap(rep["years"], effis["years"]))
+
 def build() -> None:
     world = load_web("world.json")
     proj = active().world_projection(load_interim("_world"))
@@ -683,6 +690,7 @@ def build() -> None:
         "olive_mill": almazara.summary(load_interim("simo_aceite")),
         "coast_raids": raids.summary(load_interim("_torres"), grid, tiles, tile_communities(world, grid, fine, tiles)),
         "nursery_school": nursery.summary(load_interim(nursery.SOURCES[0])),
+        "replant": replant_summary(load_interim("miteco_repoblaciones"), load_interim("effis_incendios")),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})

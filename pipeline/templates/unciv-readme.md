@@ -71,6 +71,16 @@ sin esa autorización o cuidado en casa cuenta como no escolarizado. Convención
 crece un $nursery_pct_es % más deprisa, como con el panteón Ritos de Fertilidad), la tecnología (la de la
 $nursery_like_es) y el coste ($nursery_cost_es a velocidad estándar). Los datos no dicen nada de escuelas infantiles y
 nacimientos.
+### Repoblar el monte
+
+Un trabajador puede «$replant_name_es» en $replant_terrains_es sin bosque, con $replant_tech_es y en
+$replant_turns_es turnos; al acabar, la casilla vuelve a ser bosque (en Unciv, un bosque talado no vuelve). Dato
+(Anuario de Estadística Forestal, $replant_from_es-$replant_to_es): de $replant_split_es ha repobladas con desglose,
+$replant_second_es ($replant_second_pct_es) fueron segunda repoblación, donde ya había bosque (varias comunidades lo
+declaran todo de un solo tipo); y se repusieron las plantas que no arraigaron, de ese año o de otros, en
+$replant_marras_es ha de repoblación protectora y productora. No en colinas de desierto ni de nieve. Convención: los
+turnos, la tecnología y que el bosque esté al terminar; talar ese bosque da producción como cualquier otro, y el ciclo
+se puede repetir.
 
 ### Temporada de incendios
 
@@ -95,18 +105,20 @@ que cuesta repoblar, y el bosque protector da +$aftermath_happiness_es de felici
 $aftermath_turns_es turnos. Dato: de $aftermath_from_es a $aftermath_to_es el EFFIS cartografió $aftermath_burnt_es ha
 quemadas (incendios de unas 30 ha o más en cualquier suelo, y más pequeños desde 2020) y las comunidades declararon
 $aftermath_planted_es ha de repoblación protectora y productora (Ministerio para la Transición Ecológica, Estadística
-anual de proyectos y actuaciones forestales, tablas resumen con fecha de actualización $aftermath_updated_es),
+anual de proyectos y actuaciones forestales, Anuario de Estadística Forestal por provincia, el último fichero con fecha
+de actualización $aftermath_updated_es),
 $aftermath_per100_es por cada 100 quemadas, una comparación de totales y no lo repoblado en lo quemado; el
 $aftermath_timber_es fue para madera. La forestación de tierras agrícolas ($aftermath_farmland_es ha) no cuenta.
 Convención: cuando puede pagar y no tiene una repoblación pendiente, la IA elige cada opción en esa proporción
 (recuperarse solo $aftermath_ai_natural_es, madera $aftermath_ai_productive_es, suelo $aftermath_ai_protective_es); el precio,
 los plazos y los premios son del juego.
 
-| Año | Quemado (ha) | Repoblado (ha) | Madera (ha) | Protectora (ha) |
-|---|---|---|---|---|
+| Año | Quemado (ha) | Repoblado (ha) | Madera (ha) | Protectora (ha) | Provincias con cifra |
+|---|---|---|---|---|---|
 $aftermath_rows_es
 
-Sin ninguna cifra: $aftermath_unreported_es. Con repoblación pero sin total: $aftermath_no_total_es.
+Una provincia sin cifra un año no suma nada y no se rellena. Sin ninguna provincia con cifra: $aftermath_unreported_es. Sin desglose entre primera y segunda repoblación:
+$aftermath_no_split_es.
 
 ### La escalera de las fiestas
 
@@ -249,6 +261,16 @@ only the centres the education administration authorises count, and a child in a
 at home counts as not enrolled. Convention: the effect (the city grows
 $nursery_pct_en% faster, as with the Fertility Rites pantheon), the technology (the $nursery_like_en's) and the cost
 ($nursery_cost_en at Standard speed). The data say nothing about nursery schools and births.
+### Replant forest
+
+A worker can “$replant_name_en” on $replant_terrains_en with no forest, with $replant_tech_en and in $replant_turns_en
+turns; when the work ends the tile is forest again (in Unciv a felled forest never comes back). Data (Anuario de
+Estadística Forestal, $replant_from_en-$replant_to_en): of $replant_split_en ha planted with the split,
+$replant_second_en ($replant_second_pct_en) were second planting, where there was forest before (several communities
+report all of theirs as one type); and plants that did not take, that year or earlier, were replaced on
+$replant_marras_en ha of protective and productive planting. Not on desert or snow hills. Convention: the turns, the
+technology and the forest being there when the work ends; felling that forest gives production like any other, and
+the loop can be repeated.
 
 ### Fire season
 
@@ -273,18 +295,19 @@ land recover on its own. $aftermath_turns_en turns later the timber is worth $af
 costs, and the protective forest gives +$aftermath_happiness_en happiness in every city for $aftermath_turns_en turns.
 Data: from $aftermath_from_en to $aftermath_to_en EFFIS mapped $aftermath_burnt_en ha burnt (fires of about 30 ha or
 more on any land, and smaller ones from 2020) and the communities reported $aftermath_planted_en ha of protective and
-productive planting (Spanish Ministry for the Ecological Transition, annual statistics of forestry projects, summary
-tables updated $aftermath_updated_en), $aftermath_per100_en for every 100 burnt, a comparison of totals and not
+productive planting (Spanish Ministry for the Ecological Transition, annual statistics of forestry projects, the
+Anuario de Estadística Forestal by province, the latest file updated $aftermath_updated_en), $aftermath_per100_en for every 100 burnt, a comparison of totals and not
 planting on burnt land; $aftermath_timber_en was for timber. The afforestation of farmland ($aftermath_farmland_en ha)
 does not count. Convention: when it can pay and has no planting pending, the AI picks each option in that proportion
 (recover $aftermath_ai_natural_en, timber $aftermath_ai_productive_en, soil $aftermath_ai_protective_en); the price,
 the delays and the rewards are the game's.
 
-| Year | Burnt (ha) | Planted (ha) | Timber (ha) | Protective (ha) |
-|---|---|---|---|---|
+| Year | Burnt (ha) | Planted (ha) | Timber (ha) | Protective (ha) | Provinces with a figure |
+|---|---|---|---|---|---|
 $aftermath_rows_en
 
-Without any figure: $aftermath_unreported_en. With planting but no total: $aftermath_no_total_en.
+A province with no figure in a year adds nothing and is not filled in. With no province with a figure: $aftermath_unreported_en. Without first and second planting apart:
+$aftermath_no_split_en.
 
 ### The fiestas ladder
 

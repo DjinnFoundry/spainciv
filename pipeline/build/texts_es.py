@@ -1242,18 +1242,21 @@ SOURCES = {
         "que cubre su perímetro. La estadística oficial española (EGIF, del Ministerio para la Transición Ecológica) "
         "cuenta todos los incendios, también los pequeños, pero no tiene descarga por municipio.",
         "used_for": ["Lente de incendios", "Temporada de incendios en Unciv", "Después del incendio en Unciv",
-                     "Novedades", "Grandes incendios día a día"],
+                     "Novedades", "Grandes incendios día a día", "Lente «Repoblado por cada 100 ha quemadas»"],
     },
     "miteco_repoblaciones": {
-        "title": "Estadística anual de proyectos y actuaciones forestales: repoblaciones, tablas resumen 2005-2022 "
-        "(Ministerio para la Transición Ecológica y el Reto Demográfico)",
+        "title": "Anuario de Estadística Forestal 2016-2024: repoblaciones forestales y reposición de marras por "
+        "provincia (Ministerio para la Transición Ecológica y el Reto Demográfico)",
         "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO)",
         "license": "Información del sector público, reutilizable citando la fuente y conservando su fecha de "
         "actualización (Ley 37/2007; aviso legal del MITECO)",
-        "description": "Las hectáreas repobladas cada año por comunidad autónoma, como las comunidades las comunican al "
-        "Ministerio: repoblación protectora y productora, forestación de tierras agrícolas, el total y la reposición "
-        "de marras. Una comunidad sin cifra un año queda anotada así; nunca se rellena.",
-        "used_for": ["Después del incendio en Unciv"],
+        "description": "Las hectáreas repobladas cada año en cada provincia, como las comunidades autónomas las "
+        "comunican a la Estadística anual de proyectos y actuaciones forestales del Ministerio: repoblación productora "
+        "y protectora, cada una como primera repoblación (sobre suelo sin árboles) o segunda (donde ya había bosque), "
+        "la forestación de tierras agrícolas y la reposición de marras. Un libro por año, de 2016 a 2024. Una provincia "
+        "sin fila, o con la fila vacía, no tiene cifra ese año; nunca se rellena.",
+        "used_for": ["Después del incendio en Unciv", "Lente «Repoblado por cada 100 ha quemadas»",
+                     "Mejora «Repoblar el monte» en Unciv"],
     },
     "nasa_firms_viirs": {
         "title": "Focos activos de NASA FIRMS, VIIRS 375 m (Suomi NPP y NOAA-20), España, 2016-2025",

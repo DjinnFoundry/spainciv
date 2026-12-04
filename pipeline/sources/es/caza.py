@@ -10,7 +10,7 @@ lynx and wolf strategies the map quotes on what those animals eat.
 * **Columns move between years** (the 2023 file added "Varias especies" among the birds, which moved Conejo one column
   right), so each species is found by its header text, never by position, and a header that is missing or repeated
   fails.
-* **Provinces** are matched by an explicit table of the sheet's spellings (PROVINCE_CODES: Gerona, Lérida, La Coruña,
+* **Provinces** are matched by an explicit table of the sheet's spellings (aef.PROVINCE_CODES: Gerona, Lérida, La Coruña,
   Orense, Vizcaya…); an unknown name fails. A blank cell stays None, never 0: the 2024 sheet leaves Vizcaya and both
   Canary provinces blank; rabbits in Asturias and Cantabria; roe deer in Alicante, Almería, Murcia and Baleares; wild
   boar in Zaragoza and Baleares; and, in the table only, red deer in Baleares, Pontevedra and Tarragona and fallow deer
@@ -33,6 +33,7 @@ from pathlib import Path
 
 from ...core.source import Source, SourceInfo
 from ...core.xlsx import sheets
+from .aef import PROVINCE_CODES
 
 YEAR = 2024
 DAM = "https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/"
@@ -47,19 +48,6 @@ TOLERANCE = 0.5  # provinces vs a total row, per species
 # Species key → its header in the sheets. Released counts are kept for RELEASED only (the panel's fold).
 SPECIES = {"conejo": "Conejo", "corzo": "Corzo", "jabali": "Jabalí", "ciervo": "Ciervo", "gamo": "Gamo"}
 RELEASED = ("conejo", "corzo", "jabali")
-
-# Each spelling the sheets use (2022-2024 files) → INE province code (provinces.PROVINCES).
-PROVINCE_CODES = {
-    "Álava": "01", "Albacete": "02", "Alicante": "03", "Almería": "04", "Ávila": "05", "Badajoz": "06",
-    "Baleares": "07", "Barcelona": "08", "Burgos": "09", "Cáceres": "10", "Cádiz": "11", "Castellón": "12",
-    "Ciudad Real": "13", "Córdoba": "14", "La Coruña": "15", "Cuenca": "16", "Gerona": "17", "Granada": "18",
-    "Guadalajara": "19", "Guipúzcoa": "20", "Guipuzcoa": "20", "Huelva": "21", "Huesca": "22", "Jaén": "23",
-    "León": "24", "Lérida": "25", "La Rioja": "26", "Lugo": "27", "Madrid": "28", "Málaga": "29", "Murcia": "30",
-    "Navarra": "31", "Orense": "32", "Asturias": "33", "Palencia": "34", "Las Palmas": "35", "Pontevedra": "36",
-    "Salamanca": "37", "Tenerife": "38", "Santa Cruz de Tenerife": "38", "Cantabria": "39", "Segovia": "40",
-    "Sevilla": "41", "Soria": "42", "Tarragona": "43", "Teruel": "44", "Toledo": "45", "Valencia": "46",
-    "Valladolid": "47", "Vizcaya": "48", "Zamora": "49", "Zaragoza": "50", "Ceuta": "51", "Melilla": "52",
-}
 
 # The PDFs the map quotes, transcribed with their printed page; `process` fails if a file changes (SHA256).
 CITATIONS = {

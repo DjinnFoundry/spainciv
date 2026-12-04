@@ -164,7 +164,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `ine_alteraciones` | INE «Alteraciones de los municipios en los Censos de Población desde 1842» (one page per code, only the 386 codes an election has and another lacks) and the yearly lists of municipalities created and gone since 2021 (`codmun21`-`codmun26`) and in 2000 (`codmun01`) | CC BY 4.0, citing INE | Election lenses: mergers, absorptions, splits and code changes, so an old election lands on today's municipalities (F51) |
 | `ine_matrimonios` | INE tables 77172 and 37645 (MNP marriages by form of celebration: provinces, 150 main municipalities; 77172 also by month, with the «No residente» row) | CC BY 4.0, citing INE | Religious weddings lens: religious ÷ all marriages (2025), by residence; other municipalities take the rest of their province. «Bodas del mes»: 77172's months (F226) |
 | `effis_incendios` | EC JRC, EFFIS (Copernicus EMS) burnt-area perimeters 2016-2025, WFS, with each fire's start month (`FIREDATE`), id, commune and start and end (`FINALDATE`) | CC BY 4.0 | Wildfires lens: hectares burnt per hex, each fire's area shared among the hexes it covers; the Unciv fire season: the fires of 500 ha or more per tile class; the perimeters and dates of the big fires day by day; the Unciv fire aftermath: hectares burnt by season 2016-2022 (DECISIONS E263) |
-| `miteco_repoblaciones` | Ministerio para la Transición Ecológica y el Reto Demográfico, Estadística anual de proyectos y actuaciones forestales: summary tables 2005-2022 (one xlsx, a sheet per year), forest planting by autonomous community | Public-sector information, reusable citing the source and keeping its update date (Ley 37/2007; MITECO aviso legal) | The Unciv fire aftermath: hectares of protective and productive planting 2016-2022 against hectares burnt, and their timber share (farmland afforestation apart); the vintage carries the workbook's update date; communities without a figure are listed, never filled in (DECISIONS E263, F109) |
+| `miteco_repoblaciones` | Ministerio para la Transición Ecológica y el Reto Demográfico, Estadística anual de proyectos y actuaciones forestales as the Anuario de Estadística Forestal publishes it by province: nine workbooks, 2016-2024 (sheet «1. RESUMEN REPOBLACIONES»: planting by aim and first or second planting, and reposición de marras) | Public-sector information, reusable citing the source and keeping its update date (Ley 37/2007; MITECO aviso legal) | The «Repoblado por cada 100 ha quemadas» lens, the Unciv fire aftermath and Replant forest: protective and productive planting by province, Spain's figures as the sum of the provinces; the vintage carries the update dates of the first and last workbook; a province without a row, or with an empty one, has no figure and is never filled in (DECISIONS A276, E263, E576-E578, F238, F239) |
 | `balance_criminalidad` | Ministerio del Interior, Balance de Criminalidad 2025 Q4 (January to December), Portal Estadístico de Criminalidad: CSV exports of tables 1509011 (provinces, Spain, abroad) and 1509012 (islands and municipalities over 20,000) | Public-sector information, reuse citing the source (Ley 37/2007) | Crime lens: known offences per 1,000 Padrón inhabitants (2025); the 427 listed municipalities have their own rate, every other one the rest of its province or, in the Balearic and Canary Islands, of its island; standout offence lens: per listed municipality or rest, the type most times Spain's rate, painted at 1.25 times or more in units of 20,000 residents or more (E85, F35) |
 | `aeat_irpf_municipios` | AEAT, Estadística de los declarantes del IRPF por municipios 2024: about 3,000 static "jrubik" HTML pages (Last-Modified 9 October 2026), reached by link text from the edition's home page (Spain → communities → provinces → their municipalities over 1,000 inhabitants and their group of small ones), over one kept-alive connection (`fetch.download_many`, the sede takes about 20 s per connection) | AEAT reuse in the basic mode, no specific conditions (RD 1495/2011, art. 8.1): cite the AEAT, keep the update date, do not distort, no endorsement | Income tax lenses (`irpf`, `irpf_share`): cuota resultante de la autoliquidación per return and ÷ gross income; 2,912 municipalities, the rest by their province's group; common regime only (no País Vasco or Navarra); the Economy advisor's public finance section |
 | `conprel_liquidaciones` | Ministerio de Hacienda (SGFAL), CONPREL: `Liquidaciones2024.zip` (Access 2007 database, 445 MB, entry dated 16 December 2025), tables `tb_inventario`, `tb_economica_cons`, `tb_funcional_cons` and their account names | Public-sector information, reuse citing «Origen de los datos: Ministerio de Hacienda» and the update date (Ley 37/2007) | Town hall spending and local taxes lenses: consolidated chapters 1-7 (net recognised obligations) and income chapters 1-3 (net recognised rights) per Padrón inhabitant of 2024; 6,855 of 8,132 town halls report; «Cada 100 € del ayuntamiento» (lens, panel and the Economy advisor's «Cada 100 €»): spending by programme group and income by article, chapters 1-9, in 13 and 8 slices (Orden EHA/3565/2008; `pipeline/build/spain_cien.py`, DECISIONS F163, E433) |
@@ -741,6 +741,21 @@ exact PGA, the province's minimum, median and maximum, the dwellings of each ban
 the credits and the fixed line that adding or crossing the two measures does not give a house's risk. Links:
 `#lens=sismo`, `#lens=viviendas_antes&sismo_corte=1961`. Nothing feeds the daily game, the Unciv mod or the advisors
 (E575). DECISIONS A272-A274, E572-E575, F236-F237.
+## Planted per 100 ha burnt
+
+The lens «Repoblado por cada 100 ha quemadas» / "Planted per 100 ha burnt" (`repoblacion`, hazards group, right after
+«Superficie quemada»; `pipeline/build/spain_repoblacion.py`) gives each province the hectares of protective and
+productive planting the communities reported to MITECO (`miteco_repoblaciones`) per 100 ha of the fires EFFIS places
+in the province, over the years both cover (2016-2024), each province only in its years with a planting figure: a year
+without one adds neither the planting nor that year's fires. Farmland afforestation is left out, as in the Unciv
+aftermath. One value per province on a log scale with a neutral colour: where little burns, felling and replanting for
+timber put the Basque provinces above 1,000 (Gipuzkoa 4665, Bizkaia 1460). The province's tooltip line gives the
+hectares planted, those on land that was already forest (segunda repoblación) and those burnt in its years, and names
+the years without a figure; Toledo, whose only rows (2021-2022) are zeros, shows 0 and says so; a province with no
+figure in any year, or nothing burnt (Ceuta, Melilla), shows «Sin cifra en el anuario». Spain's figure, 14, sums the
+same province-years, so it is not the Unciv aftermath's 12 (all of Spain's planting over all of its fires). The note
+says it compares totals: it does not say whether the planting was where the fire was, nor whether it took. It gives
+no expedition cards and no daily-game clue. DECISIONS E576, F238, F239.
 
 ## Since your last visit
 
@@ -1104,6 +1119,14 @@ severity OK. Only the tagged nations can build the watchtower (`Only available <
 Civilizations>`). Nobody has played it yet: the popup, the warned and unwarned split and building the watchtower are
 checked by Unciv's validator and the tests' evaluator only, and the rates have not been tuned by autoplay (the E463
 harness is not in the repository).
+Replant forest («Repoblar el monte», `pipeline/build/spain_unciv_repoblar.py`, E577): a worker's improvement, with
+Mining, on plains, grassland, tundra or hills without a feature (not desert or snow hills), that takes 10 turns and leaves the tile with Forest
+and no improvement (Unciv's `OneTimeChangeTerrain`, triggered when the improvement is built). In vanilla Unciv a felled
+forest never comes back. Its Civilopedia gives, rounded, the share of Spain's planting split by type that goes where
+there was forest (several communities report all of theirs as one type) and the yearly area of plants replaced on
+protective and productive planting (reposición de marras, of that year's planting or an earlier one; Anuario de
+Estadística Forestal, the lens's years); turns, technology and the forest appearing when the work ends are
+conventions, and so is the loop it allows: felling the replanted forest gives production like any forest.
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
 `pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,

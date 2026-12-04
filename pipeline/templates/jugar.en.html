@@ -257,6 +257,24 @@ summary { cursor: pointer; color: var(--gold); }
       technology. The data say nothing about nursery schools and births.</li>
   </ul>
 
+  <h2>Replant forest</h2>
+  <p>In Unciv a felled forest never comes back. With the mod, a worker can <b>$replant_name</b> on $replant_terrains
+  with no forest: it needs $replant_tech, takes $replant_turns turns, and when the work ends the tile is forest again,
+  with no improvement on it. A tile with forest, jungle or marsh, or a desert or snow hill, cannot be replanted.</p>
+  <ul>
+    <li>Data (Anuario de Estadística Forestal, from $replant_from to $replant_to, the years of the «Planted per 100 ha
+      burnt» lens): of $replant_split ha planted with the split, $replant_second ($replant_second_pct) were second
+      planting, where there was forest before even if a fire, a felling or a storm had left it bare. Several
+      communities report all of their planting as one type, so the split also shows how each one classifies it. In
+      those years plants that did not take were also replaced on $replant_marras ha of protective and productive
+      planting (reposición de marras, of that year's planting or an earlier one; the one on farmland afforestation
+      does not count). The Civilopedia rounds it.</li>
+    <li>Convention: the $replant_turns turns (removing a forest takes 4), the technology, the one that fells, and the
+      forest being there when the work ends; on a real hillside a tree takes years to become forest, and not every one
+      takes. Felling that forest later gives the city production like any other, so replanting and felling can be
+      repeated: the game accepts it.</li>
+  </ul>
+
   <h2>Fire season</h2>
   <p>The mod adds an event: every $fire_check turns (on turns 5, 10, 15…), each major civilization may get a great
   fire on its land; city-states never do. The more tiles it owns, the likelier it is, and hills and mountains weigh
@@ -321,23 +339,25 @@ summary { cursor: pointer; color: var(--gold); }
   $aftermath_return times what planting costs in your era; if you planted to hold the soil, the forest gives
   +$aftermath_happiness happiness in every city for $aftermath_turns turns.</p>
   <p>What is data: from $aftermath_from to $aftermath_to, the years both EFFIS and the annual statistics of forestry
-  projects of Spain's Ministry for the Ecological Transition cover (summary tables updated $aftermath_updated), EFFIS
+  projects of Spain's Ministry for the Ecological Transition cover (Anuario de Estadística Forestal, one file a year
+  by province; the latest updated $aftermath_updated), EFFIS
   mapped $aftermath_burnt ha burnt (about $aftermath_per_season a season) and the autonomous communities reported
   $aftermath_planted ha of protective and productive planting (about $aftermath_per_year a year): $aftermath_per100
   for every 100 burnt. EFFIS maps fires of about 30 ha or more on any land, farmland included, and smaller ones too
-  from 2020. That compares totals: the statistics do not say where the planting was, so they do not measure how much
-  burnt land gets replanted. Of that planting ($aftermath_protective ha protective and $aftermath_productive
+  from 2020. That compares totals: the statistics give the province, not the hillside, so they do not measure how
+  much burnt land gets replanted. Of that planting ($aftermath_protective ha protective and $aftermath_productive
   productive), $aftermath_timber was for timber. The afforestation of farmland ($aftermath_farmland ha), which plants
   trees on former crop land, counts in neither figure.</p>
   <div class="scroll"><table>
     <caption>Hectares a year. Burnt: EFFIS. Planted: protective plus productive, from the autonomous communities.</caption>
-    <tr><th>Year</th><th class=n>Burnt</th><th class=n>Planted</th><th class=n>Timber</th><th class=n>Protective</th></tr>
+    <tr><th>Year</th><th class=n>Burnt</th><th class=n>Planted</th><th class=n>Timber</th><th class=n>Protective</th><th class=n>Provinces with a figure</th></tr>
     $aftermath_rows
   </table></div>
-  <p>Communities without any figure (in the Ministry's tables «…», «s.d.» or blank; they are not filled in):
-  $aftermath_unreported. With planting but no total: $aftermath_no_total. In 2020 the Ministry adds to the protective
-  and productive planting an estimate for Asturias, 506.80 ha (the sheet's note says so), and to its total also the
-  175.74 ha of Canarias; in 2022 its total leaves out 288 ha in Aragón with no type.</p>
+  <p>A province with no planting figure in a year (no row in the yearbook, an empty one, or replaced plants only) adds
+  nothing that year and is not filled in; the last column says how many have one. Communities with no province with
+  a figure: $aftermath_unreported. Without first and second planting apart: $aftermath_no_split. Each year is the sum of its
+  provinces: in 2020 the Ministry's total adds an estimate of 506.80 ha for Asturias, which sent no figures (the
+  sheet's note says so), and it does not count here.</p>
   <p>What is the game's:</p>
   <ul>
     <li>Convention: the AI picks each option in the proportion of the data when it can pay and has no planting

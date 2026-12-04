@@ -50,6 +50,7 @@ from .build import spain_unciv_wonders as wonders
 from .build import spain_unciv_almazara as almazara
 from .build import spain_unciv_raids as raids
 from .build import spain_unciv_escuela_infantil as nursery
+from .build import spain_unciv_repoblar as repoblar
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
@@ -76,7 +77,7 @@ AUTHOR = "DjinnFoundry"
 ICON = "ResourceIcons/{name}"  # a resource's region in the atlas, and its image in Images/ (.png)
 PORTRAIT, NATION_ICON = "NationPortraits/{name}", "NationIcons/{name}"  # a nation's emblem and its city-banner icon
 BUILDING_ICON = "BuildingIcons/{name}"  # a buildable wonder's icon, and the silo's
-IMPROVEMENT_ICON = "ImprovementIcons/{name}"  # a tile improvement's icon (the coastal watchtower's)
+IMPROVEMENT_ICON = "ImprovementIcons/{name}"  # a tile improvement's icon: the coastal watchtower's and the replanting's
 ATLAS = "game"  # the atlas Atlases.json lists: game.atlas and its page game.png
 ATLAS_COLUMNS = 10  # images per row of the atlas page
 TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translations are keyed by the English
@@ -154,6 +155,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         *nursery.icon_shapes())
     images[BUILDING_ICON.format(name=almazara.MILL)] = mill_icon()
     images[IMPROVEMENT_ICON.format(name=raids.IMPROVEMENT)] = improvement_icon(*raids.icon_shapes())
+    images[IMPROVEMENT_ICON.format(name=pick(summary["replant"]["name"], TEXT_LANG))] = sapling_icon()
     return {
         "jsons/ModOptions.json": json_bytes(options),
         "jsons/TileResources.json": json_bytes(tile_resources_json()),
@@ -181,8 +183,8 @@ def buildings_json(summary: dict) -> list[dict]:
 
 
 def tile_improvements_json(summary: dict) -> list[dict]:
-    """jsons/TileImprovements.json: the coastal watchtower (A233)."""
-    return raids.improvements(summary)
+    """jsons/TileImprovements.json: the coastal watchtower (A233) and the replanting of a felled forest (E577)."""
+    return raids.improvements(summary) + [repoblar.improvement_json(summary["replant"])]
 
 
 def tile_resources_json() -> list[dict]:
@@ -301,6 +303,27 @@ def mill_icon() -> bytes:
     holes = [circle(50, 50, 8, 16)] + [oval(50 + 24 * math.cos(a), 50 + 24 * math.sin(a), 11, 2.2, a)
                                        for a in (0.3, 0.3 + math.pi / 2, 0.3 + math.pi, 0.3 + 3 * math.pi / 2)]
     return silhouette_icon(stone, OUTLINE, stone, holes=holes)
+
+
+SAPLING = (70, 120, 52)  # the green of a young pine
+EARTH = (104, 76, 50)
+
+
+def grown(polygon, by: float):
+    """A polygon pushed `by` px away from its centroid (an outline around it)."""
+    cx, cy = sum(x for x, _ in polygon) / len(polygon), sum(y for _, y in polygon) / len(polygon)
+    out = []
+    for x, y in polygon:
+        d = math.hypot(x - cx, y - cy) or 1.0
+        out.append((x + (x - cx) / d * by, y + (y - cy) / d * by))
+    return out
+
+
+def sapling_icon() -> bytes:
+    """The replanting's improvement icon: a young green pine on a mound of brown earth, over the cream outline."""
+    trunk, mound, *tiers = repoblar.icon_shapes()
+    return silhouette_icon(tiers, SAPLING, [grown(p, 3.0) for p in (trunk, mound, *tiers)],
+                           extra=[([trunk, mound], EARTH)])
 
 
 # The mod's resources → their icon (each new mod resource needs one: mod_entries fails without it).
@@ -477,6 +500,7 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
     pairs += almazara.translations(summary["olive_mill"], lang)  # the olives, the oil and the mill
     pairs += raids.translations(summary["coast_raids"], lang)  # the coastal watchtower
     pairs += nursery.translations(summary["nursery_school"], lang)
+    pairs += repoblar.translations(summary["replant"], lang)
     for source, target in pairs:
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")
@@ -704,14 +728,18 @@ def drought_fields(summary: dict, lang: str) -> dict:
     }
 
 
+OF = {"es": "{n} de {total}", "en": "{n} of {total}"}  # the aftermath table's provinces with a figure
+
+
 def aftermath_fields(summary: dict, lang: str) -> dict:
     """The fire aftermath's numbers for the page and the README as `lang` writes them, its table by year as rows of
-    cells (`aftermath_rows`), and the communities without a figure (`aftermath_unreported`) or without a total
-    (`aftermath_no_total`) by year."""
+    cells (`aftermath_rows`, with the provinces that have a figure that year), and the communities without a figure
+    (`aftermath_unreported`) or without first and second planting (`aftermath_no_split`) by year."""
     a = summary["fire_aftermath"]
     n = lambda x: num(round(x), None, lang)
     rows = [[str(r["year"]), n(r["burnt_ha"]), n(r["protective_ha"] + r["productive_ha"]), n(r["productive_ha"]),
-             n(r["protective_ha"])] for r in a["by_year"]]
+             n(r["protective_ha"]), OF[lang].format(n=r["provinces_with_figure"], total=a["provinces"])]
+            for r in a["by_year"]]
 
     def by_year(key: str) -> str:
         return "; ".join(f"{r['year']}, {and_list([COMMUNITY_NAMES[c] for c in r[key]])[lang]}"
@@ -729,7 +757,7 @@ def aftermath_fields(summary: dict, lang: str) -> dict:
         "aftermath_cost_1": cost_1, "aftermath_cost_2": cost_2, "aftermath_cost_3": cost_3,
         "aftermath_turns": fire.REPLANT_TURNS, "aftermath_return": fire.TIMBER_RETURN,
         "aftermath_happiness": fire.PROTECTIVE_HAPPINESS, "aftermath_rows": rows,
-        "aftermath_unreported": by_year("unreported"), "aftermath_no_total": by_year("no_total"),
+        "aftermath_unreported": by_year("unreported"), "aftermath_no_split": by_year("no_split"),
         "aftermath_updated": a["planting_updated"],
     }
 
@@ -842,6 +870,21 @@ def nursery_fields(summary: dict, lang: str) -> dict:
             "nursery_share": game_copy.share_words(s["nation_0_2"] / 100, lang), "nursery_year": year}
 
 
+REPLANT_TECH = tr("Minería", "Mining")  # Unciv's Spanish (Spanish.properties)
+REPLANT_TERRAINS = tr("sabana, pradera, tundra o colinas", "plains, grassland, tundra or hills")  # Unciv's words
+
+
+def replant_fields(summary: dict, lang: str) -> dict:
+    """The replanting's name, rules and MITECO's exact figures for the page and the README in `lang`."""
+    r = summary["replant"]
+    split = r["second_ha"] + r["first_ha"]
+    return {"replant_name": pick(r["name"], lang), "replant_tech": pick(REPLANT_TECH, lang), "replant_turns": r["turns"],
+            "replant_terrains": pick(REPLANT_TERRAINS, lang), "replant_from": r["years"][0], "replant_to": r["years"][1],
+            "replant_second": num(r["second_ha"], None, lang), "replant_split": num(split, None, lang),
+            "replant_second_pct": pct(r["second_ha"] / split, 1, lang),
+            "replant_marras": num(r["replacement_ha"], None, lang)}
+
+
 def markdown_rows(rows: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(row) + " |" for row in rows)
 
@@ -870,7 +913,8 @@ def readme(country: Country, summary: dict) -> str:
         return {f"{k}_{lang}": v for k, v in f.items()}
 
     def wonder_texts(lang: str) -> dict:
-        f = wonder_fields(summary, lang) | silo_fields(summary, lang) | nursery_fields(summary, lang)
+        f = (wonder_fields(summary, lang) | silo_fields(summary, lang) | nursery_fields(summary, lang)
+             | replant_fields(summary, lang))
         f["wonder_rows"] = markdown_rows(f["wonder_rows"])
         return {f"{k}_{lang}": v for k, v in f.items()}
 
@@ -918,8 +962,8 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
                                for o in country.langs if o != lang),
     }
     fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
-             | silo_fields(s, lang) | nursery_fields(s, lang) | drought_fields(s, lang) | canadas_fields(s, lang)
-             | raids_fields(s, lang) | choice_labels(s, lang))
+             | silo_fields(s, lang) | nursery_fields(s, lang) | replant_fields(s, lang) | drought_fields(s, lang)
+             | canadas_fields(s, lang) | raids_fields(s, lang) | choice_labels(s, lang))
     text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6)),  # the counts' sources; all but the cost
                     "rogation_rows": (0, 1)}
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))

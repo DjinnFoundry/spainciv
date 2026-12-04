@@ -37,7 +37,8 @@ lists the public data behind the map.
   value per m² (by province), religious weddings (Spain has no religion census) and burnt area (EFFIS); public finance:
   income tax per return and as a share of gross income (AEAT), town hall spending, local taxes and debt per inhabitant
   (Ministerio de Hacienda); longevity: life
-  value per m² (by province), religious weddings (Spain has no religion census), burnt area (EFFIS), and livestock
+  value per m² (by province), religious weddings (Spain has no religion census), burnt area (EFFIS), hectares planted
+  per 100 burnt by province (MITECO's forestry yearbook against EFFIS), and livestock
   units per km² and the main species by agricultural comarca (INE Censo Agrario 2020); longevity: life
   expectancy at birth and at 65, the oldest old (85+ among 65+), centenarians and longevity zones; heritage, museums, castles
   and bullrings (Wikidata), ancient peoples, languages, Blue Flag beaches, the spas of the Imserso Thermal
@@ -155,7 +156,8 @@ lists the public data behind the map.
   Spain; how many there are (one a season for all of Spain, against about 30 in EFFIS) is a game convention. Two
   chains of events follow real rules and counts: after a fire you replant or let the land regrow, with the AI choosing
   in the proportion of what Spain planted against what burnt; and a fiesta climbs from regional to national and
-  international tourist interest with the waits of Orden ICT/851/2019. Seven Spanish monuments can be built as
+  international tourist interest with the waits of Orden ICT/851/2019. A worker can replant a felled forest, which
+  vanilla Unciv never brings back. Seven Spanish monuments can be built as
   wonders: name, date and place from Wikidata, cost, technology and effects copied from a Civilization V wonder of the
   same era ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). A city with Scientific Theory
   can build a nursery school, whose Civilopedia quotes the Ministry of Education's enrolment rates of children aged 0

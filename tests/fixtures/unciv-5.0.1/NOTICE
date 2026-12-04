@@ -8,5 +8,5 @@ Morgenstern and the Unciv contributors, under the Mozilla Public License 2.0 (ht
 - refs/Stats.schema.json: docs/Modders/schemas/refs/Stats.schema.json
 
 Source: https://raw.githubusercontent.com/yairm210/Unciv/5.0.1/docs/Modders/schemas/
-tests/test_unciv.py validates the mod's jsons/Buildings.json against them, and tests/test_spain_unciv_raids.py its
-jsons/TileImprovements.json.
+tests/test_unciv.py validates the mod's jsons/Buildings.json and jsons/TileImprovements.json against them, and
+tests/test_spain_unciv_raids.py the coastal watchtower in jsons/TileImprovements.json.
