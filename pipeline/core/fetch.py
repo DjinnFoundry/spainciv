@@ -449,6 +449,7 @@ def download_many(
     headers: dict | None = None,
     delay: float = 0.0,
     flush_every: int = 100,
+    cafile: Path | None = None,
 ) -> list[Path]:
     """download() of many (url, rel_path) pairs of one server over a single kept-alive connection.
 
@@ -458,6 +459,7 @@ def download_many(
     server's Last-Modified), written every `flush_every` files and when the batch ends or fails, so an interrupted
     batch resumes where it stopped. HTTP 5xx, 429 and dropped connections are retried (RETRIES attempts, the
     connection reopened); any other status raises urllib.error.HTTPError. Returns the paths, in the order of `items`.
+    `cafile` is an extra root certificate to trust, as in download().
     """
     if not items:
         return []
@@ -468,7 +470,7 @@ def download_many(
         raise OfflineError(f"--offline: {len(todo)} files of {source_id} are not cached (first {todo[0][0]})")
     if todo:
         print(f"    ↓ {len(todo)} files from {scheme}://{host} over one connection")
-    conn = _KeptAlive(scheme, host, timeout)
+    conn = _KeptAlive(scheme, host, timeout, cafile)
     pending: dict[str, dict] = {}
     req_headers = {"User-Agent": USER_AGENT, "Connection": "keep-alive", **(headers or {})}
     try:

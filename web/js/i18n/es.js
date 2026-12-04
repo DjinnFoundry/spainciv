@@ -58,6 +58,7 @@ import vuelta from "./es/vuelta.js";
 import huelgas from "./es/huelgas.js";
 import patentes from "./es/patentes.js";
 import sismo from "./es/sismo.js";
+import edificado from "./es/edificado.js";
 import empleoPublico from "./es/empleoPublico.js";
 import bodas from "./es/bodas.js";
 import camino from "./es/camino.js";
@@ -67,4 +68,4 @@ import agosto from "./es/agosto.js";
 import oficios from "./es/oficios.js";
 import vida from "./es/vida.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...ahora, ...clima, ...embalses, ...escasez, ...cortes, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...unDia, ...avisos, ...mudarte, ...apellidos, ...nombres, ...chimeneas, ...tuberias, ...canadas, ...calzadas, ...play, ...railHistory, ...batallas, ...titulos, ...incendios, ...rutas, ...trenCoche, ...idaVuelta, ...playa, ...rci, ...cien, ...hermanados, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas, ...vuelta, ...huelgas, ...patentes, ...sismo, ...empleoPublico, ...camino, ...bodas, ...recetario, ...rango, ...agosto, ...vida, ...parque, ...oficios };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...ahora, ...clima, ...embalses, ...escasez, ...cortes, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...unDia, ...avisos, ...mudarte, ...apellidos, ...nombres, ...chimeneas, ...tuberias, ...canadas, ...calzadas, ...play, ...railHistory, ...batallas, ...titulos, ...incendios, ...rutas, ...trenCoche, ...idaVuelta, ...playa, ...rci, ...cien, ...hermanados, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas, ...vuelta, ...huelgas, ...patentes, ...sismo, ...edificado, ...empleoPublico, ...camino, ...bodas, ...recetario, ...rango, ...agosto, ...vida, ...parque, ...oficios };
