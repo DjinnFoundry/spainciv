@@ -137,13 +137,14 @@ function one(x, lang) {
 }
 
 /** The phrase of a rate per 100,000: as sentence(), but under one it keeps its first decimal ("0,3"), as approx.js
- *  says a small figure. */
+ *  says a small figure; under 0.05, which that decimal would print as 0,0, it is "under" (the panel says nothing). */
 export function rateSentence(x, lang) {
+  if (x > 0 && x < 0.05) return { key: "under", n: "" };
   if (x > 0 && x < 0.95) return { key: "many", n: approx(x, lang) };
   return x > 0 && x < 1 ? one(x, lang) : sentence(x, lang);
 }
 
-/** The tooltip's lines for a province on day k: the deaths to that day, those of the day itself, AEMET's warning and,
+/** The tooltip's lines for a province on day k (the panel puts the province's name above them): the deaths to that day, those of the day itself, AEMET's warning and,
  *  for a day MoMo still corrects, the provisional note. Each line holds one rounded figure at most. tr(key, vars) is
  *  the i18n t(). */
 export function tipLines(doc, k, code, lang, tr) {

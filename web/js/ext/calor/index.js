@@ -3,14 +3,15 @@
 //
 //   lens "calor" in the hazards group, after AEMET's warnings (or the reservoirs): each land hex takes its province's
 //     heat-attributed deaths from 16 May to the chosen day per 100,000 residents, on one sqrt scale for every summer;
-//     its tooltip says the deaths to that day and on it, AEMET's heat warning that day and whether MoMo still corrects it
+//     its tooltip names the province and says the deaths to that day and on it, AEMET's heat warning that day and
+//     whether MoMo still corrects it
 //   mode "calor" (app/lensPanel.js): the standing lead (an estimate, not a count), Spain to that day, the day control
 //     (../week.js on daily dates: ◀ ▶ a day, PageUp/PageDown a summer, play «día a día» to the summer's last day), the
 //     summer's daily line for Spain or a province (a click on the map or the alphabetical picker) with AEMET's orange
 //     and red heat warnings under it, Spain's summers side by side, the exact figures, the notes and the links. No list
 //     of provinces in any order of value, anywhere (E706).
-//   URL hash: #lens=calor&calor_dia=2022-07-19; a day outside the summers is ignored and the panel opens on the last
-//     day of the data
+//   URL hash: #lens=calor&calor_dia=2022-07-19; the last day of the data, where the panel opens, is not written, and a
+//     day outside the summers is ignored
 // calor.json loads the first time the lens opens. A new day replaces the lens's values and repaints with refreshLens()
 // only, throttled by ../week.js's painter while the slider drags, so A18 and A26 stay intact.
 import { country } from "../../app/country.js";
@@ -26,10 +27,10 @@ const MODE = "calor";
 const LENS_ID = "calor";
 const HASH_KEY = "calor_dia";
 const PLAY_MS = 260; // a day a step while «día a día» plays at ×1
-// Warm and sober (OKLCH hue 60→85): lightness rises evenly from 0.32 to 0.88 and chroma from 0.012 to 0.135, so the
-// bottom is a dark near-grey (a zero day takes it and stays quiet) and the top a pale amber, with no alarm red and
-// nothing of the warnings' ramp. DECISIONS E704.
-const RAMP = ["#38322d", "#584839", "#796044", "#9b794e", "#bd9556", "#dfb25e", "#ffd066"];
+// Warm and sober (OKLCH hue 60→85): lightness rises evenly from 0.42 to 0.88 and chroma from 0.04 to 0.135, so the
+// bottom is a quiet brown (a zero takes it, and it must not pass for the grey outside the country) and the top a pale
+// amber, with no alarm red and nothing of the warnings' ramp. DECISIONS E704.
+const RAMP = ["#5e4837", "#795c40", "#947049", "#b08751", "#cb9e58", "#e6b65f", "#ffd066"];
 const LINE = "#ffd066", ORANGE = "#e08a3c", RED = "#c2453a", NO_ARCHIVE = "rgba(201,164,92,.12)";
 const CHART = { w: 328, h: 150, top: 12, left: 30, right: 6, line: 100, strip: [108, 126], axis: 140 };
 
@@ -62,7 +63,6 @@ export function install(app) {
     return a === k ? longDay(doc.dates[k]) : t("calor.span", { from: longDay(doc.dates[a], false), to: longDay(doc.dates[k]) });
   };
   const yearOf = (k) => doc.summers[M.summerOf(doc, k)];
-  const say = (key, vars) => t(key, vars);
 
   // --- the lens ----------------------------------------------------------------------------------------------------
   function draw() {
@@ -74,7 +74,9 @@ export function install(app) {
 
   lens.tip = (i) => {
     const code = provinceOf(i);
-    return code && doc && day != null ? M.tipLines(doc, day, code, lang(), say) : null;
+    if (!code || !doc || day == null) return null;
+    const lines = M.tipLines(doc, day, code, lang(), t);
+    return lines.length ? [t("calor.tip", { name: nameOf(code), span: span(day) }), ...lines] : null;
   };
 
   // --- the panel ---------------------------------------------------------------------------------------------------
@@ -134,7 +136,7 @@ export function install(app) {
   }
 
   app.hash.register(HASH_KEY, {
-    get: () => (!panel.dock ? null : doc && day != null ? doc.dates[day] : wanted),
+    get: () => (!panel.dock ? null : doc && day != null ? (day === doc.dates.length - 1 ? null : doc.dates[day]) : wanted),
     set(v) {
       if (v == null || !isoDay(v) || app.hash.value("lens") !== LENS_ID) return;
       if (!doc) {
@@ -187,10 +189,10 @@ export function install(app) {
       .map(([c, name]) => `<option value="${esc(c)}">${esc(name)}</option>`).join("");
     dock.innerHTML = `
       <div class="wk-top">${panelHead("", t("calor.close"))}
-      <p class="cv-caveat">${esc(t("calor.lead"))}</p>
       <p class="wk-big"><span class="wk-where muted" data-where></span></p>
       <p data-spain></p>
       ${weekControls(labels, doc.dates)}</div>
+      <p class="cv-caveat">${esc(t("calor.lead"))}</p>
       ${panelKey()}
       <label class="wk-steps"><span class="muted">${esc(t("calor.pick"))}</span>
         <span class="wk-year"><select data-pick aria-label="${esc(t("calor.pick"))}">${options}</select></span></label>
@@ -277,7 +279,9 @@ export function install(app) {
         [t("calor.exact.aemet", { name }), wn.o == null ? t("calor.exact.none")
           : t("calor.exact.aemetValue", { o: int(wn.o), of: int(wn.of), r: int(wn.r) })]);
     }
-    rows.push([t("calor.exact.outside", { year }), fx(doc.outside[year])], [t("calor.exact.padron"), String(doc.pop_year[year])],
+    const outside = String(year) === doc.data_until.slice(0, 4)
+      ? t("calor.exact.outsidePartial", { year, date: longDay(doc.data_until) }) : t("calor.exact.outside", { year });
+    rows.push([outside, fx(doc.outside[year])], [t("calor.exact.padron"), String(doc.pop_year[year])],
       [t("calor.exact.data"), doc.vintage]);
     return rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
   }
@@ -311,7 +315,7 @@ export function install(app) {
     }
     if (rate.key !== "zero" && rate.key !== "under") lines.push(t(`calor.rate.${rate.key}`, { n: rate.n }));
     lines.push(t(`calor.day.${d.key}`, { n: d.n }),
-      ...(picked === M.SPAIN ? M.spainWarningLines(doc, day, say) : [t(`calor.aviso.${M.warning(doc, day, picked).state}`)]));
+      ...(picked === M.SPAIN ? M.spainWarningLines(doc, day, t) : [t(`calor.aviso.${M.warning(doc, day, picked).state}`)]));
     if (M.provisional(doc, day)) lines.push(t("calor.provisional"));
     q("[data-picked]").textContent = lines.join(" ");
     if (charted !== `${picked}|${a}`) drawChart();

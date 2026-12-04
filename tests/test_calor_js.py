@@ -91,6 +91,11 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got[2], [["calor.avisoES.many", {"n": "3"}], ["calor.avisoES.red", {"n": "1"}]])
         self.assertEqual(got[3], [["calor.aviso.noarchive", {}]])
 
+    def test_a_rate_that_would_print_as_zero_is_under(self):
+        # Spain on 2018-06-10: 0.06 deaths to date over 46.7 million is 0.0001 per 100,000, not «0,0»
+        got = run("out([0.0001, 0.049, 0.05].map((x) => M.rateSentence(x, 'es')));")
+        self.assertEqual(got, [{"key": "under", "n": ""}, {"key": "under", "n": ""}, {"key": "many", "n": "0,1"}])
+
     def test_sentences_pass_the_web_copy_rules(self):
         cases = [0, 0.3, 0.97, 1, 1.3, 2.4, 55.29, 230.4, 5805.7]
         got = run(f"out({json.dumps(cases)}.map((x) => ['es', 'en'].map((l) => [M.sentence(x, l), M.rateSentence(x, l)])));")
@@ -115,42 +120,139 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got[7][0][0]["n"], "unas 230")
 
 
+def open_panel(link: str, then: str = "", lang: str = "es", doc: dict | None = None):
+    """The extension on Spain's map, with the warnings lens installed first (the calor lens follows it); calor.json is
+    `doc` when given, else Spain's built file."""
+    return run_panel(f"""
+        setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{lang}-ES', data: ['avisos', 'calor'] }} }}, null);
+        globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
+        globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+        globalThis.addEventListener ??= () => {{}};
+        globalThis.removeEventListener ??= () => {{}};
+        const CALOR = {json.dumps(doc)};
+        const app = spainApp({json.dumps(link)});
+        const els = new Map(), loads = [];
+        const keep = (el) => Object.assign(el, {{ querySelector: (sel) => (els.has(sel) || els.set(sel, keep(fakeEl())), els.get(sel)) }});
+        app.ui.dock = () => (app.dockEl = keep(fakeEl()));
+        Object.assign(app, {{ requestDraw() {{}}, invalidate() {{ app.invalidated = true; }}, cam: {{ scale: 1 }},
+                             loadData: async (n) => (loads.push(n), n === 'calor' && CALOR ? structuredClone(CALOR) : file(n)) }});
+        (await import('./web/js/ext/avisos/index.js')).install(app);
+        (await import('./web/js/ext/calor/index.js')).install(app);
+        const settle = async () => {{ for (let i = 0; i < 6; i++) await tick(); }};
+        await settle();
+        const cellOf = (code) => w.raw.owner.findIndex((o) => o >= 0 && w.raw.states[o].fips === code);
+        const dia = () => app.keys.get('calor_dia').get();
+        {then}
+        await settle();
+        const lens = app.state.lens;
+        out({{ mode: app.mode, lens: lens?.id ?? null, dia: dia(), loads,
+               title: els.get('.lens-panel-head h2')?.textContent ?? null, spain: els.get('[data-spain]')?.textContent ?? null,
+               where: els.get('[data-where]')?.textContent ?? null, picked: els.get('[data-picked]')?.textContent ?? null,
+               pick: els.get('[data-pick]')?.value ?? null, dock: app.dockEl?.innerHTML ?? '',
+               summers: els.get('[data-summers]')?.innerHTML ?? '', exact: els.get('[data-exact]')?.innerHTML ?? '',
+               links: els.get('[data-links]')?.innerHTML ?? '', chart: els.get('[data-svg]')?.innerHTML ?? '',
+               caption: els.get('[data-caption]')?.innerHTML ?? '',
+               painted: lens?.values?.filter((v) => v != null).length ?? 0, heading: lens?.heading ?? null,
+               domain: lens?.domain ?? null, invalidated: !!app.invalidated, refreshed: app.refreshed,
+               order: [...app.lensById.keys()].filter((id) => /^(avisos|calor)$/.test(id)),
+               tip: lens?.tip ? lens.tip(cellOf('08')) : null, ...(typeof extra === 'undefined' ? {{}} : extra) }});
+    """, PANEL + PANEL_SPAIN)
+
+
+def synthetic(**avisos) -> dict:
+    """tests/test_calor.py's calor.json, in Spanish: the summer of 2017 (16 May to 30 September, AEMET's archive from
+    1 June) and 16-20 May 2018 (the archive ends on the 19th); Madrid 0.5 deaths a day, Sevilla 0.25."""
+    from pipeline.core import lang
+    from test_calor import built
+
+    doc = lang.split(built(), ("es", "en"))[0]
+    doc["avisos"].update(avisos)
+    return doc
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class InteractionTest(unittest.TestCase):
+    """The panel's controls on a made-up calor.json, so they run without Spain's built file."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = synthetic()
+
+    def open(self, link: str, then: str = "", **kw):
+        return open_panel(link, then, doc=kw.pop("doc", self.doc), **kw)
+
+    def test_the_last_day_is_not_written_in_the_link(self):
+        self.assertIsNone(self.open("#lens=calor")["dia"])
+        got = self.open("#lens=calor&calor_dia=2017-07-19")
+        self.assertEqual(got["dia"], "2017-07-19")
+        self.assertIsNone(self.open("#lens=calor&calor_dia=2018-05-20")["dia"])
+
+    def test_play_from_the_summers_last_day_starts_on_its_first_and_stops_at_its_end(self):
+        wait = "await new Promise((r) => setTimeout(r, 2000)); await settle();"
+        got = self.open("#lens=calor", then=f"""
+            els.get('[data-play]').onclick(); await tick();
+            globalThis.extra = {{ first: dia() }};
+            {wait}
+            Object.assign(extra, {{ end: dia(), pressed: els.get('[data-play]').attrs['aria-pressed'] }});""")
+        self.assertEqual(got["first"], "2018-05-16")
+        self.assertIsNone(got["end"])  # the last day of the data
+        self.assertEqual(got["pressed"], "false")
+        got = self.open("#lens=calor&calor_dia=2017-09-27", then=f"""
+            els.get('[data-play]').onclick();
+            {wait}
+            globalThis.extra = {{ pressed: els.get('[data-play]').attrs['aria-pressed'] }};""")
+        self.assertEqual(got["dia"], "2017-09-30")  # the summer's end, not the next summer
+        self.assertEqual(got["pressed"], "false")
+
+    def test_a_summer_bar_keeps_the_day_of_the_summer_clamped_to_its_last(self):
+        click = "els.get('[data-summers]').onclick({ target: { closest: () => ({ dataset: { year: '%s' } }) } }); await settle();"
+        got = self.open("#lens=calor&calor_dia=2017-07-19", then=f"""
+            {click % 2018} globalThis.extra = {{ to2018: dia(), title: els.get('.lens-panel-head h2').textContent }};
+            {click % 2017}""")
+        self.assertIsNone(got["to2018"])  # day 65 of 2017 is past 2018's five days: its last, the data's last
+        self.assertEqual(got["title"], "Muertes atribuidas al calor · verano de 2018")
+        self.assertEqual(got["dia"], "2017-05-20")  # from 2018's fifth day, 2017's fifth
+
+    def test_a_click_on_the_chart_picks_its_day(self):
+        click = ("els.get('[data-svg]').getBoundingClientRect = () => ({ left: 0, width: 328 });"
+                 " els.get('[data-svg]').onclick({ clientX: %s }); await settle(); extra.push(dia());")
+        got = self.open("#lens=calor&calor_dia=2017-07-19",
+                        then="globalThis.extra = [];" + "".join(click % x for x in (176, 0, 400, 30)))
+        self.assertEqual(got["0"], "2017-07-24")  # the middle of 138 days
+        self.assertEqual(got["1"], "2017-05-16")  # left of the axis: the summer's first
+        self.assertEqual(got["2"], "2017-09-30")  # right of it: the last
+        self.assertEqual(got["3"], "2017-05-16")
+
+    def test_the_chart_strip_when_the_archive_starts_partway_or_is_missing(self):
+        got = self.open("#lens=calor&calor_dia=2017-07-19")
+        self.assertIn("sin archivo de avisos", got["caption"])  # 16-31 May 2017 are before the archive
+        self.assertEqual(got["chart"].count("rgba(201,164,92,.12)"), 16)
+        got = self.open("#lens=calor&calor_dia=2017-07-19", doc=synthetic(first="2019-01-01", last="2019-12-31"))
+        self.assertIn("AEMET no tiene archivo de avisos de este verano.", got["caption"])
+        self.assertNotIn("aviso naranja", got["caption"])
+
+    def test_the_tooltip_names_the_province(self):
+        got = self.open("#lens=calor&calor_dia=2017-07-19")
+        self.assertEqual(got["tip"][0], "Provincia de Barcelona, del 16 de mayo al 19 de julio de 2017:")
+        self.assertEqual(got["tip"][1], "El modelo MoMo no atribuye al calor ninguna muerte.")
+        got = self.open("#lens=calor&calor_dia=2017-07-19", lang="en")
+        self.assertEqual(got["tip"][0], "Barcelona province, from 16 May to 19 July 2017:")
+
+    def test_the_outside_figure_of_the_data_year_says_to_when(self):
+        self.assertIn("España, resto de 2018 fuera del verano, hasta el 20 de mayo de 2018", self.open("#lens=calor")["exact"])
+        exact = self.open("#lens=calor&calor_dia=2017-07-19")["exact"]
+        self.assertIn("España, resto de 2017 fuera del verano<", exact)
+
+    def test_the_caveat_scrolls_below_the_sticky_controls(self):
+        dock = self.open("#lens=calor")["dock"]
+        self.assertLess(dock.index("</div>"), dock.index("cv-caveat"))  # out of .wk-top
+
+
 @unittest.skipUnless(NODE and SPAIN_FILE.exists(), "node is not installed or calor.json is not built")
 class PanelTest(unittest.TestCase):
-    """The extension on Spain's data, with the warnings lens installed first (the calor lens follows it)."""
+    """The extension on Spain's built calor.json (a local preview while MoMo's licence is undecided, DECISIONS F298)."""
 
-    def open(self, link: str, then: str = "", lang: str = "es"):
-        return run_panel(f"""
-            setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{lang}-ES', data: ['avisos', 'calor'] }} }}, null);
-            globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
-            globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
-            globalThis.addEventListener ??= () => {{}};
-            globalThis.removeEventListener ??= () => {{}};
-            const app = spainApp({json.dumps(link)});
-            const els = new Map(), loads = [];
-            const keep = (el) => Object.assign(el, {{ querySelector: (sel) => (els.has(sel) || els.set(sel, keep(fakeEl())), els.get(sel)) }});
-            app.ui.dock = () => (app.dockEl = keep(fakeEl()));
-            Object.assign(app, {{ requestDraw() {{}}, invalidate() {{ app.invalidated = true; }}, cam: {{ scale: 1 }},
-                                 loadData: async (n) => (loads.push(n), file(n)) }});
-            (await import('./web/js/ext/avisos/index.js')).install(app);
-            (await import('./web/js/ext/calor/index.js')).install(app);
-            const settle = async () => {{ for (let i = 0; i < 6; i++) await tick(); }};
-            await settle();
-            const cellOf = (code) => w.raw.owner.findIndex((o) => o >= 0 && w.raw.states[o].fips === code);
-            {then}
-            await settle();
-            const lens = app.state.lens;
-            out({{ mode: app.mode, lens: lens?.id ?? null, dia: app.keys.get('calor_dia').get(), loads,
-                   title: els.get('.lens-panel-head h2')?.textContent ?? null, spain: els.get('[data-spain]')?.textContent ?? null,
-                   where: els.get('[data-where]')?.textContent ?? null, picked: els.get('[data-picked]')?.textContent ?? null,
-                   pick: els.get('[data-pick]')?.value ?? null, dock: app.dockEl?.innerHTML ?? '',
-                   summers: els.get('[data-summers]')?.innerHTML ?? '', exact: els.get('[data-exact]')?.innerHTML ?? '',
-                   links: els.get('[data-links]')?.innerHTML ?? '', chart: els.get('[data-svg]')?.innerHTML ?? '',
-                   painted: lens?.values?.filter((v) => v != null).length ?? 0, heading: lens?.heading ?? null,
-                   domain: lens?.domain ?? null, invalidated: !!app.invalidated, refreshed: app.refreshed,
-                   order: [...app.lensById.keys()].filter((id) => /^(avisos|calor)$/.test(id)),
-                   tip: lens?.tip ? lens.tip(cellOf('08')) : null, ...(typeof extra === 'undefined' ? {{}} : extra) }});
-        """, PANEL + PANEL_SPAIN)
+    open = staticmethod(open_panel)
 
     def test_a_link_opens_the_lens_on_its_day(self):
         doc = json.loads(SPAIN_FILE.read_text())
@@ -174,9 +276,16 @@ class PanelTest(unittest.TestCase):
 
     def test_no_day_or_a_day_outside_the_summers_opens_the_last_day(self):
         doc = json.loads(SPAIN_FILE.read_text())
+        year = doc["dates"][-1][:4]
         for link in ("#lens=calor", "#lens=calor&calor_dia=2022-12-01", "#lens=calor&calor_dia=2010-07-01"):
             got = self.open(link)
-            self.assertEqual(got["dia"], doc["dates"][-1], link)
+            self.assertIsNone(got["dia"], link)  # the default day is not written
+            self.assertEqual(got["title"], f"Muertes atribuidas al calor · verano de {year}", link)
+
+    def test_a_tiny_rate_is_not_printed_as_zero(self):
+        got = self.open("#lens=calor&calor_dia=2018-06-10")
+        self.assertNotIn("0,0 por cada", got["picked"])
+        self.assertNotIn("Son ", got["picked"])
 
     def test_a_map_click_charts_a_province_and_no_list_ranks_them(self):
         got = self.open("#lens=calor&calor_dia=2022-07-19", then="app.emit('mapclick', { cell: cellOf('08') });")
