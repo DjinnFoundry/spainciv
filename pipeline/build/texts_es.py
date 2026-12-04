@@ -352,6 +352,23 @@ SOURCES = {
         "used_for": ["Lentes de COVID-19: casos notificados, hospitalizaciones y defunciones notificadas por 100.000 "
                      "habitantes y provincia, semana a semana"],
     },
+    "isciii_momo": {
+        "title": "MoMo, vigilancia diaria de la mortalidad: defunciones por todas las causas atribuibles al calor, por "
+        "provincia y día",
+        "publisher": "Centro Nacional de Epidemiología, Instituto de Salud Carlos III (ISCIII)",
+        "license": "No publica licencia y el aviso legal del ISCIII reserva la reproducción. Pendiente de la decisión de "
+        "David (DECISIONS F298): se propone el mismo régimen que F98 (Ley 37/2007, RD 1495/2011), citando «MoMo, Centro "
+        "Nacional de Epidemiología (ISCIII)» y la fecha de los datos, sin desnaturalizarlos; el ISCIII no avala este mapa",
+        "description": "MoMo compara las defunciones por todas las causas de cada día, inscritas en los registros "
+        "civiles, con las que espera un modelo a partir de los años anteriores, y estima cuántas se deben al calor o al "
+        "frío: cuando la temperatura máxima (o mínima) acumulada de los últimos 7 días pasa el umbral de la provincia que "
+        "fija el Ministerio de Sanidad. Son estimaciones de un modelo estadístico, no un recuento de certificados de "
+        "defunción; el propio MoMo advierte que no sirven para dar números de defunciones por una causa concreta. Los "
+        "datos cambian hacia atrás, sobre todo los de los últimos 28 días, que llevan una corrección por el retraso en "
+        "la notificación.",
+        "used_for": ["Lente de muertes atribuidas al calor: defunciones que MoMo atribuye al calor por 100.000 "
+                     "habitantes y provincia, día a día del 16 de mayo al 30 de septiembre"],
+    },
     "corine": {
         "title": "CORINE Land Cover 2018 (a través del WMS de ocupación del suelo de la IDEE)",
         "publisher": "Servicio de Vigilancia Terrestre de Copernicus (AEMA); servido por el Instituto Geográfico Nacional (IDEE)",
