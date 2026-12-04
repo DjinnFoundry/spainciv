@@ -6,6 +6,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Los oficios de tu ciudad, en «Tres ciudades».** El censo de 2024 por ocupación (INE, tablas 69991 y 69959) dice en
+  qué trabajan los vecinos de cada hexágono: profesionales y técnicos, artesanos y operarios, campo y pesca, servicios y
+  ventas, y dirección, oficina y ocupaciones elementales. Una ciudad con más profesionales y técnicos que el conjunto de
+  España suma un 10 % más de su Ciencia; con más artesanos y operarios, de su Producción; con más gente del campo y la
+  pesca, de su Comida. Es una regla del juego y va aparte, en la columna 🧰 Oficios. La vista previa y la tarjeta de la
+  ciudad dibujan la barra de los cinco oficios con una frase; las cifras del borde incluyen lo que ganaría o perdería
+  la ciudad, y un hexágono que la deja por debajo de España lo dice. El registro cuenta los oficios que gana o pierde
+  cada ciudad y «Cifras exactas y fuentes» da cada grupo frente a España. Los municipios de menos de 500 habitantes,
+  sin dato del INE, reciben su parte del resto de la provincia, marcada como estimado. Los códigos pasan a `P3`; uno
+  `P2` se juega otra vez con las reglas de hoy y avisa. `partida.json` crece de 408 a 528 kB (de 162 a 209 kB con gzip)
+  (A349-A351, E659-E661, F283).
 - **Voto por candidatura.** Una cuarta lente en el panel de elecciones pinta la parte del voto que se llevó cada candidatura en cada hexágono, en las 16 generales de 1977 a 2023 y con la reproducción una a una. Un selector elige la candidatura (las que tienen al menos el 1 % del voto de España o el 10 % de alguna provincia), un bloque (izquierda, derecha, centro, nacionalistas y regionalistas) o el resto; la clasificación en bloques es del mapa, con una regla para todos, y el panel enlaza el criterio de cada partido (`bloques.csv`). La URL lleva la opción (`#lens=voto&partido=PSOE`). Las generales de julio de 2023 van ahora por sección censal: los resultados de cada mesa, sumados por sección del INE, se reparten entre los hexágonos que cubre cada sección, así que Madrid, Barcelona o Valencia ya no salen de un solo color (A290, A291, E590-E595, F250, F251).
 - **El explorador de «Tres ciudades».** Las cifras de la partida enseñan solo lo que conoces: tus territorios, su frontera y lo que ha visto el explorador; de un sitio sin conocer solo ves el terreno, como en el tooltip. «Mandar al explorador», junto a «Fin del turno», descubre un hexágono un paso más allá de tu frontera (o donde podrías fundar, antes de la primera ciudad) y sus vecinos de tierra, y gasta el turno. Con una ciudad elegida, lo que vio cerca de ella lleva sus puntos más tenues. Medido en Aragón: explorar antes de fundar cuesta 568 puntos, y una estrategia que mira un paso más con todo conocido da 505 más que la que elige el mejor borde. El código pasa a `P2` y los enlaces `P1` siguen abriéndose (A200, E500-E502, F200).
 - **Entorno en «Tres ciudades».** Cada hexágono de tus ciudades rinde un 10 % más de Comida, Producción, Ciencia y

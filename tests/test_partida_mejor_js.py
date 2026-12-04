@@ -94,9 +94,9 @@ class SearchTest(unittest.TestCase):
             const g = P.newGame(d, 'free');
             P.found(g, inAragon('Zaragoza'));
             const year = P.playYear(g), border = P.frontier(g, 0);
-            const best = Math.max(...border.map((c) => P.hexGain(g, c)));
+            const best = Math.max(...border.map((c) => P.hexGain(g, c, 0)));
             const c = M.mostPoints(g, 0, new Set(), year), skip = M.mostPoints(g, 0, new Set([c]), year);
-            out({ c, top: border.filter((x) => P.hexGain(g, x) === best)[0], skip, inBorder: border.includes(skip),
+            out({ c, top: border.filter((x) => P.hexGain(g, x, 0) === best)[0], skip, inBorder: border.includes(skip),
                   look: border.includes(M.lookahead(g, 0, new Set(), year)) });
         """)
         self.assertEqual(got["c"], got["top"])
@@ -104,17 +104,17 @@ class SearchTest(unittest.TestCase):
         self.assertTrue(got["inBorder"] and got["look"])
 
     def test_aragon_beats_the_measures_of_e373_and_e379(self):
-        # E373 with the entorno (E505): Zaragoza, Huesca and Teruel in turn 1, every border the one with the most points
-        # (hexGain): 6,740. E379 with the entorno: the best single city of Aragón, Zaragoza on the Ebro, 5,216.
+        # E373 with the entorno and the oficios (E661): Zaragoza, Huesca and Teruel in turn 1, every border the one with
+        # the most points (hexGain): 6,981. E379 likewise: the best single city of Aragón, Zaragoza on the Ebro, 5,447.
         got = run("""
             const g = P.newGame(d, 'free');
             for (const n of ['Zaragoza', 'Huesca', 'Teruel']) P.found(g, inAragon(n));
             M.autoplay(g, M.mostPoints);
             out(P.score(g).total);
         """)
-        self.assertEqual(got, 6740)
-        self.assertGreater(BEST["best"]["02"]["total"], 6740)
-        self.assertGreater(BEST["best"]["02"]["total"], 5216)
+        self.assertEqual(got, 6981)
+        self.assertGreater(BEST["best"]["02"]["total"], 6981)
+        self.assertGreater(BEST["best"]["02"]["total"], 5447)
 
 
 @unittest.skipUnless(T.G.NODE, "node is not installed")
@@ -161,9 +161,9 @@ class NotaTest(unittest.TestCase):
             out({ key: N.referenceKey(g), total: P.score(g).total, bench: b.total, r: N.rating(P.score(g).total, b),
                   s: N.notaSentence(g, b, 'es'), same: N.benchmark(d, g) === b });
         """)
-        self.assertEqual((got["key"], got["total"], got["bench"]), ("02", 2969, BEST["best"]["02"]["total"]))
-        self.assertAlmostEqual(got["r"], 2969 / BEST["best"]["02"]["total"])
-        self.assertEqual(got["s"], "Tu partida suma más del 17 % de los puntos de la mejor que encontró el juego.")
+        self.assertEqual((got["key"], got["total"], got["bench"]), ("02", 3102, BEST["best"]["02"]["total"]))
+        self.assertAlmostEqual(got["r"], 3102 / BEST["best"]["02"]["total"])
+        self.assertEqual(got["s"], "Tu partida suma casi el 18 % de los puntos de la mejor que encontró el juego.")
         self.assertTrue(got["same"])  # played once per data and key
 
     def test_a_free_game_is_compared_with_all_of_spain(self):
@@ -228,7 +228,8 @@ const app = { state: { highlight: null }, data: { states: load('states') }, cam:
   highlightBounds: () => ({ x0: 0, y0: 0, x1: 1, y1: 1 }), ui: { toast: noop }, setLens: noop, lensById: lenses };
 function element(sel) {
   const on = {};
-  return { sel, onclick: null, focus: noop, scrollIntoView: noop, addEventListener: (ev, f) => (on[ev] = f), fire: (ev, e) => on[ev](e) };
+  return { sel, onclick: null, innerHTML: '', focus: noop, scrollIntoView: noop, querySelectorAll: () => [],
+           addEventListener: (ev, f) => (on[ev] = f), fire: (ev, e) => on[ev](e) };
 }
 const el = { innerHTML: '', wired: new Map(), querySelectorAll: () => [],
   querySelector(sel) {
@@ -311,6 +312,50 @@ class PanelTest(unittest.TestCase):
         self.assertFalse(got["reopened"]["pressed"])
         self.assertEqual(got["moded"]["draw"]["rings"], 0)
         self.assertFalse(got["moded"]["pressed"] or got["moded"]["legend"])
+
+    def test_the_oficios_in_the_panel(self):
+        # A350: the founding preview and the city card carry the bar, its sentence and the Oficios chip; a border hex
+        # that takes the city below Spain in a trade (or above it) says so; the rules and the exact figures have theirs.
+        for lang in ("es", "en"):
+            got = self.panel("""
+                // The first site of Aragón, in cell order, with a trade and a border hex that flips one.
+                const game = (c) => { const g = P.newGame(d, 'daily', ARAGON_DAY); P.explore(g, c); P.endTurn(g); return g; };
+                let site = -1, flip = -1, mix = null;
+                for (const c of d.part.cells) {
+                  if (d.regionOf(c) !== '02') continue;
+                  const g = game(c), ring = P.ring(g, c);
+                  if (!O.oficiosBonuses(d, ring).length) continue;
+                  P.found(g, c);
+                  flip = P.frontier(g, 0).find((x) => O.flipSentences(d, g.cities[0].cells, x).length) ?? -1;
+                  if (flip >= 0) { site = c; mix = O.mixSentence(d, ring, LANG); break; }
+                }
+                const tab = tabOn(ARAGON_DAY);
+                el.find('.pt-explore').onclick(); // the explorer sees the site first (E500), using up turn 1
+                tab.click(site);
+                el.find('.pt-end-turn').onclick();
+                tab.hover(site);
+                const preview = el.find('.pt-preview').innerHTML; // a hover redraws only the preview
+                tab.click(site);
+                tab.click(site); // select the city
+                const card = el.innerHTML, g = game(site);
+                P.found(g, site);
+                tab.hover(flip);
+                out({ preview, card, border: el.find('.pt-preview').innerHTML, flips: O.flipSentences(d, g.cities[0].cells, flip),
+                      gain: P.myriadText(Math.abs(P.oficiosGain(g, 0, [flip])), LANG), mix,
+                      bonus: O.bonusLines(d, g.cities[0].cells), rule: t('game.pt.rule.oficios', O.oficiosRuleVars(d, LANG)) });
+            """, lang)
+            unescape = lambda h: h.replace("&amp;", "&").replace("&quot;", '"').replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")
+            preview, card, border = map(unescape, (got["preview"], got["card"], got["border"]))
+            for html in (preview, card):
+                self.assertIn('class="pt-of-bar"', html)
+                self.assertIn("🧰", html)
+                self.assertIn(got["bonus"][0], html)
+            self.assertIn(got["mix"], preview)
+            self.assertIn(got["rule"], card)  # the rules fold
+            self.assertIn({"es": "tablas 69991", "en": "tables 69991"}[lang], card)  # the exact figures' source
+            self.assertTrue(got["flips"])
+            self.assertIn(got["flips"][0], border)
+            self.assertIn(got["gain"] + " ‱", border)
 
     def test_a_code_of_a_day_still_to_come_is_refused(self):
         for lang, needle in (("es", "que aún no ha llegado"), ("en", "which has not come yet")):

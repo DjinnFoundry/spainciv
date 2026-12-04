@@ -817,13 +817,14 @@ of 0 or more, a land cell that is null, a cell off land that has residents, or a
 Padrón population.
 
 **`partida.json`** + `partida.en.json` (Spain, `pipeline/build/spain_partida.py`; loaded by «Tres ciudades», the game
-dock's third tab, the first time it opens; DECISIONS A130, A131, E374-E376, E381): about 410 kB, 160 kB gzipped.
-`{"version": 1, "id": "<6 base-36 chars>", "sources": [6 INE source ids], "vintage": {"padron", "census", "rd", "gdp"},
+dock's third tab, the first time it opens; DECISIONS A130, A131, A349, E374-E376, E381, E659, E660): about 530 kB,
+210 kB gzipped (the trades add 120 kB, 47 kB gzipped). `{"version": 1, "id": "<6 base-36 chars>", "sources": [7 INE
+source ids], "vintage": {"padron", "census", "rd", "gdp", "oficios"},
 "years": [2016…2025], "census_year": 2024, "rd_year": 2025, "cells": [land cells, ascending], "yields": {"food",
 "production", "science", "culture": [int per cell of cells]}, "modelled": {the same keys: [int]}, "pop": {"2016"…"2024":
 [int]}, "spain_pop": {"2016"…"2025": int}, "gdp_pc": {"<province fips>": {"2016"…: int}}, "gdp_stage": {"<year>":
-Text}, "notes": {"estimado",
-"science", "census", "gold": Text}}`. Every array lines up with `cells`. Yields follow nation.json's definitions (Food
+Text}, "oficios": {"tec", "art", "campo", "serv", "otros", "modelled": [int per cell of cells]}, "oficios_year": 2024,
+"notes": {"estimado", "science", "census", "gold", "oficios": Text}}`. Every array lines up with `cells`. Yields follow nation.json's definitions (Food
 A, Production B + C + F, Culture R, employed residents of the 2024 census; Science (J + M) × the community's R&D
 personnel per J + M worker), shared among each municipality's hexes like every municipal lens and rounded by the
 largest remainder: Food, Production and Culture add up exactly to nation.json, Science to the communities' sum
@@ -833,17 +834,23 @@ the Padrón of 1 January of each year on the same shares, with merged and split 
 `habitantes.json`'s and is not repeated. `gdp_pc` is each province's GDP ÷ its Padrón residents of the same year, in
 euros, for every year of the ten INE publishes for it: 2016-2024 everywhere, and 2025 for the nine single-province
 communities and cities its advance estimate covers. `gdp_stage` is INE's estimate stage of each year it gives one
-for (avance, provisional, definitivo). `id` hashes everything the game's model reads (this file's arrays,
-`habitantes.people`, the heritage, museums, castles and fiestas lens values, the wonders' cells and rules, the grid
+for (avance, provisional, definitivo). `oficios` are the employed residents of the 2024 census (`ine_censo_ocupaciones`)
+by CNO-11 major group, folded into five trades: `tec` 2 + 3, `art` 7 + 8, `campo` 6, `serv` 5, `otros` 1 + 4 + 9;
+«No consta» is in none. They are shared among the hexes like the yields and rounded by the largest remainder, so each
+trade adds up exactly to Spain's figure in table 69959; `modelled` is the part of each hex's five trades together that
+comes from municipalities under 500 residents (E375's method, E660). `id` hashes everything the game's model reads (this file's arrays, the
+trades included, `habitantes.people`, the heritage, museums, castles and fiestas lens values, the wonders' cells and rules, the grid
 and its owners, `world.json`'s `water` and `rivers` for the Entorno, nation.json's yields), so a game code made on
 other data is recognised (A131, A204). `check` fails arrays of the
 wrong length, totals that do not add up exactly, a year's residents more than `spain_habitantes.TOLERANCE` off the
-Padrón, a 2025 row, `modelled` above its yield, an empty `gdp_pc` and an `id` that is not its inputs'. The US has no
+Padrón, a 2025 row, `modelled` above its yield, an empty `gdp_pc`, a trade array of the wrong length or with a value
+that is not a whole number ≥ 0, a trade that does not add up to Spain's (when the interim is there), trades'
+`modelled` above their total, and an `id` that is not its inputs'. The US has no
 such file and no tab.
 
 **`partida_mejor.json`** + an empty `partida_mejor.en.json` (Spain, `pipeline/build/spain_partida_mejor.py`, which runs
 `web/js/ext/game/mejor.js` in node; loaded with partida.json by «Tres ciudades»; DECISIONS A208, A209, E508-E510): about
-3 kB. `{"version": 1, "id": "<partida.json's id>", "rules": "<partida.js VERSION, P1>", "best": {"01"…"17", "free":
+3 kB. `{"version": 1, "id": "<partida.json's id>", "rules": "<partida.js VERSION, P3>", "best": {"01"…"17", "free":
 {"code": "P1-<id>-l-…", "total": int}}}`. One key per community of `partida.js` REGIONS (the 17 autonomous communities;
 Ceuta and Melilla have one land hex each) and `free` for all of Spain. Each `code` is a free game code (A131) whose
 first turn opens with three foundations on land of that community (any land for `free`) and whose other moves are

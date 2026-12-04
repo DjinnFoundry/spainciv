@@ -1,0 +1,27 @@
+// Spanish strings of the oficios of «Tres ciudades» (web/js/ext/game/oficios.js, partida.js and partidaPanel.js; see
+// web/js/i18n.js). A sentence carries one rounded figure at most; the 10 % is the rule's constant (DECISIONS A350).
+export default {
+  "game.pt.part.oficios": "Oficios",
+  "game.pt.oficio.tec": "Profesionales y técnicos",
+  "game.pt.oficio.art": "Artesanos y operarios",
+  "game.pt.oficio.campo": "Campo y pesca",
+  "game.pt.oficio.serv": "Servicios y ventas",
+  "game.pt.oficio.otros": "Dirección, oficina y ocupaciones elementales",
+  "game.pt.oficios.bar": "En qué trabajan los que declaran ocupación",
+  "game.pt.oficios.mix.tec": "Aquí, {x} de los que trabajan son profesionales o técnicos.",
+  "game.pt.oficios.mix.art": "Aquí, {x} de los que trabajan son artesanos u operarios.",
+  "game.pt.oficios.mix.campo": "Aquí, {x} de los que trabajan lo hacen en el campo o la pesca.",
+  "game.pt.oficios.mix.serv": "Aquí, {x} de los que trabajan lo hacen en servicios o ventas.",
+  "game.pt.oficios.who.tec": "profesionales y técnicos",
+  "game.pt.oficios.who.art": "artesanos y operarios",
+  "game.pt.oficios.who.campo": "gente del campo y la pesca",
+  "game.pt.oficios.bonus": "Más {who} que en el conjunto de España: un {pct} % más de {yield}.",
+  "game.pt.oficios.flipLose": "Con este hexágono tu ciudad dejaría de tener más {who} que el conjunto de España y perdería su extra de {yield}.",
+  "game.pt.oficios.flipGain": "Con este hexágono tu ciudad pasaría a tener más {who} que el conjunto de España y ganaría un extra de {yield}.",
+  "game.pt.oficios.logGain": "{name} ya tiene más {who} que el conjunto de España: su {yield} sube un {pct} %.",
+  "game.pt.oficios.logLose": "{name} ya no tiene más {who} que el conjunto de España y pierde su extra de {yield}.",
+  "game.pt.rule.oficios": "Cada turno, cada ciudad mira en qué trabajan sus vecinos según el censo de 2024. Si tiene más profesionales y técnicos que el conjunto de España (allí son el {tec} % de los que declaran ocupación), su Ciencia rinde un {pct} % más; si tiene más artesanos y operarios (el {art} % en España), su Producción; y si tiene más gente del campo y la pesca (el {campo} %), su Comida. Basta con pasar de la cifra de España, y crecer hacia un pueblo de otro oficio puede bajarte de ella. Servicios y ventas, dirección, oficina y ocupaciones elementales se enseñan pero no suman. El extra va aparte, en Oficios: no cambia las cifras del censo. Es una regla del juego.",
+  "game.pt.exact.oficios": "{share} % de los que declaran ocupación; en España, {spain} %",
+  "game.pt.exact.oficiosAbove": "por encima de España en: {list}",
+  "game.pt.exact.oficiosSource": "Oficios: {vintage}, tablas 69991 (municipios de 500 habitantes o más) y 69959 (provincias)",
+};

@@ -57,7 +57,7 @@ class CheckTest(unittest.TestCase):
     def test_a_code_out_of_grammar_or_of_another_game(self):
         self.assertFails(lambda d: d["best"]["13"].update(code="not a code"), "13: not a game code")
         swap = lambda part: (lambda d: d["best"]["13"].update(code=d["best"]["13"]["code"].replace(*part, 1)))
-        self.assertFails(swap(("P2-", "P9-")), "a code of rules P9")
+        self.assertFails(swap(("P3-", "P9-")), "a code of rules P9")
         self.assertFails(swap((f"-{self.id}-", "-abcdef-")), "id abcdef")
         self.assertFails(swap(("-l-", "-d14-")), "mode d14")
         self.assertFails(swap((".", ".x000")), "a move that is not one")

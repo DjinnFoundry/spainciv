@@ -494,6 +494,19 @@ fold counts the hexes by a river, on the coast and by a wonder. It is computed i
 not feed the daily clues, the Unciv mod (which has its own river and coast rules) or the advisors (DECISIONS A204,
 A206, E504-E506).
 
+Each city also scores its **Oficios** (🧰, "Trades"), another game rule. The 2024 census gives the employed residents
+of every hex by CNO-11 major group (`partida.json` `oficios`, from `ine_censo_ocupaciones`), in five groups:
+professionals and technicians (2 + 3), craft and machine workers (7 + 8), farm, forest and fishing workers (6),
+services and sales (5) and managers, office and elementary jobs (1 + 4 + 9). Each turn, for each of the first three in
+which the city's share of workers with a stated occupation is strictly above Spain's (30.9 %, 17.1 % and 2.1 %), it adds
+10 % of its ‱ of Science, Production or Food. The other two groups are shown and score nothing; «No consta» is in no
+share, and farm labourers (subgroup 95) are in group 9. The rule needs a whole city, so `turnParts` adds it only with
+the territory, and `hexGain(game, cell, k)` adds the change in city k's part: a border hex can take a city below Spain
+in a trade, and its label and preview say so. The founding preview and the city card draw a five-part bar with one
+rounded sentence and the chip; the log says when a city gains or loses a trade; the exact fold gives each group with
+one decimal against Spain. The model is `web/js/ext/game/oficios.js` (no DOM, no layer). It does not feed the daily
+clues, the Unciv mod or the advisors' choices (DECISIONS A349-A351, E659-E661, F283).
+
 In the daily mode every player gets the same community, drawn from the 17 (Ceuta and Melilla have one land hex each)
 with the hex game's day number, generator and seed, and the three cities go inside it; borders may grow past it. The
 free mode founds anywhere, and a finished free game offers a new one. The view flies to the day's community, to each
