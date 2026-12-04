@@ -5,9 +5,9 @@ autovías that run along them (DECISIONS F287, A361, E671, E672).
 * **Steps**: every segment's line is cut into steps of STEP_KM along the map projection (spain_canadas.steps), each
   scaled so the segment adds up to its length on the ellipsoid. A step whose midpoint is not on a Spanish land hex is
   counted as outside (Portugal, France, the sea) and nowhere else.
-* **Dedupe**: a few roads are drawn twice (Eliocroca – Basti as a main and a secondary road on almost the same line;
-  Barcino – Ad Fines and Gerunda – Iuncaria as alternatives). The segments are read main roads first, then in the
-  file's order; a run of DEDUPE_RUN_KM or more of steps that each lie within DEDUPE_KM of a step of an earlier segment
+* **Dedupe**: a few stretches are drawn twice, most of the km in Moraleja – Valverde del Fresno and Tordesillas – Toro
+  (each partly on the line of another segment); Eliocroca – Basti, a main and a secondary road 21 km apart, keeps both.
+  The segments are read main roads first, then in the file's order; a run of DEDUPE_RUN_KM or more of steps that each lie within DEDUPE_KM of a step of an earlier segment
   and run parallel to it (spain_canadas.Seen) does not count. The two digitisations of one road differ by more than
   the 30 m of the drove roads' dedupe, hence the wider radius.
 * **Links**: every segment on hex links with the rule of the map's roads and rail (infrastructure.line_links, which
@@ -17,8 +17,9 @@ autovías that run along them (DECISIONS F287, A361, E671, E672).
   class motorway) runs beside it within FOLLOW_KM, measured square to the motorway and level with one of its steps
   (to within LEVEL_KM, half a step: a bend leaves no gap, and the reach past a motorway's end is 125 m, not the km a
   plain radius would give), heading the same way (|cos| ≥ FOLLOW_COS). Only runs of
-  FOLLOW_RUN_KM or more count, so crossings and short touches do not. The ref is the first part of OSM's `ref` that is
-  not a European route («A-66;E-803» → «A-66»); a segment names the ref with the most km along it. The three
+  FOLLOW_RUN_KM or more of one ref count (runs()), so crossings, short touches and short stretches of different
+  motorways one after another do not. The ref is the first part of OSM's `ref` that is not a European route
+  («A-66;E-803» → «A-66»); a segment names the ref with the most km along it. The three
   thresholds are conventions, and the note under the switch says so.
 """
 
@@ -52,7 +53,7 @@ STEP_KM = 0.25  # a segment is measured in steps this long
 DEDUPE_KM = 0.2  # a step this close to a parallel step of an earlier segment may be the same road drawn twice
 DEDUPE_RUN_KM = 1.0  # a parallel run this long is a road drawn twice; shorter is a junction or a crossing
 FOLLOW_KM = 1.0  # an autovía this close runs along the calzada (a convention)
-FOLLOW_COS = 0.9  # |cos| of the angle between the two for them to head the same way, about 25° (a convention)
+FOLLOW_COS = 0.9  # |cos| of the angle between the two for them to head the same way, about 26° (a convention)
 FOLLOW_RUN_KM = 5.0  # only runs this long count (a convention)
 LEVEL_KM = STEP_KM / 2  # how far past a motorway step's ends a point still counts as level with it
 MOTORWAY = ROAD_CLASSES.index("motorway")
@@ -65,35 +66,38 @@ TEXTS = {
         "Las calzadas de Hispania del atlas Itiner-e. Casi todas tienen el trazado aproximado; las discontinuas son "
         "supuestas. No trae las de Baleares.",
         "The roads of Hispania from the Itiner-e atlas. Nearly all of them are placed approximately; the dashed ones "
-        "are supposed. It has none in the Balearic Islands."),
+        "are hypothetical. It has none in the Balearic Islands."),
     "certainty": tr(
         "Itiner-e da a cada tramo una certeza. Seguro: digitalizado con menos de 50 m de error en montaña y 200 m en "
         "llano. Aproximado: se sabe que la calzada existió y por dónde iba, pero la línea se puso con menos precisión. "
-        "Supuesto: no está localizado o su existencia es una hipótesis. Una calzada principal cumple más de una de "
+        "Supuesto: no está localizado o su existencia es una hipótesis. La clase de principal o secundaria viene sobre "
+        "todo de publicaciones anteriores; cuando no la clasifican, una calzada es principal si cumple más de una de "
         "estas condiciones: tiene miliarios, sale en un itinerario antiguo o comparte buena parte del camino con una "
         "carretera importante en los mapas del siglo XIX o de principios del XX.",
         "Itiner-e gives each segment a certainty. Certain: digitised to within 50 m in mountains and 200 m on plains. "
         "Conjectured: the road is known to have existed and roughly where, but its line was placed less precisely. "
-        "Hypothetical: it is not located or its existence is a hypothesis. A main road meets more than one of these: "
-        "it has milestones, it appears in an ancient itinerary, or it shares much of its course with a major road on "
+        "Hypothetical: it is not located or its existence is a hypothesis. The main or secondary class comes mostly "
+        "from earlier publications; where they give none, a road is main if it meets more than one of these: it has "
+        "milestones, it appears in an ancient itinerary, or it shares much of its course with a major road on "
         "the maps of the 19th or early 20th century."),
     # {km}, {cos_deg}, {run}: the thresholds
     "follow": tr(
         "Una autovía va por una calzada donde una autovía o autopista de OpenStreetMap con número corre a su lado, a "
         "{km} km o menos y en la misma dirección (con menos de unos {deg}° de diferencia), durante {run} km seguidos o "
-        "más; lo que queda más allá de donde acaba la autovía no cuenta. Cada calzada nombra la carretera que la sigue "
-        "más kilómetros. Las tres cifras son convención nuestra, no del atlas.",
-        "An autovía runs along a Roman road where an OpenStreetMap motorway with a number runs beside it, within {km} "
-        "km and heading the same way (less than about {deg}° apart), for {run} km in a row or more; what lies beyond "
-        "the end of the motorway does not count. Each road names the one that follows it furthest. The three figures "
-        "are our convention, not the atlas's."),
+        "más con el mismo número; lo que queda más allá de donde acaba la autovía no cuenta. Cada tramo nombra la "
+        "carretera que lo sigue más kilómetros. Las tres cifras son convención nuestra, no del atlas.",
+        "A motorway (autovía) runs along a Roman road where an OpenStreetMap motorway with a number runs beside it, "
+        "within {km} km and heading the same way (less than about {deg}° apart), for {run} km in a row or more under "
+        "the same number; what lies beyond the end of the motorway does not count. Each segment names the one that "
+        "follows it furthest. The three figures are our convention, not the atlas's."),
     "caveat": tr(
         "Parte de la coincidencia viene del método: Itiner-e situó las calzadas aproximadas con mapas modernos e "
-        "históricos, y una calzada principal es, en parte, la que sigue una gran carretera del siglo XIX. Que una "
-        "autovía vaya por una calzada lo dice en parte cómo se dibujó el atlas.",
+        "históricos, y, donde las publicaciones no la clasifican, seguir una gran carretera del siglo XIX es una de "
+        "las señales de calzada principal. Que una autovía vaya por una calzada lo dice en parte cómo se dibujó el "
+        "atlas.",
         "Part of the match comes from the method: Itiner-e placed the conjectured roads with modern and historical "
-        "maps, and a main road is partly one that follows a big 19th-century road. That an autovía runs along a Roman "
-        "road partly reflects how the atlas was drawn."),
+        "maps, and, where its sources give no class, following a major 19th-century road is one of the signs of a "
+        "main road. That a motorway runs along a Roman road partly reflects how the atlas was drawn."),
 }
 
 
@@ -120,10 +124,10 @@ def motorway_lines(src: dict) -> list[tuple[str, list[tuple[float, float]]]]:
 
 
 class Motorways:
-    """The steps of the motorways (point, direction, half length, ref) in buckets, to ask which ref, if any, runs
-    beside a step heading the same way: a motorway step whose line passes within FOLLOW_KM of the point, measured
-    square to the motorway, with the point level with the step give or take LEVEL_KM (so a bend leaves no gap, and
-    the reach past a motorway's end is a few metres, not a km), the nearest."""
+    """The steps of the motorways (point, direction, half length, ref) in buckets, to ask which refs run beside a step
+    heading the same way: those with a step whose line passes within FOLLOW_KM of the point, measured square to the
+    motorway, with the point level with the step give or take LEVEL_KM (so a bend leaves no gap, and the reach past a
+    motorway's end is a few metres, not a km)."""
 
     BUCKET_KM = FOLLOW_KM + STEP_KM  # the reach of a step: FOLLOW_KM across, a step along
 
@@ -137,21 +141,18 @@ class Motorways:
     def _key(self, x: float, y: float) -> tuple[int, int]:
         return math.floor(x / self.BUCKET_KM), math.floor(y / self.BUCKET_KM)
 
-    def along(self, x: float, y: float, ux: float, uy: float) -> str | None:
+    def along(self, x: float, y: float, ux: float, uy: float) -> frozenset[str]:
         bx, by = self._key(x, y)
-        best, best_d = None, FOLLOW_KM
+        out = set()
         for i in (bx - 1, bx, bx + 1):
             for j in (by - 1, by, by + 1):
                 for px, py, vx, vy, half, ref in self.buckets.get((i, j), ()):
-                    if abs(ux * vx + uy * vy) < FOLLOW_COS:
+                    if ref in out or abs(ux * vx + uy * vy) < FOLLOW_COS:
                         continue
                     dx, dy = x - px, y - py
-                    if abs(dx * vx + dy * vy) > half + LEVEL_KM:
-                        continue  # past the step's ends
-                    d = abs(dx * vy - dy * vx)  # square to the motorway
-                    if d <= best_d:
-                        best, best_d = ref, d
-        return best
+                    if abs(dx * vx + dy * vy) <= half + LEVEL_KM and abs(dx * vy - dy * vx) <= FOLLOW_KM:
+                        out.add(ref)  # level with the step and close, square to the motorway
+        return frozenset(out)
 
 
 # ------------------------------------------------------------------ km
@@ -167,11 +168,36 @@ def order(roads: list[dict]) -> list[int]:
     return sorted(range(len(roads)), key=lambda k: (rank(roads[k]), k))
 
 
+def runs(marks: list[tuple[float, frozenset[str]] | None]) -> tuple[Counter, float]:
+    """The motorways along a line of steps, each (km, refs alongside) or None when not counted: per ref the km of its
+    runs of FOLLOW_RUN_KM or more in a row (a step without that ref ends its run, so short stretches of different
+    motorways one after another do not add up), and the km of the steps in any such run."""
+    follow, inrun, open_ = Counter(), set(), {}
+
+    def close(ref):
+        idx = open_.pop(ref)
+        km = sum(marks[i][0] for i in idx)
+        if km >= FOLLOW_RUN_KM:
+            follow[ref] += km
+            inrun.update(idx)
+
+    for i, m in enumerate(marks):
+        refs = m[1] if m else frozenset()
+        for ref in [r for r in open_ if r not in refs]:
+            close(ref)
+        for ref in refs:
+            open_.setdefault(ref, []).append(i)
+    for ref in list(open_):
+        close(ref)
+    return follow, sum(marks[i][0] for i in inrun)
+
+
 def measure(grid: HexGrid, proj, owner: list[int], roads: list[dict], motorways: Motorways | None = None) -> dict:
-    """Per segment its counted km on Spanish land and the km each ref runs along it (runs of FOLLOW_RUN_KM; none
-    without `motorways`), the counted steps (segment, x, y, km) and the km left out: outside Spain's land, drawn
-    twice."""
-    counted, follow = [0.0] * len(roads), [Counter() for _ in roads]
+    """Per segment its km on Spanish land (`land`), those counted after the dedupe (`km`), the km each ref runs along
+    it and the km with any ref alongside (`follow`, `followed`: runs(); none without `motorways`), the counted steps
+    (segment, x, y, km) and the km left out: outside Spain's land, drawn twice."""
+    counted, land, followed = [0.0] * len(roads), [0.0] * len(roads), [0.0] * len(roads)
+    follow = [Counter() for _ in roads]
     kept: list[tuple[int, float, float, float]] = []
     outside = removed = 0.0
     seen = Seen(DEDUPE_KM)
@@ -184,8 +210,8 @@ def measure(grid: HexGrid, proj, owner: list[int], roads: list[dict], motorways:
         scale = r["km"] / drawn
         mine = []
         for pts in lines:
-            # each step: (km, ref | None, x, y) when counted, None when outside or drawn twice (which break a follow run)
-            marks: list[tuple[float, str | None, float, float] | None] = []
+            # each step: (km, refs, x, y) when counted, None when outside or drawn twice (which break a follow run)
+            marks: list[tuple[float, frozenset[str], float, float] | None] = []
             twice: list[int] = []  # the steps in a row along an earlier segment
 
             def close_twice():
@@ -205,31 +231,23 @@ def measure(grid: HexGrid, proj, owner: list[int], roads: list[dict], motorways:
                     close_twice()
                     marks.append(None)
                     continue
-                marks.append((km * scale, motorways.along(x, y, ux, uy) if motorways else None, x, y))
+                land[k] += km * scale
+                marks.append((km * scale, motorways.along(x, y, ux, uy) if motorways else frozenset(), x, y))
                 if seen.along(x, y, ux, uy):
                     twice.append(len(marks) - 1)
                 else:
                     close_twice()
             close_twice()
-            run: list[tuple[float, str]] = []
-
-            def close_run():
-                if sum(km for km, _ in run) >= FOLLOW_RUN_KM:
-                    for km, ref in run:
-                        follow[k][ref] += km
-                run.clear()
-
             for m in marks:
                 if m is not None:
                     counted[k] += m[0]
                     kept.append((k, m[2], m[3], m[0]))
-                if m is not None and m[1] is not None:
-                    run.append(m[:2])
-                else:
-                    close_run()
-            close_run()
+            refs, km = runs([m and m[:2] for m in marks])
+            follow[k] += refs
+            followed[k] += km
         seen.add(mine)
-    return {"km": counted, "follow": follow, "steps": kept, "outside": outside, "removed": removed}
+    return {"km": counted, "land": land, "follow": follow, "followed": followed, "steps": kept, "outside": outside,
+            "removed": removed}
 
 
 def links(grid: HexGrid, proj, owner: list[int], roads: list[dict]) -> list[tuple[int, int, int]]:
@@ -260,25 +278,29 @@ def calzadas(world: dict, proj, src: dict, src_vintage: str, roads_src: dict, os
     roads = src["roads"]
     m = measure(grid, proj, owner, roads, Motorways(proj, motorway_lines(roads_src)))
     raw_links = links(grid, proj, owner, roads)
-    keep = sorted({k for k, km in enumerate(m["km"]) if km > 0} | {k for *_, k in raw_links})
+    keep = sorted({k for *_, k in raw_links})  # the segments on the map: a link shows each one's tooltip
     idx = {k: n for n, k in enumerate(keep)}
+    hidden = [k for k, km in enumerate(m["km"]) if km > 0 and k not in idx]  # counted, every link taken by another
     segments = []
     for k in keep:
         r, f = roads[k], m["follow"][k]
         ref = min(f, key=lambda x: (-f[x], x)) if f else None
         segments.append({"name": r["name"], "type": r["type"], "cert": r["cert"], "bib": r["bib"],
-                         "km": round(m["km"][k], 1), "follow": {"ref": ref, "km": round(f[ref], 1)} if ref else None})
-    by = lambda field, value: sum(m["km"][k] for k in keep if roads[k][field] == value)
-    followed = lambda ks: sum(sum(m["follow"][k].values()) for k in ks)
+                         "km": round(m["land"][k], 1), "follow": {"ref": ref, "km": round(f[ref], 1)} if ref else None})
+    every = range(len(roads))
+    by = lambda field, value: sum(m["km"][k] for k in every if roads[k][field] == value)
+    followed = lambda ks: sum(m["followed"][k] for k in ks)
     totals = {"km": round(sum(m["km"]), 1), **{f"km_{t}": round(by("type", t), 1) for t in TYPES},
               **{f"km_{c}": round(by("cert", c), 1) for c in CERTS},
               "km_removed": round(m["removed"], 1), "km_outside": round(m["outside"], 1), "segments": len(segments),
               "segments_followed": sum(1 for s in segments if s["follow"]),
-              "km_followed": round(followed(keep), 1),
-              "km_followed_main": round(followed([k for k in keep if roads[k]["type"] == "main"]), 1),
+              "segments_hidden": len(hidden), "km_hidden": round(sum(m["km"][k] for k in hidden), 1),
+              "km_followed": round(followed(every), 1),
+              "km_followed_main": round(followed([k for k in every if roads[k]["type"] == "main"]), 1),
               "follow": {"km": FOLLOW_KM, "cos": FOLLOW_COS, "run_km": FOLLOW_RUN_KM}}
     return {"version": VERSION, "source": SOURCE, "vintage": src_vintage, "doi": src["doi"], "licence": "CC BY 4.0",
-            "attribution": src["attribution"], "osm_vintage": osm_vintage, "rules": rules(), "segments": segments,
+            "attribution": tr(src["attribution"], src["attribution"].replace("«", "“").replace("»", "”")),
+            "osm_vintage": osm_vintage, "rules": rules(), "segments": segments,
             "links": [[a, b, idx[k]] for a, b, k in raw_links], "totals": totals}
 
 

@@ -85,6 +85,23 @@ class FollowTest(unittest.TestCase):
     def test_other_roads_do_not_count(self):
         self.assertEqual(followed(self.CALZADA, ("N-II", [(X0 + 10, Y0), (X0 + 30, Y0)], 2)), {})
 
+    def test_two_short_motorways_one_after_another_do_not_add_up(self):
+        got = followed(self.CALZADA, ("A-1", [(X0 + 10, Y0 + 0.5), (X0 + 13, Y0 + 0.5)]),
+                       ("A-2", [(X0 + 13, Y0 + 0.5), (X0 + 16, Y0 + 0.5)]))
+        self.assertEqual(got, {})
+
+    def test_a_long_run_counts_through_a_short_parallel_one(self):
+        got = followed(self.CALZADA, ("A-1", [(X0 + 10, Y0 + 0.5), (X0 + 20, Y0 + 0.5)]),
+                       ("A-2", [(X0 + 12, Y0 - 0.5), (X0 + 14, Y0 - 0.5)]))
+        self.assertEqual(list(got), ["A-1"])
+        self.assertAlmostEqual(got["A-1"], 10.0, delta=0.6)
+
+    def test_runs_keep_one_ref_each_and_count_a_step_once(self):
+        step = (0.25, frozenset({"A-1", "A-2"}))
+        follow, km = sc.runs([step] * 24 + [(0.25, frozenset({"A-1"}))] * 4 + [None] + [(0.25, frozenset({"A-2"}))] * 8)
+        self.assertEqual(follow, {"A-1": 7.0, "A-2": 6.0})  # A-2: 24 steps, then 8 after a gap (too short)
+        self.assertAlmostEqual(km, 7.0)  # the 28 steps of A-1's run, A-2's inside it
+
 
 class MeasureTest(unittest.TestCase):
     def test_a_road_drawn_twice_keeps_the_main_copy(self):
@@ -108,7 +125,7 @@ class MeasureTest(unittest.TestCase):
         self.assertAlmostEqual(sc.measure(GRID, proj, WORLD["owner"], [r])["km"][0], 12.0)
 
 
-SRC = {"doi": "10.5281/zenodo.14254118", "attribution": "Pau de Soto, Itiner-e, CC BY 4.0"}
+SRC = {"doi": "10.5281/zenodo.14254118", "attribution": "Pau de Soto, «Roman roads», Itiner-e, CC BY 4.0"}
 
 
 def doc_of(roads, *ways):
@@ -140,7 +157,7 @@ class FileTest(unittest.TestCase):
         self.assertAlmostEqual(t["km"], t["km_main"] + t["km_secondary"], delta=0.11)
         self.assertAlmostEqual(t["km"], t["km_certain"] + t["km_conjectured"] + t["km_hypothetical"], delta=0.11)
         self.assertAlmostEqual(t["km_hypothetical"], 20.0, delta=0.1)
-        self.assertEqual((t["segments"], t["segments_followed"]), (2, 1))
+        self.assertEqual((t["segments"], t["segments_followed"], t["segments_hidden"], t["km_hidden"]), (2, 1, 0, 0))
         self.assertEqual(t["km_followed"], t["km_followed_main"])
         self.assertEqual(t["follow"], {"km": 1.0, "cos": 0.9, "run_km": 5.0})
         self.assertEqual((doc["licence"], doc["vintage"], doc["osm_vintage"]), ("CC BY 4.0", "2024-12-01", "OSM 2026-11-30"))
@@ -150,6 +167,25 @@ class FileTest(unittest.TestCase):
         self.assertIn("5 km seguidos", rules["follow"])
         self.assertIn("convención", rules["follow"])
         self.assertIn("Baleares", rules["note"])
+        self.assertEqual(pick_all(doc, "en")["attribution"], "Pau de Soto, “Roman roads”, Itiner-e, CC BY 4.0")
+
+    def test_a_segment_shows_its_whole_km_and_the_totals_count_a_road_drawn_twice_once(self):
+        long_ = road([(X0, Y0), (X0 + 30, Y0)], name="Long")
+        part = road([(X0 + 10, Y0 + 0.1), (X0 + 40, Y0 + 0.1)], name="Partly on it")
+        doc = doc_of([long_, part])
+        self.assertEqual([s["km"] for s in doc["segments"]], [30.0, 30.0])
+        self.assertAlmostEqual(doc["totals"]["km"], 40.0, delta=0.3)
+        self.assertAlmostEqual(doc["totals"]["km_removed"], 20.0, delta=0.3)
+
+    def test_a_segment_with_no_link_of_its_own_is_counted_apart(self):
+        main = road([(X0, Y0), (X5, Y0)], name="Main")
+        under = road([(X0, Y0 + 3), (GRID.center(2, 0)[0], Y0 + 3)], kind="secondary", name="Under it")
+        doc = doc_of([main, under])
+        self.assertEqual([s["name"] for s in doc["segments"]], ["Main"])
+        t = doc["totals"]
+        self.assertEqual((t["segments"], t["segments_hidden"]), (1, 1))
+        self.assertAlmostEqual(t["km_hidden"], 17.3, delta=0.2)
+        self.assertAlmostEqual(t["km"], t["km_main"] + t["km_hidden"], delta=0.11)
 
 
 class CheckTest(unittest.TestCase):
