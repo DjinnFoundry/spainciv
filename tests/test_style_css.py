@@ -121,5 +121,18 @@ class PhoneTapTargetsTest(unittest.TestCase):
         self.assertIn("min-height: 40px", self.PHONE[".gm-tab"])
 
 
+class FormControlsTest(unittest.TestCase):
+    def test_every_radio_and_checkbox_the_panels_write_takes_the_gold_accent(self):
+        # The browser's blue radio of «Tres ciudades» (Del día / Libre) stood out on the dark gold panels: each label
+        # class that wraps a radio or a checkbox in web/js has an `input` rule with accent-color.
+        css = CSS + (ROOT / "web" / "css" / "advisors.css").read_text()
+        js = "".join(p.read_text() for p in (ROOT / "web" / "js").rglob("*.js"))
+        wrappers = set(re.findall(r'<label class="([\w-]+)[^"]*"[^>]*><input type="(?:radio|checkbox)', js))
+        wrappers |= set(re.findall(r'<fieldset class="([\w-]+)"[^>]*>(?:(?!</fieldset>).)*?type="radio"', js, flags=re.S))
+        self.assertTrue({"pt-modes", "cl-hatch", "gm-mode", "adv-check"} <= wrappers, wrappers)
+        bare = [w for w in wrappers if not re.search(rf"\.{w} input[^{{]*\{{[^}}]*accent-color", css)]
+        self.assertEqual(bare, [])
+
+
 if __name__ == "__main__":
     unittest.main()

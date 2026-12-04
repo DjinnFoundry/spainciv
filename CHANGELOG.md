@@ -1049,6 +1049,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Botones de opción en dorado.** «Del día» y «Libre» de «Tres ciudades» y la casilla del rayado del clima salían
+  con el azul del navegador; ahora llevan el dorado de los demás controles.
 - **Botones pequeños en el móvil.** El ✕ de los paneles (26 px), los botones de la leyenda (20 px) y los de la
   barra de arriba (32 × 28 px) se acertaban mal con el dedo; ahora cada uno recoge el toque en 40 px sin cambiar de
   tamaño, y las pestañas del juego miden 40 px de alto.

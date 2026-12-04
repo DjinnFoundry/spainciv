@@ -456,6 +456,7 @@ button.nv-head:hover, button.nv-line:hover { background: rgba(90,74,36,.3); }
 .cl-opt.pending { opacity: .6; border-style: dashed; cursor: progress; } /* its projections are loading */
 .cl-hatch { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12px; }
 .cl-hatch[hidden] { display: none; }
+.cl-hatch input { margin: 0; accent-color: var(--gold); }
 .cl-ftable { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .cl-ftable caption { text-align: left; color: var(--ink-dim); padding-bottom: 3px; }
 .cl-ftable th, .cl-ftable td { padding: 2px 4px; text-align: right; border-bottom: 1px solid rgba(201,164,92,.12); vertical-align: top; }
@@ -1369,6 +1370,7 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-notice { padding: 6px 8px; border: 1px solid var(--gold); border-radius: 6px; background: rgba(90,74,36,.35); }
 .pt-modes { display: flex; gap: 14px; margin: 6px 0; padding: 0; border: 0; }
 .pt-modes label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.pt-modes input { margin: 0; accent-color: var(--gold); }
 /* Sticky flush with the dock's top edge (top: minus .game-dock's top padding), so nothing scrolls past above it. */
 .pt-turn { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin: 6px 0; padding: 6px 8px; background: #16222e; border: 1px solid rgba(201,164,92,.45); border-radius: 6px; }
