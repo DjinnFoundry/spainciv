@@ -253,8 +253,8 @@ export const WEEK = 7;
 
 /**
  * The week card's rows (DECISIONS A141), from days()'s list: the WEEK puzzle days up to `today`, oldest first. Each
- * {day, today, yesterday, hex: {won} or null, req: {won} or null, xp: expeditions sent that day, cell, fips, muni,
- * fresh}. `cell` and `muni` (a logged hex) and `fips` (its province, or the album's) name the day's place from two days
+ * {day, today, yesterday, hex: {won} or null, req: {won} or null, pt: {won} (the daily «Tres ciudades», won with
+ * the Heritage victory) or null, xp: expeditions sent that day, cell, fips, muni, fresh}. `cell` and `muni` (a logged hex) and `fips` (its province, or the album's) name the day's place from two days
  * back only: today's and yesterday's rows never carry one, so the image cannot give the hex away to someone whose clock
  * is still on yesterday (Canarias, America) (E246). `fresh`: the province entered the album that day. Expeditions are
  * counted, never placed.
@@ -265,12 +265,14 @@ export function weekRows(list, today) {
   for (let day = today - WEEK + 1; day <= today; day++) {
     const items = byDay.get(day) ?? [];
     const hex = items.find((x) => x.k === "hex"), album = items.find((x) => x.k === "album");
-    const req = items.find((x) => x.k === "req"), fresh = items.find((x) => x.k === "new");
+    const req = items.find((x) => x.k === "req"), pt = items.find((x) => x.k === "pt");
+    const fresh = items.find((x) => x.k === "new");
     const past = day < today - 1;
     rows.push({
       day, today: day === today, yesterday: day === today - 1,
       hex: hex ? { won: hex.won } : album ? { won: true } : null,
       req: req ? { won: req.won } : null,
+      pt: pt ? { won: pt.won } : null,
       xp: items.filter((x) => x.k === "xp").length,
       cell: past && hex ? hex.cell : null,
       muni: past && hex ? hex.muni : null,

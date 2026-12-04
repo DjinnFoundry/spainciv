@@ -503,6 +503,7 @@ class WeekCardTest(unittest.TestCase):
         const ca = cellIn('Cádiz');
         const entries = [hex(15, te), hex(today - 1, ca), hex(today, gr),
           { k: 'req', day: today, id: 'r', conds: ['alto', 'seco'], asker: 'explorer', won: true, tries: 1, cell: gr },
+          pt(today - 3, undefined, { won: true }), pt(today - 2),
           ...Array.from({ length: 7 }, (_, k) => xp(18, k + 1))];
         const album = { [fipsOf('Teruel')]: [15], [fipsOf('Granada')]: [today], [fipsOf('Soria')]: [16] };
         const v = view(album, { won: 3 });
@@ -515,7 +516,7 @@ class WeekCardTest(unittest.TestCase):
             const raw = D.weekRows(d.days, today);
             const cv = diaryCard(rows);
             const { t } = await import('./web/js/i18n.js');
-            const legend = ['won', 'lost', 'unplayed', 'reqWon', 'reqLost', 'xp'].map((k) => t(`game.diary.card.${k}`, { km: t('game.km', { n: 25 }) }));
+            const legend = ['won', 'lost', 'unplayed', 'reqWon', 'reqLost', 'ptWon', 'ptPlayed', 'xp'].map((k) => t(`game.diary.card.${k}`, { km: t('game.km', { n: 25 }) }));
             out({ raw, rows: rows.map((r) => [r.date, r.text, r.xp]), texts, size: [cv.width, cv.height], gr: placeOf(gr),
                   names: [gr, ca].map((c) => w.raw.counties[w.raw.county[c]].name), legend });
         """)
@@ -527,8 +528,10 @@ class WeekCardTest(unittest.TestCase):
             self.assertEqual((row["cell"], row["muni"], row["fips"], row["fresh"]), (None, None, None, False))
             self.assertEqual(row["hex"], {"won": True})
         self.assertEqual(today["req"], {"won": True})
+        # The daily «Tres ciudades» gets its own mark (A343): won with the Heritage victory, or only played.
+        self.assertEqual([r["pt"] for r in raw], [None, None, None, {"won": True}, {"won": False}, None, None])
         self.assertEqual([r[1] for r in got["rows"]][1:], ["Nueva en el álbum: Teruel", "Nueva en el álbum: Soria", "", "", "Ayer", "Hoy"])
-        self.assertEqual(len(got["legend"]), 6)
+        self.assertEqual(len(got["legend"]), 8)
         for label in got["legend"]:
             self.assertIn(label, got["texts"])  # every legend entry drawn whole, none cut short with «…»
         self.assertEqual(got["rows"][4][2], 7)
