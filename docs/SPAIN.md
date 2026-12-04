@@ -386,15 +386,19 @@ takes the category of most of its residents (each municipality counts with the P
 hex; a tie goes to the lower category), so three villages of 300 with a consultorio outweigh a town of 700 with a
 centro de salud. A consultorio depends on the centro de salud of its basic health zone (RD 1277/2003, as the
 Ministry describes it); a zone named «Localidad adscrita a la ZONA BÁSICA: X» counts as zone X. Each municipality's
-tooltip line (`atencion_primaria_lineas.json`) names where its centros de salud are and the straight-line distance
-between SIANE municipal capitals to the nearest, a convention, never a road. With the lens on, hovering or tapping a
-hex draws those straight lines (`web/js/ext/medico`, data in `atencion_primaria.json`, loaded on first use). On the
-2026 edition: 3,067 centros de salud and 9,986 consultorios; of 8,132 municipalities, 1,872 have a centro de salud,
-6,030 only a consultorio and 230 none; median 9.2 km to the nearest centro de salud, the longest 58.1 km (Murias de
-Paredes, whose zone's centre the catalogue codes to León). Usansolo, split from Galdakao, is not in the catalogue's
-list and takes the consultorio coded to Galdakao with the locality USANSOLO (F291). The catalogue has no opening hours
-and the kind of centre is each region's classification: some consultorios open every day. No game clue, advisor or
-Unciv effect (E683-E685, A373-A375;
+tooltip line (`atencion_primaria_lineas.json`, «Zeberio: consultorio → Arrigorriaga, 7 km») names where its centros
+de salud are and the straight-line distance between SIANE municipal capitals to the nearest, a convention, never a
+road. With the lens on, hovering or tapping a hex draws those straight lines from the hex (`web/js/ext/medico`, data
+in `atencion_primaria.json`, loaded on first use) and moves the tooltip to the side of the pointer that hides the
+fewest of them. The centro de salud La Magdalena, which the catalogue codes to León, is put in Soto y Amío, where its
+address is (`CORRECTIONS`, cited in E684). On the 2026 edition: 3,067 centros de salud and 9,986 consultorios; of 8,132
+municipalities, 1,873 have a centro de salud, 6,029 only a consultorio and 230 none; median 9.2 km to the nearest
+centro de salud, the longest 46.4 km (El Real de la Jara to Guillena). Usansolo, split from Galdakao, is not in the
+catalogue's list and takes the consultorio coded to Galdakao with the locality USANSOLO (F291); SIANE gives both the
+same capital, so its line has no distance. A zone «A - B» with no centro de salud and a double-named centre that names
+a municipality with none are said as readings of the names, with no line. The catalogue has no opening hours, and the
+kind of centre follows its role in the zone, not the size of the place: Arroyomolinos (38,075 residents) has only a
+consultorio. No game clue, advisor or Unciv effect (E683-E685, A373-A375;
 [#lens=atencion_primaria](https://spainciv.djinnfoundry.com/#lens=atencion_primaria)).
 
 ## Drove roads

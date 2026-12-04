@@ -753,17 +753,22 @@ neither lists nor can give centres), `touch_details`, `icon` `l-primary-care`, e
 A hex's value is the category with most of its residents (the Padrón weights; a tie to the lower index; null when no
 municipality has one). `stats` = `{municipalities: {centro_salud, consultorio, ninguno, sin_dato}, residents: {same
 keys}, padron_year, centres: {cs, consultorio}, zones: {one_cs, several_cs, no_cs, adscribed}, dependency: {one,
-several, zone_without_cs}, km: {median, p90, max} | null, largest_none: [[name, residents]] (5)}`; `dependency` counts
-the consultorio-only municipalities by how many municipalities with a centro de salud their zones have, `zones` the
-zones with some centre by their centros de salud.
+several, zone_without_cs, no_km, paired, named}, readings: {paired, named} (the zone or centre name of the most
+populous example | null), km: {median, p90, max} | null, largest_none: [[name, residents]] (5), largest_consultorio:
+[name, residents] | null, corrected: [[centre, the catalogue's municipality, ours]]}`; `dependency` counts the
+consultorio-only municipalities by how many municipalities with a centro de salud their zones have (`no_km`: those whose
+SIANE capital is their centro de salud's, left out of `km`; `paired`, `named`: the lines with a reading of a name),
+`zones` the zones with some centre by their centros de salud.
 `atencion_primaria_lineas.json` = `{names: [one line per map municipality, by INE code], labels: [per hex, the
 indices of its municipalities' lines, most residents first | null]}`. `atencion_primaria.json` (loaded by
 `web/js/ext/medico` the first time the lens is on with a hovered hex; not in `lenses.json`) = `{xy: [[x, y]] (the SIANE
 capital in map km, 1 decimal), kind: [0 | 1 | 2 | null], to: [[k…] | null]}`, aligned with `names`; `to` lists, for a
-consultorio-only municipality whose zones have centros de salud, the lines of those municipalities, nearest first.
+consultorio-only municipality whose zones have centros de salud, the lines of those municipalities with a distance,
+nearest first (null when none has one).
 `check` fails arrays out of line, a municipality without a line, kinds that are not the stats' (or, for the country's
 own map, the interim's), a `to` that does not run from a consultorio to centros de salud, and a hex whose value is not
-the category of one of its municipalities; WARN a straight line over 60 km; NOTEs the five most populous municipalities
+the category of one of its municipalities; WARN a straight line over 60 km and a correction of `CORRECTIONS` that no
+longer applies; NOTEs the five most populous municipalities
 with no centre and a stale edition. Its interim: `sanidad_atencion_primaria.json` = `{"year": 2026, "updated":
 "05-02-2026", "centres": [{"id", "zone", "type" ("1" centro de salud, "2" consultorio), "name", "locality",
 "municipality", "management"}], "zones": {id: {"name", "target" (the zone an attached zone counts as, else its own
