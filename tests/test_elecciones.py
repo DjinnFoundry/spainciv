@@ -12,7 +12,9 @@ from pipeline.build import spain_elecciones as E
 PARTIES = [{"clave": "A", "siglas": ["A", "A."], "nombres": [], "color": "#1D84CE", "fuente": "u"},
            {"clave": "B", "siglas": ["B"], "nombres": [], "color": "#EF1C27", "fuente": "u"},
            {"clave": "C", "siglas": ["C"], "nombres": [], "color": "#63BE21", "fuente": "u"}]
-BLOCS = {"A": "derecha", "B": "izquierda", "C": "territorial"}
+# The two views of the blocs (E611): C is territorial, and of the centre by its European family.
+BLOCS = {"territorial": {"A": "derecha", "B": "izquierda", "C": "territorial"},
+         "familia": {"A": "derecha", "B": "izquierda", "C": "centro"}}
 
 
 def muni(census, votes, blank=0, null=0, name="X"):
@@ -453,6 +455,37 @@ class CheckTest(unittest.TestCase):
                     l["values"][0] = 0.999
         self.assertIn("first option", self.levels(stale)[-1][1])
 
+    def test_the_two_views_of_the_blocs_must_split_the_same_votes(self):
+        got = self.levels()
+        self.assertIn(("NOTE", "elecciones.json: the territorial and familia views of the blocs hold the same votes in 2 "
+                               "elections: 1977-06 600; 2023-07 1,000"), got)
+
+        def keys(doc):
+            return [o["key"] for o in doc["elections"][-1]["options"]]
+
+        def overflow(doc, votes, lens_doc, shares):
+            shares["2023-07"]["shares"][keys(doc).index("familia:centro")][0] = 1000
+        msg = self.levels(overflow)[-1][1]
+        self.assertIn("the familia options add up to more than the valid vote in a hex", msg)
+        self.assertIn("the blocs of the territorial and familia views hold different votes in a hex", msg)
+
+        def apart(doc, votes, lens_doc, shares):
+            row = shares["2023-07"]["shares"][keys(doc).index("familia:centro")]
+            row[1] = max(0, row[1] - 5)
+        msg = self.levels(apart)[-1][1]
+        self.assertNotIn("familia options add up", msg)
+        self.assertIn("hold different votes in a hex", msg)
+
+        def unequal(doc, votes, lens_doc):
+            doc["elections"][0]["bloc_votes"]["familia"] -= 1
+        self.assertIn("1977-06: the views of the blocs do not hold the same votes ({'territorial': 600, "
+                      "'familia': 599})", self.levels(unequal)[-1][1])
+
+        def missing(doc, votes, lens_doc):
+            del doc["elections"][0]["bloc_votes"]
+        self.assertIn("1977-06: the views of the blocs do not hold the same votes (none given)",
+                      self.levels(missing)[-1][1])
+
     def test_an_election_by_section_must_add_up(self):
         def off(doc, votes, lens_doc):
             doc["elections"][-1]["base"] = {"kind": "secciones", "file": "x", "municipalities": 2, "sections": 3,
@@ -469,11 +502,37 @@ class VoteShareTest(unittest.TestCase):
     def test_options_are_the_lists_with_enough_vote_then_the_blocs_then_the_rest(self):
         made = BuildTest().made()
         opts = made["doc"]["elections"][-1]["options"]
-        self.assertEqual([(o["key"], o["kind"]) for o in opts],
-                         [("B", "list"), ("A", "list"), ("C", "list"), ("bloc:izquierda", "bloc"), ("bloc:derecha", "bloc"),
-                          ("bloc:territorial", "bloc"), ("otros", "other")])
-        self.assertEqual([o["share"] for o in opts], [round(500 / 1010, 4), round(400 / 1010, 4), round(100 / 1010, 4),
-                                                       round(500 / 1010, 4), round(400 / 1010, 4), round(100 / 1010, 4), 0])
+        self.assertEqual([(o["key"], o["kind"], o.get("view")) for o in opts],
+                         [("B", "list", None), ("A", "list", None), ("C", "list", None),
+                          ("bloc:izquierda", "bloc", "territorial"), ("bloc:derecha", "bloc", "territorial"),
+                          ("bloc:territorial", "bloc", "territorial"), ("familia:izquierda", "bloc", "familia"),
+                          ("familia:derecha", "bloc", "familia"), ("familia:centro", "bloc", "familia"),
+                          ("otros", "other", None)])
+        b, a, c = round(500 / 1010, 4), round(400 / 1010, 4), round(100 / 1010, 4)
+        self.assertEqual([o["share"] for o in opts], [b, a, c, b, a, c, b, a, c, 0])
+        self.assertEqual(made["doc"]["elections"][-1]["bloc_votes"], {"territorial": 1000, "familia": 1000})
+
+    def test_the_familia_view_names_and_colours_its_blocs(self):
+        made = BuildTest().made()
+        voto = made["doc"]["voto"]
+        self.assertEqual([v["id"] for v in voto["views"]], ["territorial", "familia"])
+        self.assertEqual([(b["key"], b["view"]) for b in voto["blocs"]][3:5],
+                         [("bloc:territorial", "territorial"), ("familia:izquierda", "familia")])
+        names = {b["key"]: b["name"] for b in voto["blocs"]}
+        self.assertEqual(names["familia:centro"]["es"], "Centro (por familia europea)")
+        self.assertEqual(names["familia:sin"]["es"], "Nacionalistas y regionalistas sin familia europea")
+        self.assertEqual(made["styles"]["familia:centro"]["color"], E.BLOC_COLORS["centro"])
+        self.assertEqual(made["styles"]["bloc:territorial"]["color"], E.BLOC_COLORS["territorial"])
+        self.assertEqual(E.option_name({"kind": "bloc", "view": "familia", "bloc": "izquierda"}, [], []),
+                         E.FAMILY_NAMES["izquierda"])
+        sin = BuildTest().made(blocs={**BLOCS, "familia": {**BLOCS["familia"], "C": "sin"}})
+        self.assertEqual(sin["styles"]["familia:sin"]["color"], E.VIEW_COLORS["familia"]["sin"])
+        self.assertNotIn("familia:centro", sin["styles"])
+
+    def test_a_view_that_loses_a_party_s_votes_fails_the_build(self):
+        lost = {**BLOCS, "familia": {**BLOCS["familia"], "C": E.NO_BLOC}}
+        with self.assertRaisesRegex(ValueError, r"2023-07: in X \(01002\) the views of the blocs hold different"):
+            BuildTest().made(data={"elections": [BuildTest().data()["elections"][1]]}, blocs=lost)
 
     def test_a_list_below_both_thresholds_goes_to_the_rest(self):
         data = BuildTest().data()
@@ -524,15 +583,52 @@ class VoteShareTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "needs its blocs"):
             BuildTest().made(blocs=None)
 
+    def test_a_territorial_row_needs_its_family_and_only_it_has_one(self):
+        head = "clave,bloque,criterio,familia,criterio_familia,fuente_familia\nA,derecha,x,,,\nB,ninguno,y,,,\n"
+        good = E.load_blocs(PARTIES, write_csv(head + "C,territorial,z,sin,w,https://efaparty.eu/x\n"))
+        self.assertEqual(good, {"territorial": {"A": "derecha", "B": "ninguno", "C": "territorial"},
+                                "familia": {"A": "derecha", "B": "ninguno", "C": "sin"}})
+        for row, msg in (("C,territorial,z,,,", "needs its familia"), ("C,territorial,z,centro,w,", "needs its familia"),
+                         ("C,territorial,z,centro,,u", "needs its familia"),
+                         ("C,territorial,z,arriba,w,u", "needs its familia"),
+                         ("C,territorial,z,territorial,w,u", "needs its familia")):
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError, msg):
+                E.load_blocs(PARTIES, write_csv(head + row + "\n"))
+        with self.assertRaisesRegex(ValueError, "'A' is not territorial"):
+            E.load_blocs(PARTIES, write_csv(head.replace("A,derecha,x,,,", "A,derecha,x,centro,,") +
+                                            "C,territorial,z,sin,w,u\n"))
+
     def test_the_real_blocs_cover_the_real_party_table(self):
         parties = E.load_parties()
-        blocs = E.load_blocs(parties)
+        blocs = E.load_blocs(parties)["territorial"]
         self.assertEqual(set(blocs), {p["clave"] for p in parties})
         self.assertEqual(blocs["PSOE"], "izquierda")
         self.assertEqual(blocs["PP"], "derecha")
         self.assertEqual(blocs["Cs"], "centro")
         self.assertEqual(blocs["BNG"], "territorial")
         self.assertEqual(blocs["PACMA"], E.NO_BLOC)
+
+    def test_the_real_table_by_european_family(self):
+        """E611: a territorial party by its European family (the EP group of its MEPs or its European party, then
+        ParlGov), the rest as in the territorial view."""
+        parties = E.load_parties()
+        blocs = E.load_blocs(parties)
+        t, f = blocs["territorial"], blocs["familia"]
+        expected = {"ERC": "izquierda", "EH Bildu": "izquierda", "BNG": "izquierda", "PNV": "centro", "CiU": "centro",
+                    "CC": "centro", "HB": "sin", "JxCAT-JUNTS": "derecha", "U.P.N.": "derecha", "PRC": "sin"}
+        self.assertEqual({k: f[k] for k in expected}, expected)
+        self.assertEqual({k: t[k] for k in expected}, dict.fromkeys(expected, "territorial"))
+        self.assertEqual((t["PACMA"], f["PACMA"]), (E.NO_BLOC, E.NO_BLOC))
+        self.assertEqual((t["PSOE"], f["PSOE"]), ("izquierda", "izquierda"))
+        self.assertEqual({k for k, b in t.items() if b != f[k]}, {k for k, b in t.items() if b == "territorial"})
+
+    def test_every_family_source_is_one_the_rule_cites(self):
+        rows = family_rows()
+        self.assertEqual(len(rows), sum(b == "territorial" for b in E.load_blocs(E.load_parties())["territorial"].values()))
+        for r in rows:
+            for url in r["fuente_familia"].split(";"):
+                with self.subTest(clave=r["clave"], url=url):
+                    self.assertTrue(url.startswith(FAMILY_SOURCES), url)
 
     def test_a_share_ramp_runs_from_the_base_to_a_tint_of_the_colour(self):
         self.assertEqual(E.mix("#000000", "#ffffff", 0.5), "#808080")
@@ -585,6 +681,20 @@ def made_votes(build, mesas, cells):
     agg = E.aggregate(result, made_units, build.COUNTIES, build.WEIGHTS, list_of, {"totals": totals, "cells": cells})
     E.conserved(agg, "2023-07")
     return [round(sum(v for k, v in (c or {}).items() if lists[k]["siglas"] == "A."), 6) for c in agg["cells"]["votes"]]
+
+
+# The sources the E611 rule cites: the European Parliament's MEP records, the European Free Alliance's members and
+# ParlGov 2024 (doi:10.7910/DVN/2VZ5ZC).
+EP_MEP = "https://data.europarl.europa.eu/api/v2/meps"
+EFA = "https://efaparty.eu/who-we-are/members"
+PARLGOV = "https://doi.org/10.7910/DVN/2VZ5ZC"
+FAMILY_SOURCES = (EP_MEP, EFA, PARLGOV)
+
+
+def family_rows():
+    import csv
+    with open(E.BLOCS, encoding="utf-8") as f:
+        return [r for r in csv.DictReader(l for l in f if not l.startswith("#")) if r["bloque"] == "territorial"]
 
 
 def election_lists_keys(made):
