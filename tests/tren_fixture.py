@@ -1,12 +1,13 @@
 """A small made-up Spain for «¿Tren o coche?» (tests/test_tren_coche.py, tests/test_tren_coche_js.py): a strip of hexes
 10 km across, four municipalities, five stations, six trains and a road on every land link. build(folder) runs the
-real builders spain_transit and spain_tren_coche on it and writes their files into `folder`, as write_web would.
+real builders spain_transit, spain_tren_coche and spain_primer_ultimo on it and writes their files into `folder`, as
+write_web would.
 
     rows 1-3 are land, columns 0-13 the mainland and column 15 an island (column 14 sea)
     Madrid (cols 0-2) · Toledo (col 4, station X) · València (cols 5-7) · Barcelona (cols 8-10, no station) · Sevilla
     (cols 11-13, its station in 13)
     trains: M→X→V 08:00-08:15 (the AVE), V→M 18:00-19:30, V→S 10:00-11:30 and 12:00-12:40, S→V 07:00-09:30,
-            S→M 06:00-07:00, X→M 07:00-08:30 (slow)
+            S→M 06:00-07:00, X→M 07:00-08:30 (slow); the next day, X→M 00:30-01:30 (`night`, the last train of X)
     car: 15 minutes a hop between neighbouring land hexes; hex (3, 1) has no road and borrows (3, 2)
 """
 
@@ -15,6 +16,7 @@ import math
 from pathlib import Path
 from unittest import mock
 
+from pipeline.build import spain_primer_ultimo as PU
 from pipeline.build import spain_transit as T
 from pipeline.build import spain_tren_coche as TC
 from pipeline.core.hexgrid import HexGrid
@@ -77,6 +79,7 @@ TRIPS = [
     trip("06", "md", "Regional", ("X", hm(7)), ("M", hm(8, 30))),
     trip("07", "ld", "AVE", ("V", hm(12)), ("S", hm(12, 40))),
 ]
+NIGHT = [trip("08", "md", "Regional", ("X", hm(0, 30)), ("M", hm(1, 30)))]  # the next day's, before 03:00
 CITIES = [{"id": code, "name": name, "cell": c, "x": round(centre(c)[0], 1), "y": round(centre(c)[1], 1)}
           for code, name, c in (("28079", "Madrid", cell(1)), ("45168", "Toledo", cell(4)), ("46250", "València", cell(6)),
                                 ("08019", "Barcelona", cell(9)), ("41091", "Sevilla", cell(13)),
@@ -117,6 +120,7 @@ def interims() -> dict:
         "siane": {"municipalities": MUNIS},
         "horarios_tren": {"date": "2026-12-09", "week": ["2026-12-07", "2026-12-13"],
                           "window": ["2026-12-01", "2026-12-20"], "stops": stops, "trips": TRIPS, "skipped": [],
+                          "night": NIGHT, "night_date": "2026-12-10",
                           "feeds": [{"id": "renfe_av_ld", "trains": len(TRIPS), "window": ["2026-12-01", "2026-12-31"],
                                      "file_date": "2026-11-27", "unofficial": False}]},
         "osm_ferrocarril": {"ways": []},
@@ -163,8 +167,8 @@ def run(module, folder: Path, fn=None):
 
 
 def build(folder: Path) -> dict:
-    """transit.json and tren_coche.json of the fixture in `folder` (with world.json, cities.json and rutas.json);
-    returns tren_coche.json as the browser reads it in Spanish."""
+    """transit.json, tren_coche.json, primer_ultimo.json and ida_vuelta.json of the fixture in `folder` (with
+    world.json, cities.json and rutas.json); returns tren_coche.json as the browser reads it in Spanish."""
     folder = Path(folder)
     run(T, folder)
     write(folder, "world.json", {"country": {"id": "es"}, "grid": {"radius": GRID.radius, "cols": GRID.cols,
@@ -172,6 +176,7 @@ def build(folder: Path) -> dict:
     write(folder, "cities.json", CITIES)
     write(folder, "rutas.json", rutas_doc())
     run(TC, folder)
+    run(PU, folder)
     return json.loads((folder / "tren_coche.json").read_text())
 
 

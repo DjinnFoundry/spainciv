@@ -88,6 +88,10 @@ class ScanTest(unittest.TestCase):
         self.assertEqual([(l.trip, l.frm, l.to, l.dep, l.arr) for l in j.legs],
                          [(None, "NORD", "JS", 8 * H + 17 * M, 8 * H + 30 * M), ("ave", "JS", "MAD", 8 * H + 30 * M, 10 * H + 20 * M)])
         self.assertIn("NORD", p.stops())
+        # every journey from the stop, its own trains and those after the walk, which leaves the walk's time earlier
+        self.assertEqual(sorted((dep, arr, walk) for dep, arr, walk, _ in p.options("NORD")),
+                         [(7 * H, 10 * H + 20 * M, 0), (8 * H + 17 * M, 10 * H + 20 * M, 13 * M)])
+        self.assertEqual(p.options("NOWHERE"), [])
         # a train from the stop itself wins when it is shorter than walking first
         direct = ride("d", ("NORD", 9 * H, 9 * H), ("MAD", 10 * H + 30 * M, 10 * H + 30 * M))
         j = profile(conns + direct, {"MAD"}, 10 * M, walks).best("NORD")

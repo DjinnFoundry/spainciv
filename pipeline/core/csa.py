@@ -98,15 +98,21 @@ class Profiles:
         """The stops with a journey: those with a profile and those a walk away from one."""
         return set(self._by_stop) | {s for s, near in self._walks.items() if any(j in self._by_stop for j, _ in near)}
 
+    def options(self, stop: str) -> list[tuple[int, int, int, Entry]]:
+        """Every journey of the profile from `stop` as (departure, arrival, start walk seconds, entry): by train from
+        it, or after a walk to a nearby stop (leaving the walk's seconds before that stop's train)."""
+        out = [(e.dep, e.arr, 0, e) for e in self._by_stop.get(stop, ([], []))[1]]
+        for j, w in self._walks.get(stop, ()):
+            out += [(e.dep - w, e.arr, w, e) for e in self._by_stop.get(j, ([], []))[1]]
+        return out
+
     def best(self, stop: str) -> Journey | None:
         """The shortest journey of the day from `stop`, by train from it or after a walk to a nearby stop (the
         earliest departure among equally short ones)."""
-        options = [(e.arr - e.dep, e.dep, 0, e) for e in self._by_stop.get(stop, ([], []))[1]]
-        for j, w in self._walks.get(stop, ()):
-            options += [(e.arr - e.dep + w, e.dep - w, w, e) for e in self._by_stop.get(j, ([], []))[1]]
+        options = self.options(stop)
         if not options:
             return None
-        _, dep, walk, e = min(options, key=lambda o: o[:2])
+        dep, _, walk, e = min(options, key=lambda o: (o[1] - o[0], o[0]))
         j = rebuild(e)
         if not walk:
             return j

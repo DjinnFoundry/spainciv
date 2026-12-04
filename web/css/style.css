@@ -1325,6 +1325,8 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .rt-speeds table td { text-align: right; }
 .rt-speeds th[scope="row"] { text-transform: none; } /* Spanish road types stay in sentence case */
 .rt-rules p { margin: 4px 0; }
+.rt-daytrip { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(201,164,92,.3); }
+.rt-daytrip-head { color: var(--gold-bright); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 @media (max-width: 700px) {
   .rt-end .wk-btn, .rt-swap, .rt-end select { min-height: 40px; }
 }
