@@ -224,7 +224,7 @@ def build() -> None:
     grid, owner = HexGrid(**world["grid"]), world["owner"]
     proj = active().world_projection(world)
     siane = load_interim_payload("siane")["data"]
-    coast, _ = coastline(siane, load_interim("natural_earth_es"), lambda p: sea_hex(grid, owner, proj(*p)))
+    coast, _ = coastline(siane, load_interim("natural_earth_es"), lambda p: sea_hex(grid, owner, world["water"], proj(*p)))
     municipalities = siane["municipalities"]
     placer = Placer(proj, grid, owner, municipalities)
 
