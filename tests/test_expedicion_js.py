@@ -230,7 +230,7 @@ class CronistaTest(unittest.TestCase):
         self.assertEqual(got["key"], got["key1"])
         self.assertTrue(got["why"]["untouched"] and got["why"]["max"] and got["why"]["newLens"])
         self.assertEqual(got["line"], "expedicion.cronista.new")
-        self.assertEqual(got["distinct"], 594)  # the cards of expediciones.json (docs/SPAIN.md quotes the same count)
+        self.assertEqual(got["distinct"], 611)  # the cards of expediciones.json (docs/SPAIN.md quotes the same count)
 
     def test_the_foggiest_province_with_a_card_of_the_slot_wins(self):
         got = run(CRONISTA + """
@@ -298,8 +298,8 @@ class CronistaTest(unittest.TestCase):
         self.assertEqual(got["later"], got["fixedKeys"][0])
         self.assertEqual(got["laps"], {"lens": True, "wonder": True, "novedad": True})
         self.assertEqual(got["windows"], ["8/5/1"])  # every 14 in a row hold the pattern's mix, through a whole round
-        self.assertEqual(got["gaps"], [14])  # What's new comes every 14, long after its 12 cards were first dealt
-        self.assertEqual(got["lens"], 417)
+        self.assertEqual(got["gaps"], [14])  # What's new comes every 14, long after its 13 cards were first dealt
+        self.assertEqual(got["lens"], 434)
         self.assertEqual(got["runs"], 0)  # never two in one province running
         self.assertGreater(got["refills"], 0)
 

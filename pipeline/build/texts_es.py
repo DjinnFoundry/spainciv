@@ -212,6 +212,7 @@ _ES_YEARS = re.compile(r"\b(\d{4}) a (\d{4})\b")  # «de 2019 a 2025»
 _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("y Tablas de mortalidad", "and Mortality Tables"), ("Peligrosidad sísmica de España", "Seismic hazard of Spain"),
                      ("Catálogo de terremotos", "Earthquake catalogue"), ("pliegos de condiciones", "product specifications"),
                      ("Cobertura de banda ancha", "Broadband coverage"), ("viviendas turísticas", "tourist dwellings"),
+                     ("turismo medido con teléfonos móviles", "tourism measured from mobile phones"),
                      ("valor tasado", "appraised value"), ("Paro registrado por municipios", "registered unemployment by municipality"),
                      ("Afiliados por municipio", "affiliates by municipality"),
                      ("avances de diciembre de los años ", "December releases of "),
@@ -1517,6 +1518,17 @@ SOURCES = {
         "con el Catastro, y sus plazas, por municipio, de la estadística experimental del INE sobre viviendas "
         "turísticas. Se usa el último periodo publicado; las de los municipios suman el total nacional.",
         "used_for": ["Lente de viviendas turísticas", "Índice de fiesta", "Novedades"],
+    },
+    "ine_turismo_moviles": {
+        "title": "Turistas de cada mes por municipio de destino, medidos con teléfonos móviles (INE, estadísticas "
+        "experimentales, tablas 53464 y 52048)",
+        "publisher": "Instituto Nacional de Estadística (INE)",
+        "license": _INE_LICENCE,
+        "description": "Viajes turísticos que terminan en cada mes de 2025, contados en el municipio de destino "
+        "principal (el de más noches): los de residentes en España que van a otra provincia (tabla 53464) y los de "
+        "visitantes extranjeros (tabla 52048), medidos con teléfonos móviles. El INE oculta las cifras menores de 30. "
+        "Una petición a la API Tempus por mes y tabla.",
+        "used_for": ["Lente de turistas por vecino", "Lente y panel de turistas de cada mes", "Expediciones"],
     },
     "osm_bares": {
         "title": "Bares y pubs de España (OpenStreetMap, amenity=bar y amenity=pub)",

@@ -89,7 +89,7 @@ SIG = 4  # significant digits of the values
 # The basis of each lens's province figure (see the module doc).
 LENSES = {
     **dict.fromkeys((
-        "income", "poverty", "age", "foreign_born", "bachelors", "homeownership", "home", "tourist_homes",
+        "income", "poverty", "age", "foreign_born", "bachelors", "homeownership", "home", "tourist_homes", "turistas",
         "broadband", "commuters", "hospital", "urgent_care", "surgery_wait", "specialist_wait", "religious_weddings",
         "life_expectancy", "life_expectancy_65", "crime", "municipal_spending", "municipal_taxes", "municipal_debt",
         "payment_period", "registered_unemployment", "affiliates", "land_value", "ponencia_age", "plan_age",

@@ -116,6 +116,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `aemet_normales_provincias` | AEMET Estadística de Vigilancia del Clima, normal values 1991-2020 by province, community and peninsular Spain (`evc_normales_1991-2020.zip`, CSVs of 2024-10-22) | AEMET Nota legal: reuse citing "Fuente: AEMET" | Climate this month: the Walter-Lieth chart and its table, the month strip, hexes without a grid value, the check of the grid means (DECISIONS E96, F41) |
 | `adaptecca_cmip6` | Escenarios-PNACC 2024 from the AdapteCCa viewer v2.0 (https://escenarios.adaptecca.es/): 11 CMIP6 models downscaled to ROCIO's grid (temperature by AEMET with RegBA, rain by IFCA, CSIC-UC with DeepESD-BA), 1971-2000 and 2011-2040, 2041-2070, 2071-2100 under SSP1-2.6, SSP2-4.5, SSP3-7.0 and SSP5-8.5; netCDF classic from the viewer's WMS `REQUEST=Export` (4,092 files, about 570 MB, on the dataset disk); the THREDDS netCDF-4 files hold the same data and are the fallback | CC BY 4.0 (each file's `license`); AdapteCCa's legal notice allows reuse citing the source and forbids its marks: cited by name, no logo | Climate this month, future mode: the change per hex, province and Spain, model agreement and range (DECISIONS E228, F93) |
 | `ine_viviendas_turisticas` | INE table 39363 (experimental statistic on tourist dwellings, latest period: May 2026) | CC BY 4.0, citing INE | Tourist dwellings per 1,000 inhabitants lens, party index |
+| `ine_turismo_moviles` | INE tables 53464 and 52048 (experimental statistics on tourism measured from mobile phones: trips by month and municipality of main destination, residents of Spain going to another province and foreign visitors; 2025, one Tempus request per month and table) | CC BY 4.0, citing INE | «Turistas por vecino» lens; «Turistas del mes» lens and its panel; an expedition card (F293) |
 | `osm_bares` | OpenStreetMap amenity=bar and amenity=pub (no cafés), one cached Overpass query, `out center` | ODbL 1.0 | Bars per 1,000 inhabitants lens (coverage uneven: cities and coasts far better mapped than villages), party index |
 | `osm_militar` | OpenStreetMap landuse=military and military=base, barracks, airfield, naval_base, training_area, range, danger_area, office, with boundaries, one cached Overpass query (`out geom`) | ODbL 1.0 | Military advisor and map layer (`pipeline/build/spain_military.py`): installations, branch from operator or name, tier from boundary area, the 15 largest training grounds as restricted ground, garrison cities (E67). Guardia Civil and police posts, civil and former sites are left out |
 | `horarios_tren` | Four GTFS feeds read from their zips: Renfe high speed, long and medium distance and Renfe Cercanías and Rodalies (data.renfe.com), Ouigo (NAP file 1766 of the Ministerio de Transportes, or its Mobility Database copy without a key) and Iryo (unofficial compilation of iryo.eu by Clément Desouche, clementdesouche.fr/gtfs, downloaded from deryclem.github.io/iryo-gtfs/gtfs-iryo.zip). Renfe Feve's own file (NAP file 1131) only with `NAP_API_KEY` and when it covers the day; without it the Feve trains of Renfe's AV/LD file still count, and unused metre-gauge track is not judged | Renfe: CC BY 4.0 with the Ley 37/2007 conditions, «Origen de los datos: Renfe Operadora» and the file date; NAP: MITRAMS open-data licence, «Powered by MITRAMS» linked to transportes.gob.es (on the map's credit line); Iryo compilation: CC BY 4.0 | Hours to Madrid by train lens (`transit.json`): the trains of one weekday chosen from the files (DECISIONS E101, F42); «¿Tren o coche?» (`tren_coche.json`): the same day read both ways (F158); first and last train at each station and the day trip of «De A a B» (`primer_ultimo.json`, `ida_vuelta.json`), with the next day's trains before 03:00 (`night`, F222) |
@@ -850,12 +851,9 @@ The flag button «Expedición {n}» / "Expedition {n}" (top bar; lens dock on ph
 map puts on a lens or takes off the one the previous expedition put on, flies to a place, rings it, and a floating
 card says what the data have there, with Spain's figure, the fine print and the source with its date. With «España
 por descubrir» on, the fog clears where the expedition lands. The cards come from files the map already publishes
-(`pipeline/build/spain_expediciones.py`): the highest or lowest value of 29 lenses in Spain and in each autonomous
-community with 20 land hexes or more (416 today), every wonder (164) and every What's new item with a place on the map
+(`pipeline/build/spain_expediciones.py`): the highest or lowest value of 31 lenses in Spain and in each autonomous
+community with 20 land hexes or more (434 today), every wonder (164) and every What's new item with a place on the map
 (13). A lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by
-(`pipeline/build/spain_expediciones.py`): the highest or lowest value of 30 lenses in Spain and in each autonomous
-community with 20 land hexes or more (417 today), every wonder (164) and every What's new item with a place on the map
-(12). A lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by
 their source's figure and the card names the unit and quotes that figure (`pipeline/build/spain_lens_units.py`): the
 highest income is Pozuelo de Alarcón's, 32,612 €, not a hex that mixes several municipalities. Lenses measured on the
 hexes themselves (land cover, wind, sun, density, planning classes) name the hex by the municipality covering most of
@@ -864,7 +862,7 @@ states, so a village of a few people does not top them (bars per 1,000 residents
 Chequilla, 13 residents, 76.9). Lenses that would point at a group by origin or faith, crime, party politics, the
 worst end of public debt, and lenses an extension rewrites at runtime give no card; a `good` lens gives only its
 highest value and a `bad` one only its lowest. Ties of more than three places give no card. The cards are dealt in a
-fixed order, the same for everyone: 594 distinct findings in a cycle of 729 expeditions (a wonder comes up once or
+fixed order, the same for everyone: 611 distinct findings in a cycle of 759 expeditions (a wonder comes up once or
 twice, a What's new item four or five times), never two running in one province; `#expedicion=12` links card 12. A
 card that would pass within 25 km of today's hex of the daily game, while that game is on, is skipped; the open
 request is not protected. The counter is kept in the browser. Expeditions do not score and do not feed the game's
@@ -1252,6 +1250,34 @@ Parecidos or Unciv (DECISIONS A252, A253, E552-E555, F226, F227). A new year com
 
     UV_FROZEN=1 uv run python -m pipeline fetch ine_matrimonios --country es --force
     UV_FROZEN=1 uv run python -m pipeline process ine_matrimonios --country es
+    UV_FROZEN=1 uv run python -m pipeline build --country es
+
+## Tourists by month
+
+Two lenses come from INE's tourist trips counted with mobile phones in 2025 (F293). «Turistas por vecino» / "Tourists
+per resident" (`turistas`, group life, after «Viviendas turísticas») gives each hex the trips of 2025 with its
+municipalities as main destination per Padrón resident, population-weighted like the tourist dwellings lens;
+Spain's figure is 5.44. «Turistas del mes» / "Tourists by month" (`#lens=turistas_mes&mes=8&turistas=extranjero`) is
+added in the browser after it (the annual lens's legend has a button to it), and its panel of the same name is the
+fourth page of the shared month (after the
+fiestas, the climate and the weddings): the same strip, with bars of Spain's trips per day, tabs for all tourists,
+those from other provinces and those from abroad, one rounded figure per sentence, the five municipalities of 1,000
+residents or more with most trips per resident (a click flies there and writes the figure under the list) and a fold with Spain's exact figures, the trips
+INE hides that month, the rules and the sources. One log scale covers every month and tab.
+
+The figure counts trips, not people: a trip counts once, in the municipality where the phone spent most nights. INE
+gives trips by month and does not say in which month a trip that spans two counts, so the text says the trips INE
+counted in a month and never when they ended. Trips inside one province are not in INE's resident table, so Benidorm leaves out visitors from Alicante,
+and island hops inside the Balearics or one Canary province are missing. Cells under 30 count 0. A phone that spends the only night of
+its trip in a municipality counts as a trip there, so municipalities with a border crossing (La Jonquera, Fuentes de
+Oñoro, Bossòst, Oímbra) or a motorway service area (Berastegi, Olazti) lead lists and expedition cards as INE
+publishes them; the panel marks their rows with a note, and the annual lens says the rule in its description and note
+(E691). The year is fixed: INE stops the municipal figures of foreign visitors at December 2025. The annual lens feeds the
+expeditions, the comparisons, «¿Dónde te mudarías?» and the advisors' lens readers; nothing feeds the daily game,
+Novedades or Unciv (DECISIONS A379-A381, E689-E691). To refresh the raw files (about 8 minutes, 110 MB):
+
+    UV_FROZEN=1 uv run python -m pipeline fetch ine_turismo_moviles --country es --force
+    UV_FROZEN=1 uv run python -m pipeline process ine_turismo_moviles --country es
     UV_FROZEN=1 uv run python -m pipeline build --country es
 
 ## Power cuts

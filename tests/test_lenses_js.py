@@ -271,6 +271,33 @@ class LensesJsTest(unittest.TestCase):
         got = self.run_js("[5, -1, 12].map((v) => m.rampPosition({domain: [0, 10]}, v))")
         self.assertEqual(got, [{"t": 0.5, "side": 0}, {"t": 0, "side": -1}, {"t": 1, "side": 1}])
 
+    def test_a_see_also_button_ends_the_note_and_picks_its_lens(self):
+        # «Turistas por vecino» leads to «Turistas del mes» (A379); a lens it names that the dock does not have gets none
+        script = """
+          const el = () => ({ innerHTML: '', hidden: false, title: '', classList: { add() {}, remove() {}, toggle() {} },
+            setAttribute() {}, addEventListener() {}, querySelector: (s) => (/lg-close|lg-more/.test(s) ? el() : null),
+            querySelectorAll: () => [] });
+          const els = {};
+          Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {} }, configurable: true });
+          globalThis.window = { addEventListener() {} };
+          globalThis.document = { getElementById: (id) => (els[id] ||= el()), addEventListener() {}, contains: () => false };
+          (await import('./web/js/app/country.js')).setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES' } }, null);
+          const { initLensDock } = await import('./web/js/ui/lenses.js');
+          const lens = (id, see) => ({ id, name: id, group: 'life', domain: null, ramp: ['#000', '#fff'], values: [], note: 'n',
+                                       see_also: see && { lens: see, label: 'Ver mes a mes' } });
+          const year = lens('turistas', 'turistas_mes'), month = lens('turistas_mes'), lost = lens('x', 'nowhere');
+          const picked = [];
+          const dock = initLensDock({ lenses: { groups: [], lenses: [year, month, lost] }, onPick: (l) => picked.push(l?.id ?? null), onBand() {} });
+          dock.render(year);
+          const html = els.legend.innerHTML;
+          els.legend.onclick({ target: { closest: (s) => (s === '[data-see]' ? { dataset: { see: 'turistas_mes' } } : null) } });
+          dock.render(lost);
+          console.log(JSON.stringify([html.includes('data-see="turistas_mes">Ver mes a mes</button>'), picked,
+                                      els.legend.innerHTML.includes('data-see')]));
+        """
+        out = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [True, ["turistas_mes"], False])
+
     def test_a_quick_chip_without_an_svg_has_its_emoji_and_its_name_in_the_title(self):
         # When the row would not fit only the glyph shows (style.css .icons): the chip keeps the emoji glyph() writes
         # and a title, from which the browser names an icon-only button.

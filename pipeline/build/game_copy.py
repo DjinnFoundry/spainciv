@@ -290,7 +290,10 @@ def popup_problems(text: str, lang: str) -> list[str]:
 
 def _number_runs(text: str, lang: str) -> list[str]:
     """The numbers of a text, each once: a run of digits and number words ("nueve millones", "9 millones", "1.400.000")
-    is one number; "un", "una", "one" and "a" are not numbers."""
+    is one number, and so is "seven and a half million" (rounded()'s own words); "un", "una", "one" and "a" are not
+    numbers."""
+    if lang == "en":
+        text = re.sub(r"\band a half\b(?= million)", "", text)
     tokens = re.findall(rf"{NUMBER.pattern}|[^\W\d_]+|[^\w\s]", text)
     is_number = lambda t: t[0].isdigit() or t.lower() in RUN_WORDS[lang]
     runs, in_run = [], False

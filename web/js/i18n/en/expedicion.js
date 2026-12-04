@@ -36,6 +36,7 @@ export default {
   "expedicion.say.homeownership.max": "In {place}, {fig} of households own their home, the highest share {of}.",
   "expedicion.say.homeownership.min": "In {place}, {fig} of households own their home, the lowest share {of}.",
   "expedicion.say.home.max": "In {place}, a free-market home is appraised at {fig} euros per square metre on average, the highest value {of}.",
+  "expedicion.say.turistas.max": "{place} received {fig} tourist trips per resident in a year, the highest figure {of}.",
   "expedicion.say.tourist_homes.max": "In {place}, there are {fig} tourist homes for every thousand residents, the highest figure {of}.",
   "expedicion.say.bars.max": "In {place}, there are {fig} bars for every thousand residents, the highest figure {of}.",
   "expedicion.say.forest.max": "In {place}, forest covers {fig} of the land, the largest share {of}.",

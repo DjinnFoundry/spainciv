@@ -117,6 +117,8 @@ class CheckTest(unittest.TestCase):
                            ("In Huesca, people who reach 65 live 22 more years on average.", "en")):
             self.assertEqual(copy.web_problems(text, lang), [], text)
         self.assertEqual(copy.web_problems("Treinta incendios en diez años.", "es"), ["2 numbers"])
+        self.assertEqual(copy.web_problems("About seven and a half million trips ended in Spain.", "en"), [])
+        self.assertEqual(copy.web_problems("Unos siete millones y medio de viajes.", "es"), [])
 
     def test_a_time_of_day_is_one_figure_to_ten_minutes(self):
         self.assertEqual(copy.web_problems("En España se come hacia las 14:40 en invierno y en verano.", "es"), [])
