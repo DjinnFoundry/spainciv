@@ -14,6 +14,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from .build import held_outputs
 from .core.archive import zip_bytes
 from .core.paths import ROOT, WEB
 from .core.store import FILE_LIMIT, web_dir
@@ -59,6 +60,9 @@ def cmd_package() -> None:
     missing = [p for p in (data / "cities.json", data / "world.json", WEB / "index.html") if not p.exists()]
     if missing:
         raise SystemExit(f"the site is incomplete ({', '.join(map(str, missing))} missing): run `uv run python -m pipeline all` first")
+    if held := [name for name in held_outputs(active().id) if (data / name).exists()]:
+        raise SystemExit(f"{', '.join(held)}: a local preview of data whose licence is undecided (DECISIONS.md); "
+                         "delete the file(s) or rebuild without the preview, then package")
     if SITE.exists():
         shutil.rmtree(SITE)
     SITE.mkdir(parents=True)

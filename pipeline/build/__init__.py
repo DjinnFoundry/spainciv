@@ -73,6 +73,12 @@ def builders_for(country_id: str) -> dict[str, ModuleType]:
 BUILDERS = builders_for("us")
 
 
+def held_outputs(country_id: str) -> list[str]:
+    """Web files the country's builders hold back from publishing (a builder's optional `held()`): `package` refuses a
+    site that holds one, which only a local preview build writes."""
+    return [f for m in builders_for(country_id).values() for f in getattr(m, "held", lambda: [])()]
+
+
 def producers_of(outputs) -> list[str]:
     """Builder names producing any of the given interim/web names."""
     return [n for n, m in BUILDERS.items() if set(m.PRODUCES) & set(outputs)]

@@ -360,9 +360,11 @@ SOURCES = {
         "David (DECISIONS F298): se propone el mismo régimen que F98 (Ley 37/2007, RD 1495/2011), citando «MoMo, Centro "
         "Nacional de Epidemiología (ISCIII)» y la fecha de los datos, sin desnaturalizarlos; el ISCIII no avala este mapa",
         "description": "MoMo compara las defunciones por todas las causas de cada día, inscritas en los registros "
-        "civiles, con las que espera un modelo a partir de los años anteriores, y estima cuántas se deben al calor o al "
-        "frío: cuando la temperatura máxima (o mínima) acumulada de los últimos 7 días pasa el umbral de la provincia que "
-        "fija el Ministerio de Sanidad. Son estimaciones de un modelo estadístico, no un recuento de certificados de "
+        "civiles, con las que espera un modelo a partir de los años anteriores, y estima cuántas se deben al calor: el "
+        "modelo toma los grados que la temperatura máxima pasa del umbral de la capital de provincia, multiplicados por "
+        "los días seguidos que se mantiene por encima. Desde el verano de 2023 los umbrales son los de impacto en salud "
+        "del Plan Calor; antes, los de un estudio de las temperaturas de disparo de la mortalidad por calor en 2000-2009 "
+        "(informe de verano de MoMo de 2025, apartados 3.2 y 3.4). Son estimaciones de un modelo estadístico, no un recuento de certificados de "
         "defunción; el propio MoMo advierte que no sirven para dar números de defunciones por una causa concreta. Los "
         "datos cambian hacia atrás, sobre todo los de los últimos 28 días, que llevan una corrección por el retraso en "
         "la notificación.",

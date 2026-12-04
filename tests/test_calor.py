@@ -58,7 +58,8 @@ def interims() -> dict:
 def built(src: dict | None = None) -> dict:
     src = src or interims()
     out = {}
-    with mock.patch.object(B, "load_interim_payload", side_effect=lambda n: src[n]), \
+    with mock.patch.object(B.SRC, "held", return_value=False), \
+            mock.patch.object(B, "load_interim_payload", side_effect=lambda n: src[n]), \
             mock.patch.object(B, "load_interim", side_effect=lambda n: src[n]["data"]), \
             mock.patch.object(B, "write_web", side_effect=lambda name, doc: out.setdefault(name, doc)), \
             contextlib.redirect_stdout(io.StringIO()):
@@ -122,16 +123,82 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(base["vintage"], "MoMo (CNE-ISCIII), 20 de mayo de 2018")
 
 
+class HeldTest(unittest.TestCase):
+    """While MoMo's licence is undecided (DECISIONS F298, A397) nothing built from it is published."""
+
+    def test_held_until_decided_or_previewed(self):
+        with mock.patch.dict("os.environ", {}, clear=True):
+            self.assertTrue(B.SRC.held())
+            self.assertTrue(B.SRC.IsciiiMomo().held)
+            self.assertEqual(B.held(), ["calor.json", "calor.en.json"])
+            with mock.patch.object(B.SRC, "LICENCE_DECIDED", True):
+                self.assertFalse(B.SRC.held())
+                self.assertEqual(B.held(), [])
+        with mock.patch.dict("os.environ", {B.SRC.PREVIEW_ENV: "1"}):
+            self.assertFalse(B.SRC.held())
+
+    def test_a_held_build_writes_nothing_and_deletes_a_preview(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("calor.json", "calor.en.json"):
+                (Path(d) / name).write_text("{}")
+            with mock.patch.object(B.SRC, "held", return_value=True), mock.patch.object(B, "web_dir", return_value=Path(d)), \
+                    mock.patch.object(B, "write_web") as write, mock.patch.object(B, "load_interim_payload") as load, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                B.build()
+            self.assertEqual(list(Path(d).iterdir()), [])
+            write.assert_not_called()
+            load.assert_not_called()
+
+    def test_the_almanac_leaves_a_held_source_out(self):
+        from pipeline.build import catalog
+
+        out = {}
+        with mock.patch("pipeline.countries.active", return_value=mock.Mock(id="es")), \
+                mock.patch.object(catalog, "active", return_value=mock.Mock(id="es")), \
+                mock.patch.object(catalog, "write_web", side_effect=lambda name, doc: out.setdefault(name, doc)), \
+                mock.patch.object(catalog, "load_interim_payload", return_value={}), \
+                mock.patch.object(catalog, "read_manifest", return_value={}), \
+                mock.patch.dict("os.environ", {}, clear=True):
+            catalog.build()
+            ids = {e["id"] for e in out["sources.json"]}
+            self.assertNotIn("isciii_momo", ids)
+            self.assertIn("aemet_avisos", ids)
+            out.clear()
+            with mock.patch.object(B.SRC, "LICENCE_DECIDED", True):
+                catalog.build()
+            self.assertIn("isciii_momo", {e["id"] for e in out["sources.json"]})
+
+    def test_package_refuses_a_held_preview(self):
+        from pipeline import package
+        from pipeline.build import held_outputs
+
+        with mock.patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(held_outputs("es"), ["calor.json", "calor.en.json"])
+            self.assertEqual(held_outputs("us"), [])
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("cities.json", "world.json", "calor.json"):
+                (Path(d) / name).write_text("{}")
+            with mock.patch.object(package, "web_dir", return_value=Path(d)), \
+                    mock.patch.object(package, "active", return_value=mock.Mock(id="es", product="spainciv")), \
+                    mock.patch.object(package, "held_outputs", return_value=["calor.json", "calor.en.json"]), \
+                    mock.patch.object(package.shutil, "rmtree") as rm:
+                with self.assertRaises(SystemExit) as e:
+                    package.cmd_package()
+            self.assertIn("calor.json", str(e.exception))
+            rm.assert_not_called()
+
+
 class CheckTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.doc = lang.split(built(), ("es", "en"))[0]
 
-    def check(self, doc, country="es"):
+    def check(self, doc, country="es", held=False):
         with tempfile.TemporaryDirectory() as d:
             if doc is not None:
                 (Path(d) / "calor.json").write_text(json.dumps(doc))
-            with mock.patch("pipeline.countries.active", return_value=mock.Mock(id=country)):
+            with mock.patch("pipeline.countries.active", return_value=mock.Mock(id=country)), \
+                    mock.patch.object(B.SRC, "held", return_value=held):
                 return B.check(d)
 
     def broken(self, fn):
@@ -145,6 +212,12 @@ class CheckTest(unittest.TestCase):
         self.assertEqual([lv for lv, _ in self.check(self.doc)], ["PASS", "PASS"])
         self.assertEqual(self.check(None), [("NOTE", "calor.json: not built (no MoMo download)")])
         self.assertEqual(self.check(None, "us"), [])
+        self.assertEqual(self.check(None, held=True), [("NOTE", "calor.json: not built (MoMo's licence is undecided, DECISIONS F298)")])
+
+    def test_a_held_file_fails(self):
+        got = self.check(self.doc, held=True)
+        self.assertEqual(got[0][0], "FAIL")
+        self.assertIn("licence is undecided", got[0][1])
 
     def test_fail_cases(self):
         self.assertIn("days long", self.broken(lambda d: d["provinces"]["01"].pop()))

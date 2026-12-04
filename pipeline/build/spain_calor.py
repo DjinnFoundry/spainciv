@@ -1,8 +1,10 @@
 """calor.json: the deaths MoMo attributes to heat, by province and day of each summer, with the AEMET heat warnings of
 those days, for the lens «Muertes atribuidas al calor» (web/js/ext/calor; DECISIONS E704-E706, A394-A396, F298).
 
-* **Days** (E704): every day from 16 May to 30 September (the Plan Calor's period, which MoMo's summer reports use) of
-  each year from the first in the source to the last whose window has begun, cut at the source's last day. `dates`
+* **Held** (F298, A397): while MoMo's licence is undecided (`momo.held()`), build() writes nothing and deletes a
+  calor.json left by a preview, and check() fails on one; MOMO_PREVIEW=1 builds it locally.
+* **Days** (E704): every day from 16 May to 30 September (the Plan Calor 2025's period, which MoMo's summer 2025 report
+  applies to every summer since 2015, table 5.6.1; earlier plans ran 1 June to 15 September) of each year from the first in the source to the last whose window has begun, cut at the source's last day. `dates`
   lists them ascending and `starts` the index of each summer's first day. `spain` is MoMo's national row; the provinces
   are its province rows, both as MoMo writes them (2 decimals). `outside` is Spain's heat-attributable deaths of each
   year outside the window (the last year to the source's last day).
@@ -23,8 +25,8 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
-from ..core.lang import long_day, tr
-from ..core.store import load_interim, load_interim_payload, write_web
+from ..core.lang import join_texts, long_day, tr
+from ..core.store import load_interim, load_interim_payload, web_dir, write_web
 from ..sources.es import momo as SRC
 from ..sources.es.provinces import PROVINCES
 from .spain_covid import nice_up
@@ -40,7 +42,7 @@ VERSION = 1
 SOURCE = "isciii_momo"
 SPAIN = "ES"
 PER = 100_000
-WINDOW = ((5, 16), (9, 30))  # 16 May to 30 September: «vigencia del Plan Calor» (MoMo's summer reports)
+WINDOW = ((5, 16), (9, 30))  # 16 May to 30 September: «vigencia del Plan Calor 2025», the same for every year (E704)
 PROVISIONAL_DAYS = 28  # «Sobre los datos de defunciones notificadas de los últimos 28 días se realiza una corrección»
 HEAT = "AT"  # Meteoalerta: «Temperaturas máximas»
 # check(): the summer totals of MoMo's reports (Spain, all ages). MoMo revises, so a drift is a WARN, not a FAIL.
@@ -52,6 +54,11 @@ LINKS = {
     "csv": SRC.URL,
     "report": "https://docmomo.isciii.es/Informe_MoMo_verano_2025.html",
 }
+
+
+def held() -> list[str]:
+    """The web files this builder holds back while MoMo's licence is undecided (pipeline.build.held_outputs)."""
+    return [f"{FILE}.json", f"{FILE}.en.json"] if SRC.held() else []
 
 
 def _day(d: date):
@@ -171,25 +178,32 @@ def notes(doc: dict) -> dict:
         "model": tr(
             "MoMo compara las defunciones por todas las causas de cada día con las que espera un modelo estadístico "
             "ajustado con los años anteriores, provincia a provincia. Las atribuidas al calor son la diferencia entre "
-            "lo que el modelo espera con la temperatura y lo que espera sin ella. La temperatura entra como ATO, el "
-            "efecto acumulado de los últimos 7 días por encima del umbral de impacto en salud que el Ministerio de "
-            "Sanidad fija para cada provincia. Por eso las muertes pueden llegar unos días después de los avisos, o "
-            "salir sin aviso de AEMET.",
+            "lo que el modelo espera con la temperatura y lo que espera sin ella. La temperatura entra como los grados "
+            "que la máxima pasa del umbral de la capital de provincia, multiplicados por los días seguidos que lleva por "
+            "encima. Desde 2023 ese umbral es el de impacto en salud del Plan Calor; antes, el de un estudio de "
+            "2000-2009 (informe de verano de MoMo de 2025, apartados 3.2 y 3.4). Por eso las muertes pueden llegar unos "
+            "días después de los avisos, o salir sin aviso de AEMET.",
             "MoMo compares each day's deaths from all causes with those a statistical model fitted on earlier years "
             "expects, province by province. Those attributed to heat are the difference between what the model expects "
-            "with the temperature and what it expects without it. Temperature enters as ATO, the effect accumulated over "
-            "the last 7 days above the health-impact threshold the Ministry of Health sets for each province. So deaths "
-            "can come a few days after the warnings, or show up without an AEMET warning."),
+            "with the temperature and what it expects without it. Temperature enters as the degrees by which the maximum "
+            "passes the threshold of the provincial capital, multiplied by the consecutive days it has stayed above it. "
+            "Since 2023 that threshold is the Plan Calor's health-impact one; before, that of a 2000-2009 study (MoMo's "
+            "summer 2025 report, sections 3.2 and 3.4). So deaths can come a few days after the warnings, or show up "
+            "without an AEMET warning."),
         "estimate": tr(
             "Son estimaciones de un modelo, no un recuento de certificados de defunción. MoMo avisa de que no sirve "
             "para dar números de defunciones por una causa concreta.",
             "These are a model's estimates, not a count of death certificates. MoMo warns that it must not be used to "
             "give numbers of deaths from a specific cause."),
         "window": tr(
-            "El verano va del 16 de mayo al 30 de septiembre, el periodo del Plan Calor que usan los informes de verano "
-            "de MoMo. Lo que MoMo atribuye al calor fuera de esas fechas sale solo en las cifras exactas.",
-            "The summer runs from 16 May to 30 September, the Plan Calor period MoMo's summer reports use. What MoMo "
-            "attributes to heat outside those dates shows only in the exact figures."),
+            "El verano va del 16 de mayo al 30 de septiembre todos los años, el periodo del Plan Calor de 2025, que el "
+            "informe de verano de MoMo de ese año aplica a todos los veranos desde 2015. Los planes anteriores iban del "
+            "1 de junio al 15 de septiembre; una sola ventana deja comparar los veranos. Lo que MoMo atribuye al calor "
+            "fuera de esas fechas sale solo en las cifras exactas.",
+            "The summer runs from 16 May to 30 September every year, the period of the Plan Calor 2025, which MoMo's "
+            "report for that summer applies to every summer since 2015. Earlier plans ran from 1 June to 15 September; "
+            "one window lets the summers be compared. What MoMo attributes to heat outside those dates shows only in "
+            "the exact figures."),
         "revisions": tr(
             "MoMo rehace el fichero cada día y corrige los últimos 28 días por el retraso en la notificación de "
             "defunciones, así que las cifras pueden cambiar. Datos hasta el {until}; fichero del {modified}.",
@@ -200,10 +214,10 @@ def notes(doc: dict) -> dict:
         "aemet": tr(
             "Los avisos son los naranjas y rojos de AEMET por temperaturas máximas, de su archivo de OpenData, del {a} "
             "al {b}. Una provincia tiene aviso si lo tiene alguna de sus zonas de tierra. AEMET fija sus umbrales por "
-            "zona y no son los de Sanidad que usa MoMo.",
+            "zona y no son los que usa MoMo.",
             "The warnings are AEMET's orange and red ones for maximum temperatures, from its OpenData archive, from {a} "
             "to {b}. A province has a warning when any of its land zones has one. AEMET sets its thresholds per zone, "
-            "and they are not the Ministry of Health's that MoMo uses.").format(
+            "and they are not the ones MoMo uses.").format(
             a=_day(date.fromisoformat(av["first"])), b=_day(date.fromisoformat(av["last"]))),
         "source": tr(
             "Fuente: MoMo, Centro Nacional de Epidemiología (ISCIII), datos hasta el {until}; AEMET (Meteoalerta); INE "
@@ -213,15 +227,18 @@ def notes(doc: dict) -> dict:
             until=_day(date.fromisoformat(doc["data_until"]))),
     }
     if gaps:
-        joined = gaps[0]
-        for g in gaps[1:]:
-            joined = joined + tr("; ", "; ") + g
         out["gap"] = tr("Faltan boletines de avisos {g}: esos días pueden tener menos avisos de los que hubo.",
-                        "Warning issuances are missing {g}: those days may show fewer warnings than there were.").format(g=joined)
+                        "Warning issuances are missing {g}: those days may show fewer warnings than there were.").format(
+            g=join_texts(gaps, "; "))
     return out
 
 
 def build() -> None:
+    if held():
+        for name in held():
+            (web_dir() / name).unlink(missing_ok=True)
+        print(f"    held: MoMo's licence is undecided (DECISIONS F298); {SRC.PREVIEW_ENV}=1 builds a local preview")
+        return
     payload = load_interim_payload(SOURCE)
     src = payload["data"]
     first, until = date.fromisoformat(src["first"]), date.fromisoformat(src["data_until"])
@@ -258,7 +275,13 @@ def check(web_dir) -> list[tuple[str, str]]:
 
     path = Path(web_dir) / f"{FILE}.json"
     if not path.exists():
-        return [("NOTE", f"{FILE}.json: not built (no MoMo download)")] if active().id in COUNTRIES else []
+        if active().id not in COUNTRIES:
+            return []
+        why = "MoMo's licence is undecided, DECISIONS F298" if held() else "no MoMo download"
+        return [("NOTE", f"{FILE}.json: not built ({why})")]
+    if held():
+        return [("FAIL", f"{FILE}.json: a local preview of MoMo data whose licence is undecided (DECISIONS F298); "
+                         "delete it before publishing")]
     doc = json.loads(path.read_text())
     bad, out = [], []
     dates, starts, years = doc["dates"], doc["starts"], doc["summers"]

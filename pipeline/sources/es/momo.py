@@ -13,11 +13,17 @@ both sexes and all ages of Spain and the provinces are kept; each needs an ISO d
 deaths matching `^\\d+(\\.\\d+)?$` and no repeated (place, day); every series must run daily, without a gap, from
 2015-01-01 to one shared last day, for the 52 provinces and Spain. Empty observed deaths, which MoMo leaves in some
 sex and age subgroups, are counted and printed, not used.
+
+Held (DECISIONS F298, A397): MoMo publishes no licence and the ISCIII's legal notice reserves reproduction, so until
+David decides, `held` is true: the Almanac leaves the source out and spain_calor writes no calor.json. Set
+MOMO_PREVIEW=1 to build it locally anyway (a preview; `package` refuses a site that holds it). Once the licence is
+decided, LICENCE_DECIDED = True.
 """
 
 from __future__ import annotations
 
 import csv
+import os
 import re
 from datetime import date, timedelta
 
@@ -40,6 +46,13 @@ NUMBER = re.compile(r"^\d+(\.\d+)?$")
 ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SPAIN = "ES"
 COL = {name: k for k, name in enumerate(HEADER)}
+LICENCE_DECIDED = False  # DECISIONS F298
+PREVIEW_ENV = "MOMO_PREVIEW"
+
+
+def held() -> bool:
+    """True while nothing built from MoMo may be published (module docstring)."""
+    return not LICENCE_DECIDED and os.environ.get(PREVIEW_ENV) != "1"
 
 
 def _day(s: str, n: int) -> date:
@@ -111,14 +124,20 @@ class IsciiiMomo(Source):
         "Nacional de Epidemiología (ISCIII)\" with the date of the data, without distorting them; the ISCIII does not "
         "endorse this map",
         description="MoMo compares each day's deaths from all causes, registered in the civil registries, with those a "
-        "model expects from the series of earlier years, and estimates how many of them are attributable to heat or "
-        "cold: when the maximum (or minimum) temperature accumulated over the last 7 days passes the provincial "
-        "threshold of the Ministry of Health. These are a statistical model's estimates, not a count of death "
+        "model expects from the series of earlier years, and estimates how many of them are attributable to heat: the "
+        "model takes the degrees by which the maximum temperature passes the threshold of the provincial capital, "
+        "multiplied by the consecutive days it has stayed above it. Since summer 2023 the thresholds are the Plan "
+        "Calor's health-impact ones; before, those of a study of heat-mortality trigger temperatures in 2000-2009 "
+        "(MoMo's summer 2025 report, 3.2 and 3.4). These are a statistical model's estimates, not a count of death "
         "certificates; MoMo itself warns that they must not be read as deaths from a specific cause. The data change "
         "retroactively, most of all in the last 28 days, which carry a correction for late registrations.",
         used_for=["Heat-attributed deaths lens: deaths MoMo attributes to heat per 100,000 residents by province, day "
                   "by day from 16 May to 30 September"],
     )
+
+    @property
+    def held(self) -> bool:
+        return held()
 
     def fetch(self, force=False):
         self.download(URL, FILE, force=force, expect_binary=True)

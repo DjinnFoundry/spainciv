@@ -41,6 +41,12 @@ class Source:
         return self.info.id
 
     @property
+    def held(self) -> bool:
+        """True while nothing built from this source may be published (a licence still undecided): the Almanac leaves
+        it out and its builders write nothing. Sources are published by default."""
+        return False
+
+    @property
     def raw_dir(self) -> Path:
         return RAW / self.id
 

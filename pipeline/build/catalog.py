@@ -21,6 +21,8 @@ RUN_LAST = True
 def build() -> None:
     out = []
     for s in sources_for(active().id):
+        if s.held:  # licence undecided: not in the Almanac until it is (core/source.Source.held)
+            continue
         try:
             payload = load_interim_payload(s.id)
         except FileNotFoundError:
