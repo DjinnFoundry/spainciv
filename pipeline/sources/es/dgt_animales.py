@@ -156,5 +156,5 @@ class DgtAnimales(Source):
         out = decode(data, sheets(raw / DICT_FILE))
         if out["other_years"]:
             print(f"    {out['other_years']} rows of other years left out")
-        return {"vintage": f"DGT, accidentes con animales {YEAR} (actualizado {updated})", "updated": updated,
+        return {"vintage": f"DGT {YEAR} ({updated})", "updated": updated,
                 "_files": [DATA_FILE, DICT_FILE, PAGE_FILE], **out}

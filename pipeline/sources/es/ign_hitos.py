@@ -224,7 +224,7 @@ class IgnHitos(JsonlRequests, Source):
         named = {v for v in asked if names[v]}
         out = [[names[p[0]], *p[1:]] for p in posts if p[0] in named]
         return {
-            "vintage": f"IGN Red de Transporte, {str(head.get('timeStamp') or '')[:10]}",
+            "vintage": f"IGN, {str(head.get('timeStamp') or '')[:10]}",
             "_files": [POSTS_FILE, NAMES_FILE],
             "retrieved": str(head.get("timeStamp") or "")[:10],
             "matched": head["numberMatched"], "roads": len(roads), "named_roads": len(named),

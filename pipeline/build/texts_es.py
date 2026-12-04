@@ -1949,6 +1949,26 @@ SOURCES = {
         "por petición. Sin transbordadores.",
         "used_for": ["Lentes de hospital y de urgencias: minutos en coche", "Panel «¿Dónde te mudarías?»"],
     },
+    "dgt_animales": {
+        "title": "Accidentes con animales en carretera, 2025 (microdatos)",
+        "publisher": "Dirección General de Tráfico (DGT)",
+        "license": "Condiciones generales de reutilización de datos.gob.es (https://datos.gob.es/avisolegal); se cita "
+                   "la DGT y la fecha de la última actualización",
+        "description": "Cada accidente con un animal que la DGT registró en vías interurbanas en 2025: fecha y hora del "
+        "parte, provincia, municipio (solo los de 5.000 habitantes o más), carretera y kilómetro, el animal y si era "
+        "silvestre o doméstico, y las víctimas a 30 días. Sin Cataluña ni el País Vasco, sin calles ni travesías.",
+        "used_for": ["Lente y panel «Choques con animales»"],
+    },
+    "ign_hitos": {
+        "title": "Hitos kilométricos de la red de carreteras, con el nombre de cada carretera",
+        "publisher": "Instituto Geográfico Nacional / CNIG (Red de Transporte; CartoCiudad)",
+        "license": "CC BY 4.0 scne.es (hitos); CC BY 4.0 www.scne.es/productos.html#CartoCiudad (nombres)",
+        "description": "Cada hito kilométrico de carretera de la Red de Transporte del IGN (MarkerPost de INSPIRE, "
+        "OGC API Features): su carretera, su kilómetro entero y dónde está. El nombre de cada carretera sale del "
+        "geocodificador inverso de CartoCiudad en uno de sus hitos, y solo vale si la respuesta da el kilómetro de ese "
+        "mismo hito.",
+        "used_for": ["Lente «Choques con animales»: cada choque en su carretera y kilómetro"],
+    },
     "osrm_contraste": {
         "title": "Rutas en coche de OSRM sobre OpenStreetMap para una muestra de las rutas de CartoCiudad y para "
         "trayectos largos",
