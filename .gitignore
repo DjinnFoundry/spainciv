@@ -11,3 +11,4 @@ dist/
 usaciv.zip
 spainciv.zip
 .wrangler/
+tests/.times.json
