@@ -1,0 +1,25 @@
+// The spainciv MCP Worker (worker/index.js). Not deployed from this branch: `npx wrangler deploy` from mcp/ once
+// reviewed. It reads the site's published data over HTTP, so it has no bindings.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "spainciv-mcp",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  "vars": {
+    "SITE_URL": "https://spainciv.djinnfoundry.com",
+    "DATA_CACHE_TTL": "300"
+  },
+  // Building the place index and a game's view of the data from the site's JSON takes CPU time on every call
+  // (no state is kept between calls): a paid plan's limit, not the free plan's 10 ms.
+  "limits": { "cpu_ms": 30000 },
+  // 60 calls a minute per client address (worker/index.js): a session of an agent makes a few; a loop of 30 s calls
+  // would cost money. Counted per Cloudflare location, which is enough to cap a loop. namespace_id is this account's
+  // own number for the counter.
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+  }
+}

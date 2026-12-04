@@ -20,6 +20,7 @@ web/index.html is written for the United States and is published as is for it. A
   help dialog's credits say who makes the map (web/js/app/help.js), in each language, and `explore`, the
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
 - the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map;
+- the «Agentes» page (pipeline/agents.py) when it has the MCP server's data (Spain);
 - a `<link rel="preload" as="fetch" crossorigin>` for each data file the first map paint waits for (FIRST_DATA) that
   the country has, so they download while the scripts do instead of after them (DECISIONS A305).
 
@@ -37,7 +38,7 @@ import re
 from html import escape
 from typing import Callable
 
-from . import play
+from . import agents, play
 from .card import card_png
 from .core.paths import WEB
 from .countries import Country, active
@@ -172,11 +173,12 @@ HEADERS = """/js/*
 def generated_files(country: Country | None = None) -> dict[str, Callable[[], bytes]]:
     """Site files made from code, by path in the site: index.html, og-image.png and the Pages `_headers` for a country
     with a `page` (the US keeps web/og-image.png), and the Unciv page and downloads of a country with an Unciv map
-    (pipeline/play.py)."""
+    (pipeline/play.py), and the «Agentes» page (pipeline/agents.py)."""
     c = country or active()
     files = {"index.html": lambda: index_bytes(c)}
     if c.page is not None:
         files["og-image.png"] = lambda: card_png(c)
         files["_headers"] = lambda: HEADERS.encode("utf-8")
         files |= play.files(c)
+        files |= agents.files(c)
     return files

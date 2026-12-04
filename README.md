@@ -223,6 +223,9 @@ lists the public data behind the map.
   rates: a name, a first marriage or none, children one by one and the age at death, in time order, each step with an
   INE figure for that year or the cohort's figure computed from INE's rates, and the exact figures and tables in a
   fold. After 2025 the 2025 rates stand in, and every figure that uses them says so. A link opens the same life again ([#juego=vida](https://spainciv.djinnfoundry.com/#juego=vida)).
+- **For AI agents**: an MCP server, `spainciv-mcp` ([mcp/](mcp/README.md)), lets an agent query and cross the map's
+  data with each figure's source and caveats, play the hex game and «Three cities», and play Unciv on this map with
+  Unciv's own engine; how to connect it is on [agents.html](https://spainciv.djinnfoundry.com/agents.html).
 - **Logbook**: the game panel's last tab keeps, in your browser only, a dated record of what you played: the hex of
   the day, the advisors' requests, the expeditions you sent, and the provinces, communities, modes and streaks they
   brought; the week saves as an image that never names today's place.
@@ -311,5 +314,8 @@ junio de 2027)
 ([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)). «Una vida» sortea una vida en la provincia y el
 año de nacimiento que elijas, con las tasas por edad del INE: nombre, boda, hijos y muerte, cada paso con una cifra del
 INE de ese año o la de su quinta calculada con las tasas del INE ([#juego=vida](https://spainciv.djinnfoundry.com/#juego=vida)).
+([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
+Un agente de IA puede usar el mapa por MCP (consultar y cruzar sus datos, jugar sus juegos y jugar Unciv):
+[agentes.html](https://spainciv.djinnfoundry.com/agentes.html).
 En el menú Mapa, «Por descubrir» cubre de niebla la España que aún no has explorado. Las lentes Hospital y
 Urgencias dan los minutos en coche desde cada municipio hasta el hospital público y las urgencias más cercanas.

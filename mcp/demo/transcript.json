@@ -1,0 +1,688 @@
+{
+ "made": "2026-12-04",
+ "data": "https://spainciv.djinnfoundry.com",
+ "calls": [
+  {
+   "note": {
+    "es": "¿Qué datos hay sobre la edad?",
+    "en": "What data is there about age?"
+   },
+   "tool": "list_datasets",
+   "arguments": {
+    "search": "edad"
+   },
+   "result": {
+    "count": 6,
+    "datasets.*.id": [
+     "age",
+     "bachelors",
+     "escuela_infantil",
+     "oldest_old",
+     "centenarians",
+     "longevity_zones"
+    ],
+    "datasets.*.name": [
+     "Edad media",
+     "Estudios superiores",
+     "Escuela infantil, 0-2 años · curso 2025-26 (avance)",
+     "Sobreenvejecimiento",
+     "Centenarios",
+     "Zonas de longevidad"
+    ],
+    "datasets.0.source": {
+     "id": "ine_adrh_indicadores",
+     "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores demográficos (tabla 30832) y umbrales relativos de renta (tabla 30829)",
+     "publisher": "Instituto Nacional de Estadística (INE)",
+     "license": "CC BY 4.0 (aviso legal del INE): reutilización comercial y no comercial citando la fuente como «Elaboración propia con datos del INE»; el INE no avala este mapa",
+     "vintage": "INE Atlas de Distribución de Renta de los Hogares, 2024",
+     "homepage": "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736177088&menu=ultiDatos&idp=1254735976608"
+    }
+   }
+  },
+  {
+   "note": {
+    "es": "Soria frente a España",
+    "en": "Soria against Spain"
+   },
+   "tool": "get_values",
+   "arguments": {
+    "places": [
+     "Soria"
+    ],
+    "datasets": [
+     "age",
+     "income",
+     "residents"
+    ]
+   },
+   "result": {
+    "spain.values.age": {
+     "value": 44.034,
+     "display": "44,0 años",
+     "method": "resident_mean",
+     "coverage": {
+      "hexes_with_value": 5843,
+      "hexes": 5843,
+      "residents_share": 1
+     }
+    },
+    "places.0.place": {
+     "level": "province",
+     "id": "42",
+     "name": "Soria",
+     "community": "Castilla y León",
+     "hexes": 118
+    },
+    "places.0.values": {
+     "age": {
+      "value": 47.172,
+      "display": "47,2 años",
+      "method": "resident_mean",
+      "coverage": {
+       "hexes_with_value": 118,
+       "hexes": 118,
+       "residents_share": 1
+      },
+      "percentile_among_peers": 0.817,
+      "peers": "52 provinces with a value",
+      "ratio_to_spain": 1.07
+     },
+     "income": {
+      "value": 16571,
+      "display": "16,6 mil €",
+      "method": "resident_mean",
+      "coverage": {
+       "hexes_with_value": 118,
+       "hexes": 118,
+       "residents_share": 1
+      },
+      "percentile_among_peers": 0.798,
+      "peers": "52 provinces with a value",
+      "ratio_to_spain": 1.04
+     },
+     "residents": {
+      "value": 90234,
+      "display": "90.234",
+      "method": "municipal_sum",
+      "coverage": {
+       "municipalities_with_value": 183,
+       "municipalities": 183
+      },
+      "percentile_among_peers": 0.0481,
+      "peers": "52 provinces with a value"
+     }
+    },
+    "datasets.age.method_text": "the mean of the hexes' values weighted by their residents (INE Padrón 1 January 2025 shared among the hexes as the population lens shares it); hexes without residents do not count"
+   }
+  },
+  {
+   "note": {
+    "es": "Hexágonos de la provincia de Teruel lejos del hospital y con la población más mayor",
+    "en": "Hexes of Teruel province far from a hospital and with the oldest population"
+   },
+   "tool": "cross_datasets",
+   "arguments": {
+    "datasets": [
+     "hospital",
+     "age"
+    ],
+    "level": "hex",
+    "within": "provincia:Teruel",
+    "directions": [
+     "high",
+     "high"
+    ],
+    "limit": 3
+   },
+   "result": {
+    "places_joined": 170,
+    "correlation": {
+     "hospital × age": {
+      "pearson": 0.513,
+      "spearman": 0.461
+     }
+    },
+    "first_pair.quadrants": {
+     "high_high": 55,
+     "high_low": 30,
+     "low_high": 32,
+     "low_low": 53
+    },
+    "extremes.places": [
+     {
+      "place": {
+       "level": "hex",
+       "id": "7949",
+       "name": "hex 7949",
+       "lon": -0.9073,
+       "lat": 41.0365,
+       "province": "Teruel",
+       "community": "Aragón",
+       "municipality": "Huesa del Común",
+       "main_towns": [
+        "Blesa",
+        "Huesa del Común"
+       ],
+       "residents": 76,
+       "hexes": 1
+      },
+      "score": 0.99,
+      "values": {
+       "hospital": 110,
+       "age": 62.5
+      },
+      "percentiles": {
+       "hospital": 0.982,
+       "age": 0.997
+      }
+     },
+     {
+      "place": {
+       "level": "hex",
+       "id": "8125",
+       "name": "hex 8125",
+       "lon": -0.732,
+       "lat": 40.9543,
+       "province": "Teruel",
+       "community": "Aragón",
+       "municipality": "Alcaine",
+       "main_towns": [
+        "Alcaine",
+        "Josa"
+       ],
+       "residents": 70,
+       "hexes": 1
+      },
+      "score": 0.984,
+      "values": {
+       "hospital": 110,
+       "age": 60.1
+      },
+      "percentiles": {
+       "hospital": 0.982,
+       "age": 0.985
+      }
+     },
+     {
+      "place": {
+       "level": "hex",
+       "id": "8124",
+       "name": "hex 8124",
+       "lon": -0.8511,
+       "lat": 40.9572,
+       "province": "Teruel",
+       "community": "Aragón",
+       "municipality": "La Hoz de la Vieja",
+       "main_towns": [
+        "Cortes de Aragón",
+        "La Hoz de la Vieja",
+        "Maicas",
+        "Plou"
+       ],
+       "residents": 186,
+       "hexes": 1
+      },
+      "score": 0.982,
+      "values": {
+       "hospital": 118,
+       "age": 57.1
+      },
+      "percentiles": {
+       "hospital": 0.997,
+       "age": 0.968
+      }
+     }
+    ],
+    "caveats": [
+     "A correlation between places is not a relation between people (ecological fallacy), and neither is proof of cause.",
+     "Neighbouring hexes share sources (a municipality's figure is spread over its hexes; a province's over all of them), so hex values are not independent and the correlations overstate the evidence."
+    ],
+    "datasets.hospital.source": {
+     "id": "cnh_hospitales",
+     "title": "Catálogo Nacional de Hospitales 2025 (hospitales en funcionamiento a 31 de diciembre de 2024)",
+     "publisher": "Ministerio de Sanidad",
+     "license": "Aviso legal del Ministerio de Sanidad: reutilización permitida, también comercial, citando la fuente y la fecha de su última actualización",
+     "vintage": "Catálogo Nacional de Hospitales 2025 (31-12-2024) (actualizado 30-10-2025)",
+     "homepage": "https://www.sanidad.gob.es/estadEstudios/estadisticas/sisInfSanSNS/ofertaRecursos/hospitales/home.htm"
+    }
+   }
+  },
+  {
+   "note": {
+    "es": "Provincias de renta alta y población joven",
+    "en": "Provinces with high income and a young population"
+   },
+   "tool": "query_places",
+   "arguments": {
+    "level": "province",
+    "datasets": [
+     "income",
+     "age"
+    ],
+    "where": [
+     {
+      "dataset": "age",
+      "op": "<",
+      "value": 43
+     }
+    ],
+    "order_by": "income",
+    "limit": 3
+   },
+   "result": {
+    "matched": 11,
+    "rows.*.place.name": [
+     "Madrid",
+     "Illes Balears",
+     "Girona"
+    ],
+    "rows.*.values": [
+     {
+      "income": {
+       "value": 19267,
+       "display": "19,3 mil €",
+       "method": "resident_mean",
+       "coverage": {
+        "hexes_with_value": 93,
+        "hexes": 93,
+        "residents_share": 1
+       }
+      },
+      "age": {
+       "value": 42.876,
+       "display": "42,9 años",
+       "method": "resident_mean",
+       "coverage": {
+        "hexes_with_value": 93,
+        "hexes": 93,
+        "residents_share": 1
+       }
+      }
+     },
+     {
+      "income": {
+       "value": 17162,
+       "display": "17,2 mil €",
+       "method": "resident_mean",
+       "coverage": {
+        "hexes_with_value": 56,
+        "hexes": 56,
+        "residents_share": 1
+       }
+      },
+      "age": {
+       "value": 42.127,
+       "display": "42,1 años",
+       "method": "resident_mean",
+       "coverage": {
+        "hexes_with_value": 56,
+        "hexes": 56,
+        "residents_share": 1
+       }
+      }
+     },
+     {
+      "income": {
+       "value": 16021,
+       "display": "16 mil €",
+       "method": "resident_mean",
+       "coverage": {
+        "hexes_with_value": 69,
+        "hexes": 69,
+        "residents_share": 1
+       }
+      },
+      "age": {
+       "value": 42.674,
+       "display": "42,7 años",
+       "method": "resident_mean",
+       "coverage": {
+        "hexes_with_value": 69,
+        "hexes": 69,
+        "residents_share": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "note": {
+    "es": "Habitantes de Soria por año",
+    "en": "Soria's residents by year"
+   },
+   "tool": "timeseries",
+   "arguments": {
+    "series": "residents",
+    "place": "Soria"
+   },
+   "result": {
+    "years": [
+     2016,
+     2017,
+     2018,
+     2019,
+     2020,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025
+    ],
+    "values": [
+     92683,
+     91498,
+     91176,
+     91161,
+     91403,
+     91252,
+     90870,
+     91980,
+     92662,
+     92742
+    ],
+    "municipal_padron": {
+     "year": 2025,
+     "value": 90234,
+     "hex_sum_differs_by": 0.0278,
+     "why": "A hex belongs to the province holding most of its land, so hexes on a border carry residents of the neighbouring province's municipalities (and miss some of its own). The change from year to year is the reliable part."
+    }
+   }
+  },
+  {
+   "note": {
+    "es": "Lo que la fuente no publica",
+    "en": "What the source does not publish"
+   },
+   "tool": "timeseries",
+   "arguments": {
+    "series": "gdp_per_capita",
+    "place": "municipio:Soria"
+   },
+   "error": "gdp_per_capita is published for province, community, spain; Soria is a municipality. El INE publica el PIB por provincia, no por debajo."
+  },
+  {
+   "note": {
+    "es": "Partida con semilla para un torneo",
+    "en": "A seeded game for a tournament"
+   },
+   "tool": "hex_game_start",
+   "arguments": {
+    "seed": 2026
+   },
+   "result": {
+    "token": "hx1.eyJ2IjoxLCJzZWVkIjoyMDI2LCJtb2RlIjoibm9ybWFsIiwiZ3Vlc3NlcyI6W10sImNsdWVzIjoxfQ",
+    "clues": [
+     {
+      "title": "Dónde está",
+      "facts": [
+       {
+        "label": "Zona",
+        "value": "Oeste de la península"
+       },
+       {
+        "label": "Mar",
+        "value": "A entre 100 y 200 km del mar"
+       },
+       {
+        "label": "Altitud media",
+        "value": "265 m"
+       }
+      ]
+     }
+    ],
+    "rules": "Find the 10 km hex the clues describe. 6 guesses; within 25 km wins. Points: 100 within 25 km, falling to 0 at 600 km, minus 10 per clue after the first. A miss opens the next clue. Guess with a hex id, «lat,lon» or a municipality name."
+   }
+  },
+  {
+   "note": {
+    "es": "Primer intento",
+    "en": "First guess"
+   },
+   "tool": "hex_game_guess",
+   "arguments": {
+    "token": "hx1.eyJ2IjoxLCJzZWVkIjoyMDI2LCJtb2RlIjoibm9ybWFsIiwiZ3Vlc3NlcyI6W10sImNsdWVzIjoxfQ",
+    "guess": "Madrid"
+   },
+   "result": {
+    "guesses": [
+     {
+      "hex": 9492,
+      "municipality": "Madrid",
+      "province": "Madrid",
+      "km": 338,
+      "direction_to_answer": "sw",
+      "square": "🟥"
+     }
+    ],
+    "clues_shown": 2
+   }
+  },
+  {
+   "note": {
+    "es": "«Tres ciudades», el modo del día 8",
+    "en": "«Tres ciudades», day 8's daily mode"
+   },
+   "tool": "tres_ciudades_start",
+   "arguments": {
+    "mode": "daily",
+    "day": 8
+   },
+   "result": {
+    "region": {
+     "code": "12",
+     "name": "Galicia"
+    },
+    "suggested_sites.economy": {
+     "hex": 2840,
+     "municipality": "Carballo",
+     "province": "A Coruña",
+     "residents": 15077
+    }
+   }
+  },
+  {
+   "note": {
+    "es": "Funda donde dice el consejero de Economía y le deja gobernar",
+    "en": "Found where the Economy advisor says and let it govern"
+   },
+   "tool": "tres_ciudades_play",
+   "arguments": {
+    "token": "P2-ehx0al-d8@0",
+    "moves": [
+     {
+      "found": 2840
+     },
+     {
+      "end_turn": true
+     },
+     {
+      "govern": "economy"
+     }
+    ]
+   },
+   "result": {
+    "over": true,
+    "score.total": 2520,
+    "mark": {
+     "versus_best_found": 0.162,
+     "best_total": 15572,
+     "sentence": "Tu partida suma más del 16 % de los puntos de la mejor que encontró el juego."
+    },
+    "website.url": "https://spainciv.djinnfoundry.com/#juego=partida&partida=P2-ehx0al-d8-f26w.g001"
+   }
+  },
+  {
+   "note": {
+    "es": "Unciv: preparar el motor",
+    "en": "Unciv: set up the engine"
+   },
+   "tool": "unciv_setup",
+   "arguments": {
+    "mod_zip": "dist/spainciv/unciv/Spainciv-Unciv.zip"
+   },
+   "result": {
+    "unciv.version": "5.0.4",
+    "bridge": true,
+    "mod": true
+   }
+  },
+  {
+   "note": {
+    "es": "Unciv: una partida en el mapa España",
+    "en": "Unciv: a game on the España map"
+   },
+   "tool": "unciv_new_game",
+   "arguments": {
+    "civ": "Aragón",
+    "ai": [
+     "Navarra",
+     "Cataluña (Catalunya)"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "turn": 0,
+    "currentPlayer": "Aragón",
+    "mods": [
+     "Spainciv Unciv"
+    ]
+   }
+  },
+  {
+   "note": {
+    "es": "Unciv: lo que puede hacer Aragón",
+    "en": "Unciv: what Aragón can do"
+   },
+   "tool": "unciv_state",
+   "arguments": {
+    "game_id": "87ae3686-3895-4a31-b25e-3c8ef62d0c75"
+   },
+   "result": {
+    "agents_turn": true,
+    "can.researchable": [
+     "Pottery",
+     "Animal Husbandry",
+     "Archery",
+     "Mining"
+    ],
+    "can.units": [
+     {
+      "id": 2,
+      "name": "Warrior",
+      "at": [
+       5,
+       20
+      ],
+      "movement": 2,
+      "health": 100,
+      "actions": [
+       "Automate",
+       "Fortify",
+       "Explore",
+       "Skip",
+       "EscortFormation"
+      ]
+     },
+     {
+      "id": 1,
+      "name": "Settler",
+      "at": [
+       5,
+       20
+      ],
+      "movement": 2,
+      "health": 100,
+      "actions": [
+       "FoundCity",
+       "Automate",
+       "Sleep",
+       "Explore",
+       "Skip",
+       "EscortFormation"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "note": {
+    "es": "Unciv: fundar Zaragoza e investigar",
+    "en": "Unciv: found Zaragoza and research"
+   },
+   "tool": "unciv_play_turn",
+   "arguments": {
+    "game_id": "87ae3686-3895-4a31-b25e-3c8ef62d0c75",
+    "orders": [
+     {
+      "order": "research",
+      "tech": "Pottery"
+     },
+     {
+      "order": "action",
+      "unit": 1,
+      "type": "FoundCity"
+     }
+    ]
+   },
+   "result": {
+    "applied": [
+     "research",
+     "action"
+    ],
+    "turn": 1,
+    "currentPlayer": "Aragón"
+   }
+  },
+  {
+   "note": {
+    "es": "Unciv: la ciudad, ya en el motor",
+    "en": "Unciv: the city, now in the engine"
+   },
+   "tool": "unciv_state",
+   "arguments": {
+    "game_id": "87ae3686-3895-4a31-b25e-3c8ef62d0c75"
+   },
+   "result": {
+    "turn": 1,
+    "you.cities": [
+     {
+      "name": "Zaragoza",
+      "at": [
+       5,
+       20
+      ],
+      "population": 1,
+      "food_stored": 1,
+      "queue": [],
+      "in_progress": {},
+      "buildings": [
+       "Palace"
+      ],
+      "tiles": 7,
+      "worked": [
+       [
+        6,
+        21
+       ]
+      ]
+     }
+    ],
+    "can.cities.0.yields": {
+     "production": 5,
+     "food": 1,
+     "gold": 7,
+     "science": 4,
+     "culture": 1,
+     "happiness": 1
+    },
+    "can.cities.0.can_build": [
+     "Worker",
+     "Scout",
+     "Warrior",
+     "Monument"
+    ]
+   }
+  }
+ ]
+}
