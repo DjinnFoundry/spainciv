@@ -94,7 +94,7 @@ LENSES = {
         "life_expectancy", "life_expectancy_65", "crime", "municipal_spending", "municipal_taxes", "municipal_debt",
         "payment_period", "registered_unemployment", "affiliates", "land_value", "ponencia_age", "plan_age",
         "participacion", "fragmentacion", "apellidos_diez", "irpf", "irpf_share", "wage", "wage_share",
-        "despensa", "un_dia", "escuela_infantil"), "residents"),  # one figure per community, left out by the "community" rule
+        "despensa", "un_dia", "escuela_infantil", "casas_semanas"), "residents"),  # one figure per community, left out by the "community" rule
     **dict.fromkeys(("oldest_old", "centenarians"), "published"),
     **dict.fromkeys((
         "forest", "farmland", "developed", "wind_speed", "solar_ghi", "irrigable", "livestock", "suelo_urbano",
@@ -138,6 +138,13 @@ DECLARED = {
         "tanto cómo se caza y se informa como la especie.",
         "It counts what was hunted, not how many animals there are, and each community reports in its own way: a "
         "likeness would measure how hunting is done and reported as much as the species.")),
+    # «Casas vacías» (spain_casas, E694)
+    "casas_vacias": tr("En Galicia cuenta como vacías muchas casas sin contrato de luz propio, y el Observatorio Vasco "
+                       "de la Vivienda llama anómalas las tasas de Lugo y Ourense: un parecido mediría tanto eso como "
+                       "las casas vacías.",
+                       "In Galicia many homes without an electricity contract of their own count as empty, and the "
+                       "Observatorio Vasco de la Vivienda calls the Lugo and Ourense rates anomalous: a likeness would "
+                       "measure that as much as empty homes."),
     # «Repoblado por cada 100 ha quemadas» (spain_repoblacion, E576)
     "repoblacion": tr("Muchas provincias no tienen cifra en el anuario varios años, y donde casi no arde la tala para "
                       "madera dispara la cifra: un parecido mediría tanto eso como lo que se repuebla tras el fuego.",

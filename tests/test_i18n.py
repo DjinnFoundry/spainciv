@@ -598,6 +598,8 @@ class EnglishDataTest(unittest.TestCase):
         ("hacienda_deuda_anos.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|under 0\.1|no |debt of))")],
         # the centenarians lens's lines open with the municipality's name as the Padrón writes it ("Rello: 1")
         ("centenarios_municipios.json", ".names[]"): [re.compile(r"^.+?(?=: \d)")],
+        # the empty homes lines open with the municipality's name as the Padrón writes it (not a pooled group's line)
+        ("casas.json", ".names[]"): [re.compile(r"^(?!Municipalities under ).+?(?= \(with |: \d)")],
         # the crops, irrigation and livestock lenses' lines open with the agricultural comarca's name as INE writes it
         **{(f, ".names[]"): [re.compile(r"^.+?(?= \(agricultural comarca)")]
            for f in ("cultivos_comarcas.json", "regadio_comarcas.json")},
@@ -673,6 +675,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"(?:Criterios técnicos del )?Mapa de Tráfico|"
                    r"Catálogo Nacional de Hospitales|Catálogo de Centros de Atención Urgente Extrahospitalaria|"
                    r"Universitat de València|"  # a university's own name (empleo_publico.json, the sources)
+                   r"Observatorio Vasco de la Vivienda|"  # the Basque housing observatory (casas vacías, E693)
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),

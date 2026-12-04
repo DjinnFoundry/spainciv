@@ -26,6 +26,7 @@ from __future__ import annotations
 import re
 
 from ...core.source import Source, SourceInfo
+from .aemet_normales import MONTHS
 from .ine import LICENSE, TPX_CSV, number, read_rows, split_geo
 from .provinces import COMMUNITIES, PROVINCES
 from .tls import FNMT_COMPONENTES
@@ -63,6 +64,12 @@ def updated(page: str) -> str:
         raise RuntimeError(f"{ID}: the table page does not say when its data was updated")
     d, mo, y = m.groups()
     return f"{y}-{mo}-{d}"
+
+
+def spanish_date(iso: str) -> str:
+    """'2024-11-22' → '22 de noviembre de 2024' (texts_es.vintage gives the English)."""
+    y, m, d = iso.split("-")
+    return f"{int(d)} de {MONTHS[int(m) - 1]} de {y}"
 
 
 def level(row: list[str]) -> tuple[str, str | None]:
@@ -196,8 +203,7 @@ class IneViviendasConsumo(Source):
         data = read(read_rows(self.raw_dir / CSV_FILE))
         check(data)
         return {
-            "vintage": f"INE Censos de Población y Viviendas 2021, consumo eléctrico de {CONSUMPTION_YEAR}; "
-                       f"datos actualizados el {date}",
+            "vintage": f"INE Censos de Población y Viviendas 2021 (actualizado {spanish_date(date)})",
             "_files": [CSV_FILE, PAGE_FILE],
             "updated": date,
             "reference": REFERENCE,
