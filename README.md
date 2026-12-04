@@ -32,7 +32,7 @@ lists the public data behind the map.
   workers); Gold is GDP (INE regional accounts), published down to provinces only.
 - **Districts and city types** come from each city's industry specialisation against the national share: Castelló is a
   Ceramics city, Vigo and Valladolid are Motor cities.
-- **Lenses**: population density, income, poverty and mean age (INE household income atlas), born abroad and higher
+- **Lenses**: population density, residents today against 1900 (INE censuses), income, poverty and mean age (INE household income atlas), born abroad and higher
   education (INE Annual Population Census), homeowners (2021 Census), land cover, broadband coverage, commuting, home
   value per m² (by province), religious weddings (Spain has no religion census) and burnt area (EFFIS); public finance:
   income tax per return and as a share of gross income (AEAT), town hall spending, local taxes and debt per inhabitant
@@ -192,7 +192,9 @@ lists the public data behind the map.
   heritage, and scores its Food, Production, Science and Culture (INE census and R&D statistic) and its residents of
   that year in ten-thousandths of Spain's. Wonders of three of the four classes win a Heritage victory; the daily
   mode draws one community for everyone, a finished game says what share it makes of the best game the search found
-  there, and it shares its moves as a link ([#juego=partida](https://spainciv.djinnfoundry.com/#juego=partida)).
+  there, and it shares its moves as a link ([#juego=partida](https://spainciv.djinnfoundry.com/#juego=partida)). «Play in
+  1900» runs the same game on the ten censuses from 1900 to 1991, scoring only the residents, with the goal of growing
+  more than Spain.
 - **Camino de Santiago**: another tab in the same panel walks the Camino Francés, one of its 33 FEAACS stages for each
   day you find the hex, from Saint-Jean-Pied-de-Port to Santiago, with a pilgrim passport stamped town by town. The goal
   is Saint James's Day, 25 July, of the 2027 Holy Year (or 2032 for a start after 23 June 2027), and when the deadline
