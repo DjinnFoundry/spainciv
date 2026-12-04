@@ -27,6 +27,9 @@ Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11
 
 - ¿Dónde te mudarías? (E250): David decide si, al elegir el tren a Madrid, las 13 áreas sin tren desde una estación de
   su lado del mar salen de la clasificación en vez de contar todas como el viaje más largo, que es lo que hacen ahora.
+- Cómo creció tu pueblo (E686, E687): solo cuenta lo que sigue en pie; Gipuzkoa sale sin datos (publica año para la
+  mitad de sus edificios) y David decide si se enseña su mitad fechada con un aviso. Si un día se quiere otra medida,
+  la superficie construida solo existe en el Catastro, no en los forales.
 - Red de tren histórica (E267): acaba al final de 2023; faltan la variante de Pajares (29-11-2023) y la línea nueva
   Plasencia-Badajoz (julio de 2022), y no hay Canarias, Ceuta ni Melilla, que la base de la Universitat de Lleida no
   trae. Zaragoza-Huesca lleva 2001 (la prensa da 2003) y las estaciones de alta velocidad de Ourense y Medina del

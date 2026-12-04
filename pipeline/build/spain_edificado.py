@@ -9,7 +9,7 @@ centre is left out (`left_out.off_map`, in buildings).
 * A land hex with buildings whose footprint is less than COVERAGE dated is `no_data` (a convention: most of Gipuzkoa,
   which dates half of its buildings, reads «sin datos»); the others keep their dated footprint only.
 * Each kept hex is a row [cell, dated buildings, c0, d1, …, dN] in units of UNIT_M2: c0 the footprint built in FROM or
-  before, dk = round(cum[FROM + k]) − round(cum[FROM + k − 1]), so any prefix sum is the rounded cumulative; trailing
+  before, dk = round(cum[FROM + k]) - round(cum[FROM + k - 1]), so any prefix sum is the rounded cumulative; trailing
   zeros are dropped (the browser pads them). A land hex in neither list has nothing built.
 * `national` is Spain's residential and other hectares added each year and the buildings dated that year (index 0:
   FROM or before), over the kept hexes.

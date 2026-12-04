@@ -3020,6 +3020,40 @@ The interim `ferrocarril_historico.json` (`pipeline/sources/es/ferrocarril_histo
 {"stations_no_year", "stations_no_coords", "stations_bad_years"}, "corrections": [{"cls", "f_id", "line", "section",
 "station", "field", "from", "to", "name", "source", "note"}]}`, years corrected and the lines simplified to 50 m after their km
 was measured.
+### edificado.json (lazy, Spain)
+
+`pipeline/build/spain_edificado.py` (`COUNTRIES = ("es",)`); read by «Edificado en…» and «Año en que llegó a la mitad»
+(`web/js/ext/edificado`) the first time their panel opens; a map without the file (the US) never installs the
+extension. The overlay `edificado.en.json` holds the English vintage.
+
+```jsonc
+{
+  "version": 1, "from": 1900, "to": 2026, "unit_m2": 100, "coverage": 0.9,
+  "cells": [[cell, n_dated, c0, d1, …, dN], …],   // c0: footprint dated `from` or earlier; dk = round(cum[from+k]) - round(cum[from+k-1]), in units of 100 m²; trailing zeros dropped
+  "no_data": [cell, …],                           // land hexes with less than `coverage` of their footprint dated
+  "national": {"res": [ha × (to-from+1)], "other": […], "n": [buildings × …]},   // added each year over `cells`; index 0 = `from` or earlier
+  "share_dated": 0.97,                            // dated footprint over all footprint, every hex
+  "heaping": {"round": x, "even": 0.0847},        // share of the footprint dated 1901–1959 on 1910/20/30/40/50, and 5/59
+  "left_out": {"no_year", "bad_year", "ruin", "no_geometry", "off_map"},   // buildings
+  "census": {"spain": [ours, censo], "provinces": {"28": [ours, censo], …}}, // dwellings before 1981: buildings vs Censo 2021
+  "sources": [{"id": "catastro_inspire", "updated": "2026-08-21"}, …],
+  "vintage": Text
+}
+```
+
+A land hex in neither `cells` nor `no_data` has nothing built. Any prefix sum of a row is the rounded cumulative, so
+the browser never accumulates rounding. Nothing is computed per year in Python: the cumulative at a year, the year half
+of a hex's footprint stood (`MIN_DATED` = 20 dated buildings), the most added in a year or decade and Spain's share
+live in `web/js/ext/edificado/model.js` (A377). `check(web_dir)` fails on a row off land, with a negative delta or
+longer than the span, a hex listed twice or both kept and `no_data`, national series of the wrong length, a file over
+3 MB, or Spain's share of dwellings before 1981 more than 15 points from the Censo 2021's.
+
+The five interims (`catastro_inspire`, `navarra_edificios`, `bizkaia_edificios`, `araba_edificios`,
+`gipuzkoa_edificios`; `pipeline/sources/es/inspire_bu.py`): `{"cells": {"i,j": [year, res_m2, other_m2, buildings,
+…]}, "left_out": {"no_year", "bad_year", "ruin", "no_geometry"}, "dwellings": {province: [before 1981, dated]},
+"buildings", "updated", "files"}`. The key is the 0.002° lattice cell (floor of lon and lat over 0.002); year 0 is
+undated; years before 1900 are 1900 (A376).
+
 ### batallas.json (lazy, Spain)
 
 `pipeline/build/spain_batallas.py`; read by the battles lens (`web/js/ext/batallas`) the first time it opens, and by
