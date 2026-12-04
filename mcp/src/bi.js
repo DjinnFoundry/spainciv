@@ -81,7 +81,7 @@ async function catalogue(site) {
 
 /** A dataset's entry for an answer: what it is, where it comes from and what the web says to keep in mind. */
 function card(ds, full = false) {
-  const { lens, kind, ...rest } = ds;
+  const { lens, kind, values, ...rest } = ds;
   const out = { ...rest, method_text: METHODS[ds.method] };
   if (!full) { delete out.description; delete out.also_sources; delete out.categories; }
   for (const k of Object.keys(out)) if (out[k] == null) delete out[k];

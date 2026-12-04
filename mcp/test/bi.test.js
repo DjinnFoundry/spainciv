@@ -23,6 +23,16 @@ test("the catalogue has every lens and the Padrón, with source, licence and dat
   assert.ok((await bi.listDatasets({ group: "fauna" })).datasets.every((d) => d.group === "fauna"));
 });
 
+test("a dataset's card never carries its hex values", async () => {
+  const d = await bi.describeDataset("income");
+  assert.equal(d.values, undefined);
+  assert.ok(JSON.stringify(d).length < 8000);
+  const r = await bi.getValues({ places: ["Soria"], datasets: ["income"] });
+  assert.equal(r.datasets.income.values, undefined);
+  assert.ok(JSON.stringify(r).length < 8000);
+  assert.equal((await bi.listDatasets({ search: "renta" })).datasets.find((d) => d.id === "income").values, undefined);
+});
+
 test("English names and descriptions come from the site's overlay", async () => {
   const d = await en.describeDataset("income");
   assert.equal(d.name, "Income per person");
