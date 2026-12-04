@@ -1,5 +1,5 @@
-"""pipeline/build/first_load.py: the gzipped sum of the first paint's data files against the country's budget
-(DECISIONS A309)."""
+"""pipeline/build/first_load.py: the gzipped sum of the first paint's data files, and of their overlays in each other
+language, against the country's budgets (DECISIONS A309)."""
 
 import gzip
 import tempfile
@@ -24,13 +24,28 @@ class FirstLoadTest(unittest.TestCase):
     def test_within_and_over_the_budget(self):
         tmp = self.folder()
         total = self.gz(tmp)
-        with countries.using("es", first_load_gzip=total):
+        with countries.using("es", first_load_gzip=total, first_load_overlay_gzip=None):
             (level, msg), = first_load.check(tmp)
         self.assertEqual(level, "PASS")
         for name in site.FIRST_DATA:
             self.assertIn(name, msg)
         with countries.using("es", first_load_gzip=total - 1):
             self.assertEqual(first_load.check(tmp)[0][0], "FAIL")
+
+    def test_the_overlays_have_their_own_budget(self):
+        # Only the overlays that exist count: here lenses.en.json and sources.en.json.
+        tmp = self.folder()
+        for name in ("lenses", "sources"):
+            (tmp / f"{name}.en.json").write_bytes(bytes(range(256)) * 4)
+        overlays = sum(len(gzip.compress((tmp / f"{n}.en.json").read_bytes(), 9)) for n in ("lenses", "sources"))
+        with countries.using("es", first_load_gzip=10**9, first_load_overlay_gzip=overlays):
+            (base, _), (level, msg) = first_load.check(tmp)
+        self.assertEqual((base, level), ("PASS", "PASS"))
+        self.assertTrue(msg.startswith(f"data of the first paint, en overlays: {overlays / 1e3:.0f} kB gzipped"))
+        self.assertIn("lenses.en", msg)
+        self.assertNotIn("world.en", msg)
+        with countries.using("es", first_load_gzip=10**9, first_load_overlay_gzip=overlays - 1):
+            self.assertEqual(first_load.check(tmp)[1][0], "FAIL")
 
     def test_a_missing_file_is_a_note(self):
         tmp = self.folder()
@@ -45,7 +60,7 @@ class FirstLoadTest(unittest.TestCase):
     @unittest.skipUnless((ROOT / "sites" / "es" / "data" / "world.json").exists(), "Spain's data is not built")
     def test_spain_is_within_its_budget(self):
         with countries.using("es"):
-            self.assertEqual(first_load.check(ROOT / "sites" / "es" / "data")[0][0], "PASS")
+            self.assertEqual([level for level, _ in first_load.check(ROOT / "sites" / "es" / "data")], ["PASS", "PASS"])
 
 
 if __name__ == "__main__":

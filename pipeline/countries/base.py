@@ -103,6 +103,9 @@ class Country:
     # The gzipped bytes the data files of the first paint (site.FIRST_DATA) may sum (pipeline/build/first_load.py,
     # DECISIONS A309); None: not checked (the United States)
     first_load_gzip: int | None = None
+    # The same for the overlays of those files in each other language of the country (<name>.<lang>.json), which a page
+    # in that language also waits for; None: not checked
+    first_load_overlay_gzip: int | None = None
     interim_dir: Path = INTERIM
     web_data_dir: Path = WEB_DATA
     extra: dict = field(default_factory=dict)
