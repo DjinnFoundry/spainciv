@@ -58,7 +58,7 @@ export function stripBars(doc, tab) {
   return perDay.map((v) => v / top);
 }
 
-/** Spain's trips per day of month `m` over its mean day of the year, for a tab. */
+/** Spain's trips per day of month `m` over its average day of the year, for a tab. */
 export function dayIndex(doc, tab, m) {
   const year = doc.days.reduce((s, d, k) => s + nation(doc, tab, k + 1), 0);
   const days = doc.days.reduce((s, d) => s + d, 0);
@@ -69,15 +69,18 @@ export function dayIndex(doc, tab, m) {
  *  percentage beyond 5 %, "same" within it. */
 export const dayLevel = (i) => (i >= 1.95 ? "times" : i >= 1.05 ? "more" : i > 0.95 ? "same" : "less");
 
+/** The share each tab's second sentence gives: foreign visitors among all the month's trips on «Todos», the tab's own
+ *  trips among them on the other two. Both over the same denominator, which the sentence names. */
+export const share = (doc, tab, m) => nation(doc, tab === "all" ? "foreign" : tab, m) / nation(doc, "all", m);
+
 /** The panel's sentences for a tab and month, one rounded figure each (approx.js, DECISIONS A128, A129, A380): Spain's
- *  trips of the month, the share of the tab (foreign visitors when all are shown), how a day of the month compares
- *  with a mean day, and, in the Easter month only, the date fact. No cause is given for any of them. */
+ *  trips of the month and what they cover, the share of the tab (foreign visitors when all are shown), how a day of
+ *  the month compares with an average day, and, in the Easter month only, the date fact. No cause is given for any of
+ *  them. */
 export function prose(doc, tab, m, lang, locale) {
-  const month = monthName(m, locale), all = nation(doc, "all", m);
+  const month = monthName(m, locale);
   const out = [deMillions(t(`turistas.prose.trips.${tab}`, { month, year: doc.year, n: approx(nation(doc, tab, m), lang) }))];
-  out.push(tab === "all"
-    ? t("turistas.prose.share.foreign", { pct: approxPct(nation(doc, "foreign", m) / all, lang) })
-    : t(`turistas.prose.share.${tab}`, { pct: approxPct(nation(doc, tab, m) / all, lang) }));
+  out.push(t(tab === "all" ? "turistas.prose.share.all" : "turistas.prose.share.part", { pct: approxPct(share(doc, tab, m), lang) }));
   const i = dayIndex(doc, tab, m), l = dayLevel(i);
   out.push(t(`turistas.prose.day.${l}`, { month, x: l === "times" ? approx(i, lang) : null,
     pct: l === "more" ? approxPct(i - 1, lang) : l === "less" ? approxPct(1 - i, lang) : null }));
@@ -86,7 +89,7 @@ export function prose(doc, tab, m, lang, locale) {
 }
 
 /** The month's five municipalities with the most tourists per resident of a tab (the build ranks them): each row with
- *  its `value`. */
+ *  its `value`, and `passage` ("border", "road") for a border crossing or motorway service area (E691). */
 export const top = (doc, tab, m) => (doc.top?.[tab]?.[m - 1] ?? []).map((r) => ({
   ...r, value: parts(tab).reduce((s, c) => s + r[c], 0) / r.residents }));
 

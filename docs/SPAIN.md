@@ -1038,20 +1038,24 @@ Parecidos or Unciv (DECISIONS A252, A253, E552-E555, F226, F227). A new year com
 ## Tourists by month
 
 Two lenses come from INE's tourist trips counted with mobile phones in 2025 (F293). «Turistas por vecino» / "Tourists
-per resident" (`turistas`, group life, after «Viviendas turísticas») gives each hex the trips that ended in 2025 with
-its municipalities as main destination per Padrón resident, population-weighted like the tourist dwellings lens;
+per resident" (`turistas`, group life, after «Viviendas turísticas») gives each hex the trips of 2025 with its
+municipalities as main destination per Padrón resident, population-weighted like the tourist dwellings lens;
 Spain's figure is 5.44. «Turistas del mes» / "Tourists by month" (`#lens=turistas_mes&mes=8&turistas=extranjero`) is
-added in the browser after it, and its panel «Turistas de cada mes» is the fourth page of the shared month (after the
+added in the browser after it (the annual lens's legend has a button to it), and its panel of the same name is the
+fourth page of the shared month (after the
 fiestas, the climate and the weddings): the same strip, with bars of Spain's trips per day, tabs for all tourists,
 those from other provinces and those from abroad, one rounded figure per sentence, the five municipalities of 1,000
-residents or more with most trips per resident (a click flies there) and a fold with Spain's exact figures, the trips
+residents or more with most trips per resident (a click flies there and writes the figure under the list) and a fold with Spain's exact figures, the trips
 INE hides that month, the rules and the sources. One log scale covers every month and tab.
 
-The figure counts trips, not people: a trip counts once, in the municipality where the phone spent most nights, in the
-month it ends. Trips inside one province are not in INE's resident table, so Benidorm leaves out visitors from Alicante,
-and island hops inside the Balearics or one Canary province are missing. Cells under 30 count 0. Border towns (La
-Jonquera, Fuentes de Oñoro, Bossòst, Oímbra) lead the foreign lists as INE publishes them, and a note gives the counting
-rule. The year is fixed: INE stops the municipal figures of foreign visitors at December 2025. The annual lens feeds the
+The figure counts trips, not people: a trip counts once, in the municipality where the phone spent most nights. INE
+gives trips by month and does not say in which month a trip that spans two counts, so the text says the trips INE
+counted in a month and never when they ended. Trips inside one province are not in INE's resident table, so Benidorm leaves out visitors from Alicante,
+and island hops inside the Balearics or one Canary province are missing. Cells under 30 count 0. A phone that spends the only night of
+its trip in a municipality counts as a trip there, so municipalities with a border crossing (La Jonquera, Fuentes de
+Oñoro, Bossòst, Oímbra) or a motorway service area (Berastegi, Olazti) lead lists and expedition cards as INE
+publishes them; the panel marks their rows with a note, and the annual lens says the rule in its description and note
+(E691). The year is fixed: INE stops the municipal figures of foreign visitors at December 2025. The annual lens feeds the
 expeditions, the comparisons, «¿Dónde te mudarías?» and the advisors' lens readers; nothing feeds the daily game,
 Novedades or Unciv (DECISIONS A379-A381, E689-E691). To refresh the raw files (about 8 minutes, 110 MB):
 

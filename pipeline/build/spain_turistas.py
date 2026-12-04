@@ -1,10 +1,11 @@
 """Tourists per resident: the lens «Turistas por vecino» (lenses.json) and turistas.json, the counts of each month
-that the browser lens «Turistas del mes» and its panel «Turistas de cada mes» read (web/js/ext/turistas; DECISIONS
+that the browser lens «Turistas del mes» and its panel read (web/js/ext/turistas; DECISIONS
 A379-A381, E689-E691, F293). A helper of spain.py, which calls `lenses` and writes the file.
 
-* The counts are INE's tourist trips of 2025 that end in each month, by municipality of main destination
+* The counts are INE's tourist trips of each month of 2025, by municipality of main destination
   (sources/es/ine_turismo_moviles.py): residents of Spain who come from another province (`domestic`) and foreign
-  visitors (`foreign`). A trip is not a person on a given night: the copy says «llegan», never «hay» (A380).
+  visitors (`foreign`). INE does not say in which month a trip that spans two counts. A trip is not a person on a
+  given night: the copy says the trips INE counted, never «hay» (A380).
 * A hex takes its share of each municipality's count by the residents it holds of it (spain_fiesta.hex_totals, the
   rule of «Viviendas turísticas»), so its ratio is the population-weighted mean of its municipalities'. A municipality
   or month INE leaves out (a hidden cell) counts 0 (E691).
@@ -14,7 +15,8 @@ A379-A381, E689-E691, F293). A helper of spain.py, which calls `lenses` and writ
   keeps its ratio.
 * `top` lists the five municipalities with the most tourists per resident of each month and tab, among those with
   spain_expediciones.FLOOR residents or more; `domain` is the 1st-99th percentile of the hexes' non-zero ratios over
-  every month and tab, rounded outward to 1, 2 or 5 × 10ⁿ (a display convention, E690).
+  every month and tab, rounded outward to 1, 2 or 5 × 10ⁿ (a display convention, E690). A row of a municipality in
+  PASSAGE carries its kind, and the panel marks it (E691).
 """
 
 from __future__ import annotations
@@ -48,6 +50,18 @@ TOP = 5
 TAIL = 0.01  # the colour scale spans the 1st-99th percentile of the hexes' non-zero ratios
 SIZE_LIMIT_KB = 1000
 SUM_TOLERANCE = 0.005  # the hexes of a month may differ from its municipalities by this share (rounding, off-map ones)
+# Municipalities with a road border crossing ("border") or a motorway service area ("road") that lead some lists or
+# expedition cards: a phone that spends its only night of a trip there counts as a trip with its main destination
+# there, and the data does not say whether it was on its way elsewhere. A fact about the place, sourced in E691; the
+# panel marks their rows and says the rule, the ranking stays INE's.
+PASSAGE = {
+    "17086": "border",  # La Jonquera: Le Perthus crossing (AP-7, N-II)
+    "25059": "border",  # Bossòst: Portilhon pass to Bagnères-de-Luchon
+    "37140": "border",  # Fuentes de Oñoro: Vilar Formoso crossing (A-62)
+    "32053": "border",  # Oímbra: borders Chaves (Portugal)
+    "20022": "road",    # Berastegi: A-15 (Leitzaran) rest area
+    "31189": "road",    # Olazti/Olazagutía: A-1 service station, km 396
+}
 RAMP = ["#14213d", "#1f4e79", "#2a7f9e", "#57b3a0", "#b9d98c", "#f4e8a4", "#f2b05e"]
 
 
@@ -113,7 +127,7 @@ def top_lists(munis: dict, geoids: list[str], pops: list, cells_of: dict, names:
             ranked = sorted(rows, key=lambda r: (-sum(munis[r[1]][c][m] for c in comps) / r[2], names.get(r[1], r[1])))
             out[tab].append([{"code": g, "name": names.get(g, g), "province": display_name(PROVINCES[g[:2]][1]),
                               "residents": p, "domestic": munis[g]["domestic"][m], "foreign": munis[g]["foreign"][m],
-                              "cells": cells_of.get(k, [])}
+                              "cells": cells_of.get(k, []), **({"passage": PASSAGE[g]} if g in PASSAGE else {})}
                              for k, g, p in ranked[:TOP] if sum(munis[g][c][m] for c in comps) > 0])
     return out
 
@@ -132,21 +146,24 @@ def notes() -> dict:
             "noche es un teléfono visto entre las 22:00 y las 6:00). Por eso los municipios suman el total de España.",
             "Each trip counts once, in its main destination: the municipality where the phone spent most nights (a "
             "night is a phone seen between 22:00 and 06:00). That is why the municipalities add up to Spain."),
-        "month_end": tr(
-            "Un viaje cuenta en el mes en que termina, y tres viajes de la misma persona en un mes cuentan tres veces. "
-            "La cifra dice cuántos viajes acabaron allí ese mes, no cuánta gente había una noche cualquiera.",
-            "A trip counts in the month it ends, and three trips by one person in a month count three times. The figure "
-            "is how many trips ended there that month, not how many people were there on any night."),
+        "month": tr(
+            "El INE da los viajes de cada mes y no dice en qué mes cuenta un viaje que empieza en uno y acaba en otro. "
+            "Tres viajes de la misma persona en un mes cuentan tres veces (proyecto técnico del turismo receptor, "
+            "apartado 4.1). La cifra dice cuántos viajes contó el INE, no cuánta gente había una noche cualquiera.",
+            "INE gives the trips of each month and does not say in which month a trip that starts in one and ends in "
+            "the next counts. Three trips by one person in a month count three times (technical project of inbound "
+            "tourism, section 4.1). The figure is how many trips INE counted, not how many people were there on any "
+            "night."),
         "phones": tr(
             "Se cuentan teléfonos móviles, no personas: dos teléfonos cuentan dos veces y quien viaja sin teléfono no "
             "cuenta. Los teléfonos extranjeros se cuentan a través de las operadoras españolas.",
             "Phones are counted, not people: two phones count twice and anyone travelling without one does not count. "
             "Foreign phones are counted through the Spanish operators."),
         "hidden": tr(
-            "El INE oculta las cifras menores de 30 y las que se podrían deducir por diferencia; aquí cuentan 0, así que "
-            "a un municipio le pueden faltar hasta 29 viajes de cada clase en un mes.",
-            "INE hides figures under 30 and those that could be worked out by difference; here they count 0, so a "
-            "municipality may miss up to 29 trips of each kind in a month."),
+            "El INE oculta las cifras menores de 30 y las que se podrían deducir por diferencia; aquí cuentan 0. Lo "
+            "oculto de toda España en el mes está en la tabla de arriba.",
+            "INE hides figures under 30 and those that could be worked out by difference; here they count 0. What is "
+            "hidden for all of Spain in the month is in the table above."),
         "weights": tr(
             "Un hexágono toma de cada municipio la parte de sus viajes que corresponde a los vecinos que tiene de él, "
             "así que su cifra es la media de sus municipios ponderada por población (la regla de «Viviendas "
@@ -161,12 +178,14 @@ def notes() -> dict:
             "month and tab, rounded to 1, 2 or 5; anything beyond takes the end colour. It is a convention of this "
             "map."),
         "border": tr(
-            "Los municipios de frontera (La Jonquera, Fuentes de Oñoro, Bossòst, Oímbra…) salen como los publica el "
-            "INE: cuenta cualquier teléfono extranjero visto allí entre las 22:00 y las 6:00 como destino principal de "
-            "su viaje, sin que se sepa a qué fue.",
-            "Border municipalities (La Jonquera, Fuentes de Oñoro, Bossòst, Oímbra…) appear as INE publishes them: any "
-            "foreign phone seen there between 22:00 and 06:00 as its trip's main destination counts, and the reason for "
-            "the trip is not known."),
+            "Un teléfono que pasa en un municipio la única noche de su viaje cuenta como un viaje con destino principal "
+            "en él, aunque siguiera camino a otro sitio. Los municipios con un paso de frontera (La Jonquera, Fuentes de "
+            "Oñoro, Bossòst, Oímbra) o un área de servicio de autovía (Berastegi en la A-15, Olazti en la A-1) salen "
+            "como los publica el INE y van marcados en las listas; el dato no dice a qué fue cada viaje.",
+            "A phone that spends the only night of its trip in a municipality counts as a trip with its main destination "
+            "there, even if it was on its way elsewhere. Municipalities with a border crossing (La Jonquera, Fuentes de "
+            "Oñoro, Bossòst, Oímbra) or a motorway service area (Berastegi on the A-15, Olazti on the A-1) appear as INE "
+            "publishes them and are marked in the lists; the data does not say what each trip was for."),
     }
 
 
@@ -218,19 +237,25 @@ def lenses(world: dict, weights: list, pops: list, padron_year: int) -> tuple[li
         "format": "float", "decimals": 1, "scale": "log", "higher_is": "neutral", "ramp": RAMP, "source": SOURCE,
         "also_sources": ["ine_padron"],
         "description": tr(
-            "Viajes turísticos que terminaron en {year} con destino principal en el municipio, por cada vecino del "
+            "Viajes turísticos de {year} con destino principal en el municipio, por cada vecino del "
             "Padrón ({padron}): los de residentes en España que llegan de otra provincia y los de visitantes "
             "extranjeros, medidos por el INE con teléfonos móviles (estadística experimental). Un viaje no es una "
-            "persona: tres viajes en un año cuentan tres veces, y los que no salen de su provincia no cuentan. En un "
-            "hexágono, la media de sus municipios ponderada por población.",
-            "Tourist trips that ended in {year} with the municipality as main destination, per resident in the Padrón "
+            "persona: tres viajes en un año cuentan tres veces, y los que no salen de su provincia no cuentan. Quien "
+            "pasa la única noche de su viaje en un paso de frontera o un área de servicio de autovía cuenta como un "
+            "viaje a ese municipio. En un hexágono, la media de sus municipios ponderada por población.",
+            "Tourist trips of {year} with the municipality as main destination, per resident in the Padrón "
             "({padron}): trips by residents of Spain who come from another province and by foreign visitors, measured "
             "by INE from mobile phones (experimental statistic). A trip is not a person: three trips in a year count "
-            "three times, and trips that stay in their own province do not count. In a hex, the population-weighted "
-            "mean of its municipalities.").format(year=str(year), padron=str(padron_year)),
+            "three times, and trips that stay in their own province do not count. Anyone who spends the only night of "
+            "a trip at a border crossing or a motorway service area counts as a trip to that municipality. In a hex, "
+            "the population-weighted mean of its municipalities.").format(year=str(year), padron=str(padron_year)),
         "note": tr(
-            "Las cifras menores de 30 que el INE oculta cuentan 0. El panel «Turistas de cada mes» lo da mes a mes.",
-            "The figures under 30 that INE hides count 0. The panel “Tourists by month” gives it month by month."),
+            "Las cifras menores de 30 que el INE oculta cuentan 0. Encabezan algunas listas municipios con un paso de "
+            "frontera o un área de servicio de autovía (La Jonquera, Fuentes de Oñoro, Oímbra, Berastegi, "
+            "Olazti): el dato no dice si esos viajes siguieron camino. Mes a mes, en «Turistas del mes».",
+            "The figures under 30 that INE hides count 0. Some lists are led by municipalities with a border crossing "
+            "or a motorway service area (La Jonquera, Fuentes de Oñoro, Oímbra, Berastegi, Olazti): "
+            "the data does not say whether those trips went on elsewhere. Month by month, in “Tourists by month”."),
         "values": values, **national(trips / spain_people, "source", 2),
         "units": unit_figures("municipality", rates, 2),
     }

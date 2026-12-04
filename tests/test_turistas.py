@@ -99,6 +99,15 @@ class LensTest(unittest.TestCase):
         self.assertEqual((row["name"], row["province"], row["residents"], row["domestic"], row["foreign"], row["cells"]),
                          ("Benidorm", "Alicante/Alacant", 1000, 400, 50, [0, 1]))
 
+    def test_a_passage_municipality_carries_its_kind(self):
+        # the real codes of the border and motorway towns (E691), and their rows marked in a list
+        self.assertEqual(set(T.PASSAGE.values()), {"border", "road"})
+        self.assertEqual((T.PASSAGE["17086"], T.PASSAGE["20022"], T.PASSAGE["31189"]), ("border", "road", "road"))
+        munis = {"17086": {c: [10] * 12 for c in T.COMPONENTS}, "03031": {c: [1] * 12 for c in T.COMPONENTS}}
+        top = T.top_lists(munis, ["17086", "03031"], [FLOOR, FLOOR], {}, {"17086": "La Jonquera", "03031": "Benidorm"})
+        rows = top["all"][7]
+        self.assertEqual([(r["code"], r.get("passage")) for r in rows], [("17086", "border"), ("03031", None)])
+
     def test_easter_days_and_domain(self):
         d = self.doc
         self.assertEqual(d["easter_month"], 4)
@@ -112,7 +121,7 @@ class LensTest(unittest.TestCase):
 
     def test_notes_in_both_languages(self):
         notes = self.doc["notes"]
-        self.assertEqual(set(notes), {"interprovincial", "main_destination", "month_end", "phones", "hidden", "weights",
+        self.assertEqual(set(notes), {"interprovincial", "main_destination", "month", "phones", "hidden", "weights",
                                       "domain", "border"})
         for text in notes.values():
             self.assertEqual(set(text), {"es", "en"})

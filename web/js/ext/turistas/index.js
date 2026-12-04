@@ -1,13 +1,15 @@
-// «Turistas del mes» and its panel «Turistas de cada mes», on a map whose data has turistas.json and whose lenses have
+// «Turistas del mes» and its panel of the same name, on a map whose data has turistas.json and whose lenses have
 // «Turistas por vecino» (Spain; pipeline/build/spain_turistas.py, DECISIONS A379-A381, E689-E691).
 //
 //   lens "turistas_mes" right after "turistas", in its group: each hex takes the tourist trips of the month and tab
 //     shown per resident (model.hexValues), on one log scale for every month and tab (turistas.json `domain`). The
-//     tooltip adds the split between residents from other provinces and foreign visitors and the hex's peak month.
+//     tooltip adds the split between residents from other provinces and foreign visitors and the hex's peak month
+//     (the value line is the app's). The annual lens's legend gets a button to it (`see_also`).
 //   mode "turistas" (app/lensPanel.js): the fourth page of the month shared with the fiesta calendar, the climate and
 //     the weddings (ext/month.js; bars: Spain's trips per day), the tabs All · From other provinces · From abroad, the
 //     colour key on phones, the sentences (one rounded figure each, model.prose), the five municipalities with most
-//     trips per resident (a click flies to one), the links to the other pages of the month and a fold with Spain's exact
+//     trips per resident (border crossings and motorway service areas marked, E691; a click flies to one and writes its
+//     figure under the list, since an overlay may take the hex's tooltip), the links to the other pages of the month and a fold with Spain's exact
 //     figures, the trips INE hides, the rules and the sources.
 //   URL hash: #lens=turistas_mes&mes=8&turistas=extranjero; all tourists, the default, is left out (A381)
 // turistas.json loads the first time the panel opens. A new month or tab replaces the lens's `values` and repaints
@@ -16,7 +18,7 @@ import { country } from "../../app/country.js";
 import { flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
-import { esc, fixed, int, pct } from "../../format.js";
+import { esc, fixed, int, pct, trimmed } from "../../format.js";
 import { monthLinks, monthName as nameOf, monthState, monthStrip } from "../month.js";
 import * as M from "./model.js";
 
@@ -35,13 +37,20 @@ export function install(app) {
   const n = app.w.grid.size;
   const locale = () => country().locale;
   const monthName = (m) => nameOf(m, locale());
+  // Two decimals, three under 0.01, so a hex with a few foreign trips never reads "0" (the lowest in 2025 is 0.0013).
+  // A method: a legend tick calls it on a copy of the lens without its unit.
+  function formatValue(v) {
+    const s = trimmed(v, v > 0 && v < 0.01 ? 3 : 2);
+    return this.unit ? `${s} ${this.unit}` : s;
+  }
   const lens = {
     id: LENS_ID, group: annual.group, name: t("turistas.lens"), icon: annual.icon, emoji: "🗓️", format: "float",
-    max_decimals: 2, scale: "log", domain: null, higher_is: "neutral", unit: t("turistas.unit"), source: annual.source,
+    format_value: formatValue, scale: "log", domain: null, higher_is: "neutral", unit: t("turistas.unit"), source: annual.source,
     touch_details: true, description: t("turistas.desc"), note: t("turistas.note"), ramp: annual.ramp,
     values: new Array(n).fill(null), null_label: t("turistas.loading"),
   };
   app.addLens(lens, { after: AFTER });
+  annual.see_also = { lens: LENS_ID, label: t("turistas.seeMonths") };
   const ours = () => app.state.lens === lens;
 
   const ms = monthState(app);
@@ -52,9 +61,8 @@ export function install(app) {
     const j = doc ? slot.get(i) : undefined;
     if (j == null) return null;
     const f = M.facts(doc, tab, ms.month, j);
-    const lines = [t("turistas.tip.value", { value: fixed(f.value, f.value < 10 ? 1 : 0), month: monthName(ms.month),
-      tab: t(`turistas.tab.${tab}`).toLowerCase() })];
-    lines.push(f.domestic == null ? t("turistas.tip.none") : t("turistas.tip.split", { domestic: pct(f.domestic, 0), foreign: pct(f.foreign, 0) }));
+    const lines = [f.domestic == null ? t("turistas.tip.none")
+      : t("turistas.tip.split", { domestic: pct(f.domestic, 0), foreign: pct(f.foreign, 0) })];
     if (f.peak) lines.push(t("turistas.tip.peak", { month: monthName(f.peak) }));
     return lines;
   };
@@ -71,6 +79,7 @@ export function install(app) {
   function setTab(next) {
     if (next === tab) return;
     tab = next;
+    unmark(); // the written figure was the other tab's
     if (doc) {
       paint();
       render();
@@ -138,6 +147,7 @@ export function install(app) {
   function unmark() {
     if (mark && app.state.highlight === mark) app.setHighlight(null);
     mark = null;
+    if (el.shown) el.shown.hidden = true;
   }
 
   // --- the dock ----------------------------------------------------------------------------------------------------
@@ -156,7 +166,9 @@ export function install(app) {
       <div data-prose></div>
       <h3 class="wk-h3" data-top-h></h3>
       <ol class="wk-list" data-top></ol>
+      <p class="wk-note tu-shown" data-shown aria-live="polite" hidden></p>
       <p class="muted wk-note">${esc(t("turistas.top.note", { floor: int(doc.floor) }))}</p>
+      <p class="muted wk-note" data-passage hidden>${esc(t("turistas.top.passage"))}</p>
       <div data-links></div>
       <details class="mu-details tu-fold">
         <summary>${esc(t("turistas.exact"))}</summary>
@@ -169,7 +181,8 @@ export function install(app) {
       </details>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), strip: q(".ms-strip"), tabs: q(".cl-tabs"), prose: q("[data-prose]"),
-      topHead: q("[data-top-h]"), top: q("[data-top]"), links: q("[data-links]"), table: q("[data-table]") };
+      topHead: q("[data-top-h]"), top: q("[data-top]"), shown: q("[data-shown]"), passage: q("[data-passage]"),
+      links: q("[data-links]"), table: q("[data-table]") };
     el.tabs.onclick = (e) => {
       const b = e.target.closest?.("[data-tab]");
       if (b) setTab(b.dataset.tab);
@@ -186,7 +199,11 @@ export function install(app) {
     el.top.onclick = (e) => {
       const k = e.target.closest?.("[data-row]")?.dataset.row;
       const row = k == null ? null : M.top(doc, tab, ms.month)[+k];
-      if (row?.cells.length) mark = flyToCells(app, row.cells, FLY_SCALE);
+      if (!row?.cells.length) return;
+      unmark();
+      mark = flyToCells(app, row.cells, FLY_SCALE);
+      el.shown.textContent = t("turistas.place.shown", { name: row.name, value: fixed(row.value, 1), month: monthName(ms.month) });
+      el.shown.hidden = false;
     };
   }
 
@@ -207,8 +224,11 @@ export function install(app) {
     });
     el.prose.innerHTML = M.prose(doc, tab, month, lang(), locale()).map((s) => `<p>${esc(s)}</p>`).join("");
     el.topHead.textContent = t("turistas.top", { month: m });
-    el.top.innerHTML = M.top(doc, tab, month).map((r, k) => `<li><button type="button" class="wk-row" data-row="${k}" title="${esc(t("turistas.place.show"))}">
-      <span class="wk-name">${esc(r.name)} <span class="muted">${esc(r.province)}</span></span><span class="wk-val">${esc(t("turistas.top.value", { value: fixed(r.value, 1) }))}</span></button></li>`).join("");
+    const leaders = M.top(doc, tab, month);
+    el.top.innerHTML = leaders.map((r, k) => `<li><button type="button" class="wk-row" data-row="${k}" title="${esc(t("turistas.place.show"))}">
+      <span class="wk-name">${esc(r.name)} <span class="muted">${esc(r.province)}</span>${r.passage
+        ? ` <span class="tu-pass">${esc(t(`turistas.top.${r.passage}`))}</span>` : ""}</span><span class="wk-val">${esc(t("turistas.top.value", { value: fixed(r.value, 1) }))}</span></button></li>`).join("");
+    el.passage.hidden = !leaders.some((r) => r.passage);
     el.links.innerHTML = monthLinks(ms, MODE);
 
     // Spain in the month: each component's trips and the part INE hides

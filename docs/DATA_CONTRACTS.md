@@ -3668,7 +3668,7 @@ religious is the total in every month. A year that fails is skipped and named in
 ### turistas.json (lazy, Spain)
 
 Built inside `pipeline/build/spain.py` by its helper `pipeline/build/spain_turistas.py` (`COUNTRIES = ("es",)`) from
-`ine_turismo_moviles` (tables 53464 and 52048, F293). Read by «Turistas del mes» and its panel «Turistas de cada mes»
+`ine_turismo_moviles` (tables 53464 and 52048, F293). Read by «Turistas del mes» and its panel
 (`web/js/ext/turistas`) the first time the panel opens; a map without the file (the US) never asks for it, and a map
 without the lens `turistas` does not install the extension. About 730 kB (budget 1 MB), plus `turistas.en.json` with
 the English vintage and notes. Counts and residents only: the ratio a month and tab paints is computed in
@@ -3689,8 +3689,9 @@ the English vintage and notes. Counts and residents only: the ratio a month and 
   "floor": 1000,                          // spain_expediciones.FLOOR: residents a municipality needs for `top`
   "domain": [lo, hi],                     // log scale for every month and tab: 1st-99th percentile, 1-2-5 steps (E690)
   "top": {"all" | "domestic" | "foreign": [[{"code", "name", "province", "residents", "domestic", "foreign",
-          "cells": [int]} × ≤5] × 12]},  // most trips per resident of the month and tab, ties by name
-  "notes": {"interprovincial", "main_destination", "month_end", "phones", "hidden", "weights", "domain", "border": Text}
+          "cells": [int], "passage"?: "border" | "road"} × ≤5] × 12]},  // most trips per resident of the month and tab,
+                                          // ties by name; `passage` for a municipality in PASSAGE (E691)
+  "notes": {"interprovincial", "main_destination", "month", "phones", "hidden", "weights", "domain", "border": Text}
 }
 ```
 

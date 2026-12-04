@@ -824,7 +824,7 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 /* Categorical lenses: swatches instead of the histogram; click one to show only it. */
 .lg-cats { display: flex; flex-wrap: wrap; gap: 3px 4px; }
 /* A lens's places to fly to (lens.fly_to), under its swatches. */
-.lg-fly { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; margin-top: 5px; color: var(--ink-dim); font-size: 10.5px; }
+.lg-fly, .lg-see { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; margin-top: 5px; color: var(--ink-dim); font-size: 10.5px; }
 .lg-fly-btn { padding: 1px 6px; cursor: pointer; font: inherit; color: var(--ink); background: rgba(0,0,0,.22);
   border: 1px solid rgba(201,164,92,.25); border-radius: 3px; text-align: left; }
 .lg-fly-btn:hover, .lg-fly-btn:focus-visible { border-color: var(--gold); color: var(--gold-bright); }
@@ -1467,6 +1467,8 @@ body.ecl-open #minimap-wrap, body.ecl-open .minimap-toggle { display: none; }
 .ab-poor .wk-row[aria-current="true"] .wk-name { color: var(--gold-bright); } /* the point shown above the list */
 .ab-fold p { overflow-wrap: anywhere; }
 .ab-fold .cl-table th[scope="row"] { text-transform: none; } /* «Sin clasificar», as the legend writes it */
+.tu-fold .cl-table th[scope="row"] { text-transform: none; } /* «De residentes, a otra provincia», a phrase */
+.tu-pass { padding: 0 4px; border: 1px solid var(--gold); border-radius: 3px; color: var(--gold-bright); font-size: 10.5px; white-space: nowrap; }
 .ab-links { padding-left: 16px; margin: 4px 0; }
 .ab-links a { color: var(--gold-bright); }
 /* «Cazador y presa» (web/js/ext/cazador): the pairs' lens buttons wrap, the wolf strategy's quote, and the province

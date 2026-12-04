@@ -18,10 +18,11 @@ from test_lens_panel_js import SPAIN, run as run_panel
 
 NODE = shutil.which("node")
 BUILT = ROOT / "sites/es/data/turistas.json"
-# The data counts trips that end in a month, not people present (A380): no «hay», no «población real», no «multiplica
-# su población», and no word that judges a place.
-BANNED = re.compile(r"\bhay\b|población real|multiplica su población|masificad|invadid|saturad|\bpeople there\b|"
-                    r"real population|\boverrun|\bovercrowd|\bswamp|\binvaded", re.IGNORECASE)
+# The data counts the trips of a month, not people present, and INE does not say in which month a trip that spans two
+# counts (A380): no «hay», no «población real», no «multiplica su población», no «terminaron» or "ended", and no word that
+# judges a place.
+BANNED = re.compile(r"\bhay\b|población real|multiplica su población|masificad|invadid|saturad|\bterminaron\b|"
+                    r"\bpeople there\b|real population|\bended\b|\boverrun|\bovercrowd|\bswamp|\binvaded", re.IGNORECASE)
 
 DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 # Three hexes: a beach town that fills in August, a ski town that peaks in January, a city with an April peak of
@@ -119,18 +120,31 @@ class ModelTest(unittest.TestCase):
     def test_prose_one_figure_each_and_easter_only_in_its_month(self):
         aug = run("out([M.prose(doc, 'all', 8, 'es', 'es-ES'), M.prose(doc, 'all', 4, 'es', 'es-ES')]);")
         aug.append(run("out(M.prose(doc, 'foreign', 1, 'en', 'en-GB'));", lang="en"))
-        self.assertEqual(aug[0][0], "En agosto de 2025 terminaron en España unos doce mil viajes turísticos.")
+        self.assertEqual(aug[0][0], "En agosto de 2025, el INE contó en España unos doce mil viajes turísticos de "
+                                    "residentes llegados de otra provincia y de visitantes extranjeros.")
         self.assertTrue(aug[0][1].startswith("De ellos, "), aug[0][1])
         self.assertEqual(len(aug[0]), 3)
         self.assertEqual(aug[1][-1], "En 2025, la Semana Santa cayó en abril.")
         self.assertEqual(len(aug[1]), 4)
-        self.assertEqual(aug[2][0], "In January 2025, about 3,200 trips by foreign tourists ended in Spain.")
+        self.assertEqual(aug[2][0], "In January 2025, INE counted about 3,200 trips by foreign visitors in Spain.")
         for lang, text in every_sentence():
             with self.subTest(lang=lang, text=text):
                 self.assertEqual(copy.web_problems(text, lang), [])
                 self.assertIsNone(BANNED.search(text))
                 self.assertNotIn("{", text)
                 self.assertNotIn("null", text)
+
+    def test_each_tab_s_share_names_its_denominator(self):
+        # «Todos»: the foreign part «De ellos»; the other two tabs: their own part of the month's trips from another
+        # province or from abroad, never «De ellos… extranjeros» (the old foreign tab said foreign trips were 35 % of
+        # foreign trips)
+        got = run("""out(M.TABS.map((tab) => [M.share(doc, tab, 8), M.nation(doc, tab === 'all' ? 'foreign' : tab, 8)
+            / M.nation(doc, 'all', 8), M.prose(doc, tab, 8, 'es', 'es-ES')[1]]));""")
+        for (share, want, text), start in zip(got, ("De ellos, ", "Son ", "Son ")):
+            self.assertAlmostEqual(share, want)
+            self.assertTrue(text.startswith(start), text)
+        for _, _, text in got[1:]:
+            self.assertTrue(text.endswith("de los viajes del mes llegados de otra provincia o del extranjero."), text)
 
     def test_top_rows_carry_their_ratio_and_hidden_its_share(self):
         got = run("out([M.top(doc, 'all', 8), M.top(doc, 'foreign', 8), M.hidden(doc, 'foreign', 8)]);")
@@ -146,6 +160,31 @@ class ModelTest(unittest.TestCase):
             with self.subTest(lang=lang, text=text):
                 self.assertEqual(copy.web_problems(text, lang), [])
                 self.assertIsNone(BANNED.search(text))
+
+    def test_the_real_file_s_sentences_say_what_each_tab_counts(self):
+        # every tab and month of 2025 in both languages: the first sentence names the scope, the second the denominator,
+        # its figure is nation(tab) / nation(all), and only «Todos» says «De ellos» / "Of these"
+        if not BUILT.exists():
+            self.skipTest("turistas.json not built")
+        for lang, locale, first, of_these, part in (
+                ("es", "es-ES", ("otra provincia y de visitantes extranjeros", "a otra provincia", "visitantes extranjeros"),
+                 "De ellos, ", "de los viajes del mes llegados de otra provincia o del extranjero."),
+                ("en", "en-GB", ("from another province and by foreign visitors", "to another province", "foreign visitors"),
+                 "Of these, ", "of the month's trips from another province or from abroad.")):
+            got = run(f"""const d = {BUILT.read_text()};
+                out(M.TABS.map((tab) => Array.from({{ length: 12 }}, (_, k) => [M.prose(d, tab, k + 1, '{lang}', '{locale}'),
+                    M.share(d, tab, k + 1), M.nation(d, tab === 'all' ? 'foreign' : tab, k + 1) / M.nation(d, 'all', k + 1)])));""",
+                      lang=lang)
+            for tab, months, scope in zip(("all", "domestic", "foreign"), got, first):
+                for m, (sentences, share, want) in enumerate(months, 1):
+                    with self.subTest(lang=lang, tab=tab, month=m):
+                        self.assertIn(scope, sentences[0])
+                        self.assertAlmostEqual(share, want)
+                        if tab == "all":
+                            self.assertTrue(sentences[1].startswith(of_these), sentences[1])
+                        else:
+                            self.assertNotIn(of_these.strip(", "), sentences[1])
+                            self.assertTrue(sentences[1].endswith(part), sentences[1])
 
     def test_the_strings_and_notes_avoid_the_banned_words(self):
         for part in ("es/turistas.js", "en/turistas.js"):
@@ -182,6 +221,11 @@ class PanelTest(unittest.TestCase):
                    month: M.monthState(app).month, key: app.keys.get('turistas').get(), mes: app.keys.get('mes').get(),
                    painted: lens().values.filter((v) => v != null).length, cells: doc.cells.length,
                    tip: lens().tip(doc.cells[0]), refreshed: app.refreshed, heading: lens().heading, flown,
+                   fmt: [lens().format_value(0.0013), lens().format_value(8.523), lens().format_value.call({{ unit: null }}, 0.05)],
+                   see: app.lensById.get('turistas').see_also,
+                   shown: dock()?.querySelector('[data-shown]') ? [dock().querySelector('[data-shown]').hidden,
+                     dock().querySelector('[data-shown]').textContent] : null,
+                   passage: dock()?.querySelector('[data-passage]')?.hidden ?? null,
                    domain: lens().domain, fileDomain: doc.domain,
                    prose: dock()?.querySelector('[data-prose]').innerHTML ?? null,
                    links: dock()?.querySelector('[data-links]').innerHTML ?? null,
@@ -200,19 +244,27 @@ class PanelTest(unittest.TestCase):
         self.assertIn("agosto", got["heading"])
         self.assertIn("Fiestas de agosto", got["links"])
         self.assertIn("Bodas de agosto", got["links"])
-        self.assertIn("<p>En agosto de 2025 terminaron en España", got["prose"])
+        self.assertIn("<p>En agosto de 2025, el INE contó en España", got["prose"])
         self.assertEqual(got["top"].count("<li>"), 5)
         self.assertIn("18.514.412", got["table"])
-        self.assertEqual(len(got["tip"]), 3)
-        self.assertIn("viajes por vecino en agosto", got["tip"][0])
-        self.assertTrue(got["tip"][1].startswith("De otras provincias "), got["tip"])
-        self.assertTrue(got["tip"][2].startswith("Su mes con más turistas: "), got["tip"])
+        # the value, tab and month are the app's lens line; the tip adds the split and the peak month only
+        self.assertEqual(len(got["tip"]), 2)
+        self.assertTrue(got["tip"][0].startswith("De otras provincias "), got["tip"])
+        self.assertTrue(got["tip"][1].startswith("Su mes con más turistas: "), got["tip"])
+        self.assertEqual(got["fmt"], ["0,001 viajes por vecino", "8,52 viajes por vecino", "0,05"])
+        self.assertEqual(got["see"], {"lens": "turistas_mes", "label": "Ver mes a mes"})
+        # La Jonquera leads «Todos» in August: marked, with the rule under the list
+        self.assertIn('<span class="tu-pass">paso de frontera</span>', got["top"])
+        self.assertIs(got["passage"], False)
+        self.assertEqual(got["shown"][1], "")  # nothing flown yet
 
     def test_the_foreign_tab_from_a_link(self):
         got = self.open("#lens=turistas_mes&mes=1&turistas=extranjero")
         self.assertEqual((got["key"], got["month"]), ("extranjero", 1))
         self.assertIn("del extranjero", got["heading"].lower())
-        self.assertIn("turistas extranjeros", got["prose"])
+        self.assertIn("visitantes extranjeros", got["prose"])
+        self.assertNotIn("De ellos", got["prose"])
+        self.assertIn("de los viajes del mes llegados de otra provincia o del extranjero", got["prose"])
 
     def test_easter_month_says_the_date_only(self):
         got = self.open("#lens=turistas_mes&mes=4")
@@ -232,6 +284,9 @@ class PanelTest(unittest.TestCase):
         self.assertIn("septiembre", got["heading"])
         self.assertEqual(got["extra"], [1, 2])  # one repaint each, through refreshLens
         self.assertEqual(got["flown"], 1)
+        # the flown row's figure is written under the list, since an overlay may take the hex's tooltip
+        self.assertFalse(got["shown"][0])
+        self.assertRegex(got["shown"][1], r"^.+: [\d,]+ viajes por vecino en septiembre$")
 
     def test_the_bodas_link_keeps_the_month_and_a_link_of_another_lens_leaves_the_tab(self):
         got = self.open("#lens=turistas_mes&mes=8&turistas=extranjero", """
