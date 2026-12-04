@@ -47,4 +47,5 @@ export default {
   "avisos.tip.zone": "{name} (zona {code})",
   "avisos.tip.days": "{year}: {what}{o} en naranja o rojo, {r} en rojo",
   "avisos.tip.noCoast": "Sin zona costera de avisos: solo cuentan los hexágonos de la costa",
+  "avisos.calorLink": "Muertes que el ISCIII atribuye al calor ese verano →",
 };
