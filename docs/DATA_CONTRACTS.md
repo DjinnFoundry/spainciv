@@ -833,17 +833,20 @@ coast's or missing from one of them, a recipe with neither products nor zone, an
 of the food lens; a missing file is a NOTE. The US has no such file.
 
 **`fiestas.json`** (Spain, `pipeline/build/spain_fiesta.py`; read by the fiesta calendar, `web/js/ext/fiestas`, when it first
-opens): `{"vintage",
+opens, and by «España ahora», `web/js/ext/ahora`): `{"vintage", "days_years": [2026, 2027, 2028],
 "fiestas": [{"name", "category": "internacional|nacional|autonomica", "declaration": "Festa de Interese Turístico de
 Galicia" | null, "community", "place": "O Carballiño" | null, "municipalities": [INE codes], "cells": [hex indices],
-"when": "Agosto: segundo domingo" | null, "months": [1..12]}]}`, every fiesta of the `fiestas` lens in the order of its
+"when": "Agosto: segundo domingo" | null, "months": [1..12], "days": [["2026-11-30", "2026-12-08"], …]}]}`, every fiesta of the `fiestas` lens in the order of its
 `names` (so a `labels` index is a fiesta here); one with no municipality in its source (declared for a whole community, held in a different village each year) has none and no cells. `name`, `place`,
 `declaration`, `community` and `when` are written as the official source writes them, in its language; `when` is the
 source's text (a rule such as "el 12 de septiembre de cada año", or one year's edition such as "13 de febrero de 2026 -
 18 de febrero de 2026"), null where the source gives no date; `months` are the months that text names, empty for a
 movable feast it does not tie to a month (Semana Santa, Carnaval). The State's lists give no dates: an Internacional or
 Nacional fiesta has those of its community's entries for the same fiesta (`state_same`), their distinct texts joined by
-"; " and the union of their months, and none without such an entry.
+"; " and the union of their months, and none without such an entry. `days` are the inclusive ranges that text pins in
+the years of `days_years` (the latest ISO date of `vintage` and the next two), each in the year it starts, merged where
+they touch, in order; empty when the text pins no exact day (a month, a season, a weekend rule, Corpus Christi:
+`pipeline/build/fiesta_days.py`, DECISIONS F220). They restate the source's text, never add to it.
 
 **`embalses.json`** (Spain, `pipeline/build/spain_embalses.py`; read by the reservoirs lens, `web/js/ext/embalses`, when
 it first opens): `{"vintage": "2026-11-24", "provisional": true, "dates": ["1988-01-05", …], "basins": [{"name": "Segura",
@@ -3352,6 +3355,11 @@ in `ext/sun/solar.js`, the six clocks and the January count in `ext/sun/clock.js
 descubrir", map toggle `explore`, only where the page settings have `explore`: `{groups: [{name, regions: [fips]}]}`,
 the groups its progress panel counts by; the explored set, its storage and the reveal radius are in
 `ext/explore/model.js`, the clouds in `ext/explore/fog.js`; the minimap shows them through `app.minimap.setCover`),
+`ahora` («España ahora», only where the page settings say `sunset: true`: map toggle `ahora`, e.g. `#layers=…,ahora`;
+overlay `ahora-night` at z −14, under the eclipse shadow and the explore fog, left out of shared images; a card in the
+top-left column `#map-cards` it shares with the explore panel, `ext/mapCards.js`; the Sun, the night codes, the
+fiestas of today and the card's sentences are in `ext/ahora/model.js`, the canvas of hexes in `ext/hexCanvas.js`, shared
+with the eclipse shadow; it reads `fiestas.json` and `eclipses.json` the first time it turns on),
 `embalses` (the reservoirs week by week, only where the data has `embalses.json`: lens `embalses`, mode `embalses`,
 static layer `reservoirs`, hash keys `semana` and `embalse` (a reservoir's `name`), e.g.
 `#lens=embalses&semana=1995-11-07&embalse=Alcántara`; the series rules are in `ext/embalses/series.js`),

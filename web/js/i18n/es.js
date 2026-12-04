@@ -8,6 +8,7 @@ import fiestas from "./es/fiestas.js";
 import sun from "./es/sun.js";
 import eclipses from "./es/eclipses.js";
 import explore from "./es/explore.js";
+import ahora from "./es/ahora.js";
 import clima from "./es/clima.js";
 import embalses from "./es/embalses.js";
 import escasez from "./es/escasez.js";
@@ -52,6 +53,4 @@ import camino from "./es/camino.js";
 import recetario from "./es/recetario.js";
 import agosto from "./es/agosto.js";
 
-
-
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...clima, ...embalses, ...escasez, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...canadas, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...trenCoche, ...playa, ...rci, ...cien, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas, ...vuelta, ...huelgas, ...camino, ...recetario, ...agosto, ...parque };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...ahora, ...clima, ...embalses, ...escasez, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...canadas, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...trenCoche, ...playa, ...rci, ...cien, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas, ...vuelta, ...huelgas, ...camino, ...recetario, ...agosto, ...parque };

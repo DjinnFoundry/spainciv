@@ -4,6 +4,7 @@
 // A reveal repaints only the rectangle around the cells it uncovered.
 import { hash01 } from "../../hex.js";
 
+export const LENS_ALPHA = 0.55; // the fog over an active lens: thinner, so the lens still reads under it (and the night of ext/ahora)
 const MAX_PX = 4096; // longest side of the fog canvas
 const PX_PER_KM = 2; // at most: a 10 km hex is 20 px across, soft enough for clouds when zoomed in (Spain: 3100 × 2250 px)
 const PAPER = "#e6d7b4";

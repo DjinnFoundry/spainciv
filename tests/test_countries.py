@@ -2543,7 +2543,9 @@ class SpainFiestaLensesTest(unittest.TestCase):
         self.assertEqual(doc["fiestas"][1], {"name": "ENTROIDO DE LAZA", "category": "autonomica",
                                              "declaration": "Festa de Interese Turístico de Galicia",
                                              "community": "Galicia", "place": "Laza", "municipalities": ["32041"],
-                                             "cells": [5], "when": None, "months": []})
+                                             "cells": [5], "when": None, "months": [], "days": []})
+        self.assertEqual(doc["days_years"], [2026, 2027, 2028])  # a month alone pins no day
+        self.assertEqual(doc["fiestas"][0]["days"], [])
 
     def test_a_state_fiesta_takes_the_dates_of_all_its_community_entries(self):
         from pipeline.build.spain_fiesta import all_fiestas
@@ -2581,6 +2583,10 @@ class SpainFiestaLensesTest(unittest.TestCase):
             self.assertEqual(check(web)[0][0], "PASS")
             items[1]["cells"] = [2]
             (web / "fiestas.json").write_text(json.dumps({"fiestas": items}))
+            self.assertEqual(check(web)[0][0], "FAIL")
+            items[1]["cells"] = [1]
+            items[0]["days"] = [["2027-08-15", "2027-08-15"]]  # outside the years the file covers
+            (web / "fiestas.json").write_text(json.dumps({"days_years": [2026], "fiestas": items}))
             self.assertEqual(check(web)[0][0], "FAIL")
 
     def test_bars_go_to_their_municipality_or_the_nearest_capital(self):

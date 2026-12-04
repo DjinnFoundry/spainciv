@@ -822,6 +822,17 @@ visitor clicks, stays in their browser. The classes come from a point every 500 
 point off the full 25 m map. The Ministry calls the model indicative: it does not replace a project's environmental
 assessment nor the communities' planning, and the panel says so. Rebuild with `fetch` and `process
 miteco_zonificacion_renovables` (about 100 s) and `build spain_parque --country es`.
+## Spain now
+
+The map toggle «España ahora» (`web/js/ext/ahora`, DECISIONS A240-A242, E540-E543) shades every hex, land and sea, by
+the Sun's altitude at its centre this minute (NOAA's equations, as «Sol y reloj»; the bands are USNO's: −0.833°, −6°,
+−12°, −18°), with the hex edges where the Sun is on the horizon drawn orange at sunset and pale gold at sunrise; the
+Canaries inset gets its own line, an hour behind. It repaints on the minute, only the hexes that changed, and stops in
+a hidden tab. Its card gives both official clocks, where the Sun is setting or rising (or the next first sunrise or
+sunset when all Spain is in night or day, and the Canaries' next one when only they differ from the rest), the declared fiestas whose source's date text falls on today (that
+text quoted beside each; `fiestas.json` `days`, read by `pipeline/build/fiesta_days.py`, F220), and the next eclipse
+of `eclipses.json` with a link to its lens, or to the moving shadow while it passes. The day changes at midnight on the
+peninsula's clock, for Canary fiestas too, and the fold says so. Nothing is fetched or built for it beyond `build --country es`.
 
 ## Alike is not cause
 

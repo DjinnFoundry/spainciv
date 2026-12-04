@@ -20,13 +20,16 @@ export function perMonth(fiestas) {
 /** The fiestas whose source names no month. */
 export const undated = (fiestas) => fiestas.filter((f) => !f.months.length).length;
 
-/** The fiestas of `month`, by category (Internacional first) and then by name as `locale` sorts it (no case, accent
- *  or punctuation differences), place and community breaking ties. */
-export function monthFiestas(fiestas, month, locale) {
+/** The calendar's order of fiestas: by category (Internacional first) and then by name as `locale` sorts it (no case,
+ *  accent or punctuation differences), place and community breaking ties. A comparator for sort(). */
+export function calendarOrder(locale) {
   const c = new Intl.Collator(locale, { sensitivity: "base", ignorePunctuation: true });
-  return fiestas.filter((f) => f.months.includes(month)).sort((a, b) => rank(a) - rank(b)
-    || c.compare(a.name, b.name) || c.compare(a.place || "", b.place || "") || c.compare(a.community, b.community));
+  return (a, b) => rank(a) - rank(b)
+    || c.compare(a.name, b.name) || c.compare(a.place || "", b.place || "") || c.compare(a.community, b.community);
 }
+
+/** The fiestas of `month`, in the calendar's order. */
+export const monthFiestas = (fiestas, month, locale) => fiestas.filter((f) => f.months.includes(month)).sort(calendarOrder(locale));
 
 /** A lens's per-hex data for a list of fiestas (from monthFiestas) on a grid of `n` hexes: `values` = the highest
  *  category on the hex (an index into CATEGORIES) or null, `labels` = the indices of its fiestas in list order, and
