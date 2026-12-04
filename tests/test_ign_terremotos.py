@@ -35,9 +35,33 @@ class ParseTest(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 S.intensity(bad)
 
+    def test_an_unknown_magnitude_type_fails(self):
+        with self.assertRaisesRegex(ValueError, "magnitude type '14'"):
+            S.parse(SAMPLE.replace("      13;Volc", "      14;Volc"))
+        self.assertEqual(S.MAG_TYPES["13"], ("Mw", True))  # the Canaries' estimate, Rueda et al. (2020)
+
     def test_a_bad_date_fails(self):
         with self.assertRaises(ValueError):
             S.parse(SAMPLE.replace("21/03/1829", "1829-03-21"))
+
+
+class ProcessTest(unittest.TestCase):
+    def run_process(self, manifest):
+        import tempfile
+        from pathlib import Path
+        raw = Path(tempfile.mkdtemp())
+        (raw / S.FILE).write_text(SAMPLE, encoding="utf-8")
+        with mock.patch.object(S.IgnTerremotos, "raw_dir", raw), mock.patch.object(S, "read_manifest", lambda _: manifest):
+            return S.IgnTerremotos().process()
+
+    def test_the_vintage_is_the_catalogue_as_the_ign_names_it(self):
+        got = self.run_process({S.FILE: {"retrieved": "2026-12-03T10:00:00Z", "form": S.form({"intMin": "7"})}})
+        self.assertEqual(got["vintage"], "IGN, Catálogo de terremotos, 3 de diciembre de 2026")
+        self.assertEqual((got["retrieved"], got["query"], got["rows"]), ("2026-12-03", {"intMin": "7"}, 3))
+
+    def test_a_missing_manifest_entry_says_so(self):
+        with self.assertRaisesRegex(RuntimeError, "no entry for catalogo_int7.csv.*fetch ign_terremotos"):
+            self.run_process({})
 
 
 class FormTest(unittest.TestCase):

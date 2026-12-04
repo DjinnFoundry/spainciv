@@ -93,7 +93,7 @@ class IgnPeligrosidad(Source):
         if len(set(keys)) != len(keys):
             raise RuntimeError(f"{self.id}: repeated nodes in {FILE}")
         return {
-            "vintage": "IGN seismic hazard map, 2016",
+            "vintage": "IGN, Peligrosidad sísmica de España (2016)",
             "_files": [FILE],
             "rule": "PGA (g) for a return period of 475 years; inverse-distance interpolation of the four nodes around "
                     "a point, as the IGN calculator does",

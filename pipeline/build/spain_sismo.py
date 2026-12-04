@@ -10,8 +10,9 @@ measures (A273).
   grid nodes around it is missing. `provinces[code].pga` is [min, median, max] over the province's land hexes.
 * **Houses** (E573): main dwellings by the year their building was built (INE, Census 2021). The units are the 151
   municipalities INE lists and the rest of each province (the province minus its listed municipalities,
-  ine_daily.rest_of_provinces); a hex takes the unit of the municipality that holds most of it (world `county`). A
-  unit with no dwellings of known year has no entry and its hexes no value. The default cut is the first band edge at
+  ine_daily.rest_of_provinces); a hex takes the unit of the municipality at its centre (world `county`). A listed
+  municipality at the centre of no hex claims one near it (claims()); the few that find none stay in their province's
+  rest (FOLDED). A unit with no dwellings of known year has no entry and its hexes no value. The default cut is the first band edge at
   which Spain's main dwellings built before it reach half of those with a known year.
 * **Earthquakes** (E574): the catalogue's rows of intensity VII or more, each on the hex of its epicentre when that
   hex is Spanish land; the others count in `left_out` (abroad: outside the grid, on foreign land or hidden under the
@@ -22,7 +23,9 @@ from __future__ import annotations
 
 import gzip
 import json
+import math
 import statistics
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -47,10 +50,22 @@ VERSION = 1
 MILLI = 1000
 PGA_RANGE = (0.0, 0.3)  # g: every node of the grid must be inside
 MIN_COVER = 0.99  # share of land hexes with a PGA
+CLAIM_KM = 10.0  # map units are km: a listed municipality without a hex may claim one whose centre is this close
 # Land hexes allowed without a PGA, with why.
 EXPLAINED: dict[int, str] = {
     23326: "El Hierro's west end (Frontera, 38048): the IGN grid has no node at 18.0 W 27.9 N, one of the four around "
            "the hex's centre, so the calculator gives no value there",
+}
+# Listed municipalities left in the rest of their province (claims() finds no hex for them), with why.
+FOLDED: dict[str, str] = {
+    **{code: f"{name}: every land hex within {CLAIM_KM:g} km is the only hex of another listed municipality (Barcelona, "
+             "Sant Boi, Sabadell, Sant Cugat) or went to a neighbour with fewer options"
+       for code, name in (("08101", "L'Hospitalet de Llobregat"), ("08169", "El Prat de Llobregat"),
+                          ("08245", "Santa Coloma de Gramenet"), ("08266", "Cerdanyola del Vallès"),
+                          ("08301", "Viladecans"))},
+    "11012": "Cádiz: the hex over the city is sea on this map and the nearest land hex of the province is 13 km away",
+    "29025": "Benalmádena: its one hex within reach went to Fuengirola, which had the same single option and more "
+             "dwellings",
 }
 # check()'s anchors: nodes of the grid recomputed through pga_at (a point on a node takes the node's value).
 ANCHORS = [("Lorca", -1.7, 37.7, 0.19203), ("Granada", -3.6, 37.2, 0.25824), ("Madrid", -3.7, 40.4, 0.01533)]
@@ -132,35 +147,83 @@ def rest_name(province: str) -> Text:
         name=display_name(PROVINCES[province][1]))
 
 
-def units(homes: dict, names: dict[str, str] | None = None) -> list[dict]:
-    """The 151 listed municipalities, then the rest of each province that has dwellings of known year left (E573). A
-    municipality is named as the map names it (`names`, SIANE's, by INE code), else as INE writes it."""
+def claims(world: dict, listed: dict[str, int], points: dict[str, tuple[float, float]]) -> tuple[dict[int, str], list[str]]:
+    """Hexes for the listed municipalities that own none (E573): ({cell: code}, the codes left without one).
+
+    `listed` maps each listed municipality to its main dwellings and `points` to its SIANE centre in map units. A
+    municipality without a hex claims a land hex of its province: the one where most of the hex's seven county samples
+    fall in it, else the nearest whose centre is within CLAIM_KM of its own. It never takes a hex another one claimed,
+    nor the last hex of another listed municipality. The one with the fewest such hexes chooses first, then the one
+    with more dwellings. One that finds none stays in the rest of its province (`folded`)."""
+    grid, owner, county, counties = HexGrid(**world["grid"]), world["owner"], world["county"], world["counties"]
+    samples = world.get("county_samples") or [[] for _ in owner]
+    code_of = lambda c: counties[county[c]] if county[c] is not None and county[c] >= 0 else None  # noqa: E731
+    land = [c for c, o in enumerate(owner) if o >= 0]
+    hexes = Counter(code_of(c) for c in land)
+    index = {code: k for k, code in enumerate(counties)}
+
+    def options(code: str) -> list[int]:
+        """The hexes `code` may claim, best first."""
+        mine = [c for c in land if world["states"][owner[c]] == code[:2]]
+        k = index.get(code)
+        hits = {c: sum(x == k for x in samples[c]) for c in mine} if k is not None else {}
+        x0, y0 = points.get(code, (math.inf, math.inf))
+        dist = {c: math.dist(grid.center(*grid.col_row(c)), (x0, y0)) for c in mine}
+        pool = [c for c in mine if (hits.get(c) or dist[c] <= CLAIM_KM)
+                and not (code_of(c) in listed and hexes[code_of(c)] <= 1)]
+        return sorted(pool, key=lambda c: (-hits.get(c, 0), dist[c], c))
+
+    pools = {m: options(m) for m in listed if not hexes[m]}
+    taken: dict[int, str] = {}
+    folded: list[str] = []
+    for code in sorted(pools, key=lambda m: (len(pools[m]), -listed[m], m)):  # the fewest options first
+        for c in pools[code]:
+            cur = code_of(c)
+            if c in taken or (cur in listed and hexes[cur] <= 1):
+                continue
+            taken[c] = code
+            hexes[cur] -= 1
+            hexes[code] += 1
+            break
+        else:
+            folded.append(code)
+    return taken, sorted(folded)
+
+
+def units(homes: dict, names: dict[str, str] | None = None, folded: list[str] = ()) -> list[dict]:
+    """The listed municipalities that have a hex, then the rest of each province that has dwellings of known year left
+    (E573). A listed municipality in `folded` (no hex for it, see claims) stays in its province's rest, which names it
+    in `with`; `rest_of` names those taken out. A municipality is named as the map names it (`names`, SIANE's, by INE
+    code), else as INE writes it."""
     names = names or {}
     n = len(homes["bands"])
-    munis = homes["municipalities"]
+    munis = {code: m for code, m in homes["municipalities"].items() if code not in folded}
     provinces = {p: flat(c) for p, c in homes["provinces"].items()}
     rest = rest_of_provinces(provinces, {code: flat(c) for code, c in munis.items()})
-    out = [{"code": code, "name": names.get(code) or display_name(m["name"]), "province": code[:2],
+    name = lambda code, m: names.get(code) or display_name(m["name"])  # noqa: E731
+    out = [{"code": code, "name": name(code, m), "province": code[:2],
             **{k: m[k] for k in ("principal", "no_consta", "total")}} for code, m in sorted(munis.items())]
     for p, r in sorted(rest.items()):
         c = unflat(r, n)
         if sum(c["principal"]) == 0:
             continue
-        listed = sorted(code for code in munis if code[:2] == p)
-        out.append({"code": f"{p}r", "name": rest_name(p),
-                    "province": p, **c, "rest_of": listed})
+        inside = [name(code, homes["municipalities"][code]) for code in folded if code[:2] == p]
+        out.append({"code": f"{p}r", "name": rest_name(p), "province": p, **c,
+                    "rest_of": sorted(code for code in munis if code[:2] == p), **({"with": inside} if inside else {})})
     return out
 
 
-def unit_of_cells(world: dict, units_: list[dict]) -> list[int | None]:
-    """Each land hex's unit (index into units_): its municipality's when INE lists it, else its province's rest."""
+def unit_of_cells(world: dict, units_: list[dict], claimed: dict[int, str] | None = None) -> list[int | None]:
+    """Each land hex's unit (index into units_): the municipality that claimed it, else its municipality's when INE
+    lists it, else its province's rest."""
     index = {u["code"]: k for k, u in enumerate(units_)}
+    claimed = claimed or {}
     out: list[int | None] = [None] * len(world["owner"])
     for c, o in enumerate(world["owner"]):
         k = world["county"][c]
         if o < 0 or k is None or k < 0:
             continue
-        code = world["counties"][k]
+        code = claimed.get(c) or world["counties"][k]
         out[c] = index.get(code, index.get(f"{code[:2]}r"))
     return out
 
@@ -194,7 +257,10 @@ def quakes(world: dict, events: list[dict]) -> tuple[list[dict], dict[str, int]]
         if e["mag"] is not None:
             q["mag"] = e["mag"]
             if e["mag_type"]:
-                q["mag_type"] = e["mag_type"]
+                label, estimate = quake_src.MAG_TYPES[e["mag_type"]]
+                q["mag_type"] = label
+                if estimate:
+                    q["mag_est"] = True
         out.append(q)
     return out, left
 
@@ -209,7 +275,10 @@ def texts(floor: int, islands: int, rows: int, left: dict) -> tuple[Text, dict[s
         "pesados por el inverso de la distancia. Casas: las viviendas principales del Censo de 2021 del INE por año de "
         "construcción del edificio. El INE publica el municipio solo para las capitales de provincia y los de más de "
         "50.000 habitantes; el resto de cada provincia es la provincia menos esos municipios. Cada hexágono toma la "
-        "unidad del municipio que ocupa la mayor parte de él. Las viviendas sin año («No consta») no entran en los "
+        "unidad del municipio que está en su centro. Un municipio publicado que no está en el centro de ningún "
+        "hexágono toma uno de su provincia: el que más ocupa o, si no, el más cercano a menos de 10 km, sin quitarle a "
+        "otro municipio publicado su único hexágono. Los que no encuentran ninguno se quedan en el resto de su "
+        "provincia. Las viviendas sin año («No consta») no entran en los "
         "porcentajes. Terremotos: los del catálogo del IGN con intensidad VII o más desde 1370, cada uno en el "
         "hexágono de su epicentro si es tierra española.",
         "Ground: the peak ground acceleration (PGA, in g) for a 475-year return period that the IGN computes (2016 "
@@ -217,8 +286,11 @@ def texts(floor: int, islands: int, rows: int, left: dict) -> tuple[Text, dict[s
         "its centre, with the same formula: the four nodes of the 0.1° grid around it, weighted by the inverse of the "
         "distance. Houses: the main dwellings of INE's 2021 Census by the year their building was built. INE "
         "publishes municipalities only for the provincial capitals and those of more than 50,000 inhabitants; the rest "
-        "of each province is the province minus those municipalities. Each hex takes the unit of the municipality that "
-        "covers most of it. Dwellings without a year («No consta») are left out of the shares. Earthquakes: those of "
+        "of each province is the province minus those municipalities. Each hex takes the unit of the municipality at its "
+        "centre. A published municipality at the centre of no hex takes one of its province: the one it covers most "
+        "or, failing that, the nearest within 10 km, without taking the only hex of another published municipality. "
+        "Those that find none stay in the rest of their province. Dwellings without a year (INE: \"No consta\") are "
+        "left out of the shares. Earthquakes: those of "
         "the IGN catalogue with intensity VII or more since 1370, each on the hex of its epicentre when it is Spanish "
         "land.")
     notes = {
@@ -231,16 +303,17 @@ def texts(floor: int, islands: int, rows: int, left: dict) -> tuple[Text, dict[s
             "Cuánto puede moverse el suelo según el IGN; no dice nada de los edificios. La edad de las casas está en "
             "«Viviendas anteriores a…».",
             "How much the ground can move according to the IGN; it says nothing about buildings. The age of the houses "
-            "is in «Homes built before…»."),
+            "is in \"Homes built before…\"."),
         "floor": tr(
             "En la rejilla del IGN, {n} nodos valen exactamente 0,04 g; {islands} de ellos están en Baleares y "
             "Canarias. El mapa los muestra tal cual.",
             "In the IGN grid, {n} nodes are exactly 0.04 g; {islands} of them are in the Balearics and the Canaries. "
             "The map shows them as they are.").format(n=floor, islands=islands),
         "units": tr(
-            "Un hexágono en el borde de una ciudad toma una sola unidad: la del municipio que ocupa la mayor parte de "
-            "él.",
-            "A hex on the edge of a city takes a single unit: that of the municipality that covers most of it."),
+            "Un hexágono mide 10 km y toma una sola unidad, así que una ciudad pequeña junto a otra grande puede no "
+            "tener hexágono propio.",
+            "A hex is 10 km across and takes a single unit, so a small city next to a big one may have no hex of its "
+            "own."),
         "intensity": tr(
             "La intensidad mide lo que se sintió y los daños en un lugar, en números romanos; la magnitud mide la "
             "energía y falta en la mayoría de los terremotos antiguos. El umbral de VII es una convención de este "
@@ -249,11 +322,11 @@ def texts(floor: int, islands: int, rows: int, left: dict) -> tuple[Text, dict[s
             "energy and is missing for most old earthquakes. The threshold of VII is a convention of this map."),
         "before_1370": tr(
             "De {rows} terremotos de intensidad VII o más en la zona de búsqueda (latitud 26 a 45, longitud −20 a 6), "
-            "{abroad} tienen el epicentro fuera de España y {sea} en el mar. Los anteriores a 1370 están en un "
-            "documento aparte del IGN y no entran.",
+            "{abroad} tienen el epicentro fuera de la tierra española del mapa (hexágonos de 10 km) y {sea} en el mar. "
+            "Los anteriores a 1370 están en un documento aparte del IGN y no entran.",
             "Of {rows} earthquakes of intensity VII or more in the search area (latitude 26 to 45, longitude −20 to "
-            "6), {abroad} have their epicentre outside Spain and {sea} at sea. Those before 1370 are in a separate IGN "
-            "document and are not included.").format(rows=rows, abroad=left["abroad"], sea=left["sea"]),
+            "6), {abroad} have their epicentre off the map's Spanish land (10 km hexes) and {sea} at sea. Those before "
+            "1370 are in a separate IGN document and are not included.").format(rows=rows, abroad=left["abroad"], sea=left["sea"]),
     }
     return rules, notes
 
@@ -265,23 +338,27 @@ LINKS = {"pga": pga_src.HOMEPAGE, "book": pga_src.BOOK_DOI, "catalogue": quake_s
 
 # --- build -----------------------------------------------------------------------------------------------------------
 
-def compose(world: dict, grid_src: dict, catalogue: dict, homes: dict, names: dict[str, str]) -> dict:
+def compose(world: dict, grid_src: dict, catalogue: dict, homes: dict, siane: list[dict]) -> dict:
     nodes = {(x, y): p for x, y, p in grid_src["nodes"]}
     pga = pga_cells(world, nodes)
-    us = units(homes, names)
+    proj = active().world_projection(world)
+    listed = {code: sum(m["principal"]) for code, m in homes["municipalities"].items()}
+    points = {m["geoid"]: proj(*m["centre"]) for m in siane if m["geoid"] in listed}
+    claimed, folded = claims(world, listed, points)
+    us = units(homes, {m["geoid"]: m["name"] for m in siane}, folded)
     qs, left = quakes(world, catalogue["events"])
     floor_islands = sum(on_island(x, y) for x, y, p in grid_src["nodes"] if round(p * MILLI, 6) == pga_src.FLOOR)
     rules, notes = texts(grid_src["floor_nodes"], floor_islands, catalogue["rows"], left)
     bands = homes["bands"]
-    names = band_names(bands)
+    band_text = band_names(bands)
     land = [v for c, v in enumerate(pga) if world["owner"][c] >= 0 and v is not None]
     return {
         "version": VERSION, "sources": SOURCES, "vintage": vintage_text(catalogue["retrieved"]),
         "pga": pga, "pga_domain": [0, max(land)], "pga_floor_nodes": grid_src["floor_nodes"],
-        "bands": [{"id": str(b["from"] or 0), "from": b["from"], "to": b["to"], "name": names[k]}
+        "bands": [{"id": str(b["from"] or 0), "from": b["from"], "to": b["to"], "name": band_text[k]}
                   for k, b in enumerate(bands)],
         "cuts": [b["from"] for b in bands[1:]], "default_cut": default_cut(homes["spain"]["principal"], bands),
-        "spain": homes["spain"], "units": us, "unit_of": unit_of_cells(world, us),
+        "spain": homes["spain"], "units": us, "unit_of": unit_of_cells(world, us, claimed), "folded": folded,
         "provinces": province_pga(world, pga), "quakes": qs, "left_out": left, "rows": catalogue["rows"],
         "min_intensity": quake_src.MIN_INTENSITY, "first_year": quake_src.FIRST_YEAR,
         "rules": rules, "notes": notes, "links": LINKS,
@@ -297,10 +374,10 @@ def vintage_text(retrieved: str) -> Text:
 
 def build() -> None:
     world = load_interim("_world")
-    names = {m["geoid"]: m["name"] for m in load_interim("siane")["municipalities"]}
-    doc = compose(world, *(load_interim(s) for s in SOURCES), names)
+    doc = compose(world, *(load_interim(s) for s in SOURCES), load_interim("siane")["municipalities"])
     print(f"    {sum(v is not None for v in doc['pga'])} hexes with a PGA (max {doc['pga_domain'][1]} mg), "
-          f"{len(doc['units'])} housing units, default cut {doc['default_cut']}, {len(doc['quakes'])} earthquakes on "
+          f"{len(doc['units'])} housing units ({len(doc['folded'])} listed municipalities without a hex: "
+          f"{', '.join(doc['folded'])}), default cut {doc['default_cut']}, {len(doc['quakes'])} earthquakes on "
           f"land; left out {doc['left_out']}")
     write_web(FILE, doc)
 
@@ -352,6 +429,12 @@ def check_doc(d: dict, world: dict, grid_src: dict, catalogue: dict, homes: dict
     for k in range(len(d["bands"])):
         if sum(p["principal"][k] for p in homes["provinces"].values()) != d["spain"]["principal"][k]:
             bad.append(f"the provinces do not add up to Spain in band {k}")
+    own = {u["code"] for u in d["units"] if "rest_of" not in u}
+    with_hex = {d["units"][k]["code"] for k in d["unit_of"] if k is not None}
+    if no_hex := sorted(set(homes["municipalities"]) - (own & with_hex) - (set(d["folded"]) & set(FOLDED))):
+        bad.append(f"{len(no_hex)} listed municipalities without a hex and not in FOLDED ({', '.join(no_hex[:6])})")
+    if stale := sorted(set(FOLDED) - set(d["folded"])):
+        bad.append(f"FOLDED lists {', '.join(stale)}, which now have a hex")
     if d["default_cut"] != default_cut(d["spain"]["principal"], homes["bands"]):
         bad.append(f"default_cut {d['default_cut']} is not the half rule's")
     if len(d["quakes"]) + sum(d["left_out"].values()) != catalogue["rows"] or d["rows"] != catalogue["rows"]:
@@ -363,7 +446,9 @@ def check_doc(d: dict, world: dict, grid_src: dict, catalogue: dict, homes: dict
             bad.append(f"{label} (event {qid}) is not on a hex of province {prov}")
     if gz_size > SIZE_LIMIT_KB * 1000:
         bad.append(f"{gz_size / 1e3:.0f} kB gzipped, above {SIZE_LIMIT_KB} kB")
-    out.append(("NOTE", f"{FILE}: {grid_src['floor_nodes']} grid nodes at exactly 0.04 g; left out {d['left_out']}"))
+    out.append(("NOTE", f"{FILE}: {grid_src['floor_nodes']} grid nodes at exactly 0.04 g; left out {d['left_out']}; "
+                        f"{len(d['folded'])} listed municipalities without a hex stay in their province's rest "
+                        f"({', '.join(d['folded'])})"))
     if bad:
         return out + [("FAIL", f"{FILE}: " + "; ".join(bad))]
     with_pga = sum(d["pga"][c] is not None for c in land)

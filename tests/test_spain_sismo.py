@@ -3,6 +3,7 @@ default cut, where an epicentre falls, and check_doc() on a file built from the 
 
 import copy
 import unittest
+from unittest import mock
 
 from pipeline.build import spain_sismo as B
 from pipeline.build.world import FOREIGN, WATER
@@ -87,54 +88,107 @@ class PlaceTest(unittest.TestCase):
         self.assertEqual(at(*cx(0), proj=self.Proj([cx(0)])), "abroad")  # hidden under the Canary inset
 
 
+class ClaimsTest(unittest.TestCase):
+    # Four hexes of province 30 in a row, 10 km apart: 30030 (listed) owns the first two, two small municipalities the
+    # others. Lorca's samples fall in hex 2; Cartagena's centre is 1 km from hex 1, Molina's 1 km from hex 0.
+    WORLD = {"grid": {"radius": 10 / 3 ** 0.5, "cols": 4, "rows": 1}, "owner": [0, 0, 0, 0], "states": ["30"],
+             "county": [0, 0, 1, 2], "counties": ["30030", "30900", "30901", "30024"],
+             "county_samples": [[0] * 7, [0] * 7, [1, 1, 1, 1, 3, 3, 3], [2] * 7]}
+    LISTED = {"30030": 50, "30024": 10, "30016": 9, "30027": 8}
+    POINTS = {"30030": (5, 0), "30024": (500, 0), "30016": (9, 0), "30027": (1, 0)}
+
+    def test_a_municipality_without_a_hex_claims_one_near_it(self):
+        taken, folded = B.claims(self.WORLD, self.LISTED, self.POINTS)
+        self.assertEqual(taken, {2: "30024", 1: "30016"})  # Lorca by its samples, Cartagena by distance
+        self.assertEqual(folded, ["30027"])  # hex 0 is 30030's last; hex 1 went to Cartagena; hex 2 is 19 km away
+
+    def test_the_fewest_options_choose_first(self):
+        listed = {**self.LISTED, "30027": 99}  # Molina is bigger, but both have two options: it now chooses first
+        taken, folded = B.claims(self.WORLD, listed, self.POINTS)
+        self.assertEqual((taken, folded), ({2: "30024", 0: "30027"}, ["30016"]))
+
+    def test_folded_municipalities_stay_in_the_rest(self):
+        homes = copy.deepcopy(HOMES)
+        homes["municipalities"]["30016"] = {"name": "Cartagena", **counts([1] + [0] * 10)}
+        us = B.units(homes, {"30016": "Cartagena"}, folded=["30016"])
+        self.assertEqual([u["code"] for u in us], ["30024", "51001", "30r"])
+        rest = us[2]
+        self.assertEqual((rest["rest_of"], rest["with"]), (["30024"], ["Cartagena"]))
+        self.assertEqual(rest["principal"][0], 3)  # Cartagena's dwelling stays in the rest
+
+    def test_a_claimed_hex_takes_the_claimant(self):
+        us = B.units(HOMES)
+        self.assertEqual(B.unit_of_cells(WORLD, us, {2: "30024"}), [None, 0, 0, None, 1, 0])
+
+
 class CheckTest(unittest.TestCase):
+    # WORLD plus a hex of Granada (18) for Arenas del Rey 1884.
+    WORLD = {"owner": WORLD["owner"] + [2], "county": WORLD["county"] + [3], "counties": WORLD["counties"] + ["18900"],
+             "states": ["30", "51", "18"]}
+    FAKES = [f"30{k:03d}" for k in range(900, 1049)]  # 149 listed municipalities without a hex, to reach 151
+
+    def setUp(self):
+        patch = mock.patch.dict(B.FOLDED, {code: "toy" for code in self.FAKES}, clear=True)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def toy(self):
         nodes = [[round(lon * 10), round(lat * 10), v] for _, lon, lat, v in B.ANCHORS] + [[30, 400, 0.04]]
         nodes += [[i, 0, 0.01] for i in range(B.NODE_COUNT[0] - len(nodes))]
         grid_src = {"nodes": nodes, "floor_nodes": 1}
-        land = [c for c, o in enumerate(WORLD["owner"]) if o >= 0]
-        quakes = [{"id": "1979", "cell": 1, "province": "30"}, {"id": "1060340", "cell": 1, "province": "30"}]
+        land = [c for c, o in enumerate(self.WORLD["owner"]) if o >= 0]
+        quakes = [{"id": "1979", "cell": 6, "province": "18"}, {"id": "1060340", "cell": 1, "province": "30"}]
         catalogue = {"rows": 4}
         homes = copy.deepcopy(HOMES)
         homes["provinces"] = {f"{p:02d}": counts([0] * 11) for p in range(1, 53)}
-        homes["provinces"]["30"] = HOMES["spain"]
-        homes["municipalities"] = {f"{k:05d}": {} for k in range(151)}
-        us = B.units({**HOMES, "municipalities": {}})
-        doc = {"pga": [None if c not in land else 100 for c in range(len(WORLD["owner"]))], "pga_domain": [0, 100],
-               "pga_floor_nodes": 1, "bands": BANDS, "spain": HOMES["spain"], "units": us,
-               "default_cut": 1981, "quakes": quakes, "left_out": {"abroad": 1, "sea": 1}, "rows": 4}
+        homes["provinces"]["30"] = counts([3] * 11, 2)
+        homes["provinces"]["51"] = counts([1] * 11)
+        homes["spain"] = counts([4] * 11, 2)
+        homes["municipalities"].update({code: {"name": code, **counts([0] * 11)} for code in self.FAKES})
+        us = B.units(homes, folded=self.FAKES)
+        doc = {"pga": [None if c not in land else 100 for c in range(len(self.WORLD["owner"]))], "pga_domain": [0, 100],
+               "pga_floor_nodes": 1, "bands": BANDS, "spain": homes["spain"], "units": us,
+               "unit_of": B.unit_of_cells(self.WORLD, us), "folded": self.FAKES,
+               "default_cut": B.default_cut(homes["spain"]["principal"], BANDS), "quakes": quakes,
+               "left_out": {"abroad": 1, "sea": 1}, "rows": 4}
         return doc, grid_src, catalogue, homes
 
     def test_a_toy_passes(self):
         doc, grid_src, catalogue, homes = self.toy()
-        # Arenas del Rey is Granada's (18): on the toy only province 30 exists, so it fails, and only it
-        got = B.check_doc(doc, WORLD, grid_src, catalogue, homes)
-        self.assertEqual(got[-1][0], "FAIL")
-        self.assertIn("Arenas del Rey", got[-1][1])
-        self.assertNotIn("Lorca 2011", got[-1][1])
+        got = B.check_doc(doc, self.WORLD, grid_src, catalogue, homes)
+        self.assertEqual(got[-1][0], "PASS", got[-1][1])
 
     def test_each_rule_fails(self):
+        def lose_lorca(d, g, c, h):
+            d["unit_of"] = [None if u == 0 else u for u in d["unit_of"]]
+
         cases = {
-            "default_cut": lambda d, g, c, h: d.update(default_cut=1971),
-            "add up to": lambda d, g, c, h: c.update(rows=9),
+            "default_cut": lambda d, g, c, h: d.update(default_cut=1951),
+            "add up to 9 rows": lambda d, g, c, h: c.update(rows=9),
             "pga_floor_nodes": lambda d, g, c, h: d.update(pga_floor_nodes=7),
             "without a PGA": lambda d, g, c, h: d["pga"].__setitem__(1, None),
-            "PGA at Lorca": lambda d, g, c, h: g["nodes"].__setitem__(0, [-17, 377, 0.5]),
+            "fewer than 99%": lambda d, g, c, h: (B.EXPLAINED.update({1: "toy"}), d["pga"].__setitem__(1, None)),
+            "PGA at Lorca": lambda d, g, c, h: g["nodes"].__setitem__(0, [-17, 377, 0.29]),
             "outside": lambda d, g, c, h: g["nodes"].append([1, 1, 0.31]),
-            "151": lambda d, g, c, h: h["municipalities"].pop("00000"),
+            "151": lambda d, g, c, h: h["municipalities"].pop("30900"),
             "total less": lambda d, g, c, h: d["units"][0]["principal"].__setitem__(0, 99),
+            "do not add up to Spain": lambda d, g, c, h: h["provinces"]["51"]["principal"].__setitem__(0, 2),
+            "Lorca 2011": lambda d, g, c, h: d["quakes"][1].update(cell=4),
+            "Arenas del Rey": lambda d, g, c, h: d["quakes"][0].update(cell=1),
+            "without a hex and not in FOLDED (30024)": lose_lorca,
+            "FOLDED lists 30016": lambda d, g, c, h: B.FOLDED.update({"30016": "toy"}),
             "gzipped": None,
         }
         for word, change in cases.items():
-            with self.subTest(word=word):
+            with self.subTest(word=word), mock.patch.dict(B.EXPLAINED), mock.patch.dict(B.FOLDED):
                 doc, grid_src, catalogue, homes = self.toy()
                 size = 0
                 if change:
                     change(doc, grid_src, catalogue, homes)
                 else:
                     size = 61_000
-                got = B.check_doc(doc, WORLD, grid_src, catalogue, homes, size)
-                self.assertEqual(got[-1][0], "FAIL")
+                got = B.check_doc(doc, self.WORLD, grid_src, catalogue, homes, size)
+                self.assertEqual(got[-1][0], "FAIL", word)
                 self.assertIn(word, got[-1][1])
 
 
