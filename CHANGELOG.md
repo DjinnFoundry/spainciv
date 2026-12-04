@@ -8,11 +8,12 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Añadido
 - **Hermanados.** Una lente nueva en Gobierno pinta cuántos hermanamientos registra Wikidata para los municipios de
   cada hexágono, y su panel busca un pueblo y lista con quién está hermanado, por país y con el año del pacto cuando
-  consta. Al elegir uno, el mapa sale de España por primera vez: una línea a cada pueblo español hermanado y a cada
-  ciudad que cae dentro del mapa, y un rayo por país hacia el borde para las de fuera, con una etiqueta «Cuba · 3».
-  Con la consulta del 4 de diciembre de 2026 son 1580 hermanamientos de 666 municipios, 173 entre dos municipios
-  españoles; Francia va primera con 357. Cuenta lo que anote cualquiera de las dos fichas y quita los pactos que
-  Wikidata da por terminados; un sitio en disputa cuenta bajo todos sus países a la vez. El pie avisa de que Wikidata
+  consta. Al elegir uno, el mapa dibuja una línea a cada pueblo español hermanado y a cada ciudad que cae dentro del
+  mapa, y un rayo por país hacia el borde de la pantalla para las de fuera, con una etiqueta «Cuba · 3».
+  Con la consulta del 4 de diciembre de 2026 son 1568 hermanamientos de 666 municipios, 173 entre dos municipios
+  españoles; Francia va primera con 356. Cuenta lo que anote cualquiera de las dos fichas, quita los pactos que
+  Wikidata da por terminados y cuenta una vez el pacto anotado en una ciudad y en su municipio; un sitio en disputa
+  cuenta una vez, bajo un grupo con los nombres de sus países juntos. El pie avisa de que Wikidata
   mezcla hermanamientos oficiales con acuerdos de amistad o cooperación y de que faltan muchos pueblos (A370, A371,
   E680-E682, F290).
 - **Voto por candidatura.** Una cuarta lente en el panel de elecciones pinta la parte del voto que se llevó cada candidatura en cada hexágono, en las 16 generales de 1977 a 2023 y con la reproducción una a una. Un selector elige la candidatura (las que tienen al menos el 1 % del voto de España o el 10 % de alguna provincia), un bloque (izquierda, derecha, centro, nacionalistas y regionalistas) o el resto; la clasificación en bloques es del mapa, con una regla para todos, y el panel enlaza el criterio de cada partido (`bloques.csv`). La URL lleva la opción (`#lens=voto&partido=PSOE`). Las generales de julio de 2023 van ahora por sección censal: los resultados de cada mesa, sumados por sección del INE, se reparten entre los hexágonos que cubre cada sección, así que Madrid, Barcelona o Valencia ya no salen de un solo color (A290, A291, E590-E595, F250, F251).

@@ -1069,10 +1069,14 @@ each land hex by how many twinnings Wikidata records for the municipalities whos
 panel finds a town with the search of «Cada 100 €» or a tap on a hex, gives the national sentences with the exact
 figures in a fold, and lists the town's partners by country with the year of the pact when Wikidata has it. Picking a
 town draws a line to each Spanish partner and to each partner abroad that falls on the map, and one ray per country to
-the map's edge for those outside it, with a chip «Cuba · 3»; a ray gives the direction from the town, not a route.
+the edge of the part of the screen nothing covers for those outside it, with a chip «Cuba · 3» that steps around the
+legend and the town's own name; a ray gives the direction from the town, not a route. While a town is chosen the
+minimap and the lens's rings give way.
 Wikidata's P190 mixes official twinnings with friendship and cooperation pacts and covers about one municipality in
-twelve: the panel's footer says so. Either side's statement counts; a pair any of whose statements has ended is left
-out; a disputed partner counts under all its current countries together (DECISIONS A370, A371, E680-E682, F290).
+twelve: the panel's footer says so. Either side's statement counts; a pair whose pact Wikidata ends is left out
+unless a later statement renews it; a pact recorded on a city and on the municipality it lies in counts once; a
+disputed partner counts once, under a group with its countries' names joined, and the exact figures list every such
+group (DECISIONS A370, A371, E680-E682, F290).
 `pipeline/build/spain_hermanados.py` writes `hermanados.json` (docs/DATA_CONTRACTS.md). To take Wikidata as it is today:
 
     UV_FROZEN=1 uv run python -m pipeline fetch wikidata_hermanamientos --country es --force
