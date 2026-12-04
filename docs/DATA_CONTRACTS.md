@@ -2644,6 +2644,47 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 {code: {"name", "coastal", "polygons": [[[lon, lat], …], …]}}, "phenomena": {code: Spanish name from the CAP files}, "days":
 {code: {phenomenon: {"o": [day ordinals], "r": [day ordinals]}}}}`, the ordinals of Python's `date.toordinal()`.
 
+### calor.json (lazy, Spain)
+
+Built by `pipeline/build/spain_calor.py` (`COUNTRIES = ("es",)`) from `isciii_momo` (MoMo, CNE-ISCIII), `aemet_avisos`
+and `ine_padron`; read by the lens «Muertes atribuidas al calor» (`web/js/ext/calor`) the first time it opens. About
+330 kB, 60 kB gzipped. DECISIONS E704-E706, A394-A396, F298.
+
+```jsonc
+{
+  "version": 1, "source": "isciii_momo", "sources": ["isciii_momo", "aemet_avisos", "ine_padron"],
+  "vintage": Text, "modified": "2026-12-04", "data_until": "2026-12-03", "provisional_from": "2026-11-06",
+  "window": ["05-16", "09-30"], "summers": [2015, …, 2026], "starts": [0, 138, …],  // index of each summer's first day
+  "dates": ["2015-05-16", …, "2026-09-30"],              // window days only, ascending (the last summer cut at data_until)
+  "spain": [x × dates],                                  // MoMo's national row, heat-attributable deaths, 2 decimals
+  "provinces": {"01": [x × dates], …},                   // 52 INE codes; a whole number has no ".0"
+  "outside": {"2015": x, …},                             // Spain, heat-attributable deaths of that year outside the window
+  "pop": {"2015": {"01": n, …, "ES": n}, …}, "pop_year": {"2015": 2015, …, "2026": 2025},  // Padrón of 1 January used
+  "domain": [0, 50], "scale": "sqrt",
+  "avisos": {"first": "2018-06-18", "last": "2026-11-29", "zones": {"01": 3, …},    // land zones per province (182)
+             "provinces": {"01": [[day index, orange-or-red zones, red zones], …]},  // only days with a warning
+             "spain": [[day index, o, r], …], "gaps": [["2024-06-15", "2024-06-16"]]},
+  "notes": {"model", "estimate", "window", "revisions", "padron", "aemet", "gap", "source": Text},
+  "links": {"panel", "csv", "report"}
+}
+```
+
+* Only counts and denominators are stored. A province's value on day k is the sum of its summer from 16 May to k ÷
+  `pop[summer]` × 100,000, computed in `ext/calor/model.js` from running sums made once.
+* `provisional_from` is 27 days before `data_until`: MoMo corrects the last 28 days for late registrations.
+* `avisos` counts the AEMET land zones with an orange-or-red and a red warning for maximum temperatures (`AT`), by
+  `spain_vuelta.zone_province`. Days before `first` or after `last` have no warning state (null, not zero).
+* `domain`: [0, the highest province-summer rate rounded up on a 1-2-5 step]; a zero paints the lowest colour.
+* `notes` are bilingual (`tr`; the English overlay is `calor.en.json`).
+* `check` fails on a bad shape (lengths, the 52 provinces, ascending days inside the window, `starts`), a negative
+  value, Σ provinces more than 1.0 from Spain in a summer, AEMET red over orange-or-red, more zones than the province's,
+  a warning day outside the window or the archive, or a summer without a Padrón; it WARNs when the summers 2022, 2024 or
+  2025 drift more than 1 % from MoMo's reports (4789, 2011, 3832), because MoMo revises; a missing file is a NOTE.
+
+The interim `isciii_momo.json` (`pipeline/sources/es/momo.py`, about 1 MB): `{"data_until": "2026-12-03", "modified":
+"2026-12-04" (the file's Last-Modified), "first": "2015-01-01", "provinces": {INE code: [x × days]}, "spain": [x ×
+days]}`, every day from `first` to `data_until`, heat-attributable deaths of all sexes and ages as MoMo writes them.
+
 ### vuelta.json and vuelta_padron.json (lazy, Spain)
 
 `pipeline/build/spain_vuelta.py` (DECISIONS A138, F152) from `embalses.json`, `avisos.json`, `nation.json`,
@@ -3935,6 +3976,10 @@ the rules are in `ext/elecciones/model.js`).
 after `aire_o3` (or `embalses`, or `wildfires`), mode `avisos`, hash keys `avisos_anio`, `fenomeno` and `nivel`, e.g.
 `#lens=avisos&avisos_anio=2024&fenomeno=lluvias&nivel=rojo`, each left out at its default (the file's
 `default_year`, `todos`, `naranja`); a value the file does not have is ignored; the rules are in `ext/avisos/model.js`).
+`calor` (deaths MoMo attributes to heat by province and day, only where the data has `calor.json`: lens `calor` after
+`avisos` (or `embalses`), mode `calor`, hash key `calor_dia`, e.g. `#lens=calor&calor_dia=2022-07-19`; a day outside the
+summers is ignored and the panel opens on the last day; the day controls are `ext/week.js`'s; the rules are in
+`ext/calor/model.js`; the warnings panel links here under its «calor» chip),
 `mudarte` («¿Dónde te mudarías?», only where the data has `mudarte.json`: lens `mudarte` after `urgent_care`, its values
 the score of each area on its footprint (an area's own hex over a neighbour's footprint), mode `mudarte`, hash key
 `mudarte` with one token per chosen criterion, `<id>`, `-` for «less», and the weight 1-3, joined by `.` in the file's
