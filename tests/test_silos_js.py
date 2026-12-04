@@ -134,6 +134,20 @@ class LensTest(unittest.TestCase):
         self.assertEqual(got["kind"]["name"], f"Graneros hasta {last - 1}")
         self.assertEqual((got["backed"]["hash"], got["backed"]["name"]), (f"#lens=silos&silos_anio={last - 1}", f"Silos y graneros hasta {last - 1}"))
 
+    def test_a_pasted_link_without_its_keys_leaves_the_panel_closed(self):
+        # Every registered key hears every link; one without this panel's keys (a city, say) on a closed panel used
+        # to open it, so pasting a city link or going Back put the map on «silos».
+        got = drive("""
+            await go('#lens=density');
+            await paste('#city=28079');
+            const pasted = shown();
+            await back();
+            out({ pasted, backed: shown() });
+        """)
+        self.assertEqual(got["pasted"]["mode"], None, got)
+        self.assertNotIn("silos", got["pasted"]["hash"])
+        self.assertEqual(got["backed"]["mode"], None)
+
     def test_a_link_round_trip(self):
         got = drive("""
             await go('#lens=silos&silos_anio=1960&silos_tipo=silos');

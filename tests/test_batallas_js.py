@@ -144,6 +144,20 @@ class BattlesLinkTest(unittest.TestCase):
         self.assertEqual(got["backed"]["window"], f"{start}–{start + 9}")
         self.assertEqual(got["lens"], got["castles"])
 
+    def test_a_pasted_link_without_its_keys_leaves_the_panel_closed(self):
+        # Every registered key hears every link; one without this panel's keys (a city, say) on a closed panel used
+        # to open it, so pasting a city link or going Back put the map on «batallas».
+        got = drive("""
+            await go('#lens=density');
+            await paste('#city=28079');
+            const pasted = shown();
+            await back();
+            out({ pasted, backed: shown() });
+        """)
+        self.assertEqual(got["pasted"]["mode"], None, got)
+        self.assertNotIn("batallas", got["pasted"]["hash"])
+        self.assertEqual(got["backed"]["mode"], None)
+
     def test_a_link_with_a_century_and_every_age(self):
         got = drive("""
             await go('#lens=batallas&batallas_anio=1808&batallas_paso=100');

@@ -1049,6 +1049,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Un enlace sin lente ya no abre Batallas ni Silos.** Pegar un enlace sin lente (una ciudad, por ejemplo) o volver
+  atrás a una vista sin ella abría el panel de las batallas y luego el de los silos del trigo, y el mapa se quedaba en
+  «Silos y graneros». Una clave que falta en el enlace solo vuelve a su valor por defecto con el panel ya abierto.
 - **«Incendios día a día» en el Almanaque.** Su línea de escala decía «Lineal, 1–2 undefined» (en inglés, «linear,
   1–2 undefined»): el dominio provisional de la lente antes de cargar un incendio y una unidad que no tiene. Ahora
   explica que la escala va del primer al último día del incendio que se ve, y una lente sin unidad ya no escribe
