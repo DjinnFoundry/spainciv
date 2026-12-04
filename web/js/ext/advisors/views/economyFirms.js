@@ -94,8 +94,8 @@ function render({ app, data }, host, doc) {
   body.insertAdjacentHTML("beforeend", `<p class="adv-note">${(doc.headline || []).map(esc).join(" ")}</p>`);
   body.insertAdjacentHTML("beforeend", tiles([
     { label: t("adv.eco.firms.now", { last: doc.last }), value: int(s.now), sub: t("adv.eco.firms.nowSub") },
-    { label: t("adv.eco.firms.diff", { first: doc.first }), value: signedInt(s.diff), sub: signedRate(s.rate),
-      color: s.diff < 0 ? LOSS : GAIN },
+    // no colour on the figure: the lens's dark ends read at about 2:1 on the tile
+    { label: t("adv.eco.firms.diff", { first: doc.first }), value: signedInt(s.diff), sub: signedRate(s.rate) },
   ]));
   const b = lensButton(app, LENS, t("adv.eco.firms.lens"));
   if (b) {
