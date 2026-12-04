@@ -288,19 +288,28 @@ answers HTTP 500), eight years at a time over one kept-alive connection each, 0.
 about 20 minutes on 3 December 2026; a later fetch asks only for the new days. Each year keeps an extract of up to
 260 kB (8.9 MB in all, against 2-3 GB of whole summaries): the status and diario numbers of every day and the items
 whose title matches a broad filter, verbatim, holders' names included. `process` drops the names (A261), checks that
-every day answered 200 or 404 and that each year's diario numbers have no hole (1962 has the two the source pins: no
-number 150, and the API's «946» for the issue of 20 June, whose PDF prints «Núm. 146»), and reads the orders that
-issue a Carta de Sucesión: 4,836, of which the rules read 4,824 and 12 are transcribed in `OVERRIDES` (typos such as
-«tíutlo», a title with no rank, a second dignity after a comma). They make 4,851 cartas in 2,763 titles. Left out: 28
-corrections, 4,432 notices of an application or calls to the parties, 1,861 rehabilitations, 51 orders that only
-cancel or revoke a carta, 13 cartas of a dignity that is no title (a Grandeza alone, the Almirante de Aragón) and 207
-other items.
+every day answered 200 or 404 and that each year's diario numbers have no hole (1962 is a numbering slip the source
+pins: the PDFs print «Núm. 146» on 19 and 20 June and 147-149 on 21-23 June, then 151 on 25 June, so 150 was never
+printed, and the API calls the second 146 «946»), and reads the orders that issue a Carta de Sucesión: 4,836, of which
+the rules read 4,824 and 12 are transcribed in `OVERRIDES` (typos such as «tíutlo», a title with no rank, a second
+dignity after a comma). They make 4,851 cartas. Left out: 28 corrections, 4,432 notices of an application or calls to
+the parties, 1,861 rehabilitation orders and notices, 51 orders that only cancel or revoke a carta (the title of 50 is
+kept, with its date, for the interval), 13 cartas of a dignity that is no title (a Grandeza alone, the Almirante de
+Aragón) and 207 other items about titles that issue no carta (grants of new titles, court rulings, other notices).
+The dates are those of publication in the BOE, not of the order.
 
-`spain_titulos` places 755 titles on 608 hexes, with 1,344 cartas; 3 share their name with two municipalities
-(Cabanes, El Campillo, Moya) and stay off, 1,979 match none, and 26 that Ley 20/2022 abolished are left out and named
-(Somosierra, Iturmendi and Franco would otherwise land on a municipality). The busiest year is 2018, with 133 cartas.
-Two cartas of one title more than 60 days apart are 19.3 years apart at the median (quartiles 8.7 and 32.6, n =
-2,082). The lens opens at [#lens=titulos](https://spainciv.djinnfoundry.com/#lens=titulos); `#lens=titulos_ultima`
+`spain_titulos` makes 2,690 titles of the cartas: a title is its rank and its place folded without article, spaces or
+hyphens, with 22 of the BOE's misprints joined to their title (`TYPOS`) and six pairs that fold together kept apart
+because each spelling is held by its own family in the same years (`DISTINCT`: Arcos and los Arcos, Mejorada and la
+Mejorada…). The 26 that Ley 20/2022 abolished are set aside and named (Somosierra, Iturmendi and Franco would otherwise
+land on a municipality). Of the rest, 726 land on 594 hexes, with 1,310 cartas; 3 share their name with two
+municipalities (Cabanes, El Campillo, Moya) and stay off, and 1,935 match none. A place with its own article only
+matches a municipality with the same article (the Marquesado de la Conquista is not on Conquista), and the Spanish
+forms of Catalan, Galician and Basque names (Gerona, Villagarcía) do not match, as INE writes the official names
+only. The busiest year is 2018, with 133 cartas. Two cartas of one title more than 60 days apart are 19.9 years apart
+at the median (quartiles 9.2 and 33.1; 2,010 gaps from 1,515 titles), leaving out a gap that ends in a carta by court
+ruling or within a year of an order that cancelled a carta of the title; only titles with two cartas since 1960 give
+a gap, so long gaps are under-represented. The lens opens at [#lens=titulos](https://spainciv.djinnfoundry.com/#lens=titulos); `#lens=titulos_ultima`
 shows the year of the latest carta, and `titulo=<slug>` opens the panel on one title
 ([#lens=titulos&titulo=condado-de-cheste](https://spainciv.djinnfoundry.com/#lens=titulos&titulo=condado-de-cheste)).
 
