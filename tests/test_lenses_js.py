@@ -293,4 +293,5 @@ class LensesJsTest(unittest.TestCase):
         self.assertEqual(json.loads(out.stdout), [["", "Terreno (sin lente)", True, None],
                                                   ["lynx", "Lente Lince ibérico", False, "🐈"],
                                                   ["density", "Lente Densidad de población", True, None],
-                                                  ["income", "Lente Renta por persona", True, None]])
+                                                  # right after the density since A352
+                                                  ["poblacion_1900", "Lente Habitantes: 1900 y hoy", True, None]])
