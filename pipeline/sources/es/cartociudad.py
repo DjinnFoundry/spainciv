@@ -57,9 +57,12 @@ CREDIT = "CC BY 4.0 www.scne.es/productos.html#CartoCiudad"
 FETCH_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError, OSError)
 
 
-def trim_geocode(body: str, ep: str):
-    """A geocoder answer, trimmed to what placing uses; None (find) or [] (candidates) for an empty body."""
-    fields = ("type", "muniCode", "lat", "lng", "id", "poblacion")
+GEOCODE_FIELDS = ("type", "muniCode", "lat", "lng", "id", "poblacion")
+
+
+def trim_geocode(body: str, ep: str, fields: tuple[str, ...] = GEOCODE_FIELDS):
+    """A geocoder answer, trimmed to `fields` (by default what placing uses); None (find, reverseGeocode) or []
+    (candidates) for an empty body."""
     if not body.strip():
         return [] if ep == "candidates" else None
     data = json.loads(body)
@@ -134,25 +137,16 @@ def pending(munis: hp.Municipalities, hospital_sites: list[tuple], point_sites: 
     return out, geo
 
 
-class CartoCiudadSalud(Source):
-    info = SourceInfo(
-        id="cartociudad_salud",
-        title="CartoCiudad geocoder and car routes to hospitals and urgent care points",
-        publisher="Instituto Geográfico Nacional / CNIG (CartoCiudad)",
-        homepage="https://www.cartociudad.es/",
-        license=f"Free use for any legitimate purpose, commercial included ({CREDIT})",
-        description="Where each public hospital and urgent care point of the Ministerio de Sanidad's catalogues is, "
-        "from its address (CartoCiudad geocoder, each answer checked against the municipality), and the car route "
-        "from each municipality's capital to its nearest destinations over the IGN road network (CartoCiudad router: "
-        "metres and seconds, without traffic). Trimmed answers, one line per request. No ferries.",
-        used_for=["Hospital and Urgent care lenses: minutes by car", "«Where would you move?» panel"],
-    )
+class JsonlRequests:
+    """Many small requests to a service on WORKERS threads, each answer appended as a JSON line as it arrives (resumable),
+    with a manifest entry per JSONL file. Mixed into a Source: CartoCiudadSalud here, ign_hitos.IgnHitos (road names
+    from the reverse geocoder). The TLS context trusts the HARICA root, which the IGN's services need."""
+
+    PARTIAL = "trimmed answers, one JSON line per request (cartociudad.py)"  # the manifest's note on a JSONL file
 
     def __init__(self):
         self._lock = threading.Lock()
         self._ctx: ssl.SSLContext | None = None
-
-    # -- network ----------------------------------------------------------------------------------------------
 
     def _get(self, url: str) -> str:
         if self._ctx is None:
@@ -172,10 +166,15 @@ class CartoCiudadSalud(Source):
         raise AssertionError("unreachable")
 
     def _append(self, path: Path, rec: dict) -> None:
+        """Append one line; after a line an interruption cut, on a line of its own (read_jsonl skips the cut one)."""
         with self._lock:
             path.parent.mkdir(parents=True, exist_ok=True)
-            with open(path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")
+            with open(path, "ab+") as f:
+                cut = False
+                if f.tell() > 0:
+                    f.seek(-1, 2)
+                    cut = f.read(1) != b"\n"
+                f.write((b"\n" if cut else b"") + (json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n").encode())
                 f.flush()
 
     def _record(self, rel: str, url: str) -> None:
@@ -196,7 +195,7 @@ class CartoCiudadSalud(Source):
             "url": url, "sha256": sha, "bytes": len(body),
             "first_retrieved": old.get("first_retrieved", born.isoformat(timespec="seconds")),
             "retrieved": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "partial": "trimmed answers, one JSON line per request (cartociudad.py)",
+            "partial": self.PARTIAL,
         }
         atomic_write_text(core_fetch.manifest_path(self.id), json.dumps(manifest, indent=2, sort_keys=True))
 
@@ -211,6 +210,21 @@ class CartoCiudadSalud(Source):
                     rate = done / max(time.time() - t0, 1e-6)
                     print(f"      {label}: {done}/{len(jobs)} ({rate:.1f}/s, {failed} failed)", flush=True)
         return failed
+
+
+class CartoCiudadSalud(JsonlRequests, Source):
+    info = SourceInfo(
+        id="cartociudad_salud",
+        title="CartoCiudad geocoder and car routes to hospitals and urgent care points",
+        publisher="Instituto Geográfico Nacional / CNIG (CartoCiudad)",
+        homepage="https://www.cartociudad.es/",
+        license=f"Free use for any legitimate purpose, commercial included ({CREDIT})",
+        description="Where each public hospital and urgent care point of the Ministerio de Sanidad's catalogues is, "
+        "from its address (CartoCiudad geocoder, each answer checked against the municipality), and the car route "
+        "from each municipality's capital to its nearest destinations over the IGN road network (CartoCiudad router: "
+        "metres and seconds, without traffic). Trimmed answers, one line per request. No ferries.",
+        used_for=["Hospital and Urgent care lenses: minutes by car", "«Where would you move?» panel"],
+    )
 
     # -- inputs ------------------------------------------------------------------------------------------------
 

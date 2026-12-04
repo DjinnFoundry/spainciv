@@ -210,6 +210,8 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `sanidad_aguas_bano` | Ministerio de Sanidad, Náyade: the bathing-water samples workbooks of 2025 and 2024 (point, code, ETRS89 position, date, enterococci and E. coli; the 2022 and 2023 ones answer 404) and the Informe Nacional de Calidad de Aguas de Baño 2025 and 2024, whose per-point tables give each point's class. `tools/aguas_bano_pdf.py`, run by hand with poppler, reads the reports into `data/aguas_bano.csv` and `data/aguas_bano_totales.csv`, checked against their Tablas 37-39, and `process` refuses a PDF whose SHA256 changed (A172, F169). Fetch: `fetch sanidad_aguas_bano --country es`; after a new report, `pdftotext -layout` both PDFs and run the tool as its docstring says, then `process` and `build` | Ministerio de Sanidad legal notice (reuse, commercial too, citing the source and the date of its last update); the report «puede reproducirse sin permiso adicional, siempre que se mencione la fuente» | Bathing water lens; How far to the beach?: the nearest excellent sea water; What's new: bathing water |
 | `osm_hospitales` | OpenStreetMap amenity=hospital, one cached Overpass query (`out center`), ten name keys | ODbL 1.0 (© colaboradores de OpenStreetMap) | Hospital lens: a catalogue hospital's position, when its name matches inside its municipality |
 | `cartociudad_salud` | IGN/CNIG CartoCiudad geocoder (`find`, `candidates`) and car router, 2,920 geocoder answers and 68,928 routes kept as trimmed JSON lines, the 52 route files one row in the Almanac (A74); its `fetch` reads the interims of `siane`, `cnh_hospitales`, `sanidad_urgencias` and `osm_hospitales` (A73). A first fetch takes about 45 minutes at 20 to 30 routes a second and resumes where it stopped | Free use for any legitimate purpose, commercial too; credit «CC BY 4.0 www.scne.es/productos.html#CartoCiudad» | Hospital and Urgent care lenses: minutes by car from each municipality's capital |
+| `dgt_animales` | DGT, microdata of accidents with animals 2025 (`ACC_ANIM_2025.xlsx`, one row per «accidente de tráfico en el que ha estado implicado un animal», 40,044 rows) and its dictionary (`Diccionario_Tabla_Acc_Animales-2025.xlsx`, one sheet per coded column), decoded with the dictionary's own sheets; the page's «Fecha última actualización» (21/10/2026) is cited. No Cataluña or País Vasco, no streets or town crossings (F297) | General terms of reuse of datos.gob.es; cite the DGT and the update | The lens and panel «Accidentes con animales» |
+| `ign_hitos` | IGN Red de Transporte, road kilometre posts (OGC API Features `markerpost`, 190,893 road posts of 227,032; a short page is asked again in pages of 1,000 and accepted only when the posts it returns hold no road post: the 3,987 posts the API never returns sit on pages that bring only railway posts), each road named by CartoCiudad's reverse geocoder at one of its posts when `portalNumber` is that post's km and not 0, which the geocoder also gives for a plain street (13,827 of 15,456 roads; JSON lines, resumable, F297) | «CC BY 4.0 scne.es»; names «CC BY 4.0 www.scne.es/productos.html#CartoCiudad» | «Accidentes con animales»: each accident at its road and km |
 | `osrm_contraste` | FOSSGIS OSRM server (routing.openstreetmap.de, car profile) over OpenStreetMap: 57 routes, a fixed sample of the CartoCiudad routes (10 per length band, plus Carmona's), cached as JSON lines; its `fetch` reads the `cartociudad_salud` interim (A73) | ODbL 1.0 (© OpenStreetMap contributors); routes from OSRM; at most one request a second | Hospital and Urgent care notes: how CartoCiudad's times compare (F69); no time on the map comes from it |
 | `wikidata_batallas` | Wikidata SPARQL: items whose P31 is in the battle (Q178561) or siege (Q188055) trees, with coordinates (P625) in a box around Spain (filtered on the server with `geof:longitude/latitude`), or without coordinates and with Spain as their country or their location's country (P17, P276); then, in batches of 200, their dates (P585, P580, P582 with rank, precision and calendar model), their labels, types, every P625, P361 (part of) with its labels, sitelinks and es/en Wikipedia titles, and their locations (P276); and the class trees of river, strait and mountain range, whose points are no battlefield | CC0; Wikipedia only as link titles | Battles and sieges lens and its panel (`batallas.json`), a clue of the daily game (DECISIONS E270-E308, F112, F113) |
 | `wikidata_silos` | Wikidata SPARQL, one query: every item that is part of (P361) the Red Nacional de Silos y Graneros (Q27882848), with P31, P625, P571 (referenced to Barciela 2007), P149 (the SENPA type, «Tipo D»), P2046 (floor area, referenced to SENPA 1978), P5816 and P576 (demolished), P131, its Spanish label and its Spanish Wikipedia title. No item has a capacity | CC0; Wikipedia only as link titles | Wheat silos lens and panel (`silos.json`), the land advisor's section, a clue of the daily game (DECISIONS A176, E465-E468, F171) |
@@ -931,6 +933,27 @@ exact counts and areas, the releases, the sheet's own header and the citations. 
 no data, never zero. Hunting counts what was shot, not how many animals there are, and the panel says so. The hunting
 lenses give no expedition cards (the sheet leaves provinces blank in most communities), stay out of «Parecido no es
 causa», and the red, roe and fallow deer hunted place the Unciv Deer (below). DECISIONS A166, A167, E445-E448, F166.
+
+## Accidents with animals
+
+The lens «Accidentes con animales» / "Accidents with animals" (`choques_animales`, 🦌, Fauna group after «Jabalíes
+cazados»; `web/js/ext/choques`, data `pipeline/build/spain_choques.py`) shows the DGT's 2025 records, each «un accidente
+de tráfico en el que ha estado implicado un animal» in the DGT's words (the code calls them crashes), placed at its road
+and km (A391-A393, E701-E703). The DGT gives the road, the km and the province of every accident, and the municipality
+only for those of 5,000 residents or more, so the place comes from the IGN's kilometre posts. With both posts around the
+km, the accident goes between them in a straight line, unless they stand more than 3 km apart (then it is left out);
+with one post or none, at a post less than 1 km away. 38,504 of 40,044 accidents (96.2 %) land on a hex; of the 11,208
+placed accidents with a municipality, 99.7 % fall inside it or within 2 km. The rest are counted by reason (no road, no
+posts of that road name in the province, no post near the km, repeated posts far apart, posts over 3 km apart) and by
+province.
+
+The panel filters by animal (wild boar, roe deer, red deer, dog, other wild, other domestic, the groups from the DGT's
+own labels and wild/domestic column), month and hour; the strips count every accident, placed or not, for Spain or the
+province of a picked hex, and its lines say one rounded figure each. The roads with the most accidents (among those with
+one on the map) fly to their busiest hex. Cataluña and the País Vasco are grey: the DGT publishes neither. The lens
+states patterns only; its note says more accidents also means more traffic. No clue of the daily game, no Unciv event
+and no advisor (E703).
+
 
 ## Will your house hold?
 

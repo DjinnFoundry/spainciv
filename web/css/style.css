@@ -1511,6 +1511,12 @@ body.ecl-open #minimap-wrap, body.ecl-open .minimap-toggle { display: none; }
 .cz-table th[scope="row"] { font-weight: normal; }
 .cz-table .cz-spain th, .cz-table .cz-spain td { font-weight: bold; }
 @media (max-width: 700px) { .cz-btns .tl-btn { min-height: 40px; } }
+/* «Choques con animales» (ext/choques): the month and hour strips; a bar is a filter, the others dim while one is on */
+.ch-strip svg { cursor: default; }
+.ch-bar { fill: var(--gold); cursor: pointer; }
+.ch-bar:hover { fill: var(--gold-bright); }
+.ch-bar.ch-off { opacity: .35; }
+.ch-hint { margin: 2px 0 0; font-size: 12px; }
 /* ---------- «Cada 100 € del ayuntamiento» (ext/cien) ---------- */
 .cn-sides { display: flex; gap: 6px; margin: 8px 0 6px; }
 .cn-slice { border-left: 3px solid transparent; }

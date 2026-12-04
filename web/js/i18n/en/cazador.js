@@ -6,6 +6,7 @@ export default {
   "cazador.loading": "Loading the prey…",
   "cazador.loadError": "The prey could not be loaded.",
   "cazador.intro": "The map's lynx and wolf beside their prey: where it lived in the 2007 atlas and how much of it was hunted in the 2024 yearbook, which mostly covers the 2023-2024 season. They are separate maps, each on its own grid and period; the panel counts how many hexes they share, and none of them says how many animals there are.",
+  "cazador.crashes": "On the road: the 2025 traffic accidents involving a wild boar, a roe deer or another animal, km by km.",
   "cazador.pair.lynx": "Lynx → rabbit",
   "cazador.pair.wolf": "Wolf → roe deer and wild boar",
   "cazador.btn.lynx": "Lynx (2013-2018)",
