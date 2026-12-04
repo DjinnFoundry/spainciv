@@ -120,17 +120,29 @@ export function cohortStats(doc, sch) {
 const girlShare = (doc, file, year) => 100 / (100 + indicator(doc, file, "sex_ratio", null, year));
 
 /** A first name from nombres_decadas.json: the province's most frequent names among people of `sex` born in the
- *  period that holds `born`, weighted by how many carry each (A356, E667). Null when no period holds the year. */
+ *  period that holds `born`, weighted by how many carry each (A356, E667), with the share of that group the listed
+ *  names cover (`cover`). {missing, to, vintage} when the file's periods end before `born` (they reach the people born
+ *  by `to`); null without the file or a list. */
 export function drawName(names, prov, born, sex, u) {
-  const period = names?.periods?.find((p) => p.from != null && p.from <= born && born <= p.to);
+  if (!names?.periods) return null;
+  const to = Math.max(...names.periods.map((p) => p.to));
+  if (born > to) return { missing: true, to, vintage: names.vintage };
+  const period = names.periods.find((p) => p.from != null && p.from <= born && born <= p.to);
   const list = period && names.provinces?.[prov]?.[sex]?.[period.id];
   const top = (list?.top ?? []).filter((r) => r[1] > 0);
   if (!top.length) return null;
   const total = top.reduce((s, r) => s + r[1], 0);
   let acc = 0;
   const pick = top.find((r) => (acc += r[1]) / total > u) ?? top.at(-1);
-  return { name: names.names[pick[0]], permille: pick[2] / 10, period, size: top.length, vintage: names.vintage };
+  return { name: names.names[pick[0]], permille: pick[2] / 10, period, size: top.length, cover: total / list.cohort,
+    vintage: names.vintage };
 }
+
+const PARTICLES = new Set(["de", "del", "la", "las", "los", "y", "i", "da", "das", "do", "dos", "el"]);
+
+/** INE's capitals in title case («MARIA DEL CARMEN» → «Maria del Carmen»); the spelling stays INE's, without accents. */
+export const nameCase = (name) => name.toLowerCase().replace(/[\p{L}]+/gu, (w, at) =>
+  (at && PARTICLES.has(w) ? w : w[0].toUpperCase() + w.slice(1)));
 
 /** A life drawn from a seed. opts: {prov, year, sex: "f" | "m" | RANDOM, seed}. Returns {prov, year, sex, seed, last,
  *  death: {age, year}, marriage: {age, year} | {never} | {diesFirst} | null (a child), children: [{order, age, year,
@@ -141,7 +153,8 @@ export function drawLife(doc, file, { prov, year: born, sex, seed }, names = nul
   const s = SEXES.includes(sex) ? sex : u0 < girlShare(doc, file, born) ? "f" : "m";
   const sch = schedules(doc, file, born, s);
   let acc = 0;
-  const deathAge = Math.max(0, sch.death.findIndex((p) => (acc += p) > W));
+  const i = sch.death.findIndex((p) => (acc += p) > W);
+  const deathAge = i < 0 ? doc.max_age : i; // the pmf adds up to just under 1 in floating point: the last age
   const life = { prov, year: born, sex: s, seed: seed >>> 0, last: doc.last, drawnSex: !SEXES.includes(sex),
     death: { age: deathAge, year: born + deathAge }, marriage: null, children: [], name: null, sch,
     stats: cohortStats(doc, sch) };
@@ -175,45 +188,57 @@ function ageWords(age, [lo, hi], { below = false } = {}) {
 /** The table a key of vida.json's `tables` points to, as a fold's link. */
 const tableLink = (doc, key) => ({ href: doc.tables[key].url, label: t("game.vida.table", { id: doc.tables[key].id }) });
 
-/** The steps of a life in the page's language: [{kind, year, frozen, lines: [main, figure, note…], fold: [text],
- *  links: [{href, label}]}]. Main lines and figures carry at most one rounded figure (A129, A357); the exact ones are in
- *  the fold. `provName`: the province's name. */
+/** The steps of a life in the page's language, in the order they happen: [{kind, year, frozen, lines: [main, figure,
+ *  note…], fold: [text], links: [{href, label}]}]. The dated steps (the wedding, each child) go in order of year, the
+ *  wedding first within a year; the undated ones stay where they read: the name after the birth, «No te casas» before
+ *  the children, «No tienes hijos» after them, then the death. Main lines and figures carry at most one rounded figure
+ *  (A129, A357); the exact ones are in the fold. Every figure that reads a rate past doc.last says so: a cohort's
+ *  figure in its own words («con las tasas de cada año (las de 2025 desde 2026)») and in its fold, and the first step
+ *  in time whose own year is past it, unless an earlier one said it already (E665). `provName`: the province's name. */
 export function steps(doc, file, life, { provName }) {
-  const out = [], l = lang();
+  const l = lang();
   const { sex, year: born, stats } = life;
   const ind = (key, part, y) => indicator(doc, file, key, part, y);
-  const frozen = (y) => y > doc.last;
-  const step = (kind, year, lines, fold = [], links = []) => out.push({ kind, year, frozen: year != null && frozen(year), lines, fold, links });
+  const frozenWords = { y: doc.last + 1, last: doc.last };
+  const past = (age) => born + age > doc.last; // a cohort figure up to `age` reads rates past the data
+  const rates = (age) => t(past(age) ? "game.vida.rates.frozen" : "game.vida.rates", frozenWords);
+  const frozenFold = (age) => (past(age) ? [t("game.vida.frozen", frozenWords)] : []);
+  const step = (kind, year, lines, fold = [], links = [], said = false) =>
+    ({ kind, year, frozen: (year != null && year > doc.last) || said, said, lines, fold, links });
+  const [marTop, ferTop] = [doc.ages.mar[1], doc.ages.fer[1]];
 
   // Birth.
   const e0 = ind("e0", sex, born);
   const mortKey = born <= 1990 ? "mortality_1975" : "mortality_1991";
-  step("birth", born, [t("game.vida.birth", { prov: provName, year: born }), t(`game.vida.birth.fig.${sex}`, { fig: approx(e0, l) })],
+  const head = [step("birth", born, [t(`game.vida.birth.${sex}`, { prov: provName, year: born }), t(`game.vida.birth.fig.${sex}`, { fig: approx(e0, l) })],
     [t("game.vida.birth.fold", { prov: provName, year: born, e0: exact(e0, l), sex: t(`game.vida.people.${sex}`) }),
       ...(life.drawnSex ? [t("game.vida.birth.sexDraw", { prov: provName, year: born, ratio: exact(ind("sex_ratio", null, born), l) })] : [])],
-    [tableLink(doc, mortKey), ...(life.drawnSex ? [tableLink(doc, "sex_ratio")] : [])]);
+    [tableLink(doc, mortKey), ...(life.drawnSex ? [tableLink(doc, "sex_ratio")] : [])])];
 
   // Name.
   const n = life.name;
-  if (n) {
-    step("name", null, [t("game.vida.name", { name: n.name }),
+  if (n?.missing) head.push(step("name", null, [t("game.vida.name.none", { to: n.to })], [t("game.vida.name.noneFold", { vintage: n.vintage })]));
+  else if (n) {
+    head.push(step("name", null, [t("game.vida.name", { name: nameCase(n.name) }),
       t(`game.vida.name.fig.${sex}`, { pct: approxPct(n.permille / PER_MILLE, l), prov: provName, from: n.period.from, to: n.period.to })],
-    [t("game.vida.name.fold", { n: n.size, vintage: n.vintage })]);
+    [t("game.vida.name.fold", { n: n.size, cover: exactPct(n.cover, l), vintage: n.vintage })]));
   }
 
   // Marriage.
-  const m = life.marriage;
+  const m = life.marriage, dated = [], undated = [], tail = [];
   if (m) {
-    const marFold = [t("game.vida.mar.fold", { p: exact(stats.everMarry, l), pm: exact(stats.married, l) }), t("game.vida.mar.buckets")];
-    if (m.never) step("marriage", null, [t("game.vida.mar.never"), t("game.vida.mar.never.fig", { pct: approxPct(1 - stats.everMarry, l) })], marFold, [tableLink(doc, "marriage_rates")]);
-    else if (m.diesFirst) step("marriage", null, [t("game.vida.mar.dies")], marFold, [tableLink(doc, "marriage_rates")]);
+    const marFold = [t("game.vida.mar.fold", { p: exact(stats.everMarry, l), pm: exact(stats.married, l) }), ...frozenFold(marTop), t("game.vida.mar.buckets")];
+    if (m.never) {
+      undated.push(step("marriage", null, [t("game.vida.mar.never"), t("game.vida.mar.never.fig", { rates: rates(marTop), pct: approxPct(1 - stats.everMarry, l) })],
+        marFold, [tableLink(doc, "marriage_rates")], past(marTop)));
+    } else if (m.diesFirst) undated.push(step("marriage", null, [t("game.vida.mar.dies")], marFold, [tableLink(doc, "marriage_rates")]));
     else {
       const y = Math.min(m.year, doc.last), late = m.age === doc.ages.mar[1];
-      step("marriage", m.year, [
+      dated.push(step("marriage", m.year, [
         t(late ? "game.vida.mar.late" : "game.vida.mar", { age: ageWords(m.age, doc.ages.mar, { below: true }), year: m.year }),
         t(`game.vida.mar.fig.${sex}`, { y, prov: provName, fig: approx(ind("mar_age", sex, y), l) })],
       [...marFold, t("game.vida.mar.foldYear", { prov: provName, y, age: exact(ind("mar_age", sex, y), l), idx: exact(ind("mar_index", sex, y), l) })],
-      [tableLink(doc, "marriage_rates"), tableLink(doc, "marriage_age"), tableLink(doc, "marriage_index")]);
+      [tableLink(doc, "marriage_rates"), tableLink(doc, "marriage_age"), tableLink(doc, "marriage_index")]));
     }
   }
 
@@ -226,9 +251,10 @@ export function steps(doc, file, life, { provName }) {
     };
     const links = [tableLink(doc, "fertility_rates"), tableLink(doc, "maternity_age"), tableLink(doc, "fertility_index"), tableLink(doc, "unmarried")];
     if (!life.children.length) {
-      const y = Math.min(born + doc.ages.fer[1], doc.last);
-      step("child", null, [t("game.vida.child.none"), t("game.vida.child.none.fig", { pct: approxPct(1 - stats.everKids[0], l), prov: provName, born }),
-        ...(sex === "m" ? [t("game.vida.child.menShort")] : [])], general(y), links);
+      const y = Math.min(born + ferTop, doc.last);
+      tail.push(step("child", null, [t("game.vida.child.none"),
+        t("game.vida.child.none.fig", { rates: rates(ferTop), pct: approxPct(1 - stats.everKids[0], l), prov: provName, born }),
+        ...(sex === "m" ? [t("game.vida.child.menShort")] : [])], [...general(y), ...frozenFold(ferTop)], links, past(ferTop)));
     }
     life.children.forEach((c, i) => {
       const y = Math.min(c.year, doc.last), same = i > 0 && life.children[i - 1].year === c.year;
@@ -239,16 +265,21 @@ export function steps(doc, file, life, { provName }) {
         : t("game.vida.child.fig.all", { y, prov: provName, fig: approx(ind("mat_age", "all", y), l) })];
       if (i === 0 && sex === "m") lines.push(t("game.vida.child.menShort"));
       if (c.order === ORDERS) lines.push(t("game.vida.child.more"));
-      const fold = [t("game.vida.child.fold", { ord: t(`game.vida.ord.${c.order}`), p: exact(stats.everKids[c.order - 1], l), pm: exact(stats.kids[c.order - 1], l) })];
+      const fold = [t("game.vida.child.fold", { ord: t(`game.vida.ord.${c.order}`), p: exact(stats.everKids[c.order - 1], l), pm: exact(stats.kids[c.order - 1], l) }),
+        ...frozenFold(ferTop)];
       fold.push(byOrder != null
         ? t("game.vida.child.foldYear", { prov: provName, y, age: exact(byOrder, l), icf: exact(ind("icf", String(c.order), y), l) })
         : t("game.vida.child.foldFilled", { prov: provName, y }));
-      const filled = (doc.filled[life.prov] ?? []).filter((fy) => fy >= born + doc.ages.fer[0] && fy <= born + doc.ages.fer[1]);
+      const filled = (doc.filled[life.prov] ?? []).filter((fy) => fy >= born + doc.ages.fer[0] && fy <= born + ferTop);
       if (i === 0 && filled.length) fold.push(t("game.vida.child.foldFilledRates", { prov: provName, years: filled.join(", ") }));
-      if (c.order === ORDERS) fold.push(t("game.vida.child.foldFour"));
+      if (c.order === ORDERS) {
+        const [three, four] = [3, 4].map((k) => ind("icf", String(k), y));
+        fold.push(three != null && four != null ? t("game.vida.child.foldFour", { prov: provName, y, three: exact(three, l), four: exact(four, l) })
+          : t("game.vida.child.foldFourAll"));
+      }
       fold.push(t("game.vida.child.foldSex", { prov: provName, y, ratio: exact(ind("sex_ratio", null, y), l) }));
       if (i === 0) fold.push(...general(y));
-      step("child", c.year, lines, fold, i === 0 ? [...links, tableLink(doc, "sex_ratio")] : [tableLink(doc, "maternity_age"), tableLink(doc, "sex_ratio")]);
+      dated.push(step("child", c.year, lines, fold, i === 0 ? [...links, tableLink(doc, "sex_ratio")] : [tableLink(doc, "maternity_age"), tableLink(doc, "sex_ratio")]));
     });
   }
 
@@ -256,15 +287,18 @@ export function steps(doc, file, life, { provName }) {
   const d = life.death;
   const deathLine = d.age === 0 ? t("game.vida.death.baby", { year: d.year })
     : d.age >= OLD ? t("game.vida.death.old", { year: d.year }) : t("game.vida.death", { n: d.age, age: d.age, year: d.year });
-  step("death", d.year, [deathLine, t(`game.vida.death.fig.${sex}`, { prov: provName, born, fig: approx(stats.meanDeath, l) })],
-    [t("game.vida.death.fold", { age: d.age, mean: exact(stats.meanDeath, l), prov: provName, last: doc.last, e0: exact(ind("e0", sex, doc.last), l) }),
-      t("game.vida.death.method", { max: doc.max_age })],
-    [...(born <= 1990 ? [tableLink(doc, "mortality_1975")] : []), tableLink(doc, "mortality_1991")]);
+  tail.push(step("death", d.year, [deathLine, t(`game.vida.death.fig.${sex}`, { rates: rates(doc.max_age), prov: provName, born, fig: approx(stats.meanDeath, l) })],
+    [t("game.vida.death.fold", { age: d.age, mean: exact(stats.meanDeath, l), prov: provName, last: doc.last, sex: t(`game.vida.people.${sex}`),
+      e0: exact(ind("e0", sex, doc.last), l) }), ...frozenFold(doc.max_age), t("game.vida.death.method", { max: doc.max_age })],
+    [...(born <= 1990 ? [tableLink(doc, "mortality_1975")] : []), tableLink(doc, "mortality_1991")], past(doc.max_age)));
 
-  // The first step past the data says so.
-  const firstFrozen = out.find((s) => s.frozen);
-  if (firstFrozen) firstFrozen.lines.push(t("game.vida.frozen", { y: doc.last + 1, last: doc.last }));
-  return out;
+  // In time order (a stable sort keeps the wedding before a child of the same year); the first step past the data
+  // says so, unless one before it said it in its own words.
+  dated.sort((a, b) => a.year - b.year);
+  const out = [...head, ...undated, ...dated, ...tail];
+  const first = out.find((s) => s.frozen);
+  if (first && !first.said) first.lines.push(t("game.vida.frozen", frozenWords));
+  return out.map(({ said, ...s }) => s);
 }
 
 /** The closing line. */

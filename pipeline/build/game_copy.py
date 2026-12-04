@@ -319,8 +319,15 @@ YEAR_WORDS = {"es": ("en", "año", "desde", "hasta", "de", "del", "entre", "y", 
               "en": ("in", "year", "since", "until", "of", "between", "and", "to", "from", "before", "after", "january",
                      "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
                      "december")}
-# Years from 1500 to 2199: «Una vida» draws deaths into the 2100s (DECISIONS A357).
-YEAR = re.compile(r"\b(1[5-9]\d\d|2[01]\d\d)(?:-(?:1[5-9]\d\d|2[01]\d\d))?\b")
+
+
+def _years(span: str) -> re.Pattern:
+    """A year or a span of two ("2016-2024") whose years match `span`."""
+    return re.compile(rf"\b({span})(?:-(?:{span}))?\b")
+
+
+YEAR = _years(r"1[5-9]\d\d|20\d\d")  # 1500-2099
+LIFE_YEAR = _years(r"1[5-9]\d\d|2[01]\d\d")  # 1500-2199, for «Una vida» only: its deaths fall in the 2100s (A357)
 CRITERIA = re.compile(r"\((?:i{1,3}|iv|vi{0,3}|ix|x)\)")
 SPAIN_LINE = {"es": re.compile(r"\bEspaña: [\d−+-]"), "en": re.compile(r"\bSpain: [\d−+-]")}
 # A share's change in points between one and ten keeps its first decimal («2,9 puntos»; DECISIONS E392): a whole point
@@ -331,7 +338,7 @@ HEADLINE_LENGTH = 110
 HEADLINE_DIGITS = 5  # a headline's figure with this many significant digits or more is rounded
 
 
-def _without_years_and_units(text: str, lang: str) -> str:
+def _without_years_and_units(text: str, lang: str, years: re.Pattern = YEAR) -> str:
     """The text with its unit phrases, its years ("en 2025", "desde 2015", "2016-2024") and the number words of proper
     names (Tres Cantos, Dos Hermanas: capitalised, not opening a sentence) left out: none is the figure a game text
     carries."""
@@ -343,7 +350,7 @@ def _without_years_and_units(text: str, lang: str) -> str:
     def year(m):
         before = text[:m.start()].split()[-1:] or [""]
         return " " if before[0].lower() in YEAR_WORDS[lang] or "-" in m.group() else m.group()
-    return YEAR.sub(year, text)
+    return years.sub(year, text)
 
 
 def _shared_problems(text: str, lang: str) -> list[str]:
@@ -363,14 +370,14 @@ def _shared_problems(text: str, lang: str) -> list[str]:
     return out
 
 
-def web_problems(text: str, lang: str) -> list[str]:
+def web_problems(text: str, lang: str, years: re.Pattern = YEAR) -> list[str]:
     """What breaks the web's game-text rules in `text` (DECISIONS E368): an expedition card's sentence, an advisor's
     line, a request. At most one number (years and unit phrases such as "por cada mil" or "100 Mbps" apart; a time of
     day, to ten minutes, is one); no
     decimal, unless the figure is below one or a change in points below ten; no unrounded figure of three significant digits or more; no "X de los Y",
     more than MAX_REGIONS regions, exact «España: N» line, UNESCO criteria list or AI-slop pattern. Empty when it
-    passes."""
-    plain = _without_years_and_units(text, lang)
+    passes. `years`: what counts as a year (LIFE_YEAR for «Una vida»)."""
+    plain = _without_years_and_units(text, lang, years)
     out = []
     count = len(_number_runs(plain, lang))
     if count > 1:

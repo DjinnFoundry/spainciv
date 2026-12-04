@@ -171,7 +171,8 @@ class CopyTest(unittest.TestCase):
     def check(self, lang):
         got = run(self.BODY, lang)
         self.assertEqual(sorted(got["kinds"]), ["birth", "child", "death", "marriage", "name"])
-        bad = {line: copy.web_problems(line, lang) for line in set(got["lines"]) if copy.web_problems(line, lang)}
+        bad = {line: copy.web_problems(line, lang, copy.LIFE_YEAR) for line in set(got["lines"])
+               if copy.web_problems(line, lang, copy.LIFE_YEAR)}
         self.maxDiff = None
         self.assertEqual(bad, {})
         bad = {line: copy.fold_problems(line, lang) for line in set(got["folds"]) if copy.fold_problems(line, lang)}
@@ -182,8 +183,86 @@ class CopyTest(unittest.TestCase):
     def test_spanish(self):
         self.check("es")
 
+    def test_years_past_2099_count_only_here(self):
+        """The shared year rule stops at 2099; only «Una vida» passes LIFE_YEAR."""
+        self.assertTrue(copy.web_problems("Mueres a los 80 años, en 2105.", "es"))
+        self.assertEqual(copy.web_problems("Mueres a los 80 años, en 2105.", "es", copy.LIFE_YEAR), [])
+
     def test_english(self):
         self.check("en")
+
+
+@unittest.skipUnless(NODE and (SITE / "vida.json").exists(), "node is not installed or vida.json is not built")
+class StoryTest(unittest.TestCase):
+    """How a life is told: in time order, every figure that reads rates past INE's last year saying so (E665), the name
+    in title case or a line saying there is none."""
+
+    def test_steps_run_in_time_order(self):
+        got = run("""const res = { bad: 0, early: null };
+            for (const [c, year, sex] of [['28', 1985, 'f'], ['28', 1985, 'm'], ['15', 2003, 'f']]) {
+              const f = prov(c);
+              for (let s = 0; s < 3000; s++) {
+                const life = V.drawLife(doc, f, { prov: c, year, sex, seed: s * 7919 + 3 }, names);
+                const st = V.steps(doc, f, life, { provName: provName(c) });
+                const years = st.map((x) => x.year).filter((y) => y != null);
+                if (years.some((y, i) => i && y < years[i - 1])) res.bad++;
+                if (!res.early && life.children.length && life.marriage?.year > life.children[0].year)
+                  res.early = { kinds: st.map((x) => x.kind), years: st.map((x) => x.year), mar: life.marriage.year, kid: life.children[0].year };
+              }
+            }
+            out(res);""")
+        self.assertEqual(got["bad"], 0)
+        early = got["early"]  # a first child before the wedding is told first
+        self.assertIsNotNone(early)
+        self.assertLess(early["years"].index(early["kid"]), early["years"].index(early["mar"]))
+        self.assertEqual(early["kinds"][-1], "death")
+
+    def test_every_life_says_when_it_reads_frozen_rates(self):
+        """The death figure reads the cohort's rates up to 120, past INE's last year for every birth year: each life says
+        so, the early deaths too (Madrid, 1990, a death before 25), and a cohort figure never says «with each year's
+        rates» bare once it reads past the data."""
+        last = run("out(doc.last)")
+        words = {"es": ("Con las tasas de cada año", f"(las de {last} desde {last + 1})", f"Desde {last + 1}, el juego usa"),
+                 "en": ("With each year's rates", f"(those of {last} from {last + 1} on)", f"From {last + 1} on, the game uses")}
+        for lang, (rates, inline, notice) in words.items():
+            with self.subTest(lang=lang):
+                got = run("""const [rates, inline, notice] = %s;
+                    const res = { lives: 0, said: 0, early: 0, bare: [] };
+                    const frozen = (st) => st.some((x) => x.lines.some((l) => l.includes(inline) || l.startsWith(notice)));
+                    for (let s = 0; res.early < 5 && s < 20000; s++) {
+                      const f = prov('28'), life = V.drawLife(doc, f, { prov: '28', year: 1990, sex: 'f', seed: s }, names);
+                      if (life.death.age >= 25) continue;
+                      res.early++;
+                      if (frozen(V.steps(doc, f, life, { provName: provName('28') }))) res.said++;
+                    }
+                    for (let s = 0; s < 300; s++) {
+                      const c = doc.provinces[s %% doc.provinces.length], f = prov(c);
+                      const year = doc.first + (s * 11) %% (doc.last - doc.first + 1);
+                      const st = V.steps(doc, f, V.drawLife(doc, f, { prov: c, year, sex: 'random', seed: s }, names), { provName: provName(c) });
+                      res.lives++;
+                      if (frozen(st)) res.said++;
+                      const span = { death: doc.max_age, child: doc.ages.fer[1], marriage: doc.ages.mar[1] };
+                      for (const x of st) for (const l of x.lines)
+                        if (l.startsWith(rates) && !l.includes(inline) && year + span[x.kind] > doc.last) res.bare.push(l);
+                    }
+                    out(res);""" % json.dumps([rates, inline, notice]), lang)
+                self.assertEqual(got["early"], 5)
+                self.assertEqual(got["said"], got["lives"] + got["early"])
+                self.assertEqual(got["bare"], [])
+
+    def test_names_in_title_case_and_none_after_the_last_period(self):
+        got = run("""const f = prov('28');
+            const a = V.drawLife(doc, f, { prov: '28', year: 1985, sex: 'f', seed: 7 }, names);
+            const b = V.drawLife(doc, f, { prov: '28', year: doc.last, sex: 'f', seed: 7 }, names);
+            const say = (l) => V.steps(doc, f, l, { provName: 'Madrid' }).find((x) => x.kind === 'name');
+            out({ cased: [V.nameCase('MARIA DEL CARMEN'), V.nameCase('JOSE-MARIA'), V.nameCase('DEL VALLE')],
+                  a: say(a), b: say(b), cover: a.name.cover, missing: b.name });""")
+        self.assertEqual(got["cased"], ["Maria del Carmen", "Jose-Maria", "Del Valle"])
+        self.assertRegex(got["a"]["lines"][0], r"^Te llamas [A-Z][a-z]")
+        self.assertTrue(0 < got["cover"] < 1)
+        self.assertRegex(got["a"]["fold"][0], r"Esos 10 nombres los lleva el \d+,\d\d %")
+        self.assertTrue(got["missing"]["missing"])
+        self.assertIn("nacidos en 2024", got["b"]["lines"][0])
 
 
 if __name__ == "__main__":
