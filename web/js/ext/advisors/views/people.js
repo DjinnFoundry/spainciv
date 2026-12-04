@@ -3,7 +3,7 @@ import { esc, fin, colorScale, robustDomain, RAMPS } from "../core/util.js";
 import { pct, int, signedPct, count3, fmtShort, fmtValue } from "../core/fmt.js";
 import { barList, histogram, rampLegend } from "../core/charts.js";
 import { createScatter } from "../core/scatter.js";
-import { section, tiles, segmented, mapPicker, frameBtn, sourcesHtml, topBy } from "../core/view.js";
+import { section, tiles, segmented, mapPicker, frameBtn, sourcesHtml, noCountiesHtml, topBy } from "../core/view.js";
 import { rowsHighlight } from "../core/data.js";
 import { growthLens } from "../core/lenses.js";
 import { t } from "../../../i18n.js";
@@ -63,8 +63,7 @@ export function mount(ctx) {
   drawGrowth();
 
   if (!counties) {
-    el.insertAdjacentHTML("beforeend", `<p class="adv-empty pad">${t("adv.noCounties")}</p>`);
-    el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["acs_1yr", "pep_population"], []));
+    el.insertAdjacentHTML("beforeend", noCountiesHtml(data, ["acs_1yr", "pep_population", "ine_padron"]));
     return {};
   }
 

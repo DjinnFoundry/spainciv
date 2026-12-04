@@ -1049,6 +1049,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Consejeros de Población y Conocimiento.** Acababan con «Faltan los gráficos por municipio… (counties.json)», un
+  aviso para quien construye el mapa de Estados Unidos, y con un «Fuentes» vacío. España no tiene esos gráficos por
+  diseño: ya no sale el aviso y el pie cita el Padrón, la estadística de I+D y el Censo anual del INE.
 - **Iconos de los nombres y de los campos de tiro.** Las cinco lentes de apellidos y nombres enseñaban una caja
   vacía: las dos líneas del nombre de la tarjeta se pintaban debajo de ella. Ahora van recortadas en la tarjeta. Las
   rayas del icono de campo de tiro eran un relleno de líneas abiertas y no se veían; ahora son trazos.

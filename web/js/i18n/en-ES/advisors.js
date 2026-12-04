@@ -135,7 +135,7 @@ export default {
   "adv.people.growth.note": "Population change {years} from INE's Padrón, on today's borders. Urban areas of {min} residents or more.",
   "adv.nCounties": "{n} municipalities",
   "adv.counties": "Municipalities",
-  "adv.noCounties": "The municipal charts are missing: this map has no municipal data for the advisors (counties.json).",
+  "adv.noCounties": "", // Spain's map has no municipal data for the advisors by design: no note (core/view.js)
   "adv.offMapCounties": "{n} of the smallest municipalities are smaller than one hex, so selecting them outlines nothing on the map.",
 
   // prosperity
