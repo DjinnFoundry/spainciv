@@ -1070,9 +1070,14 @@ for rail, 40 for aircraft; Environmental Noise Guidelines for the European Regio
 Every map is sampled on one 50 m lattice in EPSG:3035, so where a city's road map, the State's motorway and an airport
 overlap a point counts once; the legend's steps (0, under 1 %, 1-5, 5-10, 10-20, 20 % or more) are a convention. A
 hex no map reaches has no value, and the panel lists where there is none: agglomerations SICA expects for the round
-without a delivery, road and rail authorities without a file, and municipalities of 100,000 residents or more that
-agglomeration maps reach for less than 2 km². The tooltip and the panel give each map's official count of people at
-55 dB or more, one per sentence and never summed (DECISIONS A397, A398, E707-E709, F299).
+without a delivery, road and rail authorities without a file, and municipalities of 100,000 residents or more in the
+2021 Padrón (the year the maps show) that agglomeration maps reach for less than 2 km², with those that passed 100,000
+later apart. The tooltip and the panel give each map's official count of people at
+55 dB or more (people whose most exposed facade gets that much), one per sentence and never summed (DECISIONS A397,
+A398, E707-E709, F299). Getafe and Torrejón de Ardoz report people in hundreds, as the directive's annex VI asks;
+`PEOPLE_IN_HUNDREDS` multiplies them by 100, and `check` holds every agglomeration's bands to its Padrón so another file
+in hundreds fails. Units named one way in the contours and another in the figures are joined by `unit_key` and
+`UNIT_ALIASES`.
 
 Each author writes the DF4_8 schema its own way: table prefixes, lower case, band names such as `LnightThan70` or
 `Ln5559`, UTM coordinates (one file declares EPSG:3035 and writes UTM 28N), decimal commas. `sica_ruido` reads the
@@ -1084,9 +1089,11 @@ and run
     UV_FROZEN=1 uv run python -m pipeline process sica_ruido --country es
     UV_FROZEN=1 uv run python -m pipeline build --country es
 
-The 5th round is due in 2027: change `PHASE`, `YEAR` and `PAGE_URL` in `sica_ruido.py`, rebuild the pinned list, then
+The 5th round is due in 2027: change `PHASE`, `DUE_YEAR` and `PAGE_URL` in `sica_ruido.py`, rebuild the pinned list, then
 `fetch sica_ruido --country es --force`, `process` and `build`. The raw files live in `data/raw/sica_ruido/` (2.8 GB;
-`data/raw` points at the datasets folder), mirrored to the klaus-mini datasets volume.
+`data/raw` points at the datasets folder). They are not mirrored yet; to copy them to the klaus-mini datasets volume:
+
+    rsync -a ~/src/ai/datasets/spainciv/sica_ruido/ klaus-mini:/Volumes/AI/datasets/spainciv/sica_ruido/
 
 ## Publishing
 
