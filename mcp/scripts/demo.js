@@ -39,15 +39,15 @@ async function call(note, tool, args, keep) {
 }
 
 await call({ es: "¿Qué datos hay sobre la edad?", en: "What data is there about age?" }, "list_datasets", { search: "edad" },
-  ["count", "datasets.*.id", "datasets.*.name", "datasets.0.source"]);
+  ["count", "datasets.*.id", "datasets.*.name", "datasets.0.source", "sources"]);
 await call({ es: "Soria frente a España", en: "Soria against Spain" }, "get_values", { places: ["Soria"], datasets: ["age", "income", "residents"] },
-  ["spain.values.age", "places.0.place", "places.0.values", "datasets.age.method_text"]);
+  ["spain.values.age", "places.0.place", "places.0.values", "datasets.age.method_text", "datasets.age.source"]);
 await call({ es: "Hexágonos de la provincia de Teruel lejos del hospital y con la población más mayor", en: "Hexes of Teruel province far from a hospital and with the oldest population" },
   "cross_datasets", { datasets: ["hospital", "age"], level: "hex", within: "provincia:Teruel", directions: ["high", "high"], limit: 3 },
   ["places_joined", "correlation", "first_pair.quadrants", "extremes.places", "caveats", "datasets.hospital.source"]);
 await call({ es: "Provincias de renta alta y población joven", en: "Provinces with high income and a young population" }, "query_places",
   { level: "province", datasets: ["income", "age"], where: [{ dataset: "age", op: "<", value: 43 }], order_by: "income", limit: 3 },
-  ["matched", "rows.*.place.name", "rows.*.values"]);
+  ["matched", "method", "rows.*.place.name", "rows.*.values"]);
 await call({ es: "Habitantes de Soria por año", en: "Soria's residents by year" }, "timeseries", { series: "residents", place: "Soria" },
   ["years", "values", "municipal_padron"]);
 await call({ es: "Lo que la fuente no publica", en: "What the source does not publish" }, "timeseries", { series: "gdp_per_capita", place: "municipio:Soria" },

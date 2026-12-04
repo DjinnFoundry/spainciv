@@ -29,13 +29,28 @@
      "Centenarios",
      "Zonas de longevidad"
     ],
-    "datasets.0.source": {
-     "id": "ine_adrh_indicadores",
-     "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores demográficos (tabla 30832) y umbrales relativos de renta (tabla 30829)",
-     "publisher": "Instituto Nacional de Estadística (INE)",
-     "license": "CC BY 4.0 (aviso legal del INE): reutilización comercial y no comercial citando la fuente como «Elaboración propia con datos del INE»; el INE no avala este mapa",
-     "vintage": "INE Atlas de Distribución de Renta de los Hogares, 2024",
-     "homepage": "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736177088&menu=ultiDatos&idp=1254735976608"
+    "datasets.0.source": "ine_adrh_indicadores",
+    "sources": {
+     "ine_adrh_indicadores": {
+      "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores demográficos (tabla 30832) y umbrales relativos de renta (tabla 30829)",
+      "publisher": "Instituto Nacional de Estadística (INE)",
+      "vintage": "INE Atlas de Distribución de Renta de los Hogares, 2024"
+     },
+     "ine_censo_formacion": {
+      "title": "Censo anual de población: población de 15 años o más por sexo y nivel de estudios (agrupado), tabla 66592",
+      "publisher": "Instituto Nacional de Estadística (INE)",
+      "vintage": "INE Censo anual de población, 1 de enero de 2024"
+     },
+     "educabase_escolarizacion": {
+      "title": "Tasa neta de escolaridad de menos de un año, de un año, a los 2 años y de 0 a 2 años, por sexo, comunidad autónoma y curso (Estadística de las Enseñanzas no universitarias)",
+      "publisher": "Ministerio de Educación, Formación Profesional y Deportes, Subdirección General de Estadística y Estudios (EducaJaxiPx; indicador E2.1 del Sistema estatal de indicadores de la educación del INEE)",
+      "vintage": "curso 2025-26 (avance)"
+     },
+     "ine_censo_edad": {
+      "title": "Censo anual de población: población por sexo y edad (grupos quinquenales), tabla 65034, contrastada con la tabla 1488",
+      "publisher": "Instituto Nacional de Estadística (INE)",
+      "vintage": "INE Censo anual de población (Sexo y edad), 1 de enero de 2026 (datos provisionales)"
+     }
     }
    }
   },
@@ -112,7 +127,15 @@
       "peers": "52 provinces with a value"
      }
     },
-    "datasets.age.method_text": "the mean of the hexes' values weighted by their residents (INE Padrón 1 January 2025 shared among the hexes as the population lens shares it); hexes without residents do not count"
+    "datasets.age.method_text": "the mean of the hexes' values weighted by their residents (INE Padrón 1 January 2025 shared among the hexes as the population lens shares it); hexes without residents do not count",
+    "datasets.age.source": {
+     "id": "ine_adrh_indicadores",
+     "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores demográficos (tabla 30832) y umbrales relativos de renta (tabla 30829)",
+     "publisher": "Instituto Nacional de Estadística (INE)",
+     "license": "CC BY 4.0 (aviso legal del INE): reutilización comercial y no comercial citando la fuente como «Elaboración propia con datos del INE»; el INE no avala este mapa",
+     "vintage": "INE Atlas de Distribución de Renta de los Hogares, 2024",
+     "homepage": "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736177088&menu=ultiDatos&idp=1254735976608"
+    }
    }
   },
   {
@@ -271,6 +294,10 @@
    },
    "result": {
     "matched": 11,
+    "method": {
+     "income": "resident_mean",
+     "age": "resident_mean"
+    },
     "rows.*.place.name": [
      "Madrid",
      "Illes Balears",
@@ -281,7 +308,6 @@
       "income": {
        "value": 19267,
        "display": "19,3 mil €",
-       "method": "resident_mean",
        "coverage": {
         "hexes_with_value": 93,
         "hexes": 93,
@@ -291,7 +317,6 @@
       "age": {
        "value": 42.876,
        "display": "42,9 años",
-       "method": "resident_mean",
        "coverage": {
         "hexes_with_value": 93,
         "hexes": 93,
@@ -303,7 +328,6 @@
       "income": {
        "value": 17162,
        "display": "17,2 mil €",
-       "method": "resident_mean",
        "coverage": {
         "hexes_with_value": 56,
         "hexes": 56,
@@ -313,7 +337,6 @@
       "age": {
        "value": 42.127,
        "display": "42,1 años",
-       "method": "resident_mean",
        "coverage": {
         "hexes_with_value": 56,
         "hexes": 56,
@@ -325,7 +348,6 @@
       "income": {
        "value": 16021,
        "display": "16 mil €",
-       "method": "resident_mean",
        "coverage": {
         "hexes_with_value": 69,
         "hexes": 69,
@@ -335,7 +357,6 @@
       "age": {
        "value": 42.674,
        "display": "42,7 años",
-       "method": "resident_mean",
        "coverage": {
         "hexes_with_value": 69,
         "hexes": 69,
@@ -488,7 +509,7 @@
    },
    "tool": "tres_ciudades_play",
    "arguments": {
-    "token": "P2-ehx0al-d8@0",
+    "token": "P3-qair8a-d8@0",
     "moves": [
      {
       "found": 2840
@@ -503,13 +524,13 @@
    },
    "result": {
     "over": true,
-    "score.total": 2520,
+    "score.total": 2627,
     "mark": {
      "versus_best_found": 0.162,
-     "best_total": 15572,
+     "best_total": 16186,
      "sentence": "Tu partida suma más del 16 % de los puntos de la mejor que encontró el juego."
     },
-    "website.url": "https://spainciv.djinnfoundry.com/#juego=partida&partida=P2-ehx0al-d8-f26w.g001"
+    "website.url": "https://spainciv.djinnfoundry.com/#juego=partida&partida=P3-qair8a-d8-f26w.g001"
    }
   },
   {
@@ -556,7 +577,7 @@
    },
    "tool": "unciv_state",
    "arguments": {
-    "game_id": "87ae3686-3895-4a31-b25e-3c8ef62d0c75"
+    "game_id": "9c3cecb0-eeb3-48d0-86ea-a9bb5e1876c0"
    },
    "result": {
     "agents_turn": true,
@@ -577,6 +598,7 @@
       "movement": 2,
       "health": 100,
       "actions": [
+       "Pillage",
        "Automate",
        "Fortify",
        "Explore",
@@ -612,7 +634,7 @@
    },
    "tool": "unciv_play_turn",
    "arguments": {
-    "game_id": "87ae3686-3895-4a31-b25e-3c8ef62d0c75",
+    "game_id": "9c3cecb0-eeb3-48d0-86ea-a9bb5e1876c0",
     "orders": [
      {
       "order": "research",
@@ -641,7 +663,7 @@
    },
    "tool": "unciv_state",
    "arguments": {
-    "game_id": "87ae3686-3895-4a31-b25e-3c8ef62d0c75"
+    "game_id": "9c3cecb0-eeb3-48d0-86ea-a9bb5e1876c0"
    },
    "result": {
     "turn": 1,
