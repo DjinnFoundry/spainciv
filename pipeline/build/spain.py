@@ -52,6 +52,7 @@ from . import spain_crime, spain_daily, spain_habitantes, spain_health, spain_lo
 from .spain_national import hexes_mean, national, residents_mean
 from . import spain_hacienda, spain_pmp
 from . import spain_deuda_anos
+from . import spain_empresas
 from . import spain_wellbeing
 from .spain_people import REQUIRES as PEOPLE_REQUIRES, people_lenses
 from .spain_fiesta import FIESTA_FILE, FIESTA_REQUIRES, fiesta_lenses
@@ -97,6 +98,8 @@ REQUIRES += spain_deuda_anos.SOURCES
 REQUIRES += spain_torres.PRODUCES  # the coastal watchtowers (the _torres interim)
 REQUIRES += spain_repoblacion.SOURCES
 PRODUCES += [f"{f}.json" for f in spain_deuda_anos.FILES]
+REQUIRES += spain_empresas.SOURCES
+PRODUCES += [f"{f}.json" for f in spain_empresas.FILES]
 REQUIRES += spain_escuela_infantil.SOURCES
 PRODUCES += [f"{spain_escuela_infantil.FILE}.json"]
 PRODUCES += [f"{spain_torres.FILE}.json"]
@@ -819,6 +822,8 @@ def build() -> None:
     lenses += great
     work_lenses, work_files = spain_trabajo.lenses(world, weights, pops)
     lenses += work_lenses
+    firms_lenses, firms_files = spain_empresas.build(padron, world, weights)  # after the labour lenses
+    lenses += firms_lenses
     lenses += spain_land.lenses(world, weights, world["counties"], pops)
     lenses += spain_zoning.lenses(world, weights, world["counties"], pops, proj, grid)
     election_lenses, election_doc, election_votes, election_shares = spain_elecciones.lenses(
@@ -856,7 +861,7 @@ def build() -> None:
     write_web(f"{spain_habitantes.FILE}.json", spain_habitantes.doc(people, owner, vintage(padron_p["vintage"])))
     for name, doc in {**hacienda_files, **pmp_files, **crop_files, **livestock_files, **health_files, **energy_files,
                       **wait_files, **longevity_files, **caza_files,
-                      spain_escuela_infantil.FILE: nursery_places, **torres_files}.items():
+                      spain_escuela_infantil.FILE: nursery_places, **torres_files, **firms_files}.items():
         write_web(f"{name}.json", doc)
     for name, doc in work_files.items():
         write_web(name, doc)

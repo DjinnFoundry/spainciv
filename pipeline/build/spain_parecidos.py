@@ -12,7 +12,8 @@ and licence of the lens itself:
 * `per_100k`: Σ the hexes' counts ÷ their residents × 100,000 (the Wikidata point counts).
 * `published`: the source's own province figure (PUBLISHED), for a lens whose hexes are drawn towards Spain's rate
   (oldest old, centenarians: spain_longevity), where a mean of the hexes would pull sparse provinces to the national
-  figure.
+  figure, or for a change whose province figure is the change of the province's own total (businesses,
+  spain_empresas), which a mean of its municipalities' rates is not.
 
 A province has a figure only when its hexes with a value hold COVERAGE of its residents (of its land hexes, on the
 `hexes` basis), so a few border hexes never stand for a province. Every other lens of PUBLISHED measures the method
@@ -68,6 +69,7 @@ PUBLISHED = {
     "oldest_old": ("ine_censo_edad", oldest_old_index),
     "centenarians": ("ine_censo_edad",
                      lambda row: ages_from(row, CENTENARIAN_FROM) / row["total"] * CENTENARIAN_PER if row.get("total") else None),
+    "empresas_saldo": ("ine_dirce_municipios", lambda row: row["total"][-1] / row["total"][0] - 1),  # E698
 }
 REQUIRES = ["lenses.json", "states.json", "world.json", "habitantes.json", "siane", "ine_padron",
             *dict.fromkeys(src for src, _ in PUBLISHED.values())]
@@ -95,7 +97,7 @@ LENSES = {
         "payment_period", "registered_unemployment", "affiliates", "land_value", "ponencia_age", "plan_age",
         "participacion", "fragmentacion", "apellidos_diez", "irpf", "irpf_share", "wage", "wage_share",
         "despensa", "un_dia", "escuela_infantil"), "residents"),  # one figure per community, left out by the "community" rule
-    **dict.fromkeys(("oldest_old", "centenarians"), "published"),
+    **dict.fromkeys(("oldest_old", "centenarians", "empresas_saldo"), "published"),
     **dict.fromkeys((
         "forest", "farmland", "developed", "wind_speed", "solar_ghi", "irrigable", "livestock", "suelo_urbano",
         "suelo_urbanizable", "rural_value", "wildfires", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
