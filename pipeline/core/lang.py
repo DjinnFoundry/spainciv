@@ -99,6 +99,13 @@ def num(x: float, decimals: int | None = None, lang: str = "es") -> str:
     return whole.replace(",", ".") + ("," + frac if frac else "")
 
 
+def clock(minutes: float) -> str:
+    """Minutes after midnight as a time of day, "14:40", rounded to the minute: the same in both languages (as
+    web/js/format.js clock)."""
+    m = round(minutes) % 1440
+    return f"{m // 60:02d}:{m % 60:02d}"
+
+
 def pct(x: float, decimals: int = 0, lang: str = "es") -> str:
     """A share as a percentage: "12,5 %" (Spanish, with a space), "12.5%" (English)."""
     return f"{num(x * 100, decimals, lang)}{'%' if lang == 'en' else ' %'}"

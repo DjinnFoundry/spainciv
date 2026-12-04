@@ -244,7 +244,7 @@ def gold_texts(prefix: str, golds, line) -> dict[str, Text]:
 
 # --- the check -----------------------------------------------------------------------------------------------------------
 
-NUMBER = re.compile(r"\d[\d.,\u202f]*\d|\d")
+NUMBER = re.compile(r"\d{1,2}:\d{2}|\d[\d.,\u202f]*\d|\d")  # a time of day ("14:40") is one number
 RUN_WORDS = {lang: {w.lower() for w in (*WORDS[lang].values(), *SCALE_WORDS[lang]) if " " not in w} for lang in WORDS}
 RUN_JOINERS = {"y", "and"}  # "treinta y cinco", "a hundred and five": one number
 REGION_NAMES = {code: {*COMMUNITY_NAMES[code].values(), *COMMUNITY_SHORT_NAMES[code].values()}
@@ -359,7 +359,8 @@ def _shared_problems(text: str, lang: str) -> list[str]:
 
 def web_problems(text: str, lang: str) -> list[str]:
     """What breaks the web's game-text rules in `text` (DECISIONS E368): an expedition card's sentence, an advisor's
-    line, a request. At most one number (years and unit phrases such as "por cada mil" or "100 Mbps" apart); no
+    line, a request. At most one number (years and unit phrases such as "por cada mil" or "100 Mbps" apart; a time of
+    day, to ten minutes, is one); no
     decimal, unless the figure is below one or a change in points below ten; no unrounded figure of three significant digits or more; no "X de los Y",
     more than MAX_REGIONS regions, exact «España: N» line, UNESCO criteria list or AI-slop pattern. Empty when it
     passes."""
@@ -371,6 +372,10 @@ def web_problems(text: str, lang: str) -> list[str]:
     decimal, thousands = (r"\d,\d", ".") if lang == "es" else (r"\d\.\d", ",")
     for m in NUMBER.finditer(plain):
         token = m.group()
+        if re.fullmatch(r"\d{1,2}:\d{2}", token):  # a time of day says itself to ten minutes ("hacia las 14:40")
+            if not token.endswith("0"):
+                out.append(f"an unrounded time: {token}")
+            continue
         if lang == "es" and re.fullmatch(r"\d{1,3}(\.\d{3})+", token) or lang == "en" and re.fullmatch(r"\d{1,3}(,\d{3})+", token):
             digits = token.replace(thousands, "")
         elif re.search(decimal, token):

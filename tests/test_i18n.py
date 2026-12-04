@@ -633,6 +633,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Proyecciones de Población|Estadística continua de población|Apellidos y nombres más frecuentes|"
                    r"Estadística de nacimientos|Nacimientos según el nombre del nacido|Nombres más frecuentes por fecha de nacimiento|"
                    r"Encuesta de Condiciones de Vida|"
+                   r"Encuesta de Empleo del Tiempo|"
                    r"Revista de Historia Económica|"
                    r"Censos de Población y Viviendas|calidad_diferenciada_zonas|vino de pago|Vinos? de la Tierra|"
                    r"Estadística sobre actividades de I\+D|Relación con la actividad|Grandes Áreas Urbanas|"

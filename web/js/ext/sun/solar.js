@@ -138,10 +138,45 @@ function crossing(jd, lat, lon, rising, zenith = SUN_ZENITH) {
   return at(at(720 - 4 * lon));
 }
 
+/** Solar noon in minutes after 0h UTC of `day` at a longitude (degrees, east +): the latitude plays no part. */
+export const noonUTC = (day, lon) => crossing(julianDay(day), 0, lon, null);
+
 /** Sunrise, solar noon and sunset in minutes after 0h UTC of `day`, at latitude / longitude (degrees, east +). */
 export function sunTimesUTC(day, lat, lon) {
   const jd = julianDay(day);
-  return { sunrise: crossing(jd, lat, lon, true), noon: crossing(jd, lat, lon, null), sunset: crossing(jd, lat, lon, false) };
+  return { sunrise: crossing(jd, lat, lon, true), noon: noonUTC(day, lon), sunset: crossing(jd, lat, lon, false) };
+}
+
+/** Every day from `first` to `last`, both included. */
+export function daysFrom(first, last) {
+  const out = [];
+  for (let t = Date.UTC(first.y, first.m - 1, first.d), end = Date.UTC(last.y, last.m - 1, last.d); t <= end; t += 864e5) {
+    const d = new Date(t);
+    out.push({ y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() });
+  }
+  return out;
+}
+
+/** The mean solar noon over `days` at a longitude, in minutes after local midnight on the clock of each day (summer
+ *  time where it was in force), unrounded: what «La comida y el sol» (ext/unDia) sets the midday meal against. */
+export function meanNoon(days, lon, clock = OFFICIAL) {
+  const zone = zoneOf(lon);
+  let sum = 0;
+  for (const day of days) sum += noonUTC(day, lon) + clockOf(zone, day, clock).offset * 60;
+  return sum / days.length;
+}
+
+/** meanNoon for many longitudes over the same days. The noon is 720 − 4·lon minus the equation of time on the UTC
+ *  clock, so over the days meanNoon + 4·lon is one constant per clock zone (the equation of time barely moves in the
+ *  minutes a few degrees shift the noon: thousandths of a minute across the peninsula); each zone's constant is worked
+ *  out once, at the first longitude asked there, and every other longitude costs one subtraction. */
+export function meanNoonOf(days, clock = OFFICIAL) {
+  const base = {};
+  return (lon) => {
+    const zone = zoneOf(lon);
+    base[zone] ??= meanNoon(days, lon, clock) + 4 * lon;
+    return base[zone] - 4 * lon;
+  };
 }
 
 /** The latest sunrise of January of `year` at a place, in minutes after 0h UTC: {minutes, day} (the day of the month).

@@ -118,6 +118,12 @@ class CheckTest(unittest.TestCase):
             self.assertEqual(copy.web_problems(text, lang), [], text)
         self.assertEqual(copy.web_problems("Treinta incendios en diez años.", "es"), ["2 numbers"])
 
+    def test_a_time_of_day_is_one_figure_to_ten_minutes(self):
+        self.assertEqual(copy.web_problems("En España se come hacia las 14:40 en invierno y en verano.", "es"), [])
+        self.assertEqual(copy.web_problems("In Spain people eat around 14:40 in winter and in summer.", "en"), [])
+        self.assertEqual(copy.web_problems("Se come hacia las 14:39.", "es"), ["an unrounded time: 14:39"])
+        self.assertEqual(copy.web_problems("A las 14:40 comen cuatro millones.", "es"), ["2 numbers"])
+
     def test_a_change_in_points_below_ten_keeps_its_decimal(self):
         self.assertEqual(copy.web_problems("Los embalses han subido 2,9 puntos.", "es"), [])
         self.assertEqual(copy.web_problems("The reservoirs rose 1.5 points.", "en"), [])

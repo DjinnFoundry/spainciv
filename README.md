@@ -56,6 +56,11 @@ lists the public data behind the map.
 - **Government**: life satisfaction and trust in others by autonomous community (INE Living Conditions Survey),
   coloured by whether each is above or below the rest of Spain beyond the survey's 95% margin, with its share, sample
   and margin in the tooltip; Ceuta and Melilla stay blank, their samples too small.
+- **A day in Spain**: what people do at each ten minutes of the day by autonomous community (asleep, eating, working,
+  watching TV), from INE's Time Use Survey 2009-2010 microdata, with margins and a play through the day; and the
+  midday meal against the sun: Madrid's mean solar noon goes from about 13:30 in winter to about 14:15 in summer
+  while the meal stays around 14:40
+  ([#lens=un_dia&rutina_ver=sol](https://spainciv.djinnfoundry.com/#lens=un_dia&rutina_ver=sol)).
 - **Reservoirs**: the water in each basin week by week since 1988, from the Boletín Hidrológico (MITECO), with a ring
   per reservoir, the series' lowest and highest weeks and a year-by-year play
   ([#lens=embalses](https://spainciv.djinnfoundry.com/#lens=embalses&semana=1995-11-07)).

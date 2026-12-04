@@ -11,7 +11,7 @@ survey speaks for. Two inputs per measure:
 * The public microdata of YEAR (datos_<YEAR>.zip: the household register ECV_Td with DB040, the NUTS 2 region, and the
   personal file ECV_Tp with PB040, the cross-sectional weight of every person aged 16 and over, and the two scores with
   their flags). From them, our own estimate of each share, its sample (people and households) and a standard error,
-  `estimate()`: a linearised ratio with households as clusters. `process` fails if a community's own estimate is more
+  `survey.estimate()`: a linearised ratio with households as clusters. `process` fails if a community's own estimate is more
   than TOLERANCE from INE's table, which checks both the method and the NUTS 2 → community table (NUTS2).
 * The design effect. The public file has no strata or primary sampling units (no DB050, DB060), so the household
   error leaves out the clustering of the census sections and is too small. INE reports to Eurostat the standard
@@ -38,12 +38,12 @@ from ...core.source import Source, SourceInfo
 from ...core.xlsx import sheets
 from .ine import CSV, LICENSE, number, read_rows, split_geo
 from .provinces import COMMUNITIES
+from .survey import Z, estimate
 from .tls import GLOBALSIGN_R46
 
 YEAR = 2025
 SERIES_FROM = 2021  # the yearly series the tooltip prints (the survey asked it in 2013 and 2018, then every year)
 CUT = 7  # "alta o muy alta": 7 to 10 out of 10 (the tables' note)
-Z = 1.96  # a 95 % margin is Z standard errors
 TOLERANCE = 0.001  # 0.1 points: INE publishes one decimal (71.65 shows as 71.6)
 MICRODATA = "https://www.ine.es/ftp/microdatos/ecv/ecv_b2013/datos_{year}.zip"
 # measure → (INE table, ECV variable)
@@ -63,26 +63,6 @@ NUTS2 = {
     "ES63": "18", "ES64": "19", "ES70": "05",
 }
 NATION = "nation"
-
-
-def estimate(people) -> dict:
-    """The weighted share of people with y = 1 (or the weighted mean of any y) and its standard error, from (household,
-    weight, y) triples.
-
-    share p = Σ w·y / Σ w. Each household h adds z_h = Σ_{i∈h} w_i·(y_i − p); with m households,
-    V = m / (m − 1) · Σ z_h² / (Σ w)² (the with-replacement ultimate-cluster variance of a ratio, households as
-    clusters), se = √V. Also n (people) and households."""
-    by_household: dict[str, list[tuple[float, int]]] = defaultdict(list)
-    for household, w, y in people:
-        by_household[household].append((w, y))
-    m = len(by_household)
-    if m < 2:
-        raise ValueError(f"an estimate needs two households or more, got {m}")
-    total = sum(w for rows in by_household.values() for w, _ in rows)
-    p = sum(w * y for rows in by_household.values() for w, y in rows) / total
-    z2 = sum(sum(w * (y - p) for w, y in rows) ** 2 for rows in by_household.values())
-    return {"share": p, "se": math.sqrt(m / (m - 1) * z2 / total ** 2),
-            "n": sum(len(rows) for rows in by_household.values()), "households": m}
 
 
 def design_effect(annex: dict[str, dict], ours: dict[str, dict]) -> dict:

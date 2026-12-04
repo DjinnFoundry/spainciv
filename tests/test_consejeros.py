@@ -621,6 +621,7 @@ class BuiltDataTest(unittest.TestCase):
             "airports": lambda: sum(a["enplanements"] for a in raw("infrastructure.json")["airports"]),
             "tren_gana": lambda: self.tren_coche({0, 1}),
             "coche_gana": lambda: self.tren_coche({3, 4}),
+            "lunch_clock": lambda: raw("un_dia.json")["lunch"]["ES"]["summer"]["centre"],
         }[fam]()
 
     @staticmethod
@@ -689,6 +690,8 @@ class BuiltDataTest(unittest.TestCase):
         for doc in self.docs.values():
             for line in every_line(doc):
                 m = C.MEASURES[line["measure"]]
+                if m.fmt == "clock":  # a time of day: test_the_meal_time_is_both_seasons_to_ten_minutes
+                    continue
                 for lang in LANGS:
                     text = line["text"][lang]
                     word, n = read_figure(text[:1].lower() + text[1:], lang)  # a line may open with its figure
@@ -706,6 +709,19 @@ class BuiltDataTest(unittest.TestCase):
                     if m.fmt == "signed1":
                         self.assertEqual(("subido" in line["text"][lang] or "grown" in line["text"][lang]),
                                          line["value"] > 0, msg)
+
+    def test_the_meal_time_is_both_seasons_to_ten_minutes(self):
+        """Jorge Juan's meal line (nat.lunch_clock) says a time both of Spain's seasonal meal centres round to, within
+        five minutes of each, and opens «Un día en España» on «La comida y el sol»."""
+        lunch = raw("un_dia.json")["lunch"]["ES"]
+        line = next(x for x in every_line(self.docs["explorer"]) if x["measure"] == "nat.lunch_clock")
+        said = C.say_value("clock", line["value"])
+        h, mi = map(int, said["es"].split(":"))
+        for season in ("summer", "winter"):
+            self.assertLessEqual(abs(h * 60 + mi - lunch[season]["centre"]), 5, season)
+        for lang in LANGS:
+            self.assertIn(f"{said[lang]} ", line["text"][lang])
+        self.assertEqual((line["character"], line["open"]), ("jorge-juan", {"lens": "un_dia", "rutina_ver": "sol"}))
 
     def test_no_two_lines_of_a_ministry_say_the_same_figure(self):
         for key, doc in self.docs.items():

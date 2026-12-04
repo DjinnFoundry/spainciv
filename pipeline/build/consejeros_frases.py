@@ -457,10 +457,10 @@ TEMPLATES = {
     ],
     # --- Explorador -----------------------------------------------------------------------------------------------
     "jorge-juan": [
-        T("Medí un grado de meridiano; ahora mido otra cosa: el área urbana de {lugar} tiene {valor} residentes, la "
-          "mayor de todas; la más pequeña es la de {otro_lugar}.",
-          "I measured a degree of meridian; now I measure something else: the {lugar} urban area has {valor} "
-          "residents, the largest of all; the smallest is that of {otro_lugar}.", "city.population", vs="min"),
+        T("Medí la Tierra por el Sol, pero la mesa no lo sigue: en España se come hacia las {valor} en invierno y en "
+          "verano, cambie o no la hora.",
+          "I measured the Earth by the sun, but the table does not follow it: in Spain people eat around {valor} in "
+          "winter and in summer, whether the clocks change or not.", "nat.lunch_clock", "national"),
         T("Sé lo que vale un grado de longitud en el reloj: en {lugar}, en invierno, la hora oficial va {valor} "
           "minutos por delante del Sol; donde menos, en {otro_lugar}.",
           "I know what a degree of longitude does to a clock: in {lugar}, in winter, official time runs {valor} "

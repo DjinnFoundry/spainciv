@@ -1231,6 +1231,17 @@ const RAW = {
       T('M5.4 11.2h13.2v2.2H5.4Z'), T('M5.4 15.6h8.6v2.2H5.4Z'),
     ],
   },
+  'l-clock': {
+    // a wall clock at half past two («Un día en España»): the minute hand down, the hour hand past the two, the hour
+    // marks, and the edge of a table under it
+    bg: '#2e4a6a',
+    paths: [
+      F(circle(12, 10.4, 8.4)),
+      D('M12 10.4v5M12 10.4l3.9-1', 1.6),
+      D('M12 3.4v1M12 16.4v1M5 10.4h1M18 10.4h1', 1.1),
+      TS('M5.4 21.4h13.2', 1.6),
+    ],
+  },
   'l-balneario': {
     // a spout from a stone wall pouring into a basin, with two curls of steam over the water («Balnearios del Imserso»)
     bg: '#6a4e2e',
