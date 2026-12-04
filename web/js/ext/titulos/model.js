@@ -29,13 +29,14 @@ export const yearDomain = (doc) => [+doc.window.from.slice(0, 4), +doc.window.to
 export const fold = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** The indices of the titles whose name or municipality holds every word of the query, in file order. */
+/** The indices of the titles where every word of the query starts a word of the name or the municipality, in file
+ *  order: «alba» finds Alba de Yeltes, not Grijalba. */
 export function search(titles, query) {
   const words = fold(query).split(" ").filter(Boolean);
   const out = [];
   titles.forEach((x, k) => {
-    const hay = fold(`${x.name} ${x.municipality}`);
-    if (words.every((w) => hay.includes(w))) out.push(k);
+    const hay = fold(`${x.name} ${x.municipality}`).split(" ");
+    if (words.every((w) => hay.some((h) => h.startsWith(w)))) out.push(k);
   });
   return out;
 }
@@ -43,9 +44,10 @@ export function search(titles, query) {
 /** Slug → index of the title, for #titulo=<slug>. */
 export const bySlug = (titles) => new Map(titles.map((x, k) => [x.slug, k]));
 
-/** The tooltip's line of a title: t("titulos.tip", …) with its name, number of cartas and the year of the latest. */
+/** The tooltip's line of a title: t("titulos.tip", …) with its name, its municipality (a hex's header may name
+ *  another), its number of cartas and the year the latest was published. */
 export const tipLine = (x, t, int = String) =>
-  t("titulos.tip", { name: x.name, n: x.cartas.length, count: int(x.cartas.length), year: latestYear(x) });
+  t("titulos.tip", { name: x.name, muni: x.municipality, n: x.cartas.length, count: int(x.cartas.length), year: latestYear(x) });
 
 /** The tooltip lines of a hex: one per title (at most `max`, then how many more). */
 export function tipLines(titles, ks, t, int = String, max = 6) {

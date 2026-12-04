@@ -7,8 +7,9 @@
 //   lens "titulos_ultima": the year of the latest Carta de Sucesión among the hex's titles, over the fixed domain of
 //     the window (1960 to the last summary read)
 //   mode "titulos" (app/lensPanel.js, both lenses): the switch between the two, the colour key on phones, cartas per
-//     year over every title, the titles on the map with a search (a click flies to the hex; each carta links to its
-//     page in the BOE), and the fold with the exact figures, how they are counted, what is left out and the citation
+//     year over every title (the first and last years marked as partial), the titles on the map with a search (the
+//     first LIMIT rows until «show all»; a click flies to the hex; each carta links to its page in the BOE), and the
+//     fold with the exact figures, how they are counted, what is left out and the citation
 //   URL hash: #lens=titulos or #lens=titulos_ultima, and titulo=<slug> for one title (opens the panel on it)
 // titulos.json loads the first time a lens or the panel opens. The lenses are painted once with refreshLens() only (A18
 // and A26 stay intact). No person is named anywhere: the dignity, not the holder. The rules live in model.js.
@@ -16,7 +17,7 @@ import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { creditsBelowTopBar, FEW_SCALE, flyToCells } from "../../app/flyToCells.js";
 import * as M from "./model.js";
 
 const FILE = "titulos";
@@ -24,11 +25,11 @@ const MODE = "titulos";
 const COUNT = "titulos";
 const LAST = "titulos_ultima";
 const KEY = "titulo";
-const FLY_SCALE = 2.4; // css px per km at most when a title's hex flies into view
+const LIMIT = 50; // rows listed before «show all», so the fold stays within reach on a phone
 const LAW_URL = (id) => `https://www.boe.es/buscar/act.php?id=${encodeURIComponent(id)}`;
-// Heraldic blue to gold for the count (apart from the battles' magenta and ember just before it in the picker); deep
+// Pale gold to heraldic red for the count, so the hexes with one title (most of them) stand out on the dark map; deep
 // violet to pale rose for the year, the latest years the lightest.
-const RAMP = ["#22315e", "#2c4f8a", "#3f78a8", "#7aa6b0", "#c8c07e", "#f2d66b"];
+const RAMP = ["#f6e7a1", "#f2c45a", "#e8913a", "#d4572e", "#a8283a"];
 const RAMP_YEAR = ["#2b1f4f", "#4a3479", "#70509c", "#9c77b6", "#c9a6cf", "#f3dfe9"];
 
 export function install(app) {
@@ -38,15 +39,16 @@ export function install(app) {
   const shared = { group: anchor?.group ?? "heritage", emoji: "👑", source: "boe_titulos", higher_is: "neutral",
     values: new Array(n).fill(null), null_label: t("titulos.loading") };
   const countLens = { ...shared, id: COUNT, name: t("titulos.lens"), heading: t("titulos.heading"), format: "int",
-    unit: t("titulos.unit"), unit_one: t("titulos.unitOne"), scale: "log", domain: [1, 2], ramp: RAMP,
+    unit: t("titulos.unit"), unit_one: t("titulos.unitOne"), scale: "log", domain: [1, 2], bounded: true, ramp: RAMP,
     description: t("titulos.desc") };
+  // Both domains are the values' own range (1 to the most on a hex; the window's years), so no ≤ / ≥ on the key.
   const lastLens = { ...shared, id: LAST, name: t("titulos.last.lens"), heading: t("titulos.last.heading"), format: "year",
-    scale: "linear", domain: [1960, 2026], ramp: RAMP_YEAR, description: t("titulos.last.desc") };
+    scale: "linear", domain: [1960, 2026], bounded: true, ramp: RAMP_YEAR, description: t("titulos.last.desc") };
   app.addLens(countLens, { after: anchor?.id });
   app.addLens(lastLens, { after: COUNT });
   const ours = (l) => l === countLens || l === lastLens;
 
-  let doc = null, labels = null, slugs = null, sel = null, wanted = null, mark = null, token = 0, el = {};
+  let doc = null, labels = null, slugs = null, sel = null, wanted = null, mark = null, token = 0, el = {}, all = false;
 
   const message = (dock, key) => {
     dock.innerHTML = `${panelHead(t("titulos.lens"), t("titulos.close"))}<p class="muted">${esc(t(key))}</p>`;
@@ -62,6 +64,7 @@ export function install(app) {
       unmark();
       sel = null;
       wanted = null;
+      all = false;
       el = {};
     },
   });
@@ -100,8 +103,12 @@ export function install(app) {
   /** Fly to title k's hex and mark its row (`write`: and put it in the URL). */
   function show(k, write = true) {
     sel = k;
-    mark = flyToCells(app, [doc.titles[k].cell], FLY_SCALE);
+    mark = flyToCells(app, [doc.titles[k].cell], FEW_SCALE, { padTop: 24 + creditsBelowTopBar(app) });
     panel.dock?.querySelectorAll("[data-k][aria-current]").forEach((r) => r.removeAttribute("aria-current"));
+    if (el.list && !el.list.querySelector(`[data-k="${k}"]`)) {
+      all = true; // a title past the first rows (a link to it): list them all
+      list();
+    }
     const row = panel.dock?.querySelector(`[data-k="${k}"]`);
     row?.setAttribute("aria-current", "true");
     row?.scrollIntoView?.({ block: "nearest" });
@@ -142,10 +149,13 @@ export function install(app) {
     if (!dock || !doc) return;
     const T = doc.totals, iv = doc.interval, years = M.bars(doc.per_year);
     const top = Math.max(1, ...years.map(([, c]) => c)), peak = years.find(([, c]) => c === top);
-    const rects = years.map(([, c], i) => (c ? `<rect x="${i}" y="${40 - (c / top) * 40}" width="0.9" height="${(c / top) * 40}"/>` : "")).join("");
     const from = years[0][0], to = years[years.length - 1][0];
-    const day = (iso) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-      .format(new Date(iso + "T00:00:00Z"));
+    const dateText = (iso, opts) => new Intl.DateTimeFormat(country().locale, { ...opts, timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
+    const day = (iso) => dateText(iso, { day: "numeric", month: "long", year: "numeric" });
+    const dayMonth = (iso) => dateText(iso, { day: "numeric", month: "long" });
+    // The first and last years are partial (the window opens on 1 September 1960 and ends on the last summary read).
+    const rects = years.map(([y, c], i) => (c ? `<rect x="${i}" y="${40 - (c / top) * 40}" width="0.9" height="${(c / top) * 40}"${
+      i === 0 || i === years.length - 1 ? ' class="tt-part"' : ""}><title>${esc(t("titulos.bar", { year: y, n: c, count: int(c) }))}</title></rect>` : "")).join("");
     const names = (list) => list.map((x) => x.name).join(", ");
     const province = (code) => app.w.raw.states.find((s) => s.fips === code.slice(0, 2))?.name ?? code;
     const ambiguous = doc.ambiguous.map((a) => `${a.name} (${a.munis.map(province).join(", ")})`).join(", ");
@@ -155,31 +165,38 @@ export function install(app) {
         <button type="button" class="tl-btn" data-lens="${COUNT}">${esc(t("titulos.view.count"))}</button><button type="button" class="tl-btn" data-lens="${LAST}">${esc(t("titulos.view.last"))}</button></div>
       ${panelKey()}
       <p class="tl-note">${esc(t("titulos.lead", { placed: int(T.placed), titles: int(T.titles) }))}</p>
+      <p class="tl-note">${esc(t("titulos.exact.warning"))}</p>
       <h3 class="tl-h3">${esc(t("titulos.perYear"))}</h3>
-      <div class="tl-strip"><svg viewBox="0 0 ${years.length} 40" preserveAspectRatio="none" role="img"
+      <div class="tl-strip tt-strip"><svg viewBox="0 0 ${years.length} 40" preserveAspectRatio="none" role="img"
         aria-label="${esc(t("titulos.strip", { from, to, peak: int(top), year: peak[0] }))}">${rects}</svg></div>
+      <div class="tt-axis muted"><span>${esc(t("titulos.axisFrom", { year: from, day: dayMonth(doc.window.from) }))}</span><span>${esc(t("titulos.axisTo", { year: to, day: dayMonth(doc.window.to) }))}</span></div>
       <p class="tl-note muted">${esc(t("titulos.stripNote", { from, to, peak: int(top), year: peak[0], cartas: int(T.cartas) }))}</p>
       <h3 class="tl-h3">${esc(t("titulos.list"))}</h3>
       <div class="ap-row"><input type="search" data-search autocomplete="off" spellcheck="false"
         placeholder="${esc(t("titulos.search"))}" aria-label="${esc(t("titulos.search"))}"></div>
       <p class="tl-note muted" data-found aria-live="polite"></p>
       <ol class="dk-list" data-list></ol>
+      <button type="button" class="tl-btn tt-all" data-all hidden></button>
       <details class="mu-details sl-fold"><summary>${esc(t("titulos.fold"))}</summary>
         <p class="tl-note">${esc(t("titulos.exact.orders", { orders: int(T.orders), parsed: int(T.parsed), overrides: int(T.overrides), cartas: int(T.cartas), titles: int(T.titles) }))}</p>
-        <p class="tl-note">${esc(t("titulos.exact.placed", { placed: int(T.placed), ambiguous: int(T.ambiguous), none: int(T.no_place) }))}</p>
+        <p class="tl-note">${esc(t("titulos.exact.placed", { titles: int(T.titles), suppressed: int(T.suppressed), placed: int(T.placed), ambiguous: int(T.ambiguous), none: int(T.no_place) }))}</p>
         ${doc.ambiguous.length ? `<p class="tl-note">${esc(t("titulos.exact.ambiguous", { list: ambiguous }))}</p>` : ""}
         ${doc.suppressed.length ? `<p class="tl-note">${esc(t("titulos.exact.suppressed", { n: doc.suppressed.length, count: int(doc.suppressed.length), list: names(doc.suppressed) }))}
           <a href="${esc(LAW_URL(doc.law))}" target="_blank" rel="noopener">${esc(t("titulos.exact.law"))}</a></p>` : ""}
-        <p class="tl-note">${esc(t("titulos.exact.left", { corrections: int(T.corrections), solicitudes: int(T.solicitudes), rehabilitations: int(T.rehabilitations), cancellations: int(T.cancellations) }))}</p>
-        ${iv.median != null ? `<p class="tl-note">${esc(t("titulos.exact.interval", { median: fmt(iv.median), q1: fmt(iv.q1), q3: fmt(iv.q3), n: int(iv.n) }))}</p>` : ""}
+        <p class="tl-note">${esc(t("titulos.exact.left", { corrections: int(T.corrections), solicitudes: int(T.solicitudes), rehabilitations: int(T.rehabilitations), cancellations: int(T.cancellations), dignities: int(T.dignities), other: int(T.other) }))}</p>
+        ${iv.median != null ? `<p class="tl-note">${esc(t("titulos.exact.interval", { median: fmt(iv.median), q1: fmt(iv.q1), q3: fmt(iv.q3), n: int(iv.n), titles: int(iv.titles) }))}</p>` : ""}
         <p class="tl-note">${esc(t("titulos.exact.window", { from: day(doc.window.from), to: day(doc.window.to) }))}</p>
         <p class="tl-note">${esc(t("titulos.exact.match"))}</p>
-        <p class="tl-note">${esc(t("titulos.exact.warning"))}</p>
+        <p class="tl-note">${esc(t("titulos.exact.same"))}</p>
         <p class="tl-note muted">${esc(doc.citation)} <a href="https://www.boe.es" target="_blank" rel="noopener">www.boe.es</a> · ${esc(t("titulos.exact.retrieved", { day: day(doc.retrieved) }))}</p>
       </details>`;
     const q = (s) => dock.querySelector(s);
-    el = { search: q("[data-search]"), found: q("[data-found]"), list: q("[data-list]") };
+    el = { search: q("[data-search]"), found: q("[data-found]"), list: q("[data-list]"), all: q("[data-all]") };
     el.search.oninput = () => list();
+    el.all.onclick = () => {
+      all = true;
+      list();
+    };
     el.list.onclick = (e) => {
       if (e.target.closest?.("a")) return; // a carta's link opens the BOE
       const r = e.target.closest?.("[data-k]");
@@ -195,9 +212,12 @@ export function install(app) {
   function list() {
     if (!el.list) return;
     const found = M.search(doc.titles, el.search.value || "");
-    const all = found.length === doc.titles.length;
-    el.found.textContent = all ? t("titulos.order") : t("titulos.found", { n: found.length, count: int(found.length) });
-    el.list.innerHTML = found.length ? found.map(row).join("") : `<li class="muted">${esc(t("titulos.empty"))}</li>`;
+    const whole = found.length === doc.titles.length, shown = all ? found : found.slice(0, LIMIT);
+    el.found.textContent = whole ? t("titulos.order") : found.length ? t("titulos.found", { n: found.length, count: int(found.length) }) : "";
+    el.found.hidden = !el.found.textContent;
+    el.list.innerHTML = found.length ? shown.map(row).join("") : `<li class="muted">${esc(t("titulos.empty"))}</li>`;
+    el.all.hidden = shown.length === found.length;
+    el.all.textContent = t("titulos.all", { n: found.length, count: int(found.length) });
     if (sel != null) el.list.querySelector(`[data-k="${sel}"]`)?.setAttribute("aria-current", "true");
   }
 

@@ -48,16 +48,18 @@ class ModelTest(unittest.TestCase):
 
     def test_tooltip_lines_in_both_languages(self):
         got = run("""
-            const x = { name: 'Marquesado de Ariza', cartas: [['1962-01-16', 'A', 'sucesion'], ['2019-05-10', 'B', 'cesion']] };
-            const one = { name: 'Condado de Cheste', cartas: [['1970-01-01', 'C', 'sucesion']] };
+            const x = { name: 'Marquesado de Ariza', municipality: 'Ariza', cartas: [['1962-01-16', 'A', 'sucesion'], ['2019-05-10', 'B', 'cesion']] };
+            const one = { name: 'Condado de Cheste', municipality: 'Cheste', cartas: [['1970-01-01', 'C', 'sucesion']] };
             speak('es');
             const es = [M.tipLine(x, t), M.tipLine(one, t)], more = M.tipLines(Array(9).fill(x), [0, 1, 2, 3, 4, 5, 6, 7, 8], t);
             speak('en');
             out({ es, more, en: [M.tipLine({ ...x, name: 'Marquessate of Ariza' }, t)] });
         """)
-        self.assertEqual(got["es"], ["Marquesado de Ariza: 2 cartas de sucesión desde 1960. La última, en 2019.",
-                                     "Condado de Cheste: 1 carta de sucesión desde 1960, en 1970."])
-        self.assertEqual(got["en"], ["Marquessate of Ariza: 2 letters of succession since 1960. The latest in 2019."])
+        self.assertEqual(got["es"], ["Marquesado de Ariza (Ariza): 2 cartas de sucesión desde 1960; la última, publicada "
+                                     "en el BOE en 2019.",
+                                     "Condado de Cheste (Cheste): 1 carta de sucesión, publicada en el BOE en 1970."])
+        self.assertEqual(got["en"], ["Marquessate of Ariza (Ariza): 2 letters of succession since 1960; the latest "
+                                     "published in the BOE in 2019."])
         self.assertEqual(len(got["more"]), 7)
         self.assertEqual(got["more"][-1], "y 3 títulos más")
 
@@ -74,6 +76,15 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["all"], len(doc()["titles"]))
         self.assertEqual(got["url"], "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2019-1")
         self.assertEqual(got["bars"], [[1960, 1], [1961, 2]])
+
+    def test_the_search_matches_the_start_of_a_word(self):
+        got = run("""
+            const titles = [{ name: 'Marquesado de Grijalba', municipality: 'Grijalba' },
+                            { name: 'Condado de Alba de Yeltes', municipality: 'Alba de Yeltes' },
+                            { name: 'Ducado de Montalbán', municipality: 'Montalbán' }];
+            out({ alba: M.search(titles, 'alba'), two: M.search(titles, 'alba yel'), inside: M.search(titles, 'jalba') });
+        """)
+        self.assertEqual(got, {"alba": [1], "two": [1], "inside": []})
 
     def test_slugs_are_unique_and_no_person_is_in_the_file(self):
         d = doc()
@@ -106,7 +117,7 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["opened"]["highlight"], [x["cell"]])
         self.assertIn(f"titulo={x['slug']}", got["opened"]["hash"])
         self.assertEqual(got["values"], len({t["cell"] for t in d["titles"]}))
-        self.assertTrue(any(line.startswith(x["name"] + ":") for line in got["tip"]), got["tip"])
+        self.assertTrue(any(line.startswith(f"{x['name']} ({x['municipality']}):") for line in got["tip"]), got["tip"])
 
     def test_the_latest_succession_lens_and_an_unknown_title(self):
         got = run_app(APP + """
