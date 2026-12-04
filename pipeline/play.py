@@ -670,14 +670,18 @@ def drought_fields(summary: dict, lang: str) -> dict:
     }
 
 
+OF = {"es": "{n} de {total}", "en": "{n} of {total}"}  # the aftermath table's provinces with a figure
+
+
 def aftermath_fields(summary: dict, lang: str) -> dict:
     """The fire aftermath's numbers for the page and the README as `lang` writes them, its table by year as rows of
-    cells (`aftermath_rows`), and the communities without a figure (`aftermath_unreported`) or without first and
-    second planting (`aftermath_no_split`) by year."""
+    cells (`aftermath_rows`, with the provinces that have a figure that year), and the communities without a figure
+    (`aftermath_unreported`) or without first and second planting (`aftermath_no_split`) by year."""
     a = summary["fire_aftermath"]
     n = lambda x: num(round(x), None, lang)
     rows = [[str(r["year"]), n(r["burnt_ha"]), n(r["protective_ha"] + r["productive_ha"]), n(r["productive_ha"]),
-             n(r["protective_ha"])] for r in a["by_year"]]
+             n(r["protective_ha"]), OF[lang].format(n=r["provinces_with_figure"], total=a["provinces"])]
+            for r in a["by_year"]]
 
     def by_year(key: str) -> str:
         return "; ".join(f"{r['year']}, {and_list([COMMUNITY_NAMES[c] for c in r[key]])[lang]}"
@@ -775,8 +779,7 @@ def replant_fields(summary: dict, lang: str) -> dict:
             "replant_terrains": pick(REPLANT_TERRAINS, lang), "replant_from": r["years"][0], "replant_to": r["years"][1],
             "replant_second": num(r["second_ha"], None, lang), "replant_split": num(split, None, lang),
             "replant_second_pct": pct(r["second_ha"] / split, 1, lang),
-            "replant_marras": num(r["replacement_ha"], None, lang), "replant_planted": num(r["planted_ha"], None, lang),
-            "replant_marras_pct": pct(r["replacement_ha"] / r["planted_ha"], 1, lang)}
+            "replant_marras": num(r["replacement_ha"], None, lang)}
 
 
 def markdown_rows(rows: list[list[str]]) -> str:

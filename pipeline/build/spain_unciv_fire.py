@@ -35,6 +35,7 @@ from collections import Counter
 from pathlib import Path
 
 from ..core.lang import tr
+from ..sources.es.repoblaciones import PROVINCE_LIST
 from . import unciv
 from . import game_copy as copy
 from . import unciv_events as ev
@@ -219,6 +220,7 @@ def aftermath(effis: dict, repoblaciones: dict) -> dict:
     rows = [{"year": y, "burnt_ha": round(burnt[y]),
              **{k: planted[str(y)][k] for k in ("total_ha", "protective_ha", "productive_ha", "farmland_ha",
                                                 "unreported", "no_split")},
+             "provinces_with_figure": len(PROVINCE_LIST) - len(planted[str(y)]["unreported_provinces"]),
              **({"rows_minus_total": planted[str(y)]["rows_minus_total"]} if "rows_minus_total" in planted[str(y)] else {})}
             for y in years]
     if any(r["protective_ha"] is None or r["productive_ha"] is None for r in rows):
@@ -234,6 +236,7 @@ def aftermath(effis: dict, repoblaciones: dict) -> dict:
                "every": copy.number_text(copy.one_in_count(share))}
     return {
         "years": [years[0], years[-1]], "planting_updated": repoblaciones["updated"], "burnt_ha": round(burnt_ha),
+        "provinces": len(PROVINCE_LIST),
         "replanted_ha": round(replanted),
         "protective_ha": round(protective), "productive_ha": round(productive), "farmland_ha": round(total("farmland_ha")),
         "per_season_burnt": round(burnt_ha / n), "per_year_replanted": round(replanted / n),

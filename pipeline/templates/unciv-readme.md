@@ -65,9 +65,11 @@ casillas: caerían en cientos de ellas y cada uno impediría una granja.
 Un trabajador puede «$replant_name_es» en $replant_terrains_es sin bosque, con $replant_tech_es y en
 $replant_turns_es turnos; al acabar, la casilla vuelve a ser bosque (en Unciv, un bosque talado no vuelve). Dato
 (Anuario de Estadística Forestal, $replant_from_es-$replant_to_es): de $replant_split_es ha repobladas con desglose,
-$replant_second_es ($replant_second_pct_es) fueron segunda repoblación, donde ya había bosque; y se repusieron las
-plantas secas en $replant_marras_es ha, el $replant_marras_pct_es de las $replant_planted_es ha repobladas.
-Convención: los turnos, la tecnología y que el bosque esté al terminar.
+$replant_second_es ($replant_second_pct_es) fueron segunda repoblación, donde ya había bosque (varias comunidades lo
+declaran todo de un solo tipo); y se repusieron las plantas que no arraigaron, de ese año o de otros, en
+$replant_marras_es ha de repoblación protectora y productora. No en colinas de desierto ni de nieve. Convención: los
+turnos, la tecnología y que el bosque esté al terminar; talar ese bosque da producción como cualquier otro, y el ciclo
+se puede repetir.
 
 ### Temporada de incendios
 
@@ -100,11 +102,11 @@ Convención: cuando puede pagar y no tiene una repoblación pendiente, la IA eli
 (recuperarse solo $aftermath_ai_natural_es, madera $aftermath_ai_productive_es, suelo $aftermath_ai_protective_es); el precio,
 los plazos y los premios son del juego.
 
-| Año | Quemado (ha) | Repoblado (ha) | Madera (ha) | Protectora (ha) |
-|---|---|---|---|---|
+| Año | Quemado (ha) | Repoblado (ha) | Madera (ha) | Protectora (ha) | Provincias con cifra |
+|---|---|---|---|---|---|
 $aftermath_rows_es
 
-Sin ninguna provincia con cifra: $aftermath_unreported_es. Sin desglose entre primera y segunda repoblación:
+Una provincia sin cifra un año no suma nada y no se rellena. Sin ninguna provincia con cifra: $aftermath_unreported_es. Sin desglose entre primera y segunda repoblación:
 $aftermath_no_split_es.
 
 ### La escalera de las fiestas
@@ -215,9 +217,11 @@ on hundreds of them and each would bar a farm.
 A worker can “$replant_name_en” on $replant_terrains_en with no forest, with $replant_tech_en and in $replant_turns_en
 turns; when the work ends the tile is forest again (in Unciv a felled forest never comes back). Data (Anuario de
 Estadística Forestal, $replant_from_en-$replant_to_en): of $replant_split_en ha planted with the split,
-$replant_second_en ($replant_second_pct_en) were second planting, where there was forest before; and dead plants were
-replaced on $replant_marras_en ha, $replant_marras_pct_en of the $replant_planted_en ha planted. Convention: the turns,
-the technology and the forest being there when the work ends.
+$replant_second_en ($replant_second_pct_en) were second planting, where there was forest before (several communities
+report all of theirs as one type); and plants that did not take, that year or earlier, were replaced on
+$replant_marras_en ha of protective and productive planting. Not on desert or snow hills. Convention: the turns, the
+technology and the forest being there when the work ends; felling that forest gives production like any other, and
+the loop can be repeated.
 
 ### Fire season
 
@@ -249,11 +253,11 @@ does not count. Convention: when it can pay and has no planting pending, the AI 
 (recover $aftermath_ai_natural_en, timber $aftermath_ai_productive_en, soil $aftermath_ai_protective_en); the price,
 the delays and the rewards are the game's.
 
-| Year | Burnt (ha) | Planted (ha) | Timber (ha) | Protective (ha) |
-|---|---|---|---|---|
+| Year | Burnt (ha) | Planted (ha) | Timber (ha) | Protective (ha) | Provinces with a figure |
+|---|---|---|---|---|---|
 $aftermath_rows_en
 
-With no province with a figure: $aftermath_unreported_en. Without first and second planting apart:
+A province with no figure in a year adds nothing and is not filled in. With no province with a figure: $aftermath_unreported_en. Without first and second planting apart:
 $aftermath_no_split_en.
 
 ### The fiestas ladder

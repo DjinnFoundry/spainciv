@@ -5,7 +5,8 @@ The communities report what they planted (repoblaciones), by aim: productive (pr
 and protective (protectora: soil, water, the stand), each split into first planting (primera repoblación, «sobre
 superficie no arbolada») and second (segunda, «sobre superficie ya arbolada, aunque pudiera estar temporalmente
 desarbolada por incendios, cortas, desastres naturales»); the afforestation of farmland apart; and, in a second table,
-the replacement of plants that did not survive (reposición de marras). Definitions: the statistic's Memoria, p. 5.
+the replacement of plants that did not survive (reposición de marras), by the same aims. Definitions: the statistic's
+Memoria, p. 5 (DAM + "5021estadisticaanualdeproyectosyactuacionesforestales_metodologia_tcm30-137352.pdf").
 
 * **The sheet** is the one whose name starts "1. RESUMEN REPOBLACIONES" (2024 adds the year). It holds two tables, each
   under a header row that starts "COMUNIDAD AUTÓNOMA": planting, then reposición de marras. The row under the planting
@@ -21,11 +22,17 @@ the replacement of plants that did not survive (reposición de marras). Definiti
   it; "…" is no figure (País Vasco 2024 gives its totals by aim but no first and second planting). A province with no
   row has no figure. A province listed twice fails, unless the repeat is all zeros (the 2021 marras table lists
   Granada twice with zeros).
+* **Marras** is read as its total and as `replacement_forest_ha`, its protective plus productive columns: the
+  replacement on forest planting, without the one on farmland afforestation (most of the total, from its 1990s and
+  2000s plantings). It replaces plants that failed in that year's planting or an earlier one.
 * **Checks**: per column, the province rows add up to the final total row within TOLERANCE_HA ("…" counting as 0 on
   both sides), and within a province first plus second planting make the aim's total. EXPLAINED lists the years where
   the total does not add up, with the reason; such a year keeps its differences in `rows_minus_total`, and a listed
-  year that adds up fails too, so the list never goes stale. Spain's figures are always the sum of the province rows,
-  never the sheet's total row.
+  year that adds up fails too, so the list never goes stale. Within a province row, the total must be protective plus
+  productive plus farmland; ROWS_EXPLAINED lists the rows where it is not (kept in `row_total_off`, stale entries
+  fail too). Spain's figures are always the sum of the province rows, never the sheet's total row.
+* **Gaps**: `unreported` lists the communities with no province with a figure, `unreported_provinces` every province
+  without one (no row, an empty row, or marras only), so a community with a single province reported shows its gaps.
 
 Each workbook's update date is the server's Last-Modified, which the licence asks to keep; `process` fails without
 it.
@@ -56,7 +63,6 @@ URLS = {
     2024: (DAM + "aef/aef2024/datos-desglosados/AEF_2024_REPOBLACIONES.xlsx", PAGES + "aef-2024-datos-desglosados.html"),
 }
 HOMEPAGE = PAGES + "aef-2024-datos-desglosados.html"
-METHOD = DAM + "5021estadisticaanualdeproyectosyactuacionesforestales_metodologia_tcm30-137352.pdf"
 SHEET = "1. RESUMEN REPOBLACIONES"
 HEADER = "COMUNIDAD AUTÓNOMA"
 FINAL_TOTALS = {"Total", "Total general"}
@@ -72,18 +78,28 @@ PLANTING = {
     "protective_ha": lambda h: h.startswith("Total Protectora"),
     "total_ha": lambda h: re.fullmatch(r"Total( \(ha\)| general)", h) is not None,
 }
-MARRAS = {"replacement_ha": PLANTING["total_ha"]}
+# The marras table's columns: its aims (headers with or without " (ha)") and its total.
+MARRAS = {"productive": lambda h: re.fullmatch(r"Productora( \(ha\))?", h) is not None,
+          "protective": lambda h: re.fullmatch(r"Protectora( \(ha\))?", h) is not None,
+          "replacement_ha": PLANTING["total_ha"]}
 AIMS = ("productive", "protective")
 FIGURES = ("protective_ha", "productive_ha", "farmland_ha", "total_ha", "second_ha", "first_ha")
-CHECKED = (*FIGURES, "replacement_ha")  # the columns whose rows must add up to the total row
+REPLACEMENT = ("replacement_ha", "replacement_forest_ha")
+CHECKED = (*FIGURES, *REPLACEMENT)  # the columns whose rows must add up to the total row
 # Ceuta and Melilla (INE communities 18 and 19) are never in the statistic, so they are not listed as unreported.
 COMMUNITIES = sorted({c for c in COMMUNITY_OF.values() if c not in ("18", "19")})
+PROVINCE_LIST = sorted(p for p, c in COMMUNITY_OF.items() if c not in ("18", "19"))
 # Years whose final total row is not the sum of the province rows, and why (read in the sheets).
 EXPLAINED = {
     2020: "the total rows of both tables include MITECO's estimate for Asturias, which sent no statistics for 2020 (the "
           "sheet's note); its province row is empty",
     2023: "the marras table's total row leaves out Aragón (93.58 ha) and La Rioja (107.37 ha) from its protective "
           "column and its total, though both have their rows and their own total rows",
+}
+# (year, INE code) of the province rows whose total is not protective plus productive plus farmland, and why.
+ROWS_EXPLAINED = {
+    (2021, "33"): "Asturias's total, 3,216.02 ha, is 1,133.28 ha more than its parts (2,082.74); the sheet's total row "
+                  "carries the same surplus and does not say where it belongs",
 }
 
 
@@ -134,6 +150,27 @@ def planting_row(r: list, cols: dict, where: str) -> dict:
     else:
         out["first_ha"], out["second_ha"] = split[0] + split[2], split[1] + split[3]
     return out
+
+
+def marras_row(r: list, cols: dict, where: str) -> dict:
+    """A province's marras row → {replacement_ha: its total, replacement_forest_ha: protective plus productive}."""
+    v = {k: cell_value(r[c] if c < len(r) else None) for k, c in cols.items()}
+    forest = None if None in (v["productive"], v["protective"]) else v["productive"] + v["protective"]
+    return {"replacement_ha": v["replacement_ha"], "replacement_forest_ha": forest}
+
+
+def row_total_off(planting: dict, year: int, where: str) -> dict[str, float]:
+    """INE code → the row's total minus protective, productive and farmland, where it is off by more than TOLERANCE_HA;
+    the rows must be those ROWS_EXPLAINED lists for the year."""
+    parts = ("protective_ha", "productive_ha", "farmland_ha", "total_ha")
+    off = {c: round(p["total_ha"] - sum(p[k] for k in parts[:3]), 2) for c, p in planting.items()
+           if p is not None and None not in (p[k] for k in parts)
+           and abs(p["total_ha"] - sum(p[k] for k in parts[:3])) > TOLERANCE_HA}
+    explained = {c for y, c in ROWS_EXPLAINED if y == year}
+    if set(off) != explained:
+        raise RuntimeError(f"{where}: province rows whose total is not the sum of its parts {off}, explained "
+                           f"{sorted(explained)}")
+    return off
 
 
 def table(rows: list, start: int, cols: dict, read, where: str) -> tuple[dict, dict, list[str]]:
@@ -191,9 +228,8 @@ def year_table(year: int, book: dict[str, list]) -> tuple[dict, dict]:
     cols = planting_columns(rows[plant_at], rows[plant_at + 1], where)
     planting, plant_total, plant_notes = table(rows, plant_at + 2, cols, planting_row, where)
     marras_cols = columns(rows[marras_at], MARRAS, f"{where} marras")
-    marras, marras_total, marras_notes = table(
-        rows, marras_at + 1, marras_cols, lambda r, c, w: {"replacement_ha": cell_value(r[c["replacement_ha"]])},
-        f"{where} marras")
+    marras, marras_total, marras_notes = table(rows, marras_at + 1, marras_cols, marras_row, f"{where} marras")
+    off_rows = row_total_off(planting, year, where)
 
     provinces: dict[str, dict | None] = {}
     for code in sorted(set(planting) | set(marras)):
@@ -203,13 +239,15 @@ def year_table(year: int, book: dict[str, list]) -> tuple[dict, dict]:
             provinces[code] = None  # an empty planting row and no figure for marras: unreported
             continue
         base = p or dict.fromkeys(FIGURES)
-        provinces[code] = {**{k: base[k] for k in FIGURES}, "replacement_ha": m["replacement_ha"] if m else None}
+        provinces[code] = {**{k: base[k] for k in FIGURES}, **{k: m[k] if m else None for k in REPLACEMENT}}
 
     reported = {c: p for c, p in planting.items() if p is not None}
     spain = {k: round(sum(p[k] or 0 for p in reported.values()), 2) for k in FIGURES}
-    spain["replacement_ha"] = round(sum(m["replacement_ha"] or 0 for m in marras.values() if m), 2)
-    sheet_total = {**plant_total, **marras_total}
-    rows_sum = {**{k: spain[k] for k in FIGURES}, "replacement_ha": spain["replacement_ha"]}
+    for k in REPLACEMENT:
+        spain[k] = round(sum(m[k] or 0 for m in marras.values() if m), 2)
+    sheet_total = {**plant_total, "replacement_ha": marras_total["replacement_ha"],
+                   "replacement_forest_ha": marras_total["productive"] + marras_total["protective"]}
+    rows_sum = {k: spain[k] for k in CHECKED}
     sheet_total["first_ha"] = sheet_total.get("productive_1", 0) + sheet_total.get("protective_1", 0)
     sheet_total["second_ha"] = sheet_total.get("productive_2", 0) + sheet_total.get("protective_2", 0)
     off = {k: round(rows_sum[k] - sheet_total[k], 2) for k in CHECKED if abs(rows_sum[k] - sheet_total[k]) > TOLERANCE_HA}
@@ -219,8 +257,11 @@ def year_table(year: int, book: dict[str, list]) -> tuple[dict, dict]:
         if not off:
             raise RuntimeError(f"{where}: listed in EXPLAINED but its total row adds up")
         spain["rows_minus_total"] = off
+    if off_rows:
+        spain["row_total_off"] = off_rows
     communities = lambda codes: sorted({COMMUNITY_OF[c] for c in codes})
     spain["unreported"] = [c for c in COMMUNITIES if c not in communities(reported)]
+    spain["unreported_provinces"] = [c for c in PROVINCE_LIST if c not in reported]
     spain["no_split"] = communities(c for c, p in reported.items() if p["second_ha"] is None)
     spain["notes"] = list(dict.fromkeys(plant_notes + marras_notes + sheet_notes(rows)))
     return spain, provinces

@@ -27,8 +27,10 @@ NEW_SUB = ("Primera repoblación", "Segunda repoblación")
 def aef_sheet(provinces, marras=(), protective_first=False, new=False, off=None, total_note=None):
     """Sheet 1 of an AEF workbook. `provinces`: (community or None, province, farmland, (productive 1ª, 2ª),
     (protective 1ª, 2ª)) with strings or None; an aim's total is the sum of its numbers, "…" where a part is "…";
-    a row of all None is left empty. `marras`: (community, province, total). The final total row is the sum of the
-    rows plus `off` (column key → ha); `total_note` goes after its figures."""
+    a row of all None is left empty. `marras`: (community, province, protective) or (community, province, protective,
+    farmland), the total their sum. The final total rows are the sums of the rows plus `off` (column key → ha; in the
+    marras table, "replacement_ha" goes to its protective column and its total); `total_note` goes after its
+    figures."""
     (f1, f2), ha = (NEW_SUB if new else OLD_SUB), ("" if new else " (ha)")
     total_label = "Total general" if new else "Total"
     aims = {"p": ("Productora", f"Total Productora{ha}"), "q": ("Protectora", f"Total Protectora{ha}")}
@@ -62,14 +64,19 @@ def aef_sheet(provinces, marras=(), protective_first=False, new=False, off=None,
         if k in keys:
             sums[keys.index(k)] += d
     total = [total_label, None, *(str(round(v, 2)) for v in sums)] + ([None, total_note] if total_note else [])
-    m_rows = [[c, p, None, None, t, t] for c, p, t in marras]
-    m_total = round(sum(float(t) for *_, t in marras if t), 2) + (off or {}).get("replacement_ha", 0)
+    m_rows, m_sums = [], [0.0, 0.0]
+    for c, p, t, *farm in marras:
+        f = farm[0] if farm else None
+        m_rows.append([c, p, f, None, t, str(num(f) + num(t)) if t is not None or f else None])
+        m_sums = [m_sums[0] + num(f), m_sums[1] + num(t)]
+    m_off = (off or {}).get("replacement_ha", 0)
+    m_farm, m_prot = round(m_sums[0], 2), round(m_sums[1], 2) + m_off
     m_head = ["COMUNIDAD AUTÓNOMA", "PROVINCIA", f"Forestación de tierras agrícolas{ha}", f"Productora{ha}",
               f"Protectora{ha}", "Total general" if new else "Total (ha)"]
     return [["ANUARIO DE ESTADÍSTICA FORESTAL"], ["REPOBLACIONES FORESTALES Y REPOSICIÓN DE MARRAS"], [],
             head, sub, *rows, [f"Total {provinces[0][0]}"] if provinces else [], total,
             ["Reposición de marras por categoría y tipo de repoblación."], m_head, *m_rows,
-            [total_label, None, None, None, str(m_total), str(m_total)]]
+            [total_label, None, str(m_farm), None, str(m_prot), str(round(m_farm + m_prot, 2))]]
 
 
 def book(path: Path, sheets: dict) -> dict:
@@ -145,7 +152,8 @@ class EventHelpersTest(unittest.TestCase):
 
 def planted(total, protective, productive, unreported=(), farmland=None, no_split=()):
     return {"total_ha": total, "protective_ha": protective, "productive_ha": productive, "farmland_ha": farmland,
-            "replacement_ha": None, "unreported": list(unreported), "no_split": list(no_split), "notes": []}
+            "replacement_ha": None, "replacement_forest_ha": None, "unreported": list(unreported),
+            "no_split": list(no_split), "notes": [], "unreported_provinces": ["02"] * len(unreported)}
 
 
 class AftermathTest(unittest.TestCase):
@@ -167,6 +175,7 @@ class AftermathTest(unittest.TestCase):
         self.assertEqual((a["per_season_burnt"], a["per_year_replanted"], a["share_replanted"], a["share_productive"]),
                          (1000, 60, 0.06, 0.667))
         self.assertEqual([(r["unreported"], r["no_split"]) for r in a["by_year"]], [(["02"], ["05"]), ([], [])])
+        self.assertEqual(([r["provinces_with_figure"] for r in a["by_year"]], a["provinces"]), ([49, 50], 50))
         self.assertEqual(a["planting_updated"], "2025-07-10")
         # The popup rounds the share to "one in n" (6 %: one in 17); the Civilopedia line keeps the figures.
         self.assertIn("for every 17 hectares that burn, roughly one is replanted", a["texts"]["event"]["en"])
@@ -482,6 +491,8 @@ class PageAndReadmeTest(unittest.TestCase):
             self.assertNotIn("Sucesos encadenados:", page)
         for needle in ("### Después del incendio", "### After the fire", "### La escalera de las fiestas",
                        "### The fiestas ladder", "| 2022 | 315.705 | 10.002 |", "| 2022 | 315,705 | 10,002 |",
+                       # the provinces with a planting figure each year: Andalucía 2016 counts only Sevilla
+                       "| 2016 | 52.730 | 6669 | 4210 | 2459 | 27 de 50 |", "| 2016 | 52,730 | 6,669 | 4,210 | 2,459 | 27 of 50 |",
                        "2022, Andalucía, Aragón e Illes Balears", "2022, Andalusia, Aragon and Balearic Islands",
                        "2016, Aragón, Illes Balears, Castilla-La Mancha, Comunitat Valenciana y Región de Murcia"):
             self.assertIn(needle, self.readme)
@@ -521,7 +532,8 @@ class RepoblacionesTest(unittest.TestCase):
         self.assertEqual(a, c)
         spain, provinces = a
         self.assertEqual(provinces["32"], {"protective_ha": 3.0, "productive_ha": 15.0, "farmland_ha": 4.0,
-                                           "total_ha": 22.0, "second_ha": 6.0, "first_ha": 12.0, "replacement_ha": None})
+                                           "total_ha": 22.0, "second_ha": 6.0, "first_ha": 12.0, "replacement_ha": None,
+                                           "replacement_forest_ha": None})
         self.assertEqual((provinces["15"]["first_ha"], provinces["15"]["second_ha"], provinces["15"]["farmland_ha"]),
                          (1.0, 3.0, 0.0))  # an empty cell in a row with figures is zero, as the sheet's total counts it
         self.assertEqual((spain["protective_ha"], spain["productive_ha"], spain["total_ha"], spain["second_ha"]),
@@ -577,19 +589,47 @@ class RepoblacionesTest(unittest.TestCase):
         with mock.patch.dict(R.EXPLAINED, {2019: "a note"}):
             spain, _ = self.read(aef_sheet(rows, off={"total_ha": 3.0, "replacement_ha": 2.0},
                                            marras=[("Galicia", "Lugo", "1")]))
-            self.assertEqual(spain["rows_minus_total"], {"total_ha": -3.0, "replacement_ha": -2.0})
+            self.assertEqual(spain["rows_minus_total"], {"total_ha": -3.0, "replacement_ha": -2.0,
+                                                         "replacement_forest_ha": -2.0})
             self.assertEqual(spain["total_ha"], 15.0)  # the provinces' sum, never the sheet's total
             with self.assertRaisesRegex(RuntimeError, "adds up"):  # a stale explanation fails too
                 self.read(aef_sheet(rows))
 
     def test_the_marras_table_is_read_apart(self):
         rows = [("Galicia", "Lugo", None, ("10", None), (None, None))]
-        spain, provinces = self.read(aef_sheet(rows, marras=[("Illes Balears", "Baleares", "14"), ("Galicia", "Lugo", "3"),
-                                                             (None, "Granada", "0")]))
-        self.assertEqual(provinces["07"], {**dict.fromkeys(R.FIGURES), "replacement_ha": 14.0})
-        self.assertEqual((provinces["27"]["replacement_ha"], provinces["27"]["total_ha"]), (3.0, 10.0))
-        self.assertEqual(spain["replacement_ha"], 17.0)
+        spain, provinces = self.read(aef_sheet(rows, marras=[("Illes Balears", "Baleares", "14"),
+                                                             ("Galicia", "Lugo", "3", "40"), (None, "Granada", "0")]))
+        self.assertEqual(provinces["07"], {**dict.fromkeys(R.FIGURES), "replacement_ha": 14.0,
+                                           "replacement_forest_ha": 14.0})
+        # Lugo's marras: 40 ha on farmland afforestation and 3 on protective planting; only the 3 are on forest.
+        self.assertEqual((provinces["27"]["replacement_ha"], provinces["27"]["replacement_forest_ha"],
+                          provinces["27"]["total_ha"]), (43.0, 3.0, 10.0))
+        self.assertEqual((spain["replacement_ha"], spain["replacement_forest_ha"]), (57.0, 17.0))
         self.assertIn("04", spain["unreported"])  # marras alone is not a planting figure
+        self.assertIn("07", spain["unreported_provinces"])
+
+    def test_a_row_whose_total_is_not_its_parts_fails_unless_explained(self):
+        rows = [("Galicia", "Lugo", "1", ("10", None), ("5", None))]
+        sheet = aef_sheet(rows)
+        lugo = next(r for r in sheet if len(r) > 1 and r[1] == "Lugo")
+        total = next(r for r in sheet if r and r[0] == "Total")
+        lugo[-1], total[-1] = "30", "30"  # 1 + 10 + 5 = 16, not 30; the sheet's total row carries it
+        with self.assertRaisesRegex(RuntimeError, "not the sum of its parts"):
+            self.read(sheet)
+        with mock.patch.dict(R.ROWS_EXPLAINED, {(2019, "27"): "a note"}):
+            spain, provinces = self.read(sheet)
+            self.assertEqual((spain["row_total_off"], provinces["27"]["total_ha"]), ({"27": 14.0}, 30.0))
+            with self.assertRaisesRegex(RuntimeError, "not the sum of its parts"):  # a stale explanation fails too
+                self.read(aef_sheet(rows))
+
+    def test_the_provinces_without_a_figure_are_listed(self):
+        rows = [("Andalucía", "Sevilla", None, ("1", None), (None, None)), (None, "Cádiz", None, (None, None), (None, None))]
+        spain, _ = self.read(aef_sheet(rows))
+        self.assertNotIn("01", spain["unreported"])  # Andalucía has Sevilla
+        self.assertEqual([c for c in spain["unreported_provinces"] if c in ("04", "11", "14", "18", "21", "23", "29", "41")],
+                         ["04", "11", "14", "18", "21", "23", "29"])
+        self.assertEqual(len(spain["unreported_provinces"]), 49)
+        self.assertFalse({"51", "52"} & set(spain["unreported_provinces"]))
 
     def test_notes_and_structure(self):
         rows = [("Galicia", "Lugo", None, ("10", None), (None, None))]

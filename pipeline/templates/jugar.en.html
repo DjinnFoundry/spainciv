@@ -241,16 +241,19 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   <h2>Replant forest</h2>
   <p>In Unciv a felled forest never comes back. With the mod, a worker can <b>$replant_name</b> on $replant_terrains
   with no forest: it needs $replant_tech, takes $replant_turns turns, and when the work ends the tile is forest again,
-  with no improvement on it. A tile with forest, jungle or marsh cannot be replanted.</p>
+  with no improvement on it. A tile with forest, jungle or marsh, or a desert or snow hill, cannot be replanted.</p>
   <ul>
     <li>Data (Anuario de Estadística Forestal, from $replant_from to $replant_to, the years of the «Planted per 100 ha
       burnt» lens): of $replant_split ha planted with the split, $replant_second ($replant_second_pct) were second
-      planting, where there was forest before even if a fire, a felling or a storm had left it bare. In those years
-      dead plants were replaced on $replant_marras ha, $replant_marras_pct of the $replant_planted ha planted. The
-      Civilopedia rounds it.</li>
+      planting, where there was forest before even if a fire, a felling or a storm had left it bare. Several
+      communities report all of their planting as one type, so the split also shows how each one classifies it. In
+      those years plants that did not take were also replaced on $replant_marras ha of protective and productive
+      planting (reposición de marras, of that year's planting or an earlier one; the one on farmland afforestation
+      does not count). The Civilopedia rounds it.</li>
     <li>Convention: the $replant_turns turns (removing a forest takes 4), the technology, the one that fells, and the
       forest being there when the work ends; on a real hillside a tree takes years to become forest, and not every one
-      takes.</li>
+      takes. Felling that forest later gives the city production like any other, so replanting and felling can be
+      repeated: the game accepts it.</li>
   </ul>
 
   <h2>Fire season</h2>
@@ -328,11 +331,12 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   trees on former crop land, counts in neither figure.</p>
   <div class="scroll"><table>
     <caption>Hectares a year. Burnt: EFFIS. Planted: protective plus productive, from the autonomous communities.</caption>
-    <tr><th>Year</th><th class=n>Burnt</th><th class=n>Planted</th><th class=n>Timber</th><th class=n>Protective</th></tr>
+    <tr><th>Year</th><th class=n>Burnt</th><th class=n>Planted</th><th class=n>Timber</th><th class=n>Protective</th><th class=n>Provinces with a figure</th></tr>
     $aftermath_rows
   </table></div>
-  <p>Communities with no province with a figure (no row in the yearbook, or an empty one; they are not filled in):
-  $aftermath_unreported. Without first and second planting apart: $aftermath_no_split. Each year is the sum of its
+  <p>A province with no planting figure in a year (no row in the yearbook, an empty one, or replaced plants only) adds
+  nothing that year and is not filled in; the last column says how many have one. Communities with no province with
+  a figure: $aftermath_unreported. Without first and second planting apart: $aftermath_no_split. Each year is the sum of its
   provinces: in 2020 the Ministry's total adds an estimate of 506.80 ha for Asturias, which sent no figures (the
   sheet's note says so), and it does not count here.</p>
   <p>What is the game's:</p>

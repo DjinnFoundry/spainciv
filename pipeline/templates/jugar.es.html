@@ -246,15 +246,19 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   <h2>Repoblar el monte</h2>
   <p>En Unciv, un bosque talado no vuelve. Con el mod, un trabajador puede <b>$replant_name</b> en $replant_terrains
   sin bosque: con $replant_tech, tarda $replant_turns turnos y al acabar la casilla vuelve a ser bosque, sin mejora
-  encima. Una casilla con bosque, jungla o pantano no se puede repoblar.</p>
+  encima. Una casilla con bosque, jungla o pantano, o una colina de desierto o de nieve, no se puede repoblar.</p>
   <ul>
     <li>Dato (Anuario de Estadística Forestal, de $replant_from a $replant_to, los años de la lente «Repoblado por cada
       100 ha quemadas»): de $replant_split ha repobladas con desglose, $replant_second ($replant_second_pct) fueron
       segunda repoblación, donde ya había bosque aunque estuviera sin árboles tras un incendio, una corta o un
-      temporal. En esos años se repusieron las plantas secas en $replant_marras ha, el $replant_marras_pct de las
-      $replant_planted ha repobladas. La Civilopedia lo dice redondeado.</li>
+      temporal. Varias comunidades declaran toda su repoblación de un solo tipo, así que el reparto dice también cómo
+      clasifica cada una. En esos años se repusieron además las plantas que no arraigaron en $replant_marras ha de
+      repoblación protectora y productora (reposición de marras, de ese año o de otros anteriores; la de la
+      forestación de tierras agrícolas no cuenta). La Civilopedia lo dice redondeado.</li>
     <li>Convención: los $replant_turns turnos (quitar un bosque lleva 4), la tecnología, la misma que tala, y que el
-      bosque esté al terminar; en el monte un árbol tarda años en ser bosque y no siempre arraiga.</li>
+      bosque esté al terminar; en el monte un árbol tarda años en ser bosque y no siempre arraiga. Talar después ese
+      bosque da producción a la ciudad, como cualquier otro, así que repoblar y talar se puede repetir: el juego lo
+      acepta.</li>
   </ul>
 
   <h2>Temporada de incendios</h2>
@@ -335,10 +339,12 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   no cuenta en ninguna de las dos cifras.</p>
   <div class="scroll"><table>
     <caption>Hectáreas por año. Quemado: EFFIS. Repoblado: protectora más productora, de las comunidades autónomas.</caption>
-    <tr><th>Año</th><th class=n>Quemado</th><th class=n>Repoblado</th><th class=n>Madera</th><th class=n>Protectora</th></tr>
+    <tr><th>Año</th><th class=n>Quemado</th><th class=n>Repoblado</th><th class=n>Madera</th><th class=n>Protectora</th><th class=n>Provincias con cifra</th></tr>
     $aftermath_rows
   </table></div>
-  <p>Comunidades sin ninguna provincia con cifra (sin fila en el anuario o con la fila vacía; no se rellenan):
+  <p>Una provincia sin cifra de repoblación un año (sin fila en el anuario, con la fila vacía o solo con reposición de
+  marras) no suma nada ese año y no se rellena; la última columna dice cuántas la tienen. Comunidades sin ninguna
+  provincia con cifra:
   $aftermath_unreported. Sin desglose entre primera y segunda repoblación: $aftermath_no_split. Cada año es la suma de
   sus provincias: en 2020 el total del Ministerio añade una estimación de 506,80 ha para Asturias, que no envió sus
   cifras (lo dice la nota de la hoja), y aquí no cuenta.</p>
