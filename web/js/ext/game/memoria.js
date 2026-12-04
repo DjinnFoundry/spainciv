@@ -68,9 +68,11 @@ function lineAbout(lines, c, place, cell) {
 }
 
 // A «Tres ciudades» game's remembered city: the first whose place can be named and whose founding territory a voice line
-// speaks of, else the first that can be named. {cell, place, lineId} or null.
+// speaks of, else the first that can be named. Of a game handed to an advisor only the first city is surely the
+// player's (the hand-over needs one), so only it is remembered. {cell, place, lineId} or null.
 function ptCity(e, lines, c) {
-  const cities = e.cells.map((cell, k) => ({ cell, place: hexPlace(c, cell, e.fips[k], e.munis[k]) })).filter((x) => x.place);
+  const n = e.gov ? 1 : e.cells.length;
+  const cities = e.cells.slice(0, n).map((cell, k) => ({ cell, place: hexPlace(c, cell, e.fips[k], e.munis[k]) })).filter((x) => x.place);
   const all = cities.map((x) => ({ ...x, lineId: lineAbout(lines, c, x.place, x.cell) }));
   return all.find((x) => x.lineId) || all[0] || null;
 }

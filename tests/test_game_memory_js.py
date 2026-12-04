@@ -100,8 +100,11 @@ class PickTest(unittest.TestCase):
             const around = (cell) => new Set([cell, ...[0, 1, 2, 3, 4, 5].map((d) => w.grid.neighbour(cell, d)).filter(isLand)]);
             const spoken = pool.find((cell) => matchLines(lines, around(cell), w.raw.owner[cell]).some((l) => l.level !== 'province'));
             const quiet = pool.find((cell) => !matchLines(lines, around(cell), w.raw.owner[cell]).length);
-            out({ spoken, quiet, m: brief(pick('culture', [pt(19, [quiet, spoken])])), first: brief(pick('culture', [pt(19, [quiet])])) });
+            out({ spoken, quiet, m: brief(pick('culture', [pt(19, [quiet, spoken])])), first: brief(pick('culture', [pt(19, [quiet])])),
+                  // handed to an advisor: the later cities may be the advisor's foundings, so only the first is the player's
+                  governed: brief(pick('culture', [pt(19, [quiet, spoken], { gov: 'land' })])) });
         """)
+        self.assertEqual((got["governed"]["kind"], got["governed"]["cell"]), ("pt", got["quiet"]))
         self.assertEqual(got["m"]["cell"], got["spoken"])
         self.assertIsNotNone(got["m"]["lineId"])
         self.assertEqual((got["first"]["cell"], got["first"]["lineId"]), (got["quiet"], None))
