@@ -109,7 +109,18 @@ export function install(app) {
       if (ok && dock && game && tab === "diary") paintDiary();
       return ok;
     },
+    // The advisors remember (memoria.js, DECISIONS A344, A345): what advisor `key` recalls from the diary for its voice
+    // file `doc`, in words, or null; and the day its panel is opened. The module loads the first time a panel asks.
+    memory(key, doc) {
+      return memoria().then((M) => M.recall(app, key, doc, { c: { w, isLand, placeOf }, today: P.dayNumber(),
+        entries: D.read(safeStorage(), diaryKey(), fipsSet), visits: loadSaved(M.KEY) }));
+    },
+    visited(key) {
+      return memoria().then((M) => save(M.visit(loadSaved(M.KEY), key, P.dayNumber()), M.KEY));
+    },
   };
+  let memoriaLoad = null;
+  const memoria = () => (memoriaLoad ||= import("./memoria.js").catch((err) => { memoriaLoad = null; throw err; }));
 
   // --- top-bar button and URL ---------------------------------------------------------------------------------
   const btn = app.ui.addTopButton({

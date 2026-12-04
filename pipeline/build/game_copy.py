@@ -308,11 +308,11 @@ def _number_runs(text: str, lang: str) -> list[str]:
 
 # Phrases that name a unit or a definition, not a figure: they do not count as a text's number. A decade is a time, as
 # a year is («los años setenta», «the 1970s»).
-UNIT_PHRASES = {"es": (r"\bpor cada mil\b", r"\b100 Mbps\b", r"\ba 100 m\b", r"\ba los 65\b",
+UNIT_PHRASES = {"es": (r"\bpor cada (?:mil|cien)\b", r"\b100 Mbps\b", r"\ba 100 m\b", r"\ba los 65\b",
                        r"\bde quince años o más\b", r"\bpor cada 100 km²",
                        r"\blos años (?:veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|20[0-9]0)\b",
                        r"\bde 0 a 2 años\b", r"\bpor cada 100\.000 habitantes\b"),
-                "en": (r"\b(?:per|for every|in every) thousand\b", r"\b100 Mbps\b", r"\bat 100 m\b", r"\b(?:at|reach) 65\b",
+                "en": (r"\b(?:per|for every|in every) (?:thousand|hundred)\b", r"\b100 Mbps\b", r"\bat 100 m\b", r"\b(?:at|reach) 65\b",
                        r"\baged fifteen or over\b", r"\bper 100 km²", r"\bthe (?:1[5-9]|20)[0-9]0s\b", r"\baged 0 to 2\b",
                        r"\bper 100,000 residents\b")}
 YEAR_WORDS = {"es": ("en", "año", "desde", "hasta", "de", "del", "entre", "y", "a"),
