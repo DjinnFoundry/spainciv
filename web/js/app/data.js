@@ -46,6 +46,14 @@ export async function loadData(name) {
   // A site that lists its data files (page settings `data`) has no other: an optional US-only file is not asked for.
   if (c.data && !c.data.includes(name)) throw new Error(`data/${name}.json: not in this map`);
   const lang = c.data_lang && c.lang !== c.data_lang ? c.lang : null;
-  const data = await fetchJSON(`data/${name}.json`); // first: a file a country lacks (404) has no overlay either
-  return lang ? overlay(data, await fetchJSON(`data/${name}.${lang}.json`)) : data;
+  const base = `data/${name}.json`;
+  if (!lang) return fetchJSON(base);
+  const over = `data/${name}.${lang}.json`;
+  // A listed file is there, and so is its overlay: both at once, a round trip less (DECISIONS A307). Without a list,
+  // the file first: a file a country lacks (404) has no overlay either.
+  if (c.data) {
+    const [data, patch] = await Promise.all([fetchJSON(base), fetchJSON(over)]);
+    return overlay(data, patch);
+  }
+  return overlay(await fetchJSON(base), await fetchJSON(over));
 }
