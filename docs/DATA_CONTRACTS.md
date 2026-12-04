@@ -750,6 +750,37 @@ id, poblacion}` or null (a list of them for `candidates`), a null `metres` a pai
 "m", "s"}` per pair). `osrm_contraste.json` = `{"routes": [{"o", "d", "cc": [metres, seconds] (CartoCiudad's), "m",
 "s" (OSRM's; absent when OSRM found none), "example"?}]}`, from `osrm.jsonl`, one line per route.
 
+**Spain's primary care lens** (group `life`, right after `urgent_care`; `pipeline/build/spain_atencion_primaria.py`,
+DECISIONS A373-A375, E683-E685, F291): `atencion_primaria`, «El médico que viene», `heading` «Centro de salud,
+consultorio o ninguno». `format` `category`, three `categories` (`centro_salud` #1f6f78, `consultorio` #d9a441,
+`ninguno` #9a4a3c), `ramp` their colours, `scale` `linear`, `domain` `[0, 2]`, `higher_is` `neutral`, `source`
+`sanidad_atencion_primaria`, `also_sources` `["ine_padron", "siane"]`, `null_label` (a map municipality the catalogue
+neither lists nor can give centres), `touch_details`, `icon` `l-primary-care`, emoji 🩺, `places_from`
+`atencion_primaria_lineas`, `note` (game voice, one rounded figure per sentence), `description` (the exact figures).
+A hex's value is the category with most of its residents (the Padrón weights; a tie to the lower index; null when no
+municipality has one). `stats` = `{municipalities: {centro_salud, consultorio, ninguno, sin_dato}, residents: {same
+keys}, padron_year, centres: {cs, consultorio}, zones: {one_cs, several_cs, no_cs, adscribed}, dependency: {one,
+several, zone_without_cs, no_km, paired, named}, readings: {paired, named} (the zone or centre name of the most
+populous example | null), km: {median, p90, max} | null, largest_none: [[name, residents]] (5), largest_consultorio:
+[name, residents] | null, corrected: [[centre, the catalogue's municipality, ours]]}`; `dependency` counts the
+consultorio-only municipalities by how many municipalities with a centro de salud their zones have (`no_km`: those whose
+SIANE capital is their centro de salud's, left out of `km`; `paired`, `named`: the lines with a reading of a name),
+`zones` the zones with some centre by their centros de salud.
+`atencion_primaria_lineas.json` = `{names: [one line per map municipality, by INE code], labels: [per hex, the
+indices of its municipalities' lines, most residents first | null]}`. `atencion_primaria.json` (loaded by
+`web/js/ext/medico` the first time the lens is on with a hovered hex; not in `lenses.json`) = `{xy: [[x, y]] (the SIANE
+capital in map km, 1 decimal), kind: [0 | 1 | 2 | null], to: [[k…] | null]}`, aligned with `names`; `to` lists, for a
+consultorio-only municipality whose zones have centros de salud, the lines of those municipalities with a distance,
+nearest first (null when none has one).
+`check` fails arrays out of line, a municipality without a line, kinds that are not the stats' (or, for the country's
+own map, the interim's), a `to` that does not run from a consultorio to centros de salud, and a hex whose value is not
+the category of one of its municipalities; WARN a straight line over 60 km and a correction of `CORRECTIONS` that no
+longer applies; NOTEs the five most populous municipalities
+with no centre and a stale edition. Its interim: `sanidad_atencion_primaria.json` = `{"year": 2026, "updated":
+"05-02-2026", "centres": [{"id", "zone", "type" ("1" centro de salud, "2" consultorio), "name", "locality",
+"municipality", "management"}], "zones": {id: {"name", "target" (the zone an attached zone counts as, else its own
+id)}}, "municipalities": {INE code: name}}`.
+
 **Spain's waiting-list lenses** (group `life`, right after `urgent_care`; `pipeline/build/spain_listas_espera.py`,
 DECISIONS E290–E295, F120–F122): `surgery_wait` and `specialist_wait`, the mean days already waited by the patients on
 the structural surgical waiting list and on the list for a first specialist consultation on the latest SISLE-SNS cut.

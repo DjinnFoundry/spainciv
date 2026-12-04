@@ -71,6 +71,7 @@ from . import spain_despensa
 from . import spain_un_dia
 from . import spain_escuela_infantil
 from . import spain_poblacion_1900
+from . import spain_atencion_primaria
 from . import spain_lattice, spain_renewables
 from . import spain_cazador
 from . import spain_repoblacion
@@ -104,6 +105,8 @@ PRODUCES += [f"{spain_poblacion_1900.PLACES}.json"]
 PRODUCES += [f"{spain_escuela_infantil.FILE}.json"]
 PRODUCES += [f"{spain_torres.FILE}.json"]
 PRODUCES += [f"{f}.json" for f in spain_crime.FILES.values()]
+REQUIRES += spain_atencion_primaria.SOURCES
+PRODUCES += [f"{f}.json" for f in spain_atencion_primaria.FILES]
 COUNTRIES = ("es",)
 
 SERIES_FROM = 2020  # pop_series spans the same years as the US map's (the full Padrón series is in the interim)
@@ -798,6 +801,8 @@ def build() -> None:
     lenses[after:after] = health_lenses
     wait_lenses, wait_files = spain_listas_espera.lenses(world)  # waiting lists, right after the coverage lenses
     lenses[after + len(health_lenses):after + len(health_lenses)] = wait_lenses
+    ap, ap_files = spain_atencion_primaria.lens(world, weights, padron, proj, lau["municipalities"])
+    lenses.insert(next(k for k, l in enumerate(lenses) if l["id"] == spain_atencion_primaria.AFTER) + 1, ap)
     longevity_lenses, longevity_files = spain_longevity.lenses(
         world, weights, grid, density, {code: m["display"] for code, m in padron["municipalities"].items()})
     lenses += longevity_lenses
@@ -864,7 +869,7 @@ def build() -> None:
     for name, doc in {**hacienda_files, **pmp_files, **crop_files, **livestock_files, **health_files, **energy_files,
                       **wait_files, **longevity_files, **caza_files,
                       spain_escuela_infantil.FILE: nursery_places, spain_poblacion_1900.PLACES: century_places,
-                      **torres_files, **crime_files}.items():
+                      **torres_files, **crime_files, **ap_files}.items():
         write_web(f"{name}.json", doc)
     for name, doc in work_files.items():
         write_web(name, doc)
