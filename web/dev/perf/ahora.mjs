@@ -78,6 +78,8 @@ for (const at of moments) {
     const tab = await openTab();
     try {
       await emulate(tab, { ...o, cpu: 1 });
+      await tab.send("Network.enable");
+      await tab.send("Network.setCacheDisabled", { cacheDisabled: true }); // the scripts as served now
       await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: clock(at) });
       await tab.send("Page.navigate", { url: `${base.replace(/#.*/, "")}#layers=ahora` });
       // The load at full speed; the night's build starts on the first idle callback after the extensions install.
