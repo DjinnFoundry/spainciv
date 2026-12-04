@@ -15,7 +15,8 @@ import { cardFor, cardPrint, cardText, contextOf, loadDeck, placeCells, placeOf 
 import { openHash } from "../novedades/model.js";
 import { days, weekRows } from "./diary.js";
 import { diaryCard } from "./diaryCard.js";
-import { CLUES, MAX_GUESSES } from "./puzzle.js";
+import { CLUES } from "./puzzle.js";
+import { guessesOf } from "./levels.js";
 import { CONDITIONS, MAX_TRIES, askList } from "./requests.js";
 
 const COND = new Map(CONDITIONS.map((c) => [c.id, c]));
@@ -118,8 +119,10 @@ export function itemText(item, c) {
 export function exactLines(items) {
   return items.flatMap((x) => {
     if (x.k === "hex") {
-      return [t("game.diary.exact.hex", { tries: x.tries, max: MAX_GUESSES, km: t("game.km", { n: int(x.best) }),
-        points: t("game.points", { n: x.points }), clues: x.clues, cluesMax: CLUES.length, mode: t(`game.mode.${x.mode}`) })];
+      const level = x.level ?? 1;
+      const line = t("game.diary.exact.hex", { tries: x.tries, max: guessesOf(level), km: t("game.km", { n: int(x.best) }),
+        points: t("game.points", { n: x.points }), clues: x.clues, cluesMax: CLUES.length, mode: t(`game.mode.${x.mode}`) });
+      return [level > 1 ? `${line} · ${t("game.diary.exact.level", { n: level })}` : line];
     }
     return x.k === "req" ? [t("game.diary.exact.req", { tries: x.tries, max: MAX_TRIES })] : [];
   });

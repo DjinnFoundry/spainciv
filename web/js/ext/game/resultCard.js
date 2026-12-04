@@ -1,19 +1,21 @@
-// The day's result as a 1200 × 630 card for «Descargar imagen»: the puzzle number, the mode, the best distance in a
+// The day's result as a 1200 × 630 card for «Descargar imagen»: the puzzle number, the mode, the level above 1, the best distance in a
 // large hexagon, a hexagon per guess in its square's colour, the points, tries and clues, what each colour means (and
 // that those distances are a rule of the game) and the site. It takes no hex and draws no map, so the picture cannot give today's answer away to anyone yet to play
 // (DECISIONS E246).
 import { SANS, SERIF, fit } from "../../app/share.js";
 import { int } from "../../format.js";
 import { t } from "../../i18n.js";
-import { BANDS, CLUES, LOST, MAX_GUESSES, SQUARES, SQUARE_COLOR, score, square } from "./puzzle.js";
+import { BANDS, CLUES, LOST, SQUARES, SQUARE_COLOR, score, square } from "./puzzle.js";
+import { guessesOf } from "./levels.js";
 import { CARD_H, CARD_W, DIM_GOLD, GOLD, cardSite, frameCard, hexagon, newCard } from "./card.js";
 
 const INK = "#14100a";
 const EMPTY = "rgba(201,164,92,.45)"; // a try not used
 
-/** The card for a finished game: {day, kms (one per guess), won, clues (shown), mode}. */
-export function resultCard({ day, kms, won, clues, mode = "normal" }) {
+/** The card for a finished game: {day, kms (one per guess), won, clues (shown), mode, level (levels.js)}. */
+export function resultCard({ day, kms, won, clues, mode = "normal", level = 1 }) {
   const { cv, ctx } = newCard();
+  const max = guessesOf(level);
   const best = Math.min(...kms);
 
   // The best distance in a large gold hexagon, left.
@@ -40,13 +42,14 @@ export function resultCard({ day, kms, won, clues, mode = "normal" }) {
   ctx.fillStyle = GOLD;
   ctx.font = `44px ${SERIF}`;
   const number = t("game.day", { n: day });
-  ctx.fillText(fit(ctx, mode === "normal" ? number : `${number} · ${t(`game.mode.${mode}`)}`, width), x, 166);
+  const label = [number, ...(mode === "normal" ? [] : [t(`game.mode.${mode}`)]), ...(level > 1 ? [t("game.level.name", { n: level })] : [])];
+  ctx.fillText(fit(ctx, label.join(" · "), width), x, 166);
   ctx.fillStyle = DIM_GOLD;
   ctx.fillRect(x, 190, width, 2);
 
   // A hexagon per try: the guess's square colour, or an outline for a try not used.
   const r = 34, step = 84;
-  for (let k = 0; k < MAX_GUESSES; k++) {
+  for (let k = 0; k < max; k++) {
     hexagon(ctx, x + r + k * step, 262, r);
     if (k < kms.length) {
       ctx.fillStyle = SQUARE_COLOR[square(kms[k])];
@@ -61,7 +64,7 @@ export function resultCard({ day, kms, won, clues, mode = "normal" }) {
   ctx.fillStyle = "#f3e6c4";
   ctx.font = `26px ${SERIF}`;
   ctx.fillText(fit(ctx, t("game.card.result", { points: t("game.points", { n: score(best, clues) }), tries: kms.length,
-    max: MAX_GUESSES, clues, cluesMax: CLUES.length }), width), x, 364);
+    max, clues, cluesMax: CLUES.length }), width), x, 364);
 
   // What each colour means.
   ctx.font = `18px ${SANS}`;

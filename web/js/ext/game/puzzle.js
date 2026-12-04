@@ -115,13 +115,15 @@ export const bandsLegend = () => t("game.bands", {
   hit: SQUARES[0], near: BANDS[0], mid: SQUARES[1], far: BANDS[1], wide: SQUARES[2], farther: BANDS[2], miss: SQUARES[3],
 });
 
-/** What a finished game shares: the puzzle number, the mode when not Normal, tries, points, a square per guess and the
- *  clues used, no place. */
-export function shareText({ day, kms, won, clues, url, mode = "normal" }) {
+/** What a finished game shares: the puzzle number, the mode when not Normal and the level above 1 (levels.js), tries
+ *  out of `max` (the level's), points, a square per guess and the clues used, no place. */
+export function shareText({ day, kms, won, clues, url, mode = "normal", level = 1, max = MAX_GUESSES }) {
   const points = score(Math.min(...kms), clues);
-  const head = { n: day, tries: won ? kms.length : LOST, max: MAX_GUESSES, points: t("game.points", { n: points }) };
+  const head = { n: day, tries: won ? kms.length : LOST, max, points: t("game.points", { n: points }) };
+  const label = [mode === "normal" ? "" : t(`game.mode.${mode}`), level > 1 ? t("game.level.name", { n: level }) : ""]
+    .filter(Boolean).join(" · ");
   return [
-    mode === "normal" ? t("game.share.head", head) : t("game.share.headMode", { ...head, mode: t(`game.mode.${mode}`) }),
+    label ? t("game.share.headMode", { ...head, mode: label }) : t("game.share.head", head),
     kms.map(square).join(""),
     t("game.share.clues", { n: clues, max: CLUES.length }),
     url,
@@ -353,10 +355,11 @@ export function gameData({ w, proj, lenses, names = [], cities = [], people = nu
 
 // Every fact is {label, value, same(cell)}: `same` says whether another hex fits what the fact shows, as a reader
 // would check it (the same category, the same name, a number within 10 %). Numbers carry `num: true`: a reader can
-// check one against a lens, but a number alone points nowhere on the map.
-const fact = (label, value, same, num = false) => {
+// check one against a lens, but a number alone points nowhere on the map. A fact a level can hide (levels.js) carries
+// its `id`.
+const fact = (label, value, same, num = false, id = null) => {
   const shown = typeof value === "string" && value.includes("…") ? readable(value) : value;
-  return shown == null || shown === "" ? null : { label, value: shown, same, num };
+  return shown == null || shown === "" ? null : { label, value: shown, same, num, ...(id ? { id } : {}) };
 };
 const sameBy = (key, cell) => { const k = key(cell); return (c) => key(c) === k; };
 
@@ -454,7 +457,7 @@ export const CLUES = [
     const { w } = g, r = g.river(cell);
     const river = (c) => { const x = g.river(c); return x && `${x.name}|${x.by}`; };
     return [
-      fact(t("game.f.relief"), w.tables.relief.find((x) => x.id === w.relief[cell])?.name, sameBy((c) => w.relief[c], cell)),
+      fact(t("game.f.relief"), w.tables.relief.find((x) => x.id === w.relief[cell])?.name, sameBy((c) => w.relief[c], cell), false, "relief"),
       r && fact(t("game.f.river"), t(`game.river.${r.by}`, { river: own(r.name) }), sameBy(river, cell)),
       lensFact(g.lenses.get("languages"), cell, (s) => own(g.mask(s))), // a category can name a place ("Euskera: zona mixta de Navarra")
       lensFact(g.lenses.get("peoples"), cell, own),
@@ -513,12 +516,13 @@ export function buildClues(g, cell) {
 /**
  * How many land hexes still fit the clues after each one is shown: [n after clue 1, …, n after the last] (a reader
  * does not know the pool, so any hex of Spain is a candidate). With `numbers: false` a number does not narrow (a
- * reader cannot search the map for "42.8 years"); with `numbers: true` it does, within 10 %.
+ * reader cannot search the map for "42.8 years"); with `numbers: true` it does, within 10 %. The facts whose id is in
+ * `hide` (a level's, levels.js) do not narrow either.
  */
-export function candidates(g, cell, { numbers = false } = {}) {
+export function candidates(g, cell, { numbers = false, hide = [] } = {}) {
   let left = g.land;
   return buildClues(g, cell).map(({ facts }) => {
-    const use = facts.filter((f) => numbers || !f.num);
+    const use = facts.filter((f) => (numbers || !f.num) && !hide.includes(f.id));
     left = left.filter((c) => use.every((f) => f.same(c)));
     return left.length;
   });
@@ -543,10 +547,11 @@ export function recordResult(stats, day, won) {
 /** The streak as of `today`: it lapses once a day passes without a win. */
 export const currentStreak = (stats, today) => (stats && stats.lastWin >= today - 1 ? stats.streak : 0);
 
-/** Where a game stands: {kms, best, won, over, clues} from the answer, the guesses and the clues shown. */
-export function standing({ grid, proj, cell, guesses, clues }) {
+/** Where a game stands: {kms, best, won, over, clues} from the answer, the guesses and the clues shown; it is over on a
+ *  hit or after `max` guesses (the level's, levels.js). */
+export function standing({ grid, proj, cell, guesses, clues, max = MAX_GUESSES }) {
   const kms = guesses.map((g) => cellKm(grid, proj, g, cell));
   const best = kms.length ? Math.min(...kms) : Infinity;
   const won = best <= HIT_KM;
-  return { kms, best, won, over: won || guesses.length >= MAX_GUESSES, clues: Math.min(CLUES.length, Math.max(1, clues)) };
+  return { kms, best, won, over: won || guesses.length >= max, clues: Math.min(CLUES.length, Math.max(1, clues)) };
 }
