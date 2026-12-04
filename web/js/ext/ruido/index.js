@@ -14,7 +14,7 @@ import { country } from "../../app/country.js";
 import { flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { esc, fixed, int } from "../../format.js";
+import { esc, int } from "../../format.js";
 import * as M from "./model.js";
 
 const FILE = "ruido";
@@ -54,7 +54,7 @@ export function install(app) {
     if (!cell) return mapped.has(i) ? t("ruido.tip.quiet") : t("ruido.tip.none");
     const { shown, more } = M.hexUnits(doc, i);
     const src = M.mainSource(cell);
-    return [t("ruido.tip.share", { n: fixed(cell.share, cell.share < 0.1 ? 2 : 1) }) + (src ? ` ${t(`ruido.tip.mostly.${src}`)}` : ""),
+    return [M.shareLine(cell.share) + (src ? ` ${t(`ruido.tip.mostly.${src}`)}` : ""),
       ...shown.map(unitLine), more ? t("ruido.tip.more", { n: more }) : null];
   };
 
@@ -124,7 +124,17 @@ export function install(app) {
     unmark();
     picked = key;
     mark = flyToCells(app, u.cells, FLY_SCALE);
-    if (hash) app.hash.update();
+    if (!hash) return render(); // a link: the panel opens the unit's group and marks its row
+    current();
+    app.hash.update();
+  }
+  // The picked unit's row: marked and in view.
+  function current() {
+    panel.dock?.querySelectorAll("[data-unit]").forEach((b) => {
+      if (b.dataset.unit !== picked) return b.removeAttribute("aria-current");
+      b.setAttribute("aria-current", "true");
+      b.scrollIntoView?.({ block: "nearest" });
+    });
   }
 
   // --- the dock ----------------------------------------------------------------------------------------------------
@@ -132,13 +142,18 @@ export function install(app) {
     const dock = panel.dock;
     if (!dock || !doc) return;
     const loc = country().locale;
-    const row = (u) => `<li><button type="button" class="wk-row" data-unit="${esc(u.key)}" title="${esc(t("ruido.flyTo"))}">
-      <span class="wk-name">${esc(unitName(u))}</span><span class="wk-val">${esc(u.people_55 == null ? t("ruido.noFigure")
-        : t("ruido.people", { n: people(u) }))}</span></button></li>`;
+    const value = (u) => (u.people_55 == null ? t("ruido.noFigure") : t("ruido.people", { n: people(u) }));
+    // A unit without a hex (no contour at all, or contours only on hexes off the map) has no button: nothing to fly to.
+    const row = (u, label) => (u.cells.length
+      ? `<li><button type="button" class="wk-row" data-unit="${esc(u.key)}" title="${esc(t(u.near ? "ruido.flyNear" : "ruido.flyTo"))}"${u.key === picked ? ' aria-current="true"' : ""}>
+      <span class="wk-name">${esc(label)}</span><span class="wk-val">${esc(value(u))}</span></button></li>`
+      : `<li class="wk-row wk-fixed"><span class="wk-name">${esc(label)} <span class="muted">· ${esc(t("ruido.noHex"))}</span></span>
+      <span class="wk-val">${esc(value(u))}</span></li>`);
     const groups = M.KINDS.map((kind) => {
       const list = M.ofKind(doc, kind, loc);
-      return list.length ? `<details class="mu-details"><summary>${esc(t(`ruido.kind.${kind}`, { n: list.length }))}</summary>
-        <ol class="wk-list">${list.map(row).join("")}</ol></details>` : "";
+      const names = M.labels(list, province);
+      return list.length ? `<details class="mu-details"${list.some((u) => u.key === picked) ? " open" : ""}><summary>${esc(t(`ruido.kind.${kind}`, { n: list.length }))}</summary>
+        <ol class="wk-list">${list.map((u, k) => row(u, names[k])).join("")}</ol></details>` : "";
     }).join("");
     const exact = M.rows(doc, loc).filter((u) => u.people).map((u) => `<li class="wk-row wk-fixed"><span class="wk-name">${esc(unitName(u))}
       <span class="muted">· ${esc(u.author)}</span></span><span class="wk-amt muted">${esc(t("ruido.fold.row", {
@@ -158,6 +173,7 @@ export function install(app) {
       <p>${esc(t("ruido.missing.agglomerations", { list: miss.agglomerations.join(", ") || "–" }))}</p>
       <p>${esc(t("ruido.missing.authorities", { list: authorities.join(", ") || "–" }))}</p>
       <p>${esc(t("ruido.missing.big", { list: big.join(", ") || "–", year: miss.padron_year }))}</p>
+      ${miss.grown?.length ? `<p>${esc(t("ruido.missing.grown", { list: miss.grown.map((m) => m.name).join(", "), year: miss.grown[0].padron_year }))}</p>` : ""}
       <details class="mu-details">
         <summary>${esc(t("ruido.fold"))}</summary>
         <p class="muted wk-note">${esc(t("ruido.fold.columns"))}</p>
@@ -168,6 +184,7 @@ export function install(app) {
       </details>
       <p class="muted wk-note">${t("ruido.source", { vintage: esc(doc.vintage), href: esc(doc.home) })}</p>`;
     dock.querySelectorAll("[data-unit]").forEach((b) => { b.onclick = () => fly(b.dataset.unit); });
+    current();
     if (ours()) panel.updateKey(lens, lens.name);
   }
 }

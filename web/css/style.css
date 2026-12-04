@@ -1251,6 +1251,8 @@ p > .ah-link { color: var(--gold-bright); }
 .ic-passes { margin: 2px 0 6px; }
 .ic-passes li { padding: 1px 0; }
 .wk-row[aria-pressed="true"] .wk-name { color: var(--gold-bright); }
+button.wk-row[aria-current="true"] { background: rgba(90,74,36,.3); }
+button.wk-row[aria-current="true"] .wk-name { color: var(--gold-bright); }
 
 /* the air lenses' panel (web/js/ext/aire): three pollutant tabs on one row */
 .ai-tabs { grid-template-columns: repeat(3, 1fr); }

@@ -326,7 +326,7 @@ class BuiltTextsTest(unittest.TestCase):
         for lang in LANGS:
             for text in RU.unit_lines(lang):
                 self.assertTrue("{" not in text and "ruido." not in text, text)
-                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
+                self.assertEqual(copy.web_problems(RU.names_out(text), lang), [], (lang, text))
 
 
 if __name__ == "__main__":

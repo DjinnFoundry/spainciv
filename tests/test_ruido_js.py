@@ -5,6 +5,7 @@ on Spain's built data: after the bathing waters, the tooltip, the panel and its 
 node; skipped without it."""
 
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -17,10 +18,11 @@ NODE = shutil.which("node")
 BUILT = ROOT / "sites/es/data/ruido.json"
 
 
-def unit(key, kind, name, people_55, source="road", province=None, cells=(1,)):
+def unit(key, kind, name, people_55, source="road", province=None, cells=(1,), stretch=None, author="Autor"):
     people = None if people_55 is None else {"5559": people_55, "6064": 0, "6569": 0, "70": 0}
     return {"key": key, "kind": kind, "name": name, "source": source, "people": people, "people_55": people_55,
-            "author": "Autor", "cells": list(cells), **({"province": province} if province else {})}
+            "author": author, "cells": list(cells), **({"province": province} if province else {}),
+            **({"stretch": stretch} if stretch else {})}
 
 
 DOC = {
@@ -33,7 +35,9 @@ DOC = {
               unit("fc:l1", "rail", "Línea 1", None),
               unit("ag:m", "agglomeration", "Madrid", 337200, source="road"),
               unit("ca:a15", "road", "A-15", 0, province="42"),
-              unit("ae:lemd", "airport", "Adolfo Suárez Madrid-Barajas", 50)],
+              unit("ae:lemd", "airport", "Adolfo Suárez Madrid-Barajas", 50),
+              unit("ca:a7a", "road", "A-7", 30, province="50", stretch="4", author="Ministerio"),
+              unit("ca:a7b", "road", "A-7", 40, province="50", stretch="4", author="Junta", cells=())],
 }
 
 HEAD = """
@@ -53,6 +57,16 @@ def run(body: str, lang: str = "es"):
     if res.returncode:
         raise AssertionError(res.stderr)
     return json.loads(res.stdout)
+
+
+# A road's reference (A-2, AP-7, N-340) and stretch («tramo 4») are its name and «55 dB o más» the lens's threshold,
+# not figures: they leave a unit sentence before the copy rules count its numbers (game_copy.web_problems), here and in tests/test_web_copy.py.
+ROAD_REF = re.compile(r"\b(?:A|AP|AC|AS|B|BP|BV|C|CA|CM|CV|EX|GC|GI|GIV|LP|LR|LZ|M|MA|N|NA|PA|PO|SO|T|TF|V)-\d{1,4}\b")
+THRESHOLD = re.compile(r"\b55 dB (?:o más|or more)\b|, (?:tramo|stretch) \w+")
+
+
+def names_out(text: str) -> str:
+    return THRESHOLD.sub("", ROAD_REF.sub("", text))
 
 
 def unit_lines(lang: str) -> list[str]:
@@ -80,14 +94,32 @@ class ModelTest(unittest.TestCase):
 
     def test_panel_order_is_by_kind_and_name_never_by_people(self):
         got = run("out([M.rows(doc).map((u) => u.key), M.ofKind(doc, 'road').map((u) => u.key), M.unitByKey(doc, 'x')]);")
-        self.assertEqual(got[0], ["ag:m", "ag:z", "ca:a15", "ca:a2", "fc:l1", "ae:lemd"])
-        self.assertEqual(got[1], ["ca:a15", "ca:a2"])
+        self.assertEqual(got[0], ["ag:m", "ag:z", "ca:a15", "ca:a2", "ca:a7a", "ca:a7b", "fc:l1", "ae:lemd"])
+        self.assertEqual(got[1], ["ca:a15", "ca:a2", "ca:a7a", "ca:a7b"])
         self.assertIsNone(got[2])
+
+    def test_share_line(self):
+        got = run("out([0.003, 0.009, 0.01, 0.05, 0.4, 12.34].map(M.shareLine));")
+        self.assertEqual(got[0], "Menos del 0,01 % del hexágono llega a 55 dB o más de noche.")
+        self.assertEqual(got[1], got[0])
+        self.assertEqual(got[2:5], ["El 0,01 % del hexágono llega a 55 dB o más de noche.",
+                                    "El 0,05 % del hexágono llega a 55 dB o más de noche.",
+                                    "El 0,4 % del hexágono llega a 55 dB o más de noche."])
+        self.assertEqual(run("out(M.shareLine(0.003));", "en"), "Less than 0.01% of the hex reaches 55 dB or more at night.")
+        self.assertEqual(run("out(M.step(0.003));"), 1)  # the legend keeps it in «Menos del 1 %»
+
+    def test_names_and_labels(self):
+        got = run("out([M.unitName(doc.units[6], province), M.labels(M.ofKind(doc, 'road'), province)]);")
+        self.assertEqual(got[0], "A-7 en Zaragoza, tramo 4")
+        # two authorities map one stretch: the label says whose
+        self.assertEqual(got[1], ["A-15 en Soria", "A-2 en Zaragoza", "A-7 en Zaragoza, tramo 4 · Ministerio",
+                                  "A-7 en Zaragoza, tramo 4 · Junta"])
+        self.assertEqual(run("out(M.unitName(doc.units[6], province));", "en"), "A-7 in Zaragoza, stretch 4")
 
     def test_unit_lines(self):
         es = unit_lines("es")
-        self.assertEqual(es[0], "Aglomeración de Zaragoza: casi 140.000 personas duermen con 55 dB o más, todas las "
-                                "fuentes juntas.")
+        self.assertEqual(es[0], "Aglomeración de Zaragoza: casi 140.000 personas viven con la fachada más expuesta a "
+                                "55 dB o más de noche, todas las fuentes juntas.")
         self.assertEqual(es[1], "A-2 en Zaragoza: más de 900 personas con 55 dB o más a lo largo del tramo.")
         self.assertEqual(es[2], "Línea 1: su mapa no da cuántas personas.")
         self.assertIn("por el tráfico", es[3])
@@ -97,7 +129,7 @@ class ModelTest(unittest.TestCase):
         for lang, lines in (("es", es), ("en", en)):
             for text in lines:
                 with self.subTest(lang=lang, text=text):
-                    self.assertEqual(copy.web_problems(text, lang), [])
+                    self.assertEqual(copy.web_problems(names_out(text), lang), [])
 
 
 @unittest.skipUnless(NODE and BUILT.exists(), "node is not installed or ruido.json not built")
@@ -135,7 +167,7 @@ class PanelTest(unittest.TestCase):
         self.assertGreater(got["painted"], 200)
         self.assertGreater(got["zeros"], 0)
         self.assertLessEqual(len(got["tipLoud"]), 5)  # the share, three units, «y n más»
-        self.assertIn("del hexágono pasa de 55 dB", got["tipLoud"][0])
+        self.assertIn("del hexágono llega a 55 dB o más", got["tipLoud"][0])
         self.assertIn("ningún punto", got["tipQuiet"])
         self.assertIn("no hay mapa", got["tipNone"])
         for k in ("Hay mapa de", "Sin mapa", "Aglomeraciones de la 4.ª fase sin mapa", "Cifras exactas", "SICA"):
@@ -147,6 +179,19 @@ class PanelTest(unittest.TestCase):
         key = next(u["key"] for u in d["units"] if u["kind"] == "airport" and u["cells"])
         got = self.open(f"#lens=ruido&ruido={key}")
         self.assertEqual((got["key"], got["fits"]), (key, 1))
+        # the panel marks its row, in an open group
+        self.assertRegex(got["html"], r'<details class="mu-details" open><summary>[^<]*aeropuerto')
+        self.assertIn(f'data-unit="{key}" title="Ir a sus hexágonos" aria-current="true"', got["html"])
+
+    def test_rows_without_a_hex_have_no_button(self):
+        d = json.loads(BUILT.read_text())
+        got = self.open("#lens=ruido")
+        for u in d["units"]:
+            if not u["cells"]:
+                self.assertNotIn(f'data-unit="{u["key"]}"', got["html"])
+        self.assertEqual(got["html"].count("· sin hexágono"), sum(not u["cells"] for u in d["units"]))
+        near = next(u["key"] for u in d["units"] if u.get("near"))
+        self.assertIn(f'data-unit="{near}" title="Ir al hexágono de tierra más cercano', got["html"])
 
 
 if __name__ == "__main__":
