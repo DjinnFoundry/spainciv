@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DATA_DIR } from "./helpers.js";
-import worker from "../worker/index.js";
+import worker, { MAX_BATCH, MAX_BODY } from "../worker/index.js";
 
 const env = { SITE_URL: "https://spainciv.example", DATA_CACHE_TTL: "300" };
 const realFetch = globalThis.fetch;
@@ -38,4 +38,36 @@ test("initialize, list and call a tool without a session", async () => {
   const out = JSON.parse(call.result.content[0].text);
   assert.equal(out.places[0].place.name, "Lugo");
   assert.ok(asked.every(([url, cf]) => url.startsWith("https://spainciv.example/data/") && cf.cacheEverything && cf.cacheTtl === 300));
+});
+
+const post = (body, headers = {}, e = env) => worker.fetch(new Request("https://mcp.example/mcp", { method: "POST", body,
+  headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...headers } }), e);
+
+test("only POST: a GET would open a server stream that never ends", async () => {
+  for (const method of ["GET", "DELETE", "PUT"]) {
+    const r = await worker.fetch(new Request("https://mcp.example/mcp", { method, headers: { accept: "text/event-stream" } }), env);
+    assert.equal(r.status, 405, method);
+    assert.equal(r.headers.get("allow"), "POST, OPTIONS");
+  }
+});
+
+test("a body too big, not JSON or a batch too long is refused before any tool runs", async () => {
+  const call = (id) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "find_place", arguments: { query: "Soria" } } });
+  assert.equal((await post(JSON.stringify({ x: "a".repeat(MAX_BODY) }))).status, 413);
+  assert.equal((await post("{not json")).status, 400);
+  const batch = await post(JSON.stringify(Array.from({ length: MAX_BATCH + 1 }, (_, k) => call(k))));
+  assert.equal(batch.status, 400);
+  assert.match((await batch.json()).error.message, /at most/);
+  const ok = await post(JSON.stringify([call(1), call(2)]));
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).length, 2);
+});
+
+test("past the rate limit a client is told to wait", async () => {
+  const keys = [];
+  const limited = { ...env, LIMITER: { limit: async ({ key }) => (keys.push(key), { success: false }) } };
+  const r = await post(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }), { "cf-connecting-ip": "203.0.113.9" }, limited);
+  assert.equal(r.status, 429);
+  assert.equal(r.headers.get("retry-after"), "60");
+  assert.deepEqual(keys, ["203.0.113.9"]);
 });
