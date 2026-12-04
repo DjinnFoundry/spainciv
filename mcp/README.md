@@ -32,7 +32,8 @@ From a checkout of the repository, without npm: `cd mcp && npm ci`, then
 `claude mcp add spainciv -- node /path/to/spainciv/mcp/src/cli.js`.
 
 Clients that only take a URL (claude.ai connectors, ChatGPT) use the Cloudflare Worker in `worker/`, which serves the
-same tools except Unciv's at `https://<worker>/mcp` (Streamable HTTP, no session). It is not deployed yet.
+same tools except Unciv's at `https://<worker>/mcp` (Streamable HTTP, `POST` only, no session; 60 calls a minute per
+address). It is not deployed yet.
 
 ### Environment
 
@@ -85,7 +86,11 @@ How a figure is put together, and what the server refuses:
 | `tres_ciudades_state` | A game from its token or from a code shared on the website |
 | `game_link` | The website's link for a game |
 
-Games keep nothing on the server: each answer carries a token for the next call.
+Games keep nothing on the server: each answer carries a token for the next call. A token is not signed (it holds no
+secret: the answer follows from the day or seed with the website's public code), so points are what the agent
+reports. The hex game is open book: the data tools can read its clues, as a person reads the map's lenses; a
+closed-book tournament leaves them out. «Today» is the machine's calendar day (Spain's on the Worker); a day is
+refused only before it has begun anywhere.
 
 ### Unciv (local only)
 
@@ -108,7 +113,8 @@ Unciv has no API. The bridge (`src/unciv/UncivBridge.java`) runs Unciv's own eng
   them for the AI, and an agent can `Automate` a unit.
 - `unciv_state` reads the save itself for the summary; Unciv's save format can gain fields between versions.
 
-To play against the agent: start `unciv_server` with host `0.0.0.0`, install the mod in Unciv (Mods › Spainciv-Unciv),
+To play against the agent: start `unciv_server` with host `0.0.0.0` (on a network you trust: like Unciv's own server
+without passwords, anyone on it can read and replace the games), install the mod in Unciv (Mods › Spainciv-Unciv),
 set Options › Multiplayer › Server to `http://<this machine>:9255`, copy your user id there, create the game with
 `unciv_new_game` and `humans: [{civ, user_id}]`, then Multiplayer › Add game with its id.
 
