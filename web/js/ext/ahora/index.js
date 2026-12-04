@@ -13,8 +13,9 @@
 //     eclipse with a link to its lens («Ver la sombra ahora» while it is passing), and the fold «Cifras exactas y
 //     fuentes»
 // The night repaints on the minute, only the hexes whose code changed (../hexCanvas.js), and only while the toggle is
-// on and the tab visible; the static map and its cache are never touched (A18, A26). Spain's day changes at midnight on
-// the peninsula's clock, and the card follows. fiestas.json and eclipses.json load the first time the toggle turns on.
+// on and the tab visible; its line is worked out again only when a hex crossed the horizon (DECISIONS A304); the
+// static map and its cache are never touched (A18, A26). Spain's day changes at midnight on the peninsula's clock, and
+// the card follows. fiestas.json and eclipses.json load the first time the toggle turns on.
 import { country } from "../../app/country.js";
 import { FLY_SCALE, flyToCells } from "../../app/flyToCells.js";
 import { esc } from "../../format.js";
@@ -42,7 +43,7 @@ const storage = () => {
 const media = (q) => globalThis.matchMedia?.(q).matches ?? false;
 // When the browser is idle, with a deadline: the first build of the night.
 const idle = (f) => (globalThis.requestIdleCallback ? requestIdleCallback(f, { timeout: 300 }) : setTimeout(f, 0));
-const measure = (name, t0) => performance.measure?.(name, { start: t0, end: performance.now() });
+const measure = (name, t0, detail) => performance.measure?.(name, { start: t0, end: performance.now(), detail });
 
 export function install(app) {
   if (!country().sunset) return;
@@ -54,26 +55,34 @@ export function install(app) {
   const municipality = (code) => names.get(code);
   const foldKey = `${country().product}.ahora.folded`;
 
-  let on = false, night = null, canvas = null, codes = null, lines = [], paths = [], timer = 0, card = null, offOverlay = null;
+  let on = false, steps = null, night = null, canvas = null, codes = null, lines = [], paths = [], timer = 0, card = null;
+  let offOverlay = null;
   let day = null, moment = null, sun = null, extremes = null, rest = [], lens = null, html = {};
   let fiestas = null, eclipses = null, loading = null; // a file: null while loading, false when it failed
   let shown = { fiestas: [], eclipse: null };
 
   // --- the night -----------------------------------------------------------------------------------------------------
-  // In three idle tasks, so none holds the page for long: the hexes' lon/lat («ahora-build»), the canvas and its
-  // rasterising («ahora-raster»), the first paint and the card («ahora-paint»).
+  // In idle tasks, so none holds the page for long: the hexes' lon/lat and the regions' neighbours, a slice per task
+  // (model.js nightSteps, an «ahora-build» each whose detail names the step), the canvas and its rasterising
+  // («ahora-raster»), the first paint and the card («ahora-paint»; the canvas's own paint inside it, as in every
+  // minute, is «ahora-canvas»). DECISIONS A242, A304.
   function build() {
     if (!on || night) return;
     const t0 = performance.now();
-    night = M.createNight({ grid: w.grid, owner: w.raw.owner, lonLat: geo.lonLat, region: geo.region });
-    measure("ahora-build", t0);
+    steps ??= M.nightSteps({ grid: w.grid, owner: w.raw.owner, lonLat: geo.lonLat, region: geo.region });
+    const step = steps.next();
+    measure("ahora-build", t0, step.done ? "neighbours" : step.value); // the step it ran (model.js nightSteps)
+    if (!step.done) return void idle(build);
+    night = step.value;
+    steps = null;
     idle(raster);
   }
   function raster() {
     if (!on || canvas) return;
     const t0 = performance.now();
     const all = Array.from({ length: night.n }, (_, i) => i);
-    canvas = createHexCanvas(w.grid, all, { pxPerKm: PX_PER_KM, fills: M.ALPHA.map((a) => (a ? pixel(M.SHADE(a)) : 0)) });
+    canvas = createHexCanvas(w.grid, all, { pxPerKm: PX_PER_KM, fills: M.ALPHA.map((a) => (a ? pixel(M.SHADE(a)) : 0)),
+      measure: "ahora-canvas" });
     canvas.prepare();
     measure("ahora-raster", t0);
     idle(firstPaint);
@@ -94,9 +103,12 @@ export function install(app) {
     return p;
   }
 
-  // A new minute: the codes, the hexes that changed, the line and the card. A day's sunLayers (the fold's extremes and,
-  // while all Spain or all of one region is in night or day, its next first sunrise or sunset) are worked out once the
-  // browser is idle, never inside the minute: the card says it is working the Sun out until then.
+  // A new minute: the codes, the hexes that changed, the line and the card. The line's edges and its path are built
+  // again only when a hex crossed the horizon since the last minute (or on the first paint); otherwise each line keeps
+  // them and only its kind is worked out again. «ahora-night» measures the whole minute, the card included. A day's
+  // sunLayers (the fold's extremes and, while all Spain or all of one region is in night or day, its next first sunrise
+  // or sunset) are worked out once the browser is idle, never inside the minute: the card says it is working the Sun
+  // out until then.
   function tick(first = false) {
     clearTimeout(timer);
     timer = 0;
@@ -105,10 +117,14 @@ export function install(app) {
     moment = now;
     codes = night.codes(now, codes ?? undefined);
     canvas.paint(codes);
-    lines = night.lines(codes, now);
-    paths = typeof Path2D === "function" ? lines.map((l) => ({ kind: l.kind, path: edgesPath(l.edges) })) : [];
+    if (first || night.upFlips() > 0) {
+      lines = night.lines(codes, now);
+      paths = typeof Path2D === "function" ? lines.map((l) => ({ kind: l.kind, path: edgesPath(l.edges) })) : [];
+    } else {
+      lines = night.kinds(lines, now);
+      paths = paths.map((p, k) => ({ kind: lines[k].kind, path: p.path }));
+    }
     sun = night.sun(codes, now, lines, { lazy: true });
-    if (!first) measure("ahora-night", t0);
     const today = spainToday(now);
     if (isoDay(today) !== day) {
       day = isoDay(today);
@@ -123,6 +139,7 @@ export function install(app) {
       });
     }
     render(now);
+    if (!first) measure("ahora-night", t0);
     app.requestDraw?.();
     arm();
   }
@@ -284,8 +301,9 @@ export function install(app) {
     card = null;
     app.requestDraw?.();
   }
-  // For tests and the console: whether the toggle is on and the night built.
-  app.ahora = { on: () => on, built: () => canvas?.painted() ?? false, tick: () => tick() };
+  // For tests, the console and web/dev/perf/ahora.mjs: whether the toggle is on and the night built, a minute now, the
+  // lines of the minute and the overlay's draw.
+  app.ahora = { on: () => on, built: () => canvas?.painted() ?? false, tick: () => tick(), lines: () => lines, draw };
 
   // Last: a link with the toggle on starts the night right here, so everything above must exist.
   app.ui.addMapToggle({

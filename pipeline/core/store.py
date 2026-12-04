@@ -89,13 +89,18 @@ def write_web(name: str, data: Any) -> None:
 
     langs = active().langs
     base, overlays = lang.split(data, langs) if len(langs) > 1 else (data, {})
-    text = _dump(base)
-    atomic_write_text(web_dir() / name, text)
     extra = ""
     for code, overlay in overlays.items():
         o = _dump(overlay)
         atomic_write_text(web_dir() / lang.overlay_name(name, code), o)
         extra += f", {code} {len(o) / 1e3:.0f} kB"
+    write_web_raw(name, base, extra)
+
+
+def write_web_raw(name: str, data: Any, extra: str = "") -> None:
+    """Write web data/<name> as it is, with no language overlay: for a file with no texts (sources/files.json)."""
+    text = _dump(data)
+    atomic_write_text(web_dir() / name, text)
     print(f"    → {web_dir().parent.name}/{web_dir().name}/{name} ({len(text) / 1e3:.0f} kB{extra})")
 
 

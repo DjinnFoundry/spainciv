@@ -16,28 +16,34 @@ export function pixel(css) {
 
 /** The pixel rows of each hex on a canvas `width` px wide whose origin is world (x0, y0), at `k` px per km:
  *  start and len (flat pixel index and run length of each row), first (each hex's range in them) and box (each hex's
- *  pixel box, x0 y0 x1 y1). A pixel belongs to the hex that holds its centre. */
+ *  pixel box, x0 y0 x1 y1). A pixel belongs to the hex that holds its centre. Typed arrays throughout, sized for the
+ *  most rows a hex can span, with no array per hex (measures in DECISIONS A304). */
 export function rasterise(grid, cells, x0, y0, k, width) {
-  const R = grid.R, half = grid.W / 2;
-  const start = [], len = [], first = new Int32Array(cells.length + 1), box = new Int32Array(cells.length * 4);
-  cells.forEach((c, i) => {
-    first[i] = start.length;
-    const cx = grid.cx(c), cy = grid.cy(c);
-    let bx0 = Infinity, by0 = Infinity, bx1 = -1, by1 = -1;
-    for (let py = Math.floor((cy - R - y0) * k); py <= Math.ceil((cy + R - y0) * k); py++) {
+  const R = grid.R, half = grid.W / 2, n = cells.length, most = n * (Math.ceil(2 * R * k) + 2);
+  const start = new Int32Array(most), len = new Int32Array(most), first = new Int32Array(n + 1), box = new Int32Array(n * 4);
+  let s = 0;
+  for (let i = 0; i < n; i++) {
+    first[i] = s;
+    const c = cells[i], cx = grid.cx(c), cy = grid.cy(c);
+    let bx0 = Infinity, by0 = Infinity, bx1 = -1, by1 = -1; // a hex with no row keeps 0 0 -1 -1, as Int32 stores Infinity
+    const last = Math.ceil((cy + R - y0) * k);
+    for (let py = Math.floor((cy - R - y0) * k); py <= last; py++) {
       const dy = Math.abs(y0 + (py + 0.5) / k - cy);
       if (dy >= R) continue;
       const hw = dy <= R / 2 ? half : (half * (R - dy)) / (R / 2);
       const a = Math.ceil((cx - hw - x0) * k - 0.5), b = Math.ceil((cx + hw - x0) * k - 0.5) - 1;
       if (b < a) continue;
-      start.push(py * width + a);
-      len.push(b - a + 1);
-      bx0 = Math.min(bx0, a); bx1 = Math.max(bx1, b); by0 = Math.min(by0, py); by1 = Math.max(by1, py);
+      start[s] = py * width + a;
+      len[s++] = b - a + 1;
+      if (a < bx0) bx0 = a;
+      if (b > bx1) bx1 = b;
+      if (py < by0) by0 = py;
+      if (py > by1) by1 = py;
     }
-    box.set([bx0, by0, bx1, by1], i * 4);
-  });
-  first[cells.length] = start.length;
-  return { start: Int32Array.from(start), len: Int32Array.from(len), first, box };
+    box[4 * i] = bx0; box[4 * i + 1] = by0; box[4 * i + 2] = bx1; box[4 * i + 3] = by1;
+  }
+  first[n] = s;
+  return { start: start.subarray(0, s), len: len.subarray(0, s), first, box };
 }
 
 const canvasOk = () => typeof document?.createElement === "function";
@@ -108,7 +114,8 @@ export function createHexCanvas(grid, cells, { pxPerKm, maxPx = MAX_PX, fills = 
       bx0 = Math.min(bx0, b[4 * i]); by0 = Math.min(by0, b[4 * i + 1]);
       bx1 = Math.max(bx1, b[4 * i + 2]); by1 = Math.max(by1, b[4 * i + 3]);
     }
-    shown = Uint8Array.from(codes);
+    if (!shown) shown = new Uint8Array(cells.length);
+    shown.set(codes);
     if (bx1 >= bx0) {
       const w = bx1 - bx0 + 1, h = by1 - by0 + 1;
       g.putImageData(img, 0, 0, bx0, by0, w, h);

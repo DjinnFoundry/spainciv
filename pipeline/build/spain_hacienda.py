@@ -150,8 +150,8 @@ def check_on_map(codes, geoids: list[str], what: str) -> None:
 
 
 # ------------------------------------------------------------------ tooltip lines
-# One line per place, shared by the lenses that show the same places (labels_from): the IRPF line by both IRPF
-# lenses, the municipal line by the three budget and debt lenses. Short, so lenses.json stays within its budget.
+# One line per place, shared by the lenses that show the same places (their places_from file): the IRPF line by both
+# IRPF lenses, the municipal line by the three budget and debt lenses. Short, so lenses.json stays within its budget.
 
 
 def small_name(province: str) -> Text:

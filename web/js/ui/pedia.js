@@ -25,13 +25,36 @@ const scaleLine = (l) => {
 const PAGE_LABEL = { "About this map": "core.pedia.about", Yields: "core.pedia.yields", Terrain: "core.pedia.terrain", Lenses: "core.lens.lenses",
   Resources: "core.pedia.resources", Sources: "core.pedia.sources" };
 
+/** The Almanac. `data`: {world, nation, lenses, sources, w, resources, states, loadSourceFiles?}; a map whose
+ *  sources.json leaves out the files of each source passes `loadSourceFiles()` → Promise of {source id: files}, asked
+ *  for the first time «Fuentes» opens and again on its next opening after a failure (DECISIONS A306). */
 export function initPedia(data) {
   const modal = document.getElementById("pedia");
   const card = modal.querySelector(".modal-card");
   const nav = document.getElementById("pedia-nav");
   const body = document.getElementById("pedia-body");
   const srcName = (id) => data.sources?.find((s) => s.id === id)?.title || id || "";
-  let restoreFocus = null;
+  let restoreFocus = null, current = null;
+  // Each source's files: in sources.json, or from loadSourceFiles once it arrives (null until then; `failed` after a
+  // failed load, until «Fuentes» opens again and asks again).
+  let sourceFiles = data.loadSourceFiles ? null : {}, asked = false, failed = false;
+  const filesOf = (s) => s.files ?? sourceFiles?.[s.id] ?? [];
+  function loadSourceFiles() {
+    if (sourceFiles || asked) return;
+    asked = true;
+    failed = false;
+    const arrived = () => {
+      asked = false;
+      if (!modal.hidden && current === "Sources") show("Sources", true);
+    };
+    data.loadSourceFiles().then((files) => {
+      sourceFiles = files || {};
+      arrived();
+    }, () => {
+      failed = true;
+      arrived();
+    });
+  }
 
   const h2 = (ic, fb, text) => `<h2>${icon(ic, fb, { size: 24 })}<span>${esc(text)}</span></h2>`;
 
@@ -102,19 +125,34 @@ export function initPedia(data) {
     },
     Sources: () => `
       ${h2("pedia", "📖", t("core.pedia.sources"))}
+      ${sourceFiles ? "" : `<p class="muted">${t(failed ? "core.pedia.sources.failed" : "core.pedia.sources.loading")}</p>`}
       ${data.sources.map((s) => `
         <h4>${esc(s.title)}</h4>
         <p>${esc(s.description)}<br>
         <span class="muted">${esc(s.publisher)} · ${esc(s.license)}${s.vintage ? " · " + esc(s.vintage) : ""} ·
         <a href="${esc(s.homepage)}" target="_blank" rel="noopener">${t("core.pedia.homepage")}</a></span></p>
-        <table>${(s.files || []).map((f) => `<tr><td><code>${esc(f.url)}</code></td><td class="muted" style="white-space:nowrap">${esc((f.retrieved || "").slice(0, 10))}<br>${fixed((f.bytes || 0) / 1e6, 1)} MB</td></tr>`).join("")}</table>`).join("")}`,
+        <table>${filesOf(s).map((f) => `<tr><td><code>${esc(f.url)}</code></td><td class="muted" style="white-space:nowrap">${esc((f.retrieved || "").slice(0, 10))}<br>${fixed((f.bytes || 0) / 1e6, 1)} MB</td></tr>`).join("")}</table>`).join("")}`,
   };
   const label = (id) => (id === "States" ? country().levels.region.many : t(PAGE_LABEL[id]));
 
-  const show = (name) => {
+  // The first <h4> in view and how far below the top of the body it sits, so a page drawn again with more above it
+  // (the file lists) scrolls back to the same heading at the same height (null: none, or no layout).
+  const headings = () => [...body.querySelectorAll("h4")];
+  const anchor = () => {
+    const top = body.getBoundingClientRect?.().top;
+    const k = top == null ? -1 : headings().findIndex((h) => h.getBoundingClientRect().bottom > top);
+    return k < 0 ? null : { k, dy: headings()[k].getBoundingClientRect().top - top };
+  };
+  // `keep`: the same page again with what has just loaded, at the heading the reader was on.
+  const show = (name, keep = false) => {
     if (!pages[name]) name = "About this map";
+    current = name;
+    if (name === "Sources" && !keep) loadSourceFiles();
+    const top = body.scrollTop, at = keep ? anchor() : null;
     body.innerHTML = pages[name]();
-    body.scrollTop = 0;
+    body.scrollTop = keep ? top : 0;
+    const h = at && headings()[at.k];
+    if (h) body.scrollTop += h.getBoundingClientRect().top - body.getBoundingClientRect().top - at.dy;
     nav.querySelectorAll("button").forEach((b) => {
       const on = b.dataset.page === name;
       b.classList.toggle("active", on);

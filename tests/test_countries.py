@@ -1961,6 +1961,40 @@ class SpainLongevityTest(unittest.TestCase):
         self.assertEqual(sl.check(ROOT / "sites" / "es" / "data")[0][0], "PASS")
 
 
+@unittest.skipUnless((ROOT / "sites" / "es" / "data" / "crimen_lugares.json").exists(), "Spain's data is not built")
+class SpainCrimeBuiltTest(unittest.TestCase):
+    """The crime lenses as built: their tooltip lines in their places_from files, out of lenses.json and its English
+    layer, which stays within its budget (DECISIONS E614)."""
+
+    WEB = ROOT / "sites" / "es" / "data"
+
+    def test_the_lines_are_in_their_places_files(self):
+        from pipeline.build import lens_files, spain_crime as sc
+
+        with countries.using("es"):
+            by_id = lens_files.lenses_by_id(self.WEB)
+        world = json.loads((self.WEB / "world.json").read_text())
+        files = {}
+        for lid, name in sc.FILES.items():
+            lens = by_id[lid]
+            self.assertEqual(lens["places_from"], name)
+            self.assertFalse({"names", "labels", "labels_from"} & set(lens), lid)
+            files[lid] = read_web(self.WEB, f"{name}.json", ("es", "en"))
+            self.assertEqual(set(files[lid]), {"names", "labels"})
+            self.assertEqual(len(files[lid]["labels"]), len(world["owner"]))
+        self.assertEqual(files["crime"]["labels"], files["crime_type"]["labels"])  # the same units per hex
+        madrid = next(n for n in files["crime"]["names"] if n["es"].startswith("Madrid:"))
+        self.assertIn("per 1,000", madrid["en"])
+
+    def test_the_english_layer_of_lenses_json_is_within_its_budget(self):
+        from pipeline.build import lens_files
+
+        with countries.using("es"):
+            lines = dict((msg.split(":")[0], level) for level, msg in lens_files.check(self.WEB))
+        self.assertEqual(lines.get("lenses.en.json"), "PASS")
+        self.assertEqual(lines.get("lenses.json"), "PASS")
+
+
 class SpainCrimeTest(unittest.TestCase):
     """The Balance de Criminalidad (sources/es/criminalidad.py) and the crime lenses (build/spain_crime.py)."""
 
@@ -2091,7 +2125,14 @@ class SpainCrimeTest(unittest.TestCase):
                {"geoid": "07032", "state_fips": "07", "rings": [[[9, 9]]]}]
         geoids = ["28079", "28065", "07040", "07011", "07032", "08019"]
         weights = [[(0, 1.0)], [(1, 0.7), (0, 0.3)], [(2, 1.0)], [(3, 1.0)], [(4, 1.0)], [(5, 1.0)]]
-        crime_lens, standout = sc.lenses(crime, padron, lau, geoids, weights)
+        (crime_lens, standout), files = sc.lenses(crime, padron, lau, geoids, weights)
+        # the tooltip lines go to each lens's places_from file (E614), both with the crime lens's units per hex
+        self.assertEqual((crime_lens["places_from"], standout["places_from"]), ("crimen_lugares", "crimen_tipo_lugares"))
+        self.assertEqual(set(files), {"crimen_lugares", "crimen_tipo_lugares"})
+        for lens, name in ((crime_lens, "crimen_lugares"), (standout, "crimen_tipo_lugares")):
+            self.assertFalse({"names", "labels", "labels_from"} & set(lens))
+            self.assertEqual(set(files[name]), {"names", "labels"})
+            lens.update(files[name])
 
         self.assertEqual(crime_lens["values"], [40.0, 33.0, 20.0, 14.3, 16.0, None])
         self.assertEqual(crime_lens["labels"], [[1], [2, 1], [0], [3], [4], None])
@@ -2107,7 +2148,7 @@ class SpainCrimeTest(unittest.TestCase):
         keys = list(sc.COMPARED)
         self.assertEqual(standout["values"], [keys.index("theft"), keys.index("drug_trafficking"), None, None, None,
                                               None])
-        self.assertEqual((standout["labels_from"], "labels" in standout), ("crime", False))
+        self.assertEqual(standout["labels"], crime_lens["labels"])
         self.assertEqual([c["id"] for c in standout["categories"]], keys)
         self.assertEqual(standout["ramp"], [c["color"] for c in standout["categories"]])
         self.assertEqual(standout["categories"][keys.index("vehicle_theft")]["name"]["es"],

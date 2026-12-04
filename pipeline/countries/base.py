@@ -97,6 +97,15 @@ class Country:
     claim_tiny_regions: bool = False  # a region with no hex by majority claims the hex at its centroid (see world.py)
     page: Page | None = None  # None: web/index.html as written (the United States)
     lens_files: LensFiles | None = None  # None: every lens's values in lenses.json (the United States)
+    # True: sources.json leaves out each source's raw files, which go to data/sources/files.json for the Almanac to load
+    # when it opens (pipeline/build/catalog.py, DECISIONS A306); False: inline, as the United States has them
+    source_files: bool = False
+    # The gzipped bytes the data files of the first paint (site.FIRST_DATA) may sum (pipeline/build/first_load.py,
+    # DECISIONS A309); None: not checked (the United States)
+    first_load_gzip: int | None = None
+    # The same for the overlays of those files in each other language of the country (<name>.<lang>.json), which a page
+    # in that language also waits for; None: not checked
+    first_load_overlay_gzip: int | None = None
     interim_dir: Path = INTERIM
     web_data_dir: Path = WEB_DATA
     extra: dict = field(default_factory=dict)

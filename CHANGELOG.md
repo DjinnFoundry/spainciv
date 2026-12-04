@@ -997,6 +997,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **El mapa aparece antes y «España ahora» pesa menos.** La página precarga los datos del primer pintado a la vez que
+  los scripts; `sources.json` deja la lista de ficheros de cada fuente en `sources/files.json`, que el Almanaque carga
+  al abrir su página «Fuentes» (dice «Cargando la lista de ficheros…» mientras llega, y si falla lo dice y la vuelve a
+  pedir la siguiente vez); la página inglesa
+  pide cada fichero y su capa de idioma a la vez; las líneas del tooltip de las lentes de criminalidad se cargan al
+  abrirlas. Antes del primer pintado bajan unos 350 kB menos. «España ahora» construye la noche en tramos cortos,
+  rasteriza con arrays tipados y solo rehace la línea del horizonte cuando algún hexágono lo cruza. `check` limita a
+  626 kB comprimidos los datos del primer pintado y a 128 kB sus capas inglesas, y `web/dev/perf/` mide la carga y «España ahora» (A304-A309, E614, E615).
 - **La repoblación sale del Anuario de Estadística Forestal, por provincia.** `miteco_repoblaciones` lee los nueve
   libros de 2016 a 2024 en lugar de las tablas resumen por comunidad; cada año es la suma de sus provincias. El
   después del incendio de Unciv pasa a 2016-2024: 101.670 ha repobladas frente a 883.066 quemadas, y su tabla dice

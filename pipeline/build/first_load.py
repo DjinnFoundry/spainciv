@@ -1,0 +1,44 @@
+"""The first load's data budget (DECISIONS A309): what the map downloads before its first paint, besides its scripts.
+
+The data files main.js waits for before it paints the map (pipeline/site.py FIRST_DATA, preloaded by the page) must
+stay, gzipped and summed, within the country's `first_load_gzip`: the size measured when the budget was set plus a
+tenth, the rule of every budget of the map (A160). A page in another of the country's languages also waits for each
+file's overlay in that language (`<name>.<lang>.json`, core/lang.py), whose sum has a budget of its own,
+`first_load_overlay_gzip`, per language. A country without the fields (the United States) is not checked. check()
+prints each file's share so the line says which file to look at when it fails. No build(): a helper whose check reads
+what other builders wrote.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from ..core.lang import overlay_name
+from ..countries import active
+from .lens_files import gzip_size
+
+
+def _line(what: str, folder: Path, names: list[str], budget: int) -> tuple[str, str]:
+    sizes = {name: gzip_size((folder / name).read_bytes()) for name in names}
+    total = sum(sizes.values())
+    shares = ", ".join(f"{name.removesuffix('.json')} {size / 1e3:.0f} kB"
+                       for name, size in sorted(sizes.items(), key=lambda x: -x[1]))
+    return ("PASS" if total <= budget else "FAIL",
+            f"{what}: {total / 1e3:.0f} kB gzipped, budget {budget / 1e3:.0f} kB ({shares})")
+
+
+def check(web_dir) -> list[tuple[str, str]]:
+    from ..site import FIRST_DATA  # site imports the build package through play and card
+
+    c = active()
+    if c.first_load_gzip is None:
+        return []
+    folder = Path(web_dir)
+    missing = [name for name in FIRST_DATA if not (folder / f"{name}.json").exists()]
+    if missing:
+        return [("NOTE", f"data of the first paint: {', '.join(missing)} not built; the budget is not checked")]
+    out = [_line("data of the first paint", folder, [f"{name}.json" for name in FIRST_DATA], c.first_load_gzip)]
+    for code in c.langs[1:] if c.first_load_overlay_gzip is not None else ():
+        names = [n for n in (overlay_name(f"{name}.json", code) for name in FIRST_DATA) if (folder / n).exists()]
+        out.append(_line(f"data of the first paint, {code} overlays", folder, names, c.first_load_overlay_gzip))
+    return out

@@ -98,6 +98,9 @@ COUNTRY = Country(
     # still takes them out to a file of its own (places_from, names_from) rather than raise this.
     lens_files=LensFiles(eager=("density",), min_gzip=2_000, budget={"lenses.json": 450_000, "lenses.en.json": 90_000},
                          file_gzip=60_000),
+    source_files=True,
+    first_load_gzip=626_000,  # 569 kB measured on 4 December 2026 (sources.json without its files, E614) + 10 % (A309)
+    first_load_overlay_gzip=128_000,  # the English overlays, 116 kB on 4 December 2026 + 10 % (A309)
     interim_dir=_interim,
     web_data_dir=_web,
 )

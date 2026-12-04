@@ -767,27 +767,54 @@ def check_counties(r: Report, doc, ctx: dict | None, city_ids: set | None) -> No
         r.ok(f"counties.json: {len(rows)} counties × {len(cols)} columns ({doc['vintage']})")
 
 
-def check_sources(r: Report, doc) -> set | None:
+def check_sources(r: Report, doc, web_dir: Path | None = None) -> set | None:
+    """sources.json: each entry's keys and the raw files it cites, inline ("files", the United States) or, for an entry
+    with "retrieved" instead, in sources/files.json next to it (build/catalog.py, DECISIONS A306): every id there and no
+    other, each list well formed, and "retrieved" the newest of its files."""
+    from .build.catalog import FILES, newest
+
     if not isinstance(doc, list):
         r.fail("sources.json: expected a list")
         return None
     fails_before = r.count("FAIL")
-    keys = ["id", "title", "publisher", "homepage", "license", "description", "used_for", "vintage", "files"]
-    ids = set()
+    keys = ["id", "title", "publisher", "homepage", "license", "description", "used_for", "vintage"]
+    apart = None  # sources/files.json, read when an entry has no "files"
+    if any(isinstance(s, dict) and "files" not in s for s in doc):
+        path = Path(web_dir or store.web_dir()) / FILES
+        try:
+            apart = json.loads(path.read_text())
+        except (FileNotFoundError, ValueError) as exc:
+            r.fail(f"sources.json: entries without files and no readable {FILES} ({exc})")
+            return None
+        if not isinstance(apart, dict):
+            r.fail(f"{FILES}: expected an object of lists by source id")
+            return None
+    ids, n = set(), 0
     for s in doc:
         what = f"sources.json {s.get('id') if isinstance(s, dict) else s!r}"
-        if not need_keys(r, what, s, keys):
+        inline = isinstance(s, dict) and "files" in s
+        if not need_keys(r, what, s, keys + (["files"] if inline else ["retrieved"])):
             continue
         if s["id"] in ids:
             r.fail(f"{what}: duplicate id")
         ids.add(s["id"])
-        bad = [f for f in s["files"] if not isinstance(f, dict) or not {"file", "url", "retrieved", "sha256", "bytes"} <= f.keys()]
+        files = s["files"] if inline else apart.get(s["id"])
+        if not isinstance(files, list):
+            r.fail(f"{what}: no list of files in {FILES}" if not inline else f"{what}: files is not a list")
+            continue
+        n += len(files)
+        bad = [f for f in files if not isinstance(f, dict) or not {"file", "url", "retrieved", "sha256", "bytes"} <= f.keys()]
         if bad:
             r.fail(f"{what}: {len(bad)} file entries lack file/url/retrieved/sha256/bytes")
-        if not s["files"]:
+        elif not inline and s["retrieved"] != newest(files):
+            r.fail(f"{what}: retrieved {s['retrieved']!r}, but its newest file was retrieved {newest(files)!r}")
+        if not files:
             r.warn(f"{what}: no files cited (not fetched yet?)")
+    stray = sorted(set(apart) - ids) if apart is not None else []
+    if stray:
+        r.fail(f"{FILES}: {len(stray)} ids not in sources.json ({', '.join(stray[:5])})")
     if r.count("FAIL") == fails_before:
-        r.ok(f"sources.json: {len(doc)} sources, {sum(len(s['files']) for s in doc if isinstance(s, dict))} files")
+        r.ok(f"sources.json: {len(doc)} sources, {n} files" + (f" (in {FILES})" if apart is not None else ""))
     return ids
 
 
@@ -1058,7 +1085,7 @@ def run(web_dir: Path | None = None, interim_dir: Path | None = None, quiet: boo
     docs = {name: _load(r, web_dir, name, True) for name in REQUIRED}
     docs.update({name: _load(r, web_dir, name, False) for name in OPTIONAL})
     ctx = check_world(r, docs["world.json"]) if docs["world.json"] is not None else None
-    source_ids = check_sources(r, docs["sources.json"]) if docs["sources.json"] is not None else None
+    source_ids = check_sources(r, docs["sources.json"], web_dir) if docs["sources.json"] is not None else None
     yield_keys = check_nation(r, docs["nation.json"], source_ids) if docs["nation.json"] is not None else YIELD_KEYS
     city_ids = None
     if docs["cities.json"] is not None:
