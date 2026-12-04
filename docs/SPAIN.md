@@ -961,7 +961,7 @@ assessment nor the communities' planning, and the panel says so. Rebuild with `f
 miteco_zonificacion_renovables` (about 100 s) and `build spain_parque --country es`.
 ## Spain now
 
-The map toggle «España ahora» (`web/js/ext/ahora`, DECISIONS A240-A242, E540-E543) shades every hex, land and sea, by
+The map toggle «España ahora» (`web/js/ext/ahora`, DECISIONS A240-A242, A304, E540-E543) shades every hex, land and sea, by
 the Sun's altitude at its centre this minute (NOAA's equations, as «Sol y reloj»; the bands are USNO's: −0.833°, −6°,
 −12°, −18°), with the hex edges where the Sun is on the horizon drawn orange at sunset and pale gold at sunrise; the
 Canaries inset gets its own line, an hour behind. It repaints on the minute, only the hexes that changed, and stops in
@@ -1071,6 +1071,13 @@ The same values reach the browser in `<script id="country-page">`, so the share 
 sources and notice without rebuilding `world.json`. The social card, `og-image.png` (1200×630), is drawn from
 `world.json`, `cities.json` and the country's `page` by `pipeline/card.py` whenever the site is packaged or served,
 so it follows the data; it is not kept in the repo.
+
+The head also preloads the data files the first map paint waits for (`site.FIRST_DATA`, with `crossorigin` so the
+preload serves the page's `fetch()`); `sources.json` leaves each source's file list to `data/sources/files.json`, which
+the Almanac loads when it opens; and `check` holds those files to 626 kB gzipped (`pipeline/build/first_load.py`,
+DECISIONS A305, A306, A309). `web/dev/perf/` (not published) measures the first load (`load.mjs`) and «España ahora»
+(`ahora.mjs`) in background tabs of a browser listening on DevTools port 9222, and `brproxy.mjs` serves `pipeline
+serve` with brotli to compare two local builds.
 
 ## Unciv
 
