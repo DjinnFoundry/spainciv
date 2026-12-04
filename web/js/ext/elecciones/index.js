@@ -345,7 +345,7 @@ export function install(app) {
     // picker offers change.
     el.view.onchange = () => {
       view = el.view.value;
-      const to = M.counterpart(doc.voto.blocs, opt, view);
+      const to = M.counterpart(doc.elections[k].options, opt, view);
       const moved = to !== opt;
       opt = to;
       paint();

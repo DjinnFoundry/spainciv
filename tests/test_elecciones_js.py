@@ -77,19 +77,23 @@ class ModelTest(unittest.TestCase):
             const blocs = ['izquierda', 'derecha', 'centro', 'territorial'].map((id) => ({ id, key: `bloc:${id}`, view: 'territorial', name: id }))
               .concat(['izquierda', 'derecha', 'centro', 'sin'].map((id) => ({ id, key: `familia:${id}`, view: 'familia', name: `${id} (UE)` })));
             const voto = { blocs, others: 'Otras' };
+            const options = [{ key: 'PSOE', kind: 'list', list: 0 }].concat(blocs.map((b) => ({ key: b.key, kind: 'bloc', bloc: b.id, view: b.view })));
+            const no = (ids) => options.filter((o) => !ids.includes(o.key));
             out({ parse: ['familia:centro', 'familia:Centro', 'familias:centro'].map(E.parseOption),
                   views: ['bloc:centro', 'familia:sin', 'PSOE', 'otros', null].map(E.viewOf),
                   label: E.optionLabel({ key: 'familia:centro', kind: 'bloc', bloc: 'centro', view: 'familia' }, [], [], voto),
                   to: [['bloc:izquierda', 'familia'], ['familia:izquierda', 'territorial'], ['bloc:territorial', 'familia'],
                        ['familia:sin', 'territorial'], ['bloc:centro', 'territorial'], ['PSOE', 'familia'], [null, 'familia'],
-                       ['otros', 'territorial']].map(([k, v]) => E.counterpart(blocs, k, v)),
-                  first: E.counterpart(blocs.filter((b) => b.id !== 'sin'), 'bloc:territorial', 'familia') });""")
+                       ['otros', 'territorial'], ['bloc:derecha', 'familia']].map(([k, v]) => E.counterpart(options, k, v)),
+                  first: [E.counterpart(no(['familia:sin']), 'bloc:territorial', 'familia'),
+                          E.counterpart(no(['bloc:centro']), 'familia:centro', 'territorial')] });""")
         self.assertEqual(got["parse"], ["familia:centro", None, None])
         self.assertEqual(got["views"], ["territorial", "familia", None, None, None])
         self.assertEqual(got["label"], "centro (UE)")
         self.assertEqual(got["to"], ["familia:izquierda", "bloc:izquierda", "familia:sin", "bloc:territorial",
-                                     "bloc:centro", "PSOE", None, "otros"])
-        self.assertEqual(got["first"], "familia:izquierda")  # no namesake and no pair: the view's first bloc
+                                     "bloc:centro", "PSOE", None, "otros", "familia:derecha"])
+        # No namesake in the election and no pair: the view's first bloc there (Centro in 1996 has no territorial twin).
+        self.assertEqual(got["first"], ["familia:izquierda", "bloc:izquierda"])
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -429,6 +433,13 @@ class PanelTest(unittest.TestCase):
                                             "europea.")
                 self.assertIn("En esta vista, cada partido nacionalista o regionalista va con su familia europea",
                               x["note"])
+
+    def test_a_bloc_the_other_view_lacks_that_year_goes_to_its_first_bloc(self):
+        got = self.open("#lens=voto&eleccion=1996-03&partido=familia:centro",
+                        then=self.SWITCH.replace("'familia'", "'territorial'") + self.VOTE
+                        + "globalThis.extra.writes = writes;", pre=self.PRE)
+        x = got["extra"]
+        self.assertEqual((x["option"], x["view"], x["writes"]), ("bloc:izquierda", "territorial", ["bloc:izquierda"]))
 
     def test_switching_the_view_with_a_list_keeps_the_map(self):
         got = self.open("#lens=voto", then=self.SWITCH + self.VOTE + "globalThis.extra.writes = writes;", pre=self.PRE)

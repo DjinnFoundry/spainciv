@@ -109,13 +109,15 @@ export function viewOf(key) {
 // without a European family.
 const PAIRED = { territorial: "sin", sin: "territorial" };
 
-/** The key that stands for `key` in `view` (voto.blocs): the bloc of the same id, else its PAIRED one, else the view's
- *  first bloc. A list, the rest, or a bloc of `view` already stay as they are. */
-export function counterpart(blocs, key, view) {
-  const b = blocs.find((x) => x.key === key);
-  if (!b || b.view === view) return key;
-  const mine = blocs.filter((x) => x.view === view);
-  return (mine.find((x) => x.id === b.id) ?? mine.find((x) => x.id === PAIRED[b.id]) ?? mine[0])?.key ?? key;
+/** The key that stands for `key` in `view` among an election's `options`: the bloc of the same id, else its PAIRED
+ *  one, else the view's first bloc (Centro in 1996 is only in the familia view). A list, the rest, or a bloc of `view`
+ *  already stay as they are. */
+export function counterpart(options, key, view) {
+  const from = viewOf(key);
+  if (!from || from === view) return key;
+  const id = key.slice(key.indexOf(":") + 1);
+  const mine = options.filter((o) => o.kind === "bloc" && o.view === view);
+  return (mine.find((o) => o.bloc === id) ?? mine.find((o) => o.bloc === PAIRED[id]) ?? mine[0])?.key ?? key;
 }
 
 /** The share of option `k` per cell, 0–1 (null off the land or without a result): a fresh array. */
