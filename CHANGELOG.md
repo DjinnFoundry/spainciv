@@ -1049,6 +1049,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **«Incendios día a día» en el Almanaque.** Su línea de escala decía «Lineal, 1–2 undefined» (en inglés, «linear,
+  1–2 undefined»): el dominio provisional de la lente antes de cargar un incendio y una unidad que no tiene. Ahora
+  explica que la escala va del primer al último día del incendio que se ve, y una lente sin unidad ya no escribe
+  «undefined».
 - **Consejeros de Población y Conocimiento.** Acababan con «Faltan los gráficos por municipio… (counties.json)», un
   aviso para quien construye el mapa de Estados Unidos, y con un «Fuentes» vacío. España no tiene esos gráficos por
   diseño: ya no sale el aviso y el pie cita el Padrón, la estadística de I+D y el Censo anual del INE.

@@ -11,6 +11,7 @@ export default {
   "incendios.points": "{n} detections",
   "incendios.pass1": "1 pass",
   "incendios.passes": "{n} passes",
+  "incendios.scale": "Linear, from the first to the last day of the fire on show: each fire has its own scale.",
   "incendios.loading": "Loading…",
   "incendios.loadError": "The wildfires could not be loaded.",
   "incendios.none": "No detection of a big fire up to the day shown",

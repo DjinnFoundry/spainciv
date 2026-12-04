@@ -11,6 +11,7 @@ export default {
   "incendios.points": "{n} focos",
   "incendios.pass1": "1 pasada",
   "incendios.passes": "{n} pasadas",
+  "incendios.scale": "Lineal, del primer al último día del incendio que se ve: cada incendio tiene su escala.",
   "incendios.loading": "Cargando…",
   "incendios.loadError": "No se han podido cargar los incendios.",
   "incendios.none": "Sin focos de un gran incendio hasta el día que se ve",
