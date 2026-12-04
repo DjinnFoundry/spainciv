@@ -450,6 +450,7 @@ class CensoOcupacionesTest(unittest.TestCase):
         regions += "Total Nacional;;;21 Profesionales de la salud;Mujeres;2024;25\n"  # one sex
         regions += "Total Nacional;10 Comunitat Valenciana;;21 Profesionales de la salud;Total;2024;9\n"  # a community
         for code in provinces:
+            regions += f"Total Nacional;10 X;{code} P;Total;Total;2024;5\n"
             regions += f"Total Nacional;10 X;{code} P;61 Trabajadores cualificados en actividades agrícolas;Total;2024;3\n"
             regions += f"Total Nacional;10 X;{code} P;64 Trabajadores cualificados en actividades forestales, pesqueras y cinegéticas;Total;2024;2\n"
         munis = "\ufeffMunicipios de 500 habitantes o más;Sexo;Ocupación;Periodo;Total\n"
@@ -465,7 +466,7 @@ class CensoOcupacionesTest(unittest.TestCase):
         out = self.process(IneCensoOcupaciones, self.fixture(PROVINCES))
         self.assertEqual(out["year"], 2024)
         self.assertEqual(out["nation"], {"total": 130, "2": 100, "nc": 30})  # 21 + 22 fold into 2; sex rows ignored
-        self.assertEqual(out["provinces"]["12"], {"6": 5})  # 61 + 64
+        self.assertEqual(out["provinces"]["12"], {"total": 5, "6": 5})  # 61 + 64
         self.assertEqual(out["municipalities"], {"12040": {"total": 100, "2": 70, "nc": 30}})
         # Titles come from the one-digit labels only, never from a two-digit subgroup.
         self.assertEqual(out["titles"], {"2": "Técnicos y profesionales científicos e intelectuales"})
@@ -475,6 +476,20 @@ class CensoOcupacionesTest(unittest.TestCase):
 
         with self.assertRaisesRegex(RuntimeError, "provinces"):
             self.process(IneCensoOcupaciones, self.fixture([p for p in PROVINCES if p != "44"]))
+
+    def test_groups_that_do_not_add_up_to_the_total_raise(self):
+        # A one-digit row beside its two-digit subgroups (or a row read twice) counts those people twice: 2 would be 170
+        # with a total of 130.
+        from pipeline.sources.es.ine import IneCensoOcupaciones
+
+        files = self.fixture(PROVINCES)
+        files["69959.csv"] += "Total Nacional;;;2 Técnicos y profesionales científicos e intelectuales;Total;2024;70\n"
+        with self.assertRaisesRegex(RuntimeError, r"add up to the total in \['nation'\]"):
+            self.process(IneCensoOcupaciones, files)
+        files = self.fixture(PROVINCES)
+        files["69991.csv"] += "12040 Castelló de la Plana/Castellón de la Plana;Total;No consta;2024;30\n"
+        with self.assertRaisesRegex(RuntimeError, r"\['12040'\]"):
+            self.process(IneCensoOcupaciones, files)
 
     def test_divisions_still_read_one_value_per_code(self):
         # The adding up of IneCensoOcupaciones leaves the unique section and division codes as they were.

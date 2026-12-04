@@ -436,6 +436,12 @@ class IneCensoOcupaciones(CensoEmpleo):
         missing = sorted(set(PROVINCES) - set(out["provinces"]))
         if missing:
             raise RuntimeError(f"{self.id}: no employed residents by occupation for provinces {missing}")
+        # The nine groups and «No consta» are the total INE gives, everywhere. A row read twice, or one-digit rows beside
+        # the two-digit ones that add up to them, would break it without any other sign.
+        places = {"nation": out["nation"], **out["provinces"], **out["municipalities"]}
+        wrong = sorted(geo for geo, v in places.items() if sum(n for code, n in v.items() if code != "total") != v.get("total"))
+        if wrong:
+            raise RuntimeError(f"{self.id}: the groups and «No consta» do not add up to the total in {wrong[:10]}")
         return out
 
 
