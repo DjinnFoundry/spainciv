@@ -11,8 +11,10 @@
 * **Where it goes**: each municipality to the hex of its capital (SIANE `centre`, spain_fiesta.municipality_cells); a
   hex's value in the browser is the sum over the municipalities whose capital it holds.
 * **Partners abroad**: their country is the group of current countries Wikidata gives them (E681), joined when there
-  are several («Marruecos / Sahara Occidental»), so a disputed place is counted under all of them together and under
-  none alone; each group keeps its QIDs, so the panel can show together every group that shares a country. Two
+  are several («Francia / Mónaco»), so a place given two countries is counted under both together and under neither
+  alone; each group keeps its QIDs, so the panel can show together every group that shares a country. Every partner
+  Wikidata places in Western Sahara or in the Sahrawi Republic, alone or with Morocco, counts under one group,
+  «Sáhara Occidental» (WESTERN_SAHARA; David's call, E681). Two
   partners of one town left with the same name carry their first-level division («Kansas City (Misuri)»), and a
   partner whose English name is that of a Spanish municipality and the start of its Spanish one keeps the Spanish one
   in English («Cartagena de Indias»). A partner's point is projected without the Canary inset; it is `in_frame` when it falls on the map and
@@ -39,6 +41,11 @@ FILE = "hermanados"
 PRODUCES = [f"{FILE}.json"]
 VERSION = 1
 SPAIN = "Q29"
+# Western Sahara (Q6250) and the Sahrawi Arab Democratic Republic (Q40362): a partner Wikidata gives either of them, with
+# or without Morocco, counts under Western Sahara alone, by that name (E681).
+WESTERN_SAHARA = "Q6250"
+SAHARA = frozenset({WESTERN_SAHARA, "Q40362"})
+WESTERN_SAHARA_NAME = tr("Sáhara Occidental", "Western Sahara")
 CANARIAS = ("35", "38")
 SIZE_LIMIT_KB = 200
 # check() anchors that tolerate live edits of Wikidata: thresholds, not counts.
@@ -71,13 +78,21 @@ def place_name(p: dict, spanish: set[str]) -> Text:
 
 
 def group_name(qids: list[str], names: dict[str, dict]) -> Text:
-    """The name of a group of countries: «Marruecos / Sahara Occidental»; a country without a label keeps its QID, and a
+    """The name of a group of countries: «Francia / Mónaco», «Sáhara Occidental»; a country without a label keeps its QID, and a
     place with no current country goes under «País sin registrar»."""
     if not qids:
         return tr("País sin registrar", "Country not recorded")
+    if list(qids) == [WESTERN_SAHARA]:
+        return WESTERN_SAHARA_NAME
     es = " / ".join(sorted(((names.get(q) or {}).get("es") or q for q in qids), key=str.casefold))
     en = " / ".join(sorted(((names.get(q) or {}).get("en") or q for q in qids), key=str.casefold))
     return tr(es, en)
+
+
+def country_group(qids) -> tuple[str, ...]:
+    """A partner's group of countries: its current countries, or Western Sahara alone when one of them is Western Sahara
+    or the Sahrawi Republic (E681)."""
+    return (WESTERN_SAHARA,) if SAHARA & set(qids) else tuple(qids)
 
 
 def resolve(src: dict, index: dict[str, int], county_names: list[str], spanish_at) -> tuple[dict, dict]:
@@ -166,7 +181,7 @@ def doc(src: dict, wi: dict, lau: dict, size: tuple[float, float], spanish_at=No
 
     # Countries: the groups of current countries, most twinnings first.
     places_src, names = src["places"], src["countries"]
-    group_of = {q: tuple(p.get("countries") or ()) for q, p in places_src.items()}
+    group_of = {q: country_group(p.get("countries") or ()) for q, p in places_src.items()}
     tally: dict[tuple, int] = {}
     for row in by_town.values():
         for key, _, _ in row.values():

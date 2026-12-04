@@ -128,13 +128,23 @@ class DocTest(unittest.TestCase):
         i = self.names.index("Cartagena de Indias")
         self.assertEqual(self.en[i], "Cartagena de Indias")
 
-    def test_countries_ranked_with_the_disputed_place_under_both_together(self):
+    def test_every_western_saharan_partner_counts_under_western_sahara(self):
+        g = H.country_group
+        self.assertEqual([g(["Q6250"]), g(["Q40362"]), g(["Q1028", "Q6250"]), g(["Q1028", "Q40362"]),
+                          g(["Q1028", "Q40362", "Q6250"])], [("Q6250",)] * 5)
+        self.assertEqual((g(["Q1028"]), g(["Q142", "Q235"]), g([])), (("Q1028",), ("Q142", "Q235"), ()))
+        self.assertEqual(H.group_name(["Q6250"], {"Q6250": {"es": "Sahara Occidental", "en": "Western Sahara"}})["es"],
+                         "Sáhara Occidental")
+
+    def test_countries_ranked_with_western_sahara_alone(self):
         got = [(c["name"]["es"] if isinstance(c["name"], Text) else c["name"], c["twinnings"]) for c in self.doc["countries"]]
         self.assertEqual(got[:2], [("Estados Unidos", 2), ("Francia", 2)])  # a tie goes by name
-        self.assertIn(("Marruecos / Sahara Occidental", 1), got)
+        # El Aaiún, which Wikidata gives Morocco and Western Sahara, counts under «Sáhara Occidental» alone (E681)
+        self.assertIn(("Sáhara Occidental", 1), got)
         self.assertIn(("Marruecos", 1), got)
-        joined = next(c for c in self.doc["countries"] if len(c["qids"]) > 1)
-        self.assertEqual(joined["qids"], ["Q1028", "Q6250"])
+        sahara = next(c for c in self.doc["countries"] if c["qids"] == ["Q6250"])
+        self.assertEqual((sahara["name"]["en"], sahara["twinnings"]), ("Western Sahara", 1))
+        self.assertFalse(any(len(c["qids"]) > 1 for c in self.doc["countries"]))
         self.assertEqual(self.doc["spain"]["twinnings"], sum(c["twinnings"] for c in self.doc["countries"]) + 2)
 
     def test_in_frame(self):

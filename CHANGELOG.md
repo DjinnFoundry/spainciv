@@ -34,8 +34,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   mapa, y un rayo por país hacia el borde de la pantalla para las de fuera, con una etiqueta «Cuba · 3».
   Con la consulta del 4 de diciembre de 2026 son 1568 hermanamientos de 666 municipios, 173 entre dos municipios
   españoles; Francia va primera con 356. Cuenta lo que anote cualquiera de las dos fichas, quita los pactos que
-  Wikidata da por terminados y cuenta una vez el pacto anotado en una ciudad y en su municipio; un sitio en disputa
-  cuenta una vez, bajo un grupo con los nombres de sus países juntos. El pie avisa de que Wikidata
+  Wikidata da por terminados y cuenta una vez el pacto anotado en una ciudad y en su municipio; un sitio con dos países
+  cuenta una vez, bajo un grupo con los dos, y todo socio del Sáhara Occidental (con la RASD o con Marruecos) va bajo
+  «Sáhara Occidental». El pie avisa de que Wikidata
   mezcla hermanamientos oficiales con acuerdos de amistad o cooperación y de que faltan muchos pueblos (A370, A371,
   E680-E682, F290).
 - **El médico que viene.** Una lente nueva en Vida diaria, tras Urgencias, dice si cada municipio tiene centro de salud, solo consultorio o ningún centro según el Catálogo de Centros de Atención Primaria 2026 del Ministerio de Sanidad. Un hexágono toma la categoría de la mayoría de sus residentes. La ficha de cada municipio con solo consultorio dice dónde está el centro de salud de su zona básica y a cuántos km en línea recta; al pasar el ratón o tocar un hexágono se dibuja esa línea, y el tooltip se aparta para no taparla. Tres de cada cuatro municipios (6.029 de 8.132) solo tienen consultorio y en ellos vive el 11,8 % de los residentes; la distancia mediana es de 9,2 km. El mapa corrige un centro que el catálogo pone en León y está en Soto y Amío (La Magdalena). El catálogo no trae horarios (A373-A375, E683-E685, F291).
