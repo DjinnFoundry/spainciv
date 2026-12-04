@@ -1049,6 +1049,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Iconos de los nombres y de los campos de tiro.** Las cinco lentes de apellidos y nombres enseñaban una caja
+  vacía: las dos líneas del nombre de la tarjeta se pintaban debajo de ella. Ahora van recortadas en la tarjeta. Las
+  rayas del icono de campo de tiro eran un relleno de líneas abiertas y no se veían; ahora son trazos.
 - **Tarjeta de «Tres ciudades».** La tarjeta del día cortaba un total de cinco cifras («35,…»); ahora la cifra se
   achica hasta caber en el hexágono (A209).
 - **Balnearios en el móvil.** En la vista de toda España, los anillos de los balnearios gallegos se enredaban. Ahora cada marca no pasa de la mitad de la distancia a la vecina, y las muy juntas son puntos de su color (A188).
