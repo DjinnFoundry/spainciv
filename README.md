@@ -103,7 +103,8 @@ lists the public data behind the map.
 - **Heat-attributed deaths**: the deaths from all causes that ISCIII's MoMo model attributes to heat in each province,
   added up from 16 May to a chosen day of each summer since 2015, per 100,000 residents, with AEMET's heat warnings of
   each day under the daily line. A model's estimate, not a count of death certificates; summers are compared, provinces
-  are not ranked ([#lens=calor](https://spainciv.djinnfoundry.com/#lens=calor&calor_dia=2022-07-19)).
+  are not ranked (`#lens=calor&calor_dia=2022-07-19`). Not on the public site yet: MoMo publishes no licence, and the
+  lens ships only once that is decided (DECISIONS F298, A397); `MOMO_PREVIEW=1` builds it locally.
 - **Strikes**: the days not worked due to strikes per 1,000 employees in each province, year by year from 2019, from
   the Ministry of Labour's «Afiliados en Huelgas» series and the Social Security's month-end employees, general strikes
   included; 2026 is partial and provisional. Spain's figure also sits in the economy advisor

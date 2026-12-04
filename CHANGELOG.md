@@ -8,14 +8,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Añadido
 - **Muertes atribuidas al calor.** Una lente en el grupo de riesgos, detrás de los avisos de AEMET: las muertes por
   todas las causas que el modelo MoMo del ISCIII atribuye al calor en cada provincia, sumadas desde el 16 de mayo hasta
-  el día elegido, por 100.000 habitantes, en los veranos de 2015 a 2026. El panel abre con una frase fija: es la
+  el día elegido, por 100.000 habitantes, en los veranos de 2015 a 2026. Bajo los controles de fecha, una frase fija: es la
   estimación de un modelo, no un recuento de certificados de defunción. Lleva España hasta ese día, el control de días
   (◀ ▶ un día, RePág/AvPág otro verano, «Día a día»), la línea diaria de España o de la provincia que se elija en el
   mapa o en un selector alfabético, con los avisos naranjas y rojos de AEMET por calor debajo, los doce veranos de
   España, las cifras exactas y las notas. Ninguna lista ordena provincias; no entra en el juego, en Unciv ni en los
   consejeros. El panel de avisos enlaza aquí con el chip de calor puesto. Enlace: `#lens=calor&calor_dia=2022-07-19`.
-  Licencia pendiente de David: MoMo no publica una y el aviso legal del ISCIII reserva la reproducción (E704-E706,
-  A394-A396, F298).
+  Licencia pendiente de David: MoMo no publica una y el aviso legal del ISCIII reserva la reproducción, así que la lente
+  no sale en el sitio hasta que se decida. Mientras, el build no escribe `calor.json`, el Almanaque no lista la fuente y
+  `package` rechaza un sitio que lo lleve; `MOMO_PREVIEW=1` lo construye en local (E704-E706, A394-A397, F298).
 - **Voto por candidatura.** Una cuarta lente en el panel de elecciones pinta la parte del voto que se llevó cada candidatura en cada hexágono, en las 16 generales de 1977 a 2023 y con la reproducción una a una. Un selector elige la candidatura (las que tienen al menos el 1 % del voto de España o el 10 % de alguna provincia), un bloque (izquierda, derecha, centro, nacionalistas y regionalistas) o el resto; la clasificación en bloques es del mapa, con una regla para todos, y el panel enlaza el criterio de cada partido (`bloques.csv`). La URL lleva la opción (`#lens=voto&partido=PSOE`). Las generales de julio de 2023 van ahora por sección censal: los resultados de cada mesa, sumados por sección del INE, se reparten entre los hexágonos que cubre cada sección, así que Madrid, Barcelona o Valencia ya no salen de un solo color (A290, A291, E590-E595, F250, F251).
 - **El explorador de «Tres ciudades».** Las cifras de la partida enseñan solo lo que conoces: tus territorios, su frontera y lo que ha visto el explorador; de un sitio sin conocer solo ves el terreno, como en el tooltip. «Mandar al explorador», junto a «Fin del turno», descubre un hexágono un paso más allá de tu frontera (o donde podrías fundar, antes de la primera ciudad) y sus vecinos de tierra, y gasta el turno. Con una ciudad elegida, lo que vio cerca de ella lleva sus puntos más tenues. Medido en Aragón: explorar antes de fundar cuesta 568 puntos, y una estrategia que mira un paso más con todo conocido da 505 más que la que elige el mejor borde. El código pasa a `P2` y los enlaces `P1` siguen abriéndose (A200, E500-E502, F200).
 - **Entorno en «Tres ciudades».** Cada hexágono de tus ciudades rinde un 10 % más de Comida, Producción, Ciencia y

@@ -230,6 +230,9 @@ variable and save the query as a semicolon CSV; its new URL goes in `URL`.
 MoMo rewrites its CSV every day and revises the last weeks: `fetch isciii_momo --country es --force` downloads the
 730 MB again (about 20 to 40 seconds), then `process isciii_momo --country es` (under ten seconds) and `build --country es`.
 Without `--force` the fetch keeps the copy in `data/raw/isciii_momo/`. `check` warns when a summer of MoMo's reports drifts.
+Until David decides the licence (DECISIONS F298, A397) the build writes no `calor.json`; prefix the build with
+`MOMO_PREVIEW=1` to see the lens locally, and delete `sites/es/data/calor*.json` before `package`, which refuses them.
+Once the licence is decided, `momo.LICENCE_DECIDED = True` and the two lines in `.gitignore` go.
 
 The OEPM workbooks change every month: `fetch oepm_invenciones --country es --force` takes both pages and both
 workbooks again, and archives a workbook whose bytes are new (A281). The archive is the only copy of the years that

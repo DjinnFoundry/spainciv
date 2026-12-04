@@ -2648,7 +2648,8 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 
 Built by `pipeline/build/spain_calor.py` (`COUNTRIES = ("es",)`) from `isciii_momo` (MoMo, CNE-ISCIII), `aemet_avisos`
 and `ine_padron`; read by the lens «Muertes atribuidas al calor» (`web/js/ext/calor`) the first time it opens. About
-330 kB, 60 kB gzipped. DECISIONS E704-E706, A394-A396, F298.
+330 kB, 60 kB gzipped. DECISIONS E704-E706, A394-A397, F298. Held while MoMo's licence is undecided (A397): the build
+writes it only with `MOMO_PREVIEW=1`, the file is gitignored, `check` fails on it and `package` refuses a site with it.
 
 ```jsonc
 {
@@ -2679,7 +2680,8 @@ and `ine_padron`; read by the lens «Muertes atribuidas al calor» (`web/js/ext/
 * `check` fails on a bad shape (lengths, the 52 provinces, ascending days inside the window, `starts`), a negative
   value, Σ provinces more than 1.0 from Spain in a summer, AEMET red over orange-or-red, more zones than the province's,
   a warning day outside the window or the archive, or a summer without a Padrón; it WARNs when the summers 2022, 2024 or
-  2025 drift more than 1 % from MoMo's reports (4789, 2011, 3832), because MoMo revises; a missing file is a NOTE.
+  2025 drift more than 1 % from MoMo's reports (4789, 2011, 3832), because MoMo revises; a missing file is a NOTE, and
+  a file present while the source is held is a FAIL.
 
 The interim `isciii_momo.json` (`pipeline/sources/es/momo.py`, about 1 MB): `{"data_until": "2026-12-03", "modified":
 "2026-12-04" (the file's Last-Modified), "first": "2015-01-01", "provinces": {INE code: [x × days]}, "spain": [x ×
@@ -3977,8 +3979,8 @@ after `aire_o3` (or `embalses`, or `wildfires`), mode `avisos`, hash keys `aviso
 `#lens=avisos&avisos_anio=2024&fenomeno=lluvias&nivel=rojo`, each left out at its default (the file's
 `default_year`, `todos`, `naranja`); a value the file does not have is ignored; the rules are in `ext/avisos/model.js`).
 `calor` (deaths MoMo attributes to heat by province and day, only where the data has `calor.json`: lens `calor` after
-`avisos` (or `embalses`), mode `calor`, hash key `calor_dia`, e.g. `#lens=calor&calor_dia=2022-07-19`; a day outside the
-summers is ignored and the panel opens on the last day; the day controls are `ext/week.js`'s; the rules are in
+`avisos` (or `embalses`), mode `calor`, hash key `calor_dia`, e.g. `#lens=calor&calor_dia=2022-07-19`; the last day
+of the data, where the panel opens, is not written, and a day outside the summers is ignored; the day controls are `ext/week.js`'s; the rules are in
 `ext/calor/model.js`; the warnings panel links here under its «calor» chip),
 `mudarte` («¿Dónde te mudarías?», only where the data has `mudarte.json`: lens `mudarte` after `urgent_care`, its values
 the score of each area on its footprint (an area's own hex over a neighbour's footprint), mode `mudarte`, hash key
