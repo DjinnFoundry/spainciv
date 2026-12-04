@@ -3387,8 +3387,9 @@ fewer than 45 provinces have a value.
 
 ### choques_animales.json (lazy, Spain)
 
-`pipeline/build/spain_choques.py`; read by the lens «Choques con animales» (`web/js/ext/choques`) the first time it
-opens (DECISIONS A391-A393):
+`pipeline/build/spain_choques.py`; read by the lens «Accidentes con animales» (`web/js/ext/choques`) the first time it
+opens (DECISIONS A391-A393). Each DGT row is «un accidente de tráfico en el que ha estado implicado un animal»; the
+keys and the code call them crashes:
 
 ```
 {"version": 1, "year": 2025,
@@ -3411,7 +3412,7 @@ opens (DECISIONS A391-A393):
 ```
 
 The browser counts every filter from the columns (`ext/choques/model.js`): the lens's values (0 on every land hex of a
-published province, null on `out_cells`), its log domain [1, the 98th percentile of the hexes above 0], the strips, the
+published province, null on `out_cells`), its square-root domain [0, the 98th percentile of the hexes above 0], the strips, the
 roads and the tooltip. `choques_animales.en.json` holds the English texts. `check(web_dir)` fails when the crashes are
 not the source's rows, the species do not add up, less than 95 % are placed, the municipal agreement (inside or within
 2 km) is under 98 %, the unplaced reasons do not add up, a cell is out of range, outside the crash's province and its
@@ -4011,7 +4012,7 @@ open (`keeps`) but never open it, so a game request or an advisor that puts the 
 and the wolf's lazy values load the first time the panel opens and the atlas lenses repaint once; the rules without DOM,
 the predator-prey overlap among them, are in `ext/cazador/model.js`; a line and a button point to
 `choques_animales` when the map has it, and leave the panel).
-`choques` («Choques con animales», only where the data has `choques_animales.json`: adds the lens `choques_animales` after
+`choques` («Accidentes con animales», only where the data has `choques_animales.json`: adds the lens `choques_animales` after
 `caza_jabali` (`addLens`) and the mode `choques` (lensPanel) it opens; the file loads the first time; a filter (animal,
 month, hour) replaces the lens's `values` and `domain` and calls `refreshLens()` once, with no overlay; a click on a land
 hex picks its province for the strips (a `mapclick` handler and the tooltip's click line, `setClickHint`);
