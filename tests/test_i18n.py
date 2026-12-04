@@ -374,8 +374,9 @@ class SpanishDataTest(unittest.TestCase):
     # in its tables (E467).
     SILOS = {("silos.json", "name"), ("silos.json", "wiki"), ("silos.json", "locality")}
     # (file, key) whose values are Wikidata's labels of dishes and ingredients, in English when no Spanish label exists
-    # («Pork and beans»); the recetario's own product names are written in spainciv's code (DECISIONS E522).
-    RECETARIO = {("recetario.json", "name")}
+    # («Pork and beans»): the recipes and the dishes outside the book. The product names, written in spainciv's code
+    # (DECISIONS E522), are checked with the rest of the file.
+    RECETARIO = {("recetario.json", "recipes"), ("recetario.json", "outside")}
     SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES | SILOS | RECETARIO  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports

@@ -2,18 +2,18 @@
 ciudades» (web/js/ext/game/recetario.js; DECISIONS A220-A223, E520-E523, F210, F211).
 
 * **Products** (E520, game conventions): 23 products of the land, each a set of lines of the INE's Censo Agrario 2020
-  (PRODUCTS). A hex has a crop when the agricultural comarca of its municipality (the rule of spain_crops and
-  spain_livestock) has at least THRESHOLD_HA hectares of its lines, and a species when the comarca has at least
-  THRESHOLD_HOLDINGS holdings with it. A hex inside the area of a protected name (the `food` lens) also has that name's
-  products (`registered_products`), and a land hex next to the sea has "mar", a convention about access to a port.
-  Each land hex's products are one int, bit k for PRODUCTS[k] (`masks`), so the browser only ORs and ANDs them.
-* **Recipes** (E521, E522): the Spanish foods Wikidata records a material for (wikidata_recetas). Each ingredient
-  resolves to the products of the land it comes from (`resolve`): a taxon or food class of ROOTS, else its taxa
-  (P1582, then up the P171 tree), else its materials (P186), else its classes (P279); one that resolves to none is
-  pantry (salt, sugar, generic milk), which never blocks a recipe. A recipe is made when the territory has all its
-  products. One that is itself a protected name is made when its area covers a hex of the territory (`zone`, the
-  index in the food lens). An item with no product and no area goes to `outside`, with a link to Wikidata, where it
-  can be completed.
+  (PRODUCTS). A hex has the products its agricultural comarca (the rule of spain_crops and spain_livestock) stands
+  out in: those it has, per hectare of farmland (SAU), at least DENSITY times as much of as Spain (the sum of the
+  comarcas), MOST of them at most, counting a crop from THRESHOLD_HA hectares and a species from THRESHOLD_HOLDINGS
+  holdings; a comarca where none reaches DENSITY has its highest. A land hex next to the sea has "mar", a convention about access to a
+  port. Each land hex's products are one int, bit k for PRODUCTS[k] (`masks`), so the browser only ORs and ANDs them.
+* **Recipes** (E521, E522): the Spanish foods Wikidata records a material for (wikidata_recetas): Spain is among their
+  countries of origin, or they have none and the Spanish Wikipedia files them under a province (`spanish`). Each ingredient resolves to the products of the land it comes from (`resolve`): a taxon or food class
+  of ROOTS, else its taxa (P1582, then up the P171 tree), else its materials (P186), else its classes (P279); one
+  that resolves to none is pantry (salt, sugar, generic milk), which never blocks a recipe. A recipe is made when the
+  territory has all its products. One that is itself a protected name is made when its area covers a hex of the
+  territory (`zone`, the index in the food lens). An item with no product and no area goes to `outside`, with a link
+  to Wikidata.
 
 Wikidata is volunteer-edited: what it gets wrong is fixed there, never here. The build prints the materials dropped
 for being neither food nor a taxon, and per community the recipes its whole territory would make.
@@ -22,7 +22,7 @@ for being neither food nor a taxon, and per community the recipes its whole terr
 from __future__ import annotations
 
 import json
-from collections import Counter, deque
+from collections import Counter
 from pathlib import Path
 
 from ..core.hexgrid import HexGrid
@@ -39,15 +39,21 @@ FILE = "recetario.json"
 PRODUCES = [FILE]
 COUNTRIES = ("es",)
 
-VERSION = 1
+VERSION = 2
+DENSITY = 3  # a comarca stands out in a product with three times Spain's amount per hectare of farmland
+MOST = 3  # and in its three strongest at most
 THRESHOLD_HA = 100  # one lattice point of spain_crops: 1 km²
 THRESHOLD_HOLDINGS = 10
+SAU = "SAU"  # the census line of the farmland (superficie agraria utilizada)
+SPAIN = "Q29"
+FOOD_TYPE = "Q19861951"  # Wikidata's "type of food": its materials are those of the whole class (bread: eggs, milk)
 DEPTH = 2  # levels of materials (P186) and classes (P279) below an ingredient
 FOOD_LENS = "food"
+AS_FOOD = " as food"
 SEA, COAST = 1, 2  # world.json water: ocean, coast
 
 # The products, in bit order. `census`: the INE lines whose hectares add up (crops) or the species of the census's
-# livestock table (livestock); `lens`: the map lens that shows it.
+# livestock table (livestock).
 PRODUCTS = [
     {"id": "trigo", "name": tr("trigo", "wheat"), "emoji": "🌾", "kind": "crop", "census": ["1.1.1.1", "1.1.1.2"]},
     {"id": "maiz", "name": tr("maíz", "maize"), "emoji": "🌽", "kind": "crop", "census": ["1.1.1.6"]},
@@ -77,7 +83,6 @@ PRODUCTS = [
     {"id": "colmenas", "name": tr("colmenas", "beehives"), "emoji": "🐝", "kind": "livestock", "census": ["colmenas"]},
     {"id": "mar", "name": tr("mar", "sea"), "emoji": "🐟", "kind": "coast", "census": None},
 ]
-LENS = {"crop": "crops", "livestock": "livestock_main", "coast": None}
 BIT = {p["id"]: k for k, p in enumerate(PRODUCTS)}
 PANTRY = ""  # a ROOTS value that stops the walk: the item is pantry
 
@@ -118,12 +123,16 @@ ROOTS = {
     "Q30056": "hortalizas",  # Daucus carota (zanahoria): 1.1.6
     "Q146212": "hortalizas",  # Brassica oleracea (col, coliflor): 1.1.6
     "Q83193": "hortalizas",  # Lactuca sativa (lechuga): 1.1.6
+    "Q578052": "hortalizas",  # Lactuca: 1.1.6
     "Q28298": "hortalizas",  # Apium graveolens (apio): 1.1.6
+    "Q2284228": "hortalizas",  # Apium: 1.1.6
+    "Q3384": "hortalizas",  # Brassica rapa (nabo, grelo): 1.1.6
     "Q81464": "hortalizas",  # Spinacia oleracea (espinaca): 1.1.6
     "Q7186137": "hortalizas",  # Cynara cardunculus (alcachofa, cardo): 1.1.6
     "Q745": "hortalizas",  # Fragaria (fresa): 1.1.6
     "Q37083": "olivar",  # Olea europaea: 1.3.7 olivar
     "Q30046": "vinedo",  # Vitis vinifera: 1.3.8 viñedo
+    "Q191019": "vinedo",  # Vitis (grapes give it with V. vinifera): 1.3.8
     "Q39918": "frutos_secos",  # Prunus dulcis (almendro): 1.3.6 frutales de fruto seco
     "Q15545507": "frutos_secos",  # Prunus amygdalus (almendro): 1.3.6
     "Q145889": "frutos_secos",  # Corylus (avellano): 1.3.6
@@ -136,12 +145,14 @@ ROOTS = {
     "Q104819": "pepita",  # Malus (manzano): 1.3.2.1
     "Q434": "pepita",  # Pyrus (peral): 1.3.2.2
     "Q13418162": "pepita",  # Cydonia (membrillo): 1.3.2.3
+    "Q148723": "pepita",  # Mespilus (níspero común): 1.3.2.3
     "Q13189": "hueso",  # Prunus persica (melocotonero, nectarino): 1.3.3.2, 1.3.3.3
     "Q37453": "hueso",  # Prunus armeniaca (albaricoquero): 1.3.3.1
     "Q165137": "hueso",  # Prunus avium (cerezo): 1.3.3.4
     "Q131517": "hueso",  # Prunus cerasus (guindo): 1.3.3.4
     "Q2946681": "hueso",  # Prunus subg. Cerasus (cerezo, guindo): 1.3.3.4
     "Q129018": "hueso",  # Prunus spinosa (endrino): 1.3.3.4
+    "Q44120": "hueso",  # Prunus domestica (ciruelo): 1.3.3.4
     "Q41505": "hueso",  # Eriobotrya japonica (níspero japonés): 1.3.3.4
     "Q8666090": "subtropicales",  # Musa (plátano): 1.3.4 frutales tropicales y subtropicales
     "Q37153": "subtropicales",  # Persea americana (aguacate): 1.3.4
@@ -174,31 +185,29 @@ ROOTS = {
     "Q972302": PANTRY,  # Stylommatophora (land snails): molluscs, not the coast
 }
 
-# A protected name whose Wikidata item resolves to nothing gets its products from the Ministry family, only for the
-# families whose every name is that one product (tests/test_spain_recetario.py lists them).
-FAMILY = {
-    "Vinos": "vinedo", "Vinagres": "vinedo", "Aceites de Oliva Virgen": "olivar", "Aceitunas": "olivar",
-    "Legumbres": "legumbres", "Jamones": "cerdos", "Mieles": "colmenas", "Pescados, Moluscos, Crustáceos": "mar",
-    "Sidra": "pepita",
-}
-
 # A recipe's kind, the first of these its classes reach (wikidata_recetas.KINDS), else "other"; a protected name is
 # "registered" whatever its classes.
 KIND_ORDER = ("cheese", "sausage", "sweet", "bread", "drink", "dish")
 
 NOTES = {
     "rules": tr(
-        "Un hexágono da un cultivo cuando su comarca agraria tiene al menos 100 hectáreas de él en el Censo Agrario "
-        "del INE de 2020. Da una especie cuando la crían al menos 10 explotaciones de la comarca. Los dos umbrales son "
-        "convenciones del juego, y las recetas no suman puntos.",
-        "A hex gives a crop when its agricultural comarca has at least 100 hectares of it in INE's agricultural "
-        "census of 2020. It gives a species when at least 10 holdings of the comarca keep it. Both thresholds are game "
-        "conventions, and recipes score no points."),
+        "Un hexágono da los productos en que destaca su comarca agraria en el Censo Agrario del INE de 2020. Destaca "
+        "en los que tiene, por hectárea de superficie agraria, al menos al triple que el conjunto de España. Se queda "
+        "con tres como mucho, los que más destacan, y si no llega en ninguno, con el que más se acerca. Un cultivo cuenta desde 100 hectáreas en la comarca. Una especie "
+        "cuenta desde 10 explotaciones. Un plato con denominación de origen o indicación geográfica se descubre con un "
+        "hexágono de su zona protegida. Todo esto son convenciones del juego, y las recetas no suman puntos.",
+        "A hex gives the products its agricultural comarca stands out in, by INE's agricultural census of 2020. It "
+        "stands out in those it has, per hectare of farmland, at least three times as much of as Spain as a whole. "
+        "It keeps three of them at most, those it stands out in most, and when it reaches that in none, the one it "
+        "comes closest in. A crop counts from 100 hectares in the "
+        "comarca. A species counts from 10 holdings. A food with a protected designation of origin or geographical "
+        "indication is discovered with a hex of its protected area. All of this is a game convention, and recipes "
+        "score no points."),
     "pantry": tr(
-        "Lo que no sale de ningún cultivo ni ganado del censo (sal, azúcar, leche sin especie, harina) es de la "
-        "despensa y nunca falta.",
-        "What comes from no crop or stock of the census (salt, sugar, milk of no stated species, flour) is in the "
-        "pantry and is never missing."),
+        "Lo que no sale de ningún cultivo ni ganado del censo (sal, azúcar, harina, pan, queso y leche sin especie) es "
+        "de la despensa y nunca falta.",
+        "What comes from no crop or stock of the census (salt, sugar, flour, bread, cheese and milk of no stated "
+        "species) is in the pantry and is never missing."),
     "coast": tr(
         "Un hexágono junto al mar da pescado y marisco: es una convención sobre el acceso a un puerto, no sobre lo que "
         "se pesca allí.",
@@ -232,25 +241,33 @@ def taxon_product(t: str, tree: dict[str, list[str]]) -> str | None:
     return None
 
 
+def taxa_products(e: dict, q: str, tree: dict[str, list[str]]) -> frozenset[str] | None:
+    """The product of an item's taxa (P1582, or the item itself when it is a taxon), each to its nearest ROOTS taxon:
+    None when it has no taxon; empty (pantry) unless every one resolves to the same product. A P1582 value with no
+    parent taxon is no taxon (the banana's «banana tree») and is left out."""
+    taxa = [t for t in e["P1582"] if t in tree or t in ROOTS] or ([q] if e["P171"] else [])
+    if not taxa:
+        return None
+    got = {taxon_product(t, tree) for t in taxa}
+    return frozenset(got) if len(got) == 1 and not got & {None, PANTRY} else frozenset()
+
+
 def resolve(q: str, ents: dict[str, dict], tree: dict[str, list[str]], depth: int = 0) -> frozenset[str]:
     """The products an item comes from (empty: pantry), by the first rule that applies (E522):
-    1. ROOTS; 2. its taxa, P1582 or the item itself when it is a taxon, each to its nearest ROOTS taxon: if any
-    resolves, all must and must agree, else pantry (a PANTRY taxon makes it pantry); 3. its materials (P186), DEPTH levels at most, every material's
-    products together; 4. its classes (P279), DEPTH levels at most, those that resolve, which must all agree."""
+    1. ROOTS; 2. its taxa (`taxa_products`), which decide alone when it has any; 3. its materials (P186), DEPTH
+    levels at most, every material's products together, unless it is a type of food (FOOD_TYPE); 4. its classes
+    (P279), DEPTH levels at most, those that resolve, which must all agree."""
     if q in ROOTS:
         return frozenset() if ROOTS[q] == PANTRY else frozenset([ROOTS[q]])
     e = ents.get(q)
     if not e:
         return frozenset()
-    taxa = e["P1582"] or ([q] if e["P171"] else [])
-    got = [taxon_product(t, tree) for t in taxa]
-    if PANTRY in got:
-        return frozenset()
-    if any(got):
-        return frozenset(got) if len(set(got)) == 1 else frozenset()
+    if (taxa := taxa_products(e, q, tree)) is not None:
+        return taxa
     if depth >= DEPTH:
         return frozenset()
-    made = frozenset().union(*(resolve(m, ents, tree, depth + 1) for m in e["P186"])) if e["P186"] else frozenset()
+    materials = () if FOOD_TYPE in e["P31"] else e["P186"]
+    made = frozenset().union(*(resolve(m, ents, tree, depth + 1) for m in materials))
     if made:
         return made
     parents = {r for p in e["P279"] if (r := resolve(p, ents, tree, depth + 1))}
@@ -282,18 +299,44 @@ def line_code(label: str) -> str:
     return label.split(" ", 1)[0]
 
 
-def comarca_products(crops: dict | None, livestock: dict | None) -> set[str]:
-    """The products of one comarca: {census label: ha} of ine_censo_cultivos and {species: {holdings…}} of
-    ine_censo_agrario (None when INE hides it)."""
+def amounts(crops: dict | None, livestock: dict | None) -> tuple[dict[str, float], set[str]]:
+    """One comarca's ({SAU: hectares, product: hectares of a crop's lines or head of a species}, the products over
+    the floors THRESHOLD_HA and THRESHOLD_HOLDINGS), from {census label: ha} of ine_censo_cultivos and {species:
+    {heads, holdings…}} of ine_censo_agrario (None when INE hides it)."""
     by_code: dict[str, float] = {}
     for label, ha in (crops or {}).items():
         by_code[line_code(label)] = by_code.get(line_code(label), 0) + (ha or 0)
-    out = set()
+    out, floor = {SAU: by_code.get(SAU, 0)}, set()
     for p in PRODUCTS:
-        if p["kind"] == "crop" and sum(by_code.get(c, 0) for c in p["census"]) >= THRESHOLD_HA:
-            out.add(p["id"])
-        elif p["kind"] == "livestock" and livestock and (livestock.get(p["census"][0]) or {}).get("holdings", 0) >= THRESHOLD_HOLDINGS:
-            out.add(p["id"])
+        if p["kind"] == "crop":
+            out[p["id"]] = sum(by_code.get(c, 0) for c in p["census"])
+            if out[p["id"]] >= THRESHOLD_HA:
+                floor.add(p["id"])
+        elif p["kind"] == "livestock":
+            v = (livestock or {}).get(p["census"][0]) or {}
+            out[p["id"]] = v.get("heads") or 0
+            if (v.get("holdings") or 0) >= THRESHOLD_HOLDINGS:
+                floor.add(p["id"])
+    return out, floor
+
+
+def comarca_products(amount: dict[str, float], floor: set[str], spain: dict[str, float]) -> set[str]:
+    """The products a comarca stands out in (E520): over the floors, those whose amount per hectare of SAU is at least
+    DENSITY times Spain's (`spain`: the amounts summed over the comarcas), the MOST highest; when none is, the one
+    closest. Ties go to PRODUCTS' order."""
+    if not amount[SAU] or not spain.get(SAU):
+        return set()
+    ratio = {p: amount[p] / amount[SAU] * spain[SAU] / spain[p] for p in floor if spain.get(p)}
+    best = sorted(ratio, key=lambda p: (-ratio[p], BIT[p]))
+    return set([p for p in best if ratio[p] >= DENSITY][:MOST] or best[:1])
+
+
+def spain_amounts(per_comarca) -> dict[str, float]:
+    """The amounts of `amounts` summed over every comarca."""
+    out: dict[str, float] = {}
+    for amount, _ in per_comarca:
+        for k, v in amount.items():
+            out[k] = out.get(k, 0) + v
     return out
 
 
@@ -308,42 +351,31 @@ def zone_index(food_names: list) -> dict[str, int]:
     return {pick(n, "es"): k for k, n in enumerate(food_names)}
 
 
-def registered_products(names: list[dict], items: dict[str, list[str]], ents: dict, tree: dict) -> dict[str, set[str]]:
-    """{eAmbrosia id: its products}: those of its Wikidata items (P9854), else its Ministry family's (FAMILY), else
-    none."""
-    out = {}
-    for n in names:
-        got = set().union(*(resolve(q, ents, tree) for q in items.get(n["id"], ())))
-        if not got and n["family"] in FAMILY:
-            got = {FAMILY[n["family"]]}
-        out[n["id"]] = got
-    return out
-
-
-def cell_masks(cells: list[int], cell_comarca: dict[int, str], comarca_prods: dict[str, set[str]], coast: set[int],
-               food_labels: list, zone_prods: dict[int, set[str]]) -> list[int]:
-    """One int per land cell: its comarca's products, those of the protected areas over it and the sea."""
-    out = []
-    for c in cells:
-        prods = set(comarca_prods.get(cell_comarca.get(c), ()))
-        for k in food_labels[c] or ():
-            prods |= zone_prods.get(k, set())
-        if c in coast:
-            prods.add("mar")
-        out.append(mask(prods))
-    return out
+def cell_masks(cells: list[int], cell_comarca: dict[int, str], comarca_prods: dict[str, set[str]],
+               coast: set[int]) -> list[int]:
+    """One int per land cell: its comarca's products, and the sea by the coast."""
+    return [mask(set(comarca_prods.get(cell_comarca.get(c), ())) | ({"mar"} if c in coast else set())) for c in cells]
 
 
 # --- the recipes (E521, E522) ----------------------------------------------------------------------------------------
 
 def label(e: dict | None) -> Text | str | None:
     """An item's name in both languages, each falling back to the other and then to the multilingual label; None
-    with no label."""
+    with no label. Wikidata's English «… as food» (egg as food) loses the qualifier."""
     e = e or {}
-    es, en = e.get("es") or e.get("en") or e.get("mul"), e.get("en") or e.get("es") or e.get("mul")
+    en = e.get("en")
+    en = en[:-len(AS_FOOD)] if en and en.endswith(AS_FOOD) else en
+    es, en = e.get("es") or en or e.get("mul"), en or e.get("es") or e.get("mul")
     if not es:
         return None
     return es if es == en else tr(es, en)
+
+
+def spanish(q: str, graph: dict, gastronomia: set[str]) -> bool:
+    """Whether an item counts as Spanish: Spain, or a place in it, is among its countries of origin (P495), or it has
+    none and the Spanish Wikipedia files it under a province's cuisine."""
+    origin = graph["origin"].get(q)
+    return bool(set(origin) & set(graph["in_spain"])) if origin else q in gastronomia
 
 
 def kind_of(kinds: list[str]) -> str:
@@ -351,11 +383,14 @@ def kind_of(kinds: list[str]) -> str:
 
 
 def recipes(graph: dict, provinces: dict[str, list[str]], zones: dict[str, int], log: Counter) -> tuple[list[dict], list[dict]]:
-    """(recipes, outside). `provinces`: {QID: INE codes} of gastronomia_es; `zones`: {QID: food lens index} of the
-    items that are protected names. `log` counts the materials dropped for being neither food nor a taxon."""
-    ents, tree, food = graph["entities"], graph["taxa"], set(graph["food"])
+    """(recipes, outside), of the Spanish items (`spanish`). `provinces`: {QID: INE codes} of gastronomia_es; `zones`:
+    {QID: food lens index} of the items that are protected names. `log` counts the materials dropped for being
+    neither food nor a taxon. A recipe's products are its ingredients' and its own taxa's (rabo de cerdo: pig)."""
+    ents, tree, food, listed = graph["entities"], graph["taxa"], set(graph["food"]), set(provinces)
     out, outside = [], []
     for q in graph["recipes"]:
+        if not spanish(q, graph, listed):
+            continue
         name = label(ents.get(q))
         if name is None:
             outside.append({"qid": q, "name": q, "reason": "no_label"})
@@ -368,11 +403,11 @@ def recipes(graph: dict, provinces: dict[str, list[str]], zones: dict[str, int],
                 continue
             ingredients.append({"qid": m, "name": label(ents.get(m)) or m, "products": prods})
         zone = zones.get(q)
-        products = ordered({p for i in ingredients for p in i["products"]})
+        products = ordered({p for i in ingredients for p in i["products"]} | (taxa_products(ents[q], q, tree) or set()))
         if zone is not None:
             products = ordered(resolve(q, ents, tree)) or products
         if not products and zone is None:
-            outside.append({"qid": q, "name": name, "reason": "pantry_only"})
+            outside.append({"qid": q, "name": name, "reason": "unassigned"})
             continue
         out.append({"qid": q, "name": name, "kind": "registered" if zone is not None else kind_of(graph["kinds"].get(q, [])),
                     "products": products, "ingredients": ingredients, "zone": zone,
@@ -392,22 +427,21 @@ def doc(graph: dict, gastronomia: list[dict], cd_names: list[dict], food_lens: d
     cells = [c for c, o in enumerate(owner) if o >= 0]
     by_comarca = comarca_cells(world["counties"], world["county"], livestock["comarca_of"])
     cell_comarca = {c: code for code, hexes in by_comarca.items() for c in hexes}
-    comarca_prods = {code: comarca_products((crops["comarcas"].get(code) or {}).get("ha"),
-                                            (livestock["comarcas"].get(code) or {}).get("livestock"))
-                     for code in by_comarca}
+    per = {code: amounts((crops["comarcas"].get(code) or {}).get("ha"),
+                         (livestock["comarcas"].get(code) or {}).get("livestock"))
+           for code in {*crops["comarcas"], *livestock["comarcas"]}}
+    spain = spain_amounts(per.values())
+    comarca_prods = {code: comarca_products(*per[code], spain) for code in by_comarca if code in per}
+    masks = cell_masks(cells, cell_comarca, comarca_prods, coast_cells(owner, water, grid))
     zone_of = zone_index(food_lens["names"])
-    reg = registered_products(cd_names, graph["registered"], graph["entities"], graph["taxa"])
-    zone_prods = {zone_of[n["name"]]: reg[n["id"]] for n in cd_names if n["name"] in zone_of}
-    masks = cell_masks(cells, cell_comarca, comarca_prods, coast_cells(owner, water, grid), food_lens["labels"],
-                       zone_prods)
     zones = {q: zone_of[n["name"]] for n in cd_names if n["name"] in zone_of for q in graph["registered"].get(n["id"], ())}
     provinces = {d["qid"]: d["provinces"] for d in gastronomia}
     recs, outside = recipes(graph, provinces, zones, log)
     return {
         "version": VERSION, "sources": SOURCES, "vintage": vintages,
-        "thresholds": {"ha": THRESHOLD_HA, "holdings": THRESHOLD_HOLDINGS},
-        "products": [{"id": p["id"], "name": p["name"], "emoji": p["emoji"], "kind": p["kind"], "census": p["census"],
-                      "lens": LENS[p["kind"]]} for p in PRODUCTS],
+        "thresholds": {"density": DENSITY, "most": MOST, "ha": THRESHOLD_HA, "holdings": THRESHOLD_HOLDINGS},
+        "products": [{"id": p["id"], "name": p["name"], "emoji": p["emoji"], "kind": p["kind"], "census": p["census"]}
+                     for p in PRODUCTS],
         "cells": cells, "masks": masks, "recipes": recs, "outside": outside, "notes": NOTES,
     }
 
@@ -433,10 +467,7 @@ def problems(doc_: dict, owner: list[int], water: list[int], grid: HexGrid, food
     if "mar" in ids and not bad:
         sea = 1 << ids.index("mar")
         coast = coast_cells(owner, water, grid)
-        # Every coast hex has the sea; an inland one only through a protected name (Mojama de Barbate's area).
-        zoned = (lambda c: bool(food_labels[c])) if food_labels is not None else (lambda c: True)
-        if wrong := [c for c, m in zip(cells, masks) if (c in coast and not m & sea) or (m & sea and c not in coast
-                                                                                          and not zoned(c))]:
+        if wrong := [c for c, m in zip(cells, masks) if bool(m & sea) != (c in coast)]:
             out.append(f"masks: the sea bit of {len(wrong)} cells disagrees with world.json (cell {wrong[0]})")
     zones_seen = {k for c in cells for k in ((food_labels[c] or ()) if food_labels else ())}
     for r in doc_.get("recipes", []):

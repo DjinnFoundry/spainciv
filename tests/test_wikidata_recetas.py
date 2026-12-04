@@ -1,6 +1,7 @@
 """The recetario's Wikidata graph (pipeline/sources/es/wikidata_recetas.py), on rows trimmed from the answers of
-2026-12-03: paella, salmorejo, Queso Manchego (a protected name, EUGI00000012963), Mazamorra (whose materials include
-sodium hypochlorite), chorizo (no material recorded) and the two eggs, with their materials, classes and taxa. The
+2026-12-03 and 2026-12-04 to those these tests read: paella, salmorejo, Queso Manchego (a protected name,
+EUGI00000012963), Mazamorra (whose materials include sodium hypochlorite, and whose origin is Spain and Latin America),
+chorizo (no material recorded) and the two eggs, with their materials, classes and taxa. The
 fake query service answers each query with the fixture rows of its step whose subject is in its VALUES, so the order
 of the queries and the values each one is built from are what is tested. The rules that read the graph are
 spain_recetario's (tests/test_spain_recetario.py checks them there, and on this graph below)."""
@@ -15,7 +16,7 @@ from pipeline.build import spain_recetario as R
 from pipeline.sources.es import wikidata_recetas as W
 
 FIXTURE = Path(__file__).parent / "fixtures" / "wikidata_recetas" / "answers.json"
-KEY = {"statements": "s", "registered": "id", "food": "item", "kinds": "item"}
+KEY = {"statements": "s", "registered": "id", "food": "item", "kinds": "item", "origin": "item"}
 
 
 def fake_service():
@@ -40,7 +41,7 @@ class GraphTest(unittest.TestCase):
 
     def test_the_steps_in_order(self):
         order = [s for k, s in enumerate(self.asked) if not k or self.asked[k - 1] != s]
-        self.assertEqual(order, ["spain", "registered", "statements", "taxa", "food", "kinds"])
+        self.assertEqual(order, ["spain", "registered", "statements", "taxa", "food", "kinds", "origin"])
         self.assertEqual(self.asked.count("statements"), W.ROUNDS + 1)  # one query per round: fewer than 200 values
 
     def test_recipes(self):
@@ -65,6 +66,10 @@ class GraphTest(unittest.TestCase):
         self.assertIn("Q184774", self.g["taxa"]["Q780"])  # chicken → Gallus gallus
         self.assertIn("cheese", self.g["kinds"]["Q72305"])
         self.assertIn("dish", self.g["kinds"]["Q212121"])
+
+    def test_origin(self):
+        self.assertEqual(self.g["origin"]["Q1131897"], ["Q29", "Q12585"])  # Spain and Latin America
+        self.assertEqual(self.g["in_spain"], ["Q29"])
 
     def test_the_cache_name_follows_the_query(self):
         a, b = W.rel_path("statements", "SELECT 1"), W.rel_path("statements", "SELECT  1\n")

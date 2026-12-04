@@ -2,11 +2,12 @@
 
 The recipes are the food and drink items Wikidata gives as Spanish (P495 = Spain) with a material (P186 "made from
 material"), and the provincial cuisine items of the Spanish Wikipedia (the `gastronomia_es` interim) that have one.
-Each item, each material and every class or material above them, two levels up, comes with its statements of
-P186, P279 (subclass of), P1582 (natural product of taxon), P171 (parent taxon) and P31 (instance of), and its
-Spanish, English and multilingual labels; every taxon comes with its whole P171 chain. The EU register ids of the
-protected names (P9854, eAmbrosia) link the `calidad_diferenciada` names to their items, and each recipe gets the
-kinds of food (KINDS) its classes lead to.
+Each item, and every material or class down to three levels below it (ROUNDS), comes with its statements of P186,
+P279 (subclass of), P1582 (natural product of taxon), P171 (parent taxon) and P31 (instance of), and its Spanish,
+English and multilingual labels; every taxon comes with its whole P171 chain. The EU register ids of the protected
+names (P9854, eAmbrosia) link the `calidad_diferenciada` names to their items, each recipe gets the kinds of food
+(KINDS) its classes lead to, and its countries of origin (P495) with those that are Spain or lie in it (P17), which
+spain_recetario reads to leave out the dishes of other countries.
 
 The source holds the graph and no rule: which material is which product of the land is pipeline/build/
 spain_recetario.py's (DECISIONS E522). Every query goes in turn, with a pause, and is cached under a name made from
@@ -67,6 +68,11 @@ ANCESTRY = """SELECT DISTINCT ?a ?parent WHERE {
   VALUES ?t { %s }
   ?t wdt:P171* ?a. ?a wdt:P171 ?parent.
 }"""
+ORIGIN = """SELECT ?item ?country ?spain WHERE {
+  VALUES ?item { %s }
+  ?item wdt:P495 ?country.
+  BIND(EXISTS { ?country wdt:P17 wd:Q29 } AS ?spain)
+}"""  # a region of Spain (Catalonia, Navarre) is in Spain: P17
 KIND_QUERY = """SELECT DISTINCT ?item ?kind WHERE {
   VALUES ?item { %s }
   VALUES ?kind { %s }
@@ -117,7 +123,7 @@ def sort_qids(qids) -> list[str]:
 
 def graph(ask: Ask, gastronomia: list[str], eugi: list[str]) -> dict:
     """Every query in order, each one's values from the answers before it: the recipes, the registered names, the
-    statements round by round, the taxa, the food filter and the kinds. `gastronomia`: the QIDs of gastronomia_es;
+    statements round by round, the taxa, the food filter, the kinds and the countries of origin. `gastronomia`: the QIDs of gastronomia_es;
     `eugi`: the eAmbrosia ids of calidad_diferenciada."""
     spain = sort_qids(qid(b["item"]["value"]) for b in ask("spain", SPAIN))
     registered: dict[str, list[str]] = {}
@@ -147,10 +153,18 @@ def graph(ask: Ask, gastronomia: list[str], eugi: list[str]) -> dict:
     for part in chunks(recipes):
         for b in ask("kinds", KIND_QUERY % (items(part), items(KINDS))):
             kinds.setdefault(qid(b["item"]["value"]), set()).add(KINDS[qid(b["kind"]["value"])])
+    origin: dict[str, set[str]] = {}
+    in_spain = set()
+    for part in chunks(recipes):
+        for b in ask("origin", ORIGIN % items(part)):
+            origin.setdefault(qid(b["item"]["value"]), set()).add(c := qid(b["country"]["value"]))
+            if b["spain"]["value"] == "true":
+                in_spain.add(c)
     return {
         "spain": spain, "recipes": recipes, "registered": registered,
         "entities": {q: ents[q] for q in sort_qids(ents)}, "taxa": tree, "food": sort_qids(food),
         "kinds": {q: sorted(kinds[q]) for q in sort_qids(kinds)},
+        "origin": {q: sort_qids(origin[q]) for q in sort_qids(origin)}, "in_spain": sort_qids(in_spain),
     }
 
 
