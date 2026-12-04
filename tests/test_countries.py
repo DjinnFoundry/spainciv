@@ -426,6 +426,87 @@ class CensoOcupadosTest(unittest.TestCase):
         self.assertEqual(out["municipalities"], {"12040": {"C": 10302}})
 
 
+class CensoOcupacionesTest(unittest.TestCase):
+    """Employed residents by CNO-11 major group: one-digit municipal labels, two-digit provincial ones folded."""
+
+    def process(self, cls, files):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in files.items():
+                (Path(d) / name).write_text(text, encoding="utf-8")
+            src = cls()
+            with mock.patch.object(type(src), "raw_dir", new_callable=mock.PropertyMock, return_value=Path(d)):
+                return src.process()
+
+    def fixture(self, provinces):
+        head = "\ufeffTotal Nacional;Comunidades y Ciudades Autónomas;Provincias;Ocupación;Sexo;Periodo;Total\n"
+        regions = head + "Total Nacional;;;Total;Total;2024;130\n"
+        regions += "Total Nacional;;;21 Profesionales de la salud;Total;2024;40\n"
+        regions += "Total Nacional;;;22 Profesionales de la enseñanza infantil, primaria, secundaria y postsecundaria;Total;2024;60\n"
+        regions += "Total Nacional;;;No consta;Total;2024;30\n"
+        regions += "Total Nacional;;;21 Profesionales de la salud;Mujeres;2024;25\n"  # one sex
+        regions += "Total Nacional;10 Comunitat Valenciana;;21 Profesionales de la salud;Total;2024;9\n"  # a community
+        for code in provinces:
+            regions += f"Total Nacional;10 X;{code} P;Total;Total;2024;5\n"
+            regions += f"Total Nacional;10 X;{code} P;61 Trabajadores cualificados en actividades agrícolas;Total;2024;3\n"
+            regions += f"Total Nacional;10 X;{code} P;64 Trabajadores cualificados en actividades forestales, pesqueras y cinegéticas;Total;2024;2\n"
+        munis = "\ufeffMunicipios de 500 habitantes o más;Sexo;Ocupación;Periodo;Total\n"
+        munis += "12040 Castelló de la Plana/Castellón de la Plana;Total;Total;2024;100\n"
+        munis += "12040 Castelló de la Plana/Castellón de la Plana;Total;2 Técnicos y profesionales científicos e intelectuales;2024;70\n"
+        munis += "12040 Castelló de la Plana/Castellón de la Plana;Total;No consta;2024;30\n"
+        munis += "12040 Castelló de la Plana/Castellón de la Plana;Mujeres;2 Técnicos y profesionales científicos e intelectuales;2024;50\n"
+        return {"69959.csv": regions, "69991.csv": munis}
+
+    def test_groups_fold_to_one_digit_and_no_consta_is_kept(self):
+        from pipeline.sources.es.ine import IneCensoOcupaciones
+
+        out = self.process(IneCensoOcupaciones, self.fixture(PROVINCES))
+        self.assertEqual(out["year"], 2024)
+        self.assertEqual(out["nation"], {"total": 130, "2": 100, "nc": 30})  # 21 + 22 fold into 2; sex rows ignored
+        self.assertEqual(out["provinces"]["12"], {"total": 5, "6": 5})  # 61 + 64
+        self.assertEqual(out["municipalities"], {"12040": {"total": 100, "2": 70, "nc": 30}})
+        # Titles come from the one-digit labels only, never from a two-digit subgroup.
+        self.assertEqual(out["titles"], {"2": "Técnicos y profesionales científicos e intelectuales"})
+
+    def test_a_missing_province_raises(self):
+        from pipeline.sources.es.ine import IneCensoOcupaciones
+
+        with self.assertRaisesRegex(RuntimeError, "provinces"):
+            self.process(IneCensoOcupaciones, self.fixture([p for p in PROVINCES if p != "44"]))
+
+    def test_groups_that_do_not_add_up_to_the_total_raise(self):
+        # A one-digit row beside its two-digit subgroups (or a row read twice) counts those people twice: 2 would be 170
+        # with a total of 130.
+        from pipeline.sources.es.ine import IneCensoOcupaciones
+
+        files = self.fixture(PROVINCES)
+        files["69959.csv"] += "Total Nacional;;;2 Técnicos y profesionales científicos e intelectuales;Total;2024;70\n"
+        with self.assertRaisesRegex(RuntimeError, r"add up to the total in \['nation'\]"):
+            self.process(IneCensoOcupaciones, files)
+        files = self.fixture(PROVINCES)
+        files["69991.csv"] += "12040 Castelló de la Plana/Castellón de la Plana;Total;No consta;2024;30\n"
+        with self.assertRaisesRegex(RuntimeError, r"\['12040'\]"):
+            self.process(IneCensoOcupaciones, files)
+
+    def test_divisions_still_read_one_value_per_code(self):
+        # The adding up of IneCensoOcupaciones leaves the unique section and division codes as they were.
+        from pipeline.sources.es.ine import IneCensoDivisiones
+
+        regions = "\ufeffTotal Nacional;Comunidades y Ciudades Autónomas;Provincias;Actividad económica;Edad;Sexo;Periodo;Total\n"
+        regions += "Total Nacional;;;Total CNAE;16 y más años;Total;2024;100\n"
+        regions += "Total Nacional;;;01 Agricultura, ganadería, caza y servicios relacionados con las mismas;16 y más años;Total;2024;40\n"
+        regions += "Total Nacional;;;62 Programación, consultoría y otras actividades relacionadas con la informática;16 y más años;Total;2024;60\n"
+        munis = "\ufeffMunicipios;Sexo;Actividad económica;Periodo;Total\n"
+        munis += "28079 Madrid;Total;62 Programación, consultoría y otras actividades relacionadas con la informática;2024;9\n"
+        out = self.process(IneCensoDivisiones, {"69960.csv": regions, "69980.csv": munis})
+        self.assertEqual(out["nation"], {"total": 100, "01": 40, "62": 60})
+        self.assertEqual(out["municipalities"], {"28079": {"62": 9}})
+        self.assertEqual(sorted(out["titles"]), ["01", "62"])
+
+
 class SpainScienceTest(unittest.TestCase):
     """Science = INE R&D personnel by community, shared below it by the census Science workers (J + M)."""
 

@@ -540,6 +540,16 @@ SOURCES = {
         "used_for": ["Rendimientos de comida, producción y cultura", "Reparto de la ciencia (I+D) entre provincias y ciudades",
                      "Empleo por sector", "Residentes ocupados", "Juego «Tres ciudades»"],
     },
+    "ine_censo_ocupaciones": {
+        "title": "Censo anual de población: ocupados por ocupación (CNO-11), tablas 69959 y 69991",
+        "license": _INE_LICENCE,
+        "description": "Ocupados de 16 años o más por el gran grupo de la Clasificación Nacional de Ocupaciones (CNO-11, "
+        "grupos 1 a 9), contados donde viven, del Censo anual de población (Ocupación y actividad): España y las "
+        "provincias por subgrupo de dos dígitos (tabla 69959), que aquí se suman a los nueve grandes grupos, y todos los "
+        "municipios de 500 habitantes o más por gran grupo (tabla 69991). «No consta» va aparte. Ninguna de las dos "
+        "tablas tiene el grupo 0 (ocupaciones militares).",
+        "used_for": ["Juego «Tres ciudades»: los oficios de cada ciudad, +10 % por regla del juego"],
+    },
     "ine_imasd": {
         "title": "Estadística sobre actividades de I+D (todos los sectores): gasto en I+D interna y personal en I+D por "
         "comunidad autónoma, tablas 82978 y 82944",

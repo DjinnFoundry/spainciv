@@ -1384,6 +1384,19 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 /* The entorno (E504): a game rule, not data, so its chip has a tag of its own and a green edge. */
 .pt-rule { background: rgba(110,170,120,.28); }
 .pt-chip.pt-entorno { border-color: rgba(120,190,130,.55); }
+.pt-chip.pt-oficios { border-color: rgba(127,178,229,.55); }
+/* The oficios bar of «Tres ciudades» (A350): five groups of those who state an occupation. */
+.pt-of { margin: 4px 0; font-size: 13px; }
+.pt-of p { margin: 2px 0; }
+.pt-of-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: rgba(0,0,0,.3); }
+.pt-of-bar span { display: block; height: 100%; }
+.pt-of-legend { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 3px 0; padding: 0; list-style: none; font-size: 11px; color: var(--ink-dim); }
+.pt-of-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; }
+.pt-of-tec { background: #7fb2e5; }
+.pt-of-art { background: #e0a458; }
+.pt-of-campo { background: #8cc084; }
+.pt-of-serv { background: #c98bb9; }
+.pt-of-otros { background: #9d978a; }
 .pt-why { margin: 2px 0; padding-left: 16px; font-size: 13px; }
 .pt-pat, .pt-hint, .pt-why-line { font-size: 12px; }
 .pt-why-line { margin: 2px 0; }

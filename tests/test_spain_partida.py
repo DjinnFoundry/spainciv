@@ -40,6 +40,56 @@ class RemainderTest(unittest.TestCase):
     def test_no_small_municipality_no_remainder(self):
         self.assertEqual(SP.remainder_sections(self.PROVINCE, self.DETAILED, [], {}, {}), {})
 
+    def test_the_occupation_groups_share_the_same_way(self):
+        # The same province by CNO-11 group (E660): the remainder of each group goes 60 % / 40 % as the sections do,
+        # and the sections come out as they did before the keys were a parameter.
+        prov = {"total": 1000, "2": 300, "6": 50, "9": 100, "nc": 20}
+        det = {"99001": {"total": 600, "2": 200, "6": 10, "9": 60}, "99002": {"total": 300, "2": 60, "6": 20, "9": 20}}
+        args = (["99003", "99004"], {"99003": 60, "99004": None}, {"99003": 150, "99004": 90})
+        got = SP.remainder_sections(prov, det, *args, keys=SP.OCCUPATIONS)
+        self.assertAlmostEqual(got["99003"]["2"], 24)
+        self.assertAlmostEqual(got["99004"]["6"], 8)
+        self.assertAlmostEqual(got["99003"]["9"] + got["99004"]["9"], 20)
+        self.assertEqual(set(got["99003"]), set(SP.OCCUPATIONS))
+        self.assertEqual(SP.remainder_sections(self.PROVINCE, self.DETAILED, *args),
+                         SP.remainder_sections(self.PROVINCE, self.DETAILED, *args, keys=SP.SECTIONS))
+
+
+class OficiosTest(unittest.TestCase):
+    """Two municipalities on three land cells: 28001 detailed, 28002 modelled and split between two cells."""
+
+    COUNTIES = ["28001", "28002"]
+    SHARES = [[(0, 1.0)], [(1, 0.5)], [(1, 0.5)]]
+    GROUPS = {"28001": {"1": 1.0, "2": 4.0, "3": 2.0, "4": 0.0, "5": 3.0, "6": 0.0, "7": 1.0, "8": 1.0, "9": 2.0},
+              "28002": {"1": 0.0, "2": 1.0, "3": 0.0, "4": 0.0, "5": 1.0, "6": 3.0, "7": 0.0, "8": 0.0, "9": 1.0}}
+    NATION = {"total": 25, "1": 1, "2": 5, "3": 2, "4": 0, "5": 4, "6": 3, "7": 1, "8": 1, "9": 3, "nc": 5}
+
+    def test_each_trade_adds_up_to_spain_and_modelled_stays_under_the_stated_total(self):
+        got = SP.hex_oficios([0, 1, 2], self.SHARES, self.COUNTIES, self.GROUPS, {"28002"}, self.NATION)
+        self.assertEqual(got["tec"], [6, 1, 0])  # 6 + 0.5 + 0.5: the tie goes to the lower index
+        self.assertEqual(got["campo"], [0, 2, 1])
+        self.assertEqual(got["otros"], [3, 1, 0])
+        for t, want in SP.spain_trades(self.NATION).items():
+            self.assertEqual(sum(got[t]), want, t)
+        # 28002's 6 stated workers give 3.0 to each of its cells, but the rounding left cell 2 with 1 stated worker:
+        # modelled never goes above the stated total.
+        self.assertEqual(got["modelled"], [0, 3, 1])
+        self.assertEqual(SP.oficios_problems(got, 3, SP.spain_trades(self.NATION)), [])
+
+    def test_the_checks(self):
+        good = SP.hex_oficios([0, 1, 2], self.SHARES, self.COUNTIES, self.GROUPS, {"28002"}, self.NATION)
+        trades = SP.spain_trades(self.NATION)
+        cases = {
+            "oficios tec adds up to 8, not 7": {**good, "tec": [7, 1, 0]},
+            "modelled above the stated total": {**good, "modelled": [0, 9, 2]},
+            "oficios art: one whole number": {**good, "art": [1, 1]},
+            "oficios serv: one whole number": {**good, "serv": [-1, 3, 2]},
+            "oficios modelled: one whole number": {k: v for k, v in good.items() if k != "modelled"},
+        }
+        for want, of in cases.items():
+            got = SP.oficios_problems(of, 3, trades)
+            self.assertTrue(any(want in m for m in got), (want, got))
+
 
 class FillYearTest(unittest.TestCase):
     EVENTS = [
@@ -89,7 +139,8 @@ def tiny_doc(**change):
          "yields": {"food": [3, 2], "production": [5, 5], "science": [1, None], "culture": [0, 1]},
          "modelled": {"food": [1, 0], "production": [0, 0], "science": [0, 0], "culture": [0, 0]},
          "pop": {str(y): [60, 40] for y in range(2016, 2025)},
-         "spain_pop": {str(y): 100 for y in range(2016, 2026)}, "gdp_pc": {"01": {"2016": 20000}}}
+         "spain_pop": {str(y): 100 for y in range(2016, 2026)}, "gdp_pc": {"01": {"2016": 20000}},
+         "oficios": {"tec": [2, 1], "art": [1, 1], "campo": [0, 1], "serv": [1, 0], "otros": [1, 1], "modelled": [0, 2]}}
     d.update(change)
     return d
 
@@ -99,8 +150,10 @@ class ProblemsTest(unittest.TestCase):
     NATION = {"food": 5, "production": 10, "culture": 1}
     PEOPLE = [60, None, 40]
 
+    TRADES = {"tec": 3, "art": 2, "campo": 1, "serv": 1, "otros": 2}
+
     def problems(self, d, rd=1):
-        return SP.problems(d, self.OWNER, self.NATION, rd, self.PEOPLE)
+        return SP.problems(d, self.OWNER, self.NATION, rd, self.PEOPLE, self.TRADES)
 
     def test_a_good_file_passes(self):
         self.assertEqual(self.problems(tiny_doc()), [])
@@ -116,6 +169,8 @@ class ProblemsTest(unittest.TestCase):
             "one value per land cell": tiny_doc(yields={**tiny_doc()["yields"], "culture": [1]}),
             "gdp_pc is empty": tiny_doc(gdp_pc={}),
             "years must run": tiny_doc(years=[2016]),
+            "oficios campo adds up to 2": tiny_doc(oficios={**tiny_doc()["oficios"], "campo": [1, 1]}),
+            "oficios otros: one whole number": tiny_doc(oficios={**tiny_doc()["oficios"], "otros": [1]}),
         }
         for want, d in cases.items():
             rd = 2 if want.startswith("science") else 1
@@ -162,6 +217,10 @@ class BuiltTest(unittest.TestCase):
         self.assertRegex(self.doc["id"], r"^[0-9a-z]{6}$")
         other = {**self.doc, "cells": self.doc["cells"][:-1]}
         self.assertNotEqual(self.doc["id"], SP.model_id(other, *inputs))
+        tec = [*self.doc["oficios"]["tec"]]
+        tec[0] += 1
+        other = {**self.doc, "oficios": {**self.doc["oficios"], "tec": tec}}
+        self.assertNotEqual(self.doc["id"], SP.model_id(other, *inputs))  # the trades are an input of the model
 
     def test_the_id_covers_the_rivers_and_the_sea_of_the_entorno(self):
         # The entorno (E504) reads world.json's rivers and water, so they are inputs of the id too (A131, A204).
@@ -190,6 +249,19 @@ class BuiltTest(unittest.TestCase):
         self.assertEqual(self.doc["gdp_pc"]["28"]["2025"], round(337216162000 / 7137031))
         self.assertEqual(self.doc["gdp_stage"]["2025"], "avance")
         self.assertEqual(self.en["gdp_stage"]["2025"], "advance estimate")
+
+    def test_the_trades_add_up_to_the_census_of_spain(self):
+        # INE table 69959, 1 January 2024, both sexes: 20,373,148 employed, 1,032,876 with no stated occupation.
+        of = self.doc["oficios"]
+        self.assertEqual({t: sum(of[t]) for t in SP.OFICIOS},
+                         {"tec": 3830504 + 2137378, "art": 2096002 + 1212479, "campo": 404157, "serv": 4476076,
+                          "otros": 723830 + 1958557 + 2501289})
+        self.assertEqual(sum(sum(of[t]) for t in SP.OFICIOS), 20373148 - 1032876)
+        self.assertEqual(self.doc["oficios_year"], 2024)
+        self.assertIn("oficios", self.doc["vintage"])
+        self.assertIn("ine_censo_ocupaciones", self.doc["sources"])
+        self.assertTrue(any(of["modelled"]) and all(m <= sum(of[t][k] for t in SP.OFICIOS)
+                                                    for k, m in enumerate(of["modelled"])))
 
     def test_the_notes_are_in_english_too(self):
         self.assertEqual(set(self.en["notes"]), set(self.doc["notes"]))

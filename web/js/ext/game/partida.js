@@ -9,7 +9,9 @@
 // scores, for every city, its Food,
 // Production, Science and Culture (census 2024, R&D 2025: partida.json) and its residents of the turn's year, each in
 // ‱ of Spain's, and its entorno: ENTORNO_PCT % more of each hex's yields for each of a river of the map, the sea and a
-// wonder of the player's beside it (a game rule, E504; worked out here from world.json, never written into a yield). In the daily game the three cities go in the community of the day, drawn from the 17 with the hex
+// wonder of the player's beside it (a game rule, E504; worked out here from world.json, never written into a yield), and
+// its oficios: OFICIOS_PCT % more of a yield for each trade the city is above Spain in (a game rule, E659; oficios.js).
+// In the daily game the three cities go in the community of the day, drawn from the 17 with the hex
 // game's day number, generator and seed (puzzle.js); in the free game anywhere on land.
 //
 // What the tab's figures may show is what the player knows (E500): the territory, its frontier, what the explorer saw,
@@ -26,10 +28,12 @@ import { terrainOf as worldTerrain } from "../../world.js";
 import { dailyCell, shuffled } from "./puzzle.js";
 import { ON_KM, RIVER_KM, riverReach, touchesSea } from "./shore.js";
 import { ADVISORS, CITIES, matchLines } from "./partidaBase.js";
+import * as O from "./oficios.js";
 
-export const VERSION = "P2"; // the code's format and rules (A131, A200, A205)
-// Earlier rules with the same moves, played again under today's; P1 has no explorer, so it refuses an `x` move.
-export const LEGACY = Object.freeze(["P1"]);
+export const VERSION = "P3"; // the code's format and rules (A131, A200, A205, A351)
+// Earlier rules with the same moves, played again under today's; P1 has no explorer, so it refuses an `x` move. P2 is
+// the rules before the oficios (E659).
+export const LEGACY = Object.freeze(["P1", "P2"]);
 export const REACH = 2; // the explorer goes this many steps from the territory at most (E500)
 export const TURNS = 10;
 export const FIRST_YEAR = 2016;
@@ -38,11 +42,11 @@ export const YIELDS = Object.freeze(["food", "production", "science", "culture"]
 // The entorno (E504, a game rule): each of these next to a hex adds ENTORNO_PCT % of its yields, apart from them.
 export const ENTORNO_PCT = 10;
 export const ENTORNO = Object.freeze(["river", "coast", "wonder"]);
-export const PARTS = Object.freeze([...YIELDS, "people", "entorno"]); // what a turn scores
+export const PARTS = Object.freeze([...YIELDS, "people", "entorno", "oficios"]); // what a turn scores
 export const PATRIMONIO = Object.freeze(["heritage", "museums", "castles", "fiestas"]);
 // City 1, 2, 3 on the map and the card; none is the highlight's gold (#ffe08a) that outlines the day's community.
 export const COLORS = Object.freeze(["#b98cff", "#5ec2e6", "#e2766c"]);
-export const EMOJI = Object.freeze({ food: "🌾", production: "⚙️", science: "🔬", culture: "🎭", people: "👥", entorno: "🏞️" }); // as nation.json's yields
+export const EMOJI = Object.freeze({ food: "🌾", production: "⚙️", science: "🔬", culture: "🎭", people: "👥", entorno: "🏞️", oficios: "🧰" }); // as nation.json's yields
 export const CLASSES = Object.freeze(["world_heritage", "national_park", "great_university", "cathedral"]);
 export const VICTORY_CLASSES = 3; // the Heritage victory: wonders of this many of the CLASSES (E380, a convention)
 // The 17 autonomous communities (INE codes, pipeline/sources/es/provinces.py); Ceuta (18) and Melilla (19) have one land
@@ -124,6 +128,10 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
     index: (c) => idx[c],
     yieldOf: (key, c) => part.yields[key][idx[c]],
     modelledOf: (key, c) => part.modelled[key][idx[c]],
+    /** The hex's employed residents in trade `group` (oficios.js GROUPS), 0 on a file without trades. */
+    oficiosOf: (group, c) => part.oficios?.[group]?.[idx[c]] ?? 0,
+    /** The estimated part of the hex's workers with a stated occupation (E660). */
+    oficiosModelledOf: (c) => part.oficios?.modelled?.[idx[c]] ?? 0,
     popOf: (c, year) => (year === part.years.at(-1) ? people[c] || 0 : part.pop[String(year)]?.[idx[c]] ?? 0),
     spainPop: (year) => part.spain_pop[String(year)],
     patrimonio: (c) => PATRIMONIO.reduce((s, id) => s + value(id, c), 0),
@@ -145,6 +153,7 @@ export function newGame(data, mode = "free", day = null) {
     data, mode, day: mode === "daily" ? day : null, region: mode === "daily" ? dailyRegion(day) : null,
     turn: 0, cities: [], held: new Map(), picks: [], moves: Array.from({ length: TURNS }, () => []),
     log: [], points: [], over: false, seen: new Set(), // seen: the hexes the explorer revealed
+    trades: [], // per turn played, each city's trades above Spain (oficios.js), for the log
     governor: null, governedAt: null,
   };
 }
@@ -388,6 +397,7 @@ export function endTurn(game) {
     game.log.push({ turn: game.turn, k, cell, picked, why: reason(game.data, cell, year, picked), ...(by ? { by } : {}) });
   }
   game.points.push(game.cities.map((c) => turnParts(game.data, c.cells, year, game.held)));
+  game.trades.push(game.cities.map((c) => O.oficiosBonuses(game.data, c.cells)));
   game.picks = [];
   game.turn++;
   if (game.turn >= TURNS) game.over = true;
@@ -482,19 +492,21 @@ export function entornoCounts(data, held, cells) {
 }
 
 /** One city's points in one turn, by part (‱ of Spain's, unrounded). The entorno needs the player's territory `held`
- *  (every city's hexes); without it, it is 0. */
+ *  (every city's hexes), and the oficios a whole city (E659): without `held`, `cells` are hexes, not a city, and both
+ *  are 0. */
 export function turnParts(data, cells, year, held = null) {
   const y = territoryYields(data, cells, year);
   const out = Object.fromEntries(YIELDS.map((k) => [k, perMyriad(y[k], data.nation[k])]));
   out.people = perMyriad(y.people, data.spainPop(year));
   out.entorno = held ? entornoPoints(data, held, cells) : 0;
+  out.oficios = held ? O.oficiosPoints(data, cells) : 0;
   return out;
 }
 
 /** What a turn adds for every city: the sum of its parts. */
 export const turnPoints = (parts) => PARTS.reduce((s, p) => s + parts[p], 0);
 
-/** What one hex's data add to a city's score each turn in `year`, its entorno apart (unrounded). */
+/** What one hex's data add to a city's score each turn in `year`, its entorno and oficios apart (unrounded). */
 export const hexPoints = (data, cell, year) => turnPoints(turnParts(data, [cell], year));
 
 /** What a wonder among `cells` brings to the held hexes beside them once `cells` join the territory: {more (the
@@ -525,9 +537,30 @@ export function entornoGain(game, cells) {
   return entornoPoints(game.data, more, cells) + (ENTORNO_PCT / 100) * beside.reduce((s, j) => s + hexYieldPoints(game.data, j), 0);
 }
 
-/** What `cell` would add to the score each turn of the year being played if it joined the territory: its points and
- *  the entorno it gains (entornoGain), what a border pick is worth. */
-export const hexGain = (game, cell) => hexPoints(game.data, cell, playYear(game)) + entornoGain(game, [cell]);
+// A city's oficios tally (oficios.js), kept while its hexes stay the same: a city only grows (endTurn pushes onto its
+// cells), so the array and its length say which city it is. The choosers (mejor.js) ask for it many times a turn, and
+// a border hex then costs its own hexes only.
+const tallies = new WeakMap(); // cells → {n, tally}
+function cityTally(data, own) {
+  let kept = tallies.get(own);
+  if (kept?.n !== own.length) tallies.set(own, (kept = { n: own.length, tally: O.oficiosTally(data, own) }));
+  return kept.tally;
+}
+
+/** How city k's oficios part changes each turn when `cells` (not its own) join it (unrounded ‱, below zero when it
+ *  drops a trade); 0 without a city. */
+export function oficiosGain(game, k, cells) {
+  const own = game.cities[k]?.cells;
+  if (!own) return 0;
+  const base = cityTally(game.data, own);
+  return O.tallyPoints(game.data, O.addTally(base, O.oficiosTally(game.data, cells))) - O.tallyPoints(game.data, base);
+}
+
+/** What `cell` would add to the score each turn of the year being played if it joined city k: its points, the entorno
+ *  it gains (entornoGain) and the change in k's oficios (oficiosGain), what a border pick is worth. Without k, the
+ *  hex alone (no city's oficios). */
+export const hexGain = (game, cell, k = null) =>
+  hexPoints(game.data, cell, playYear(game)) + entornoGain(game, [cell]) + (k == null ? 0 : oficiosGain(game, k, [cell]));
 
 /** The score: {total (rounded once), cities: [{name, parts: {part: sum over the turns}, total}], parts: {part: sum}}. */
 export function score(game) {
@@ -566,7 +599,7 @@ export function heritageVictory(data, cells) {
 
 export const cellCode = (cell) => cell.toString(36).padStart(CELL_DIGITS, "0");
 
-/** The game's code: P2-<id>-<d<day>|l>-<turn 1>.<turn 2>…, the empty turns at the end left out; a turn is its foundings
+/** The game's code: P3-<id>-<d<day>|l>-<turn 1>.<turn 2>…, the empty turns at the end left out; a turn is its foundings
  *  and picks, or one exploration `x<cell>`. A game not over writes its turns up to the one being played. */
 export function encode(game) {
   const head = `${VERSION}-${game.data.id}-${game.mode === "daily" ? `d${game.day}` : "l"}`;
@@ -775,11 +808,12 @@ export function verdict(game, shared = false) {
   return say(v.classes.length === 1 ? "short1" : "short2");
 }
 
-/** What a border pick says: what hex `cell` would add each turn, its entorno included, one rounded figure. */
-export function growthSentence(game, cell, lang) {
-  const x = hexGain(game, cell);
-  if (x < 1) return t("game.pt.s.growLess");
-  return x < 2 ? t("game.pt.s.growOne") : t("game.pt.s.grow", { n: approx(x, lang) });
+/** What a border pick of city k says: what hex `cell` would add each turn, its entorno and the change in the city's
+ *  oficios included, one rounded figure; what it would take off when it drops a trade worth more than it brings. */
+export function growthSentence(game, cell, lang, k = null) {
+  const x = hexGain(game, cell, k), key = x < 0 ? "game.pt.s.shrink" : "game.pt.s.grow", v = Math.abs(x);
+  if (v < 1) return t(`${key}Less`);
+  return v < 2 ? t(`${key}One`) : t(key, { n: approx(v, lang) });
 }
 
 /** What the entorno of `cells` (a border hex, or a site's ring) would add each turn once they join the territory
@@ -821,13 +855,32 @@ export function exploreSentence(game, cell) {
   return t("game.pt.s.explorePreview", { n });
 }
 
+/** The trades each city gained or lost, turn by turn (E659): [{turn, k, trade, on}], a city's first turn counting
+ *  every trade it starts above Spain in. */
+export function oficiosEvents(game) {
+  const out = [];
+  game.trades.forEach((cities, turn) => cities.forEach((now, k) => {
+    const was = turn ? game.trades[turn - 1][k] || [] : [];
+    for (const trade of was) if (!now.includes(trade)) out.push({ turn, k, trade, on: false });
+    for (const trade of now) if (!was.includes(trade)) out.push({ turn, k, trade, on: true });
+  }));
+  return out;
+}
+
+/** The log lines of the oficios: [{turn, text}] in turn order. */
+export const oficiosLog = (game) => oficiosEvents(game).map((e) => ({ turn: e.turn, text: O.logSentence(game.cities[e.k].name, e.trade, e.on) }));
+
+/** What the trades of a city or a site say (E659): the bar's sentence, then a line per trade above Spain. */
+export const oficiosSentences = (data, cells, lang) => [O.mixSentence(data, cells, lang), ...O.bonusLines(data, cells)].filter(Boolean);
+
 /** Every sentence of running prose the tab shows for a game (the figures in chips, tables and the «Cifras exactas y
- *  fuentes» fold apart), so the copy rules can be tested (A132): the cities' sentences, the log and the verdict
- *  (`shared`: in the third person). */
+ *  fuentes» fold apart), so the copy rules can be tested (A132): the cities' sentences and trades, the log and the
+ *  verdict (`shared`: in the third person). */
 export function prose(game, lang, shared = false) {
   const out = [];
-  game.cities.forEach((_, k) => out.push(...citySentences(game, k, lang)));
+  game.cities.forEach((c, k) => out.push(...citySentences(game, k, lang), ...oficiosSentences(game.data, c.cells, lang)));
   for (const e of game.log) out.push(logLine(game, e, lang));
+  for (const e of oficiosLog(game)) out.push(e.text);
   if (game.over) out.push(verdict(game, shared));
   if (game.over && !shared) out.push(...comparisonSentences(game, lang));
   return out;
@@ -840,8 +893,12 @@ export const entornoRuleVars = (data, lang) => ({
   rivers: new Intl.ListFormat(lang, { type: "conjunction" }).format(data.riverNames()),
 });
 
-/** A ‱ figure as a chip writes it: one decimal below ten, whole above. */
-export const myriadText = (x, lang) => num(x < 10 ? Math.round(x * 10) / 10 : Math.round(x), x < 10 ? 1 : null, lang);
+/** A ‱ figure as a chip writes it: one decimal below ten, whole above; a loss (a border hex that drops a trade,
+ *  oficiosGain) with the minus sign, as the chip writes it. */
+export function myriadText(x, lang) {
+  const a = Math.abs(x), r = a < 10 ? Math.round(a * 10) / 10 : Math.round(a);
+  return (x < 0 && r ? "\u2212" : "") + num(r, a < 10 ? 1 : null, lang);
+}
 
 /** What a finished game shares: the title (with its explorations), the score, the victory, a line of parts, who
  *  governed, how many advisors it beat, the `extra` lines (the mark, nota.js), the link. No place (E246). */

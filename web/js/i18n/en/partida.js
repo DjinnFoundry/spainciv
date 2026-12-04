@@ -20,7 +20,7 @@ export default {
   "game.pt.tapAgain": "Tap again to found here.",
   "game.pt.patrimonio": "Heritage of each hex",
   "game.pt.estimado": "estimate",
-  "game.pt.entorno.tag": "game rule",
+  "game.pt.rule.tag": "game rule",
   "game.pt.entorno.coast": "On the coast",
   "game.pt.entorno.wonder": "One of your wonders in the hex or next to it: {name}",
   "game.pt.entorno.spill": { one: "Brings the surroundings of {name} to one of your hexes", other: "Brings the surroundings of {name} to {n} of your hexes" },

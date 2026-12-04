@@ -140,6 +140,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `ine_pib` | INE table 80109 (Contabilidad Regional, GDP by province) | CC BY 4.0, citing INE | Gold (GDP) by province |
 | `ine_censo_ocupados` | INE Annual Population Census, employed residents by CNAE section (tables 69962 and 69992) | CC BY 4.0, citing INE | Food, Production, Culture yields, jobs and employed of cities, provinces and Spain; the split of Science below the community |
 | `ine_censo_divisiones` | INE Annual Population Census, employed residents by CNAE division (tables 69960 and 69980: Spain, provinces, 151 main cities) | CC BY 4.0, citing INE | Districts and city types |
+| `ine_censo_ocupaciones` | INE Annual Population Census, employed residents by occupation (CNO-11): table 69991 (municipalities of 500 residents or more, major groups 1-9) and table 69959 (Spain and provinces, two-digit subgroups added up to their major group) | CC BY 4.0, citing INE | «Three cities» game: the trades of each city, a +10 % game rule (DECISIONS E659, F283) |
 | `ine_imasd` | INE R&D statistic (Estadística sobre actividades de I+D), all sectors: intramural R&D spending and R&D personnel (FTE) by autonomous community (table 82978; year from the national series, table 82944) | CC BY 4.0, citing INE | Science yield: R&D personnel, shared among a community's provinces and cities by their census J + M workers (DECISIONS F16) |
 | `ine_adrh` | INE table 30824 (Atlas de Distribución de Renta de los Hogares) | CC BY 4.0, citing INE | Income lens (mean net income per person, 2024); household income of cities, provinces and Spain (mean net income per household: total income ÷ households, each municipality weighted by its households) |
 | `ine_censo_actividad` | INE table 66594 (Annual Population Census, population 16+ by relationship with activity) | CC BY 4.0, citing INE | Unemployment: unemployed ÷ (employed + unemployed), summed over an area's municipalities (not the EPA rate, not SEPE registered unemployment) |
@@ -494,6 +495,24 @@ fold counts the hexes by a river, on the coast and by a wonder. It is computed i
 `rivers` and `water`; the coast and river tests live in `web/js/ext/game/shore.js`, shared with the hex game. It does
 not feed the daily clues, the Unciv mod (which has its own river and coast rules) or the advisors (DECISIONS A204,
 A206, E504-E506).
+
+Each city also scores its **Oficios** (🧰, "Trades"), another game rule. The 2024 census gives the employed residents
+of every hex by CNO-11 major group (`partida.json` `oficios`, from `ine_censo_ocupaciones`), in five groups:
+professionals and technicians (2 + 3), craft and machine workers (7 + 8), farm, forest and fishing workers (6),
+services and sales (5) and managers, office and elementary jobs (1 + 4 + 9). Each turn, for each of the first three in
+which the city's share of workers with a stated occupation is strictly above Spain's (30.9 %, 17.1 % and 2.1 %), it adds
+10 % of its ‱ of Science, Production or Food. The other two groups are shown and score nothing; «No consta» is in no
+share, and farm labourers (subgroup 95) are in group 9. The rule needs a whole city, so `turnParts` adds it only with
+the territory, and `hexGain(game, cell, k)` adds the change in city k's part: a border hex can take a city's share
+below Spain's, and its label and preview say so, with the city's new share against Spain's; when the loss is larger
+than what the hex brings, the label carries a minus sign and the sentence says the hex would take points off. A city's
+tally (mix and yields) is kept while its hexes stay the same, so a border hex costs only its own hexes. The founding
+preview and the city card draw a five-part bar with one rounded sentence and the chip; the legend gives the three
+trades that score with Spain's share beside them, with one decimal or as many as keep the two apart. When part of the mix is estimated (municipalities
+under 500 residents), the chip and the bar carry «estimado», and the sentence says it comes from the rest of the
+province when that part is more than half. The log says when a city gains or loses a trade; the exact fold gives each
+group with one decimal against Spain. The model is `web/js/ext/game/oficios.js` (no DOM, no layer). It does not feed the daily
+clues, the Unciv mod or the advisors' choices (DECISIONS A349-A351, E659-E661, F283).
 
 In the daily mode every player gets the same community, drawn from the 17 (Ceuta and Melilla have one land hex each)
 with the hex game's day number, generator and seed, and the three cities go inside it; borders may grow past it. The
