@@ -1,14 +1,15 @@
 // English strings of the Roman roads (web/js/ext/calzadas; see web/js/i18n.js). The note, the certainty, the rule of the
-// autovías alongside and the caveat are data texts of calzadas.json.
+// motorways alongside and the caveat are data texts of calzadas.json.
 export default {
   "calzadas.toggle": "Roman roads",
   "calzadas.toggle.title": "The roads of Hispania from the Itiner-e atlas, on the links between hexes",
   "calzadas.loading": "Loading the Roman roads…",
+  "calzadas.failed": "The Roman roads could not be loaded; switch the layer off and on to try again.",
   "calzadas.tip.main": "Main Roman road: {name}",
   "calzadas.tip.secondary": "Secondary Roman road: {name}",
-  "calzadas.cert.conjectured": "Approximate line: it is known to have existed and roughly where it ran, not to the metre.",
+  "calzadas.cert.conjectured": "Conjectured line: the road is identified, but its line was placed less precisely than that of the certain ones.",
   "calzadas.cert.certain": "Certain line: documented precisely.",
-  "calzadas.cert.hypothetical": "Supposed road: there is not enough evidence to call it certain.",
+  "calzadas.cert.hypothetical": "Hypothetical road: there is not enough evidence to call it certain.",
   "calzadas.tip.km": "{km} km in Spain.",
   "calzadas.tip.follow": "The {ref} runs along it for {km} km.",
   "calzadas.tip.bib": "Source: {bib}.",
@@ -19,11 +20,12 @@ export default {
   "calzadas.how.main": "Main",
   "calzadas.how.secondary": "Secondary",
   "calzadas.how.certain": "Certain line",
-  "calzadas.how.conjectured": "Approximate line",
-  "calzadas.how.hypothetical": "Supposed",
+  "calzadas.how.conjectured": "Conjectured line",
+  "calzadas.how.hypothetical": "Hypothetical",
   "calzadas.how.total": "Total",
-  "calzadas.how.followed": "An autovía runs along {segs} of the {of} roads: {km} km, {pct} of the total; on the main roads, {main} km, {mainPct}.",
+  "calzadas.how.followed": "A motorway runs along {segs} of the {of} segments on the map: {km} km, {pct} of the total; on the main roads, {main} km, {mainPct}.",
+  "calzadas.how.hidden": "Another {segs} segments ({km} km) run on the same links as a higher-class or longer road and show under its name.",
   "calzadas.how.left": "Left out: {removed} km of roads drawn twice and {outside} km in Portugal, France or the sea.",
   "calzadas.how.changes": "moved onto the links between hexes",
-  "calzadas.how.osm": "Autovías: {vintage} (ODbL).",
+  "calzadas.how.osm": "Motorways: © OpenStreetMap contributors, ODbL ({vintage}).",
 };

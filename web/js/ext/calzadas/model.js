@@ -31,8 +31,8 @@ export const pieces = (doc) => (doc.links || []).map(([a, b, k]) => [a, b, class
 /** {cell: [items]} of the links for hit tests, item = {a, b, seg, cls}. */
 export const byCell = (doc) => linkIndex((doc.links || []).map(([a, b, seg]) => ({ a, b, seg, cls: classOf(doc.segments[seg]) })));
 
-/** The tooltip of a link (HTML; data escaped): the road's class and its two end places as the atlas writes them, its
- *  certainty, its km in Spain and the autovía that runs along it, one rounded figure per sentence (A128, A129), and
+/** The tooltip of a link (HTML; data escaped): the road's class and its name as the atlas writes it (most often its two
+ *  end places), its certainty, its whole km on Spanish land and the motorway that runs along it, one rounded figure per sentence (A128, A129), and
  *  the reference the atlas gives. */
 export function linkTip(doc, hit) {
   const s = doc.segments?.[hit.seg];
@@ -46,7 +46,8 @@ export function linkTip(doc, hit) {
   return out.join("<br>");
 }
 
-/** The exact figures of the note's fold: km in Spain by class and certainty, and the autovías alongside. */
+/** The exact figures of the note's fold: km in Spain by class and certainty (roads drawn twice counted once), the
+ *  motorways alongside and the segments that show under another road's name. */
 function figures(doc) {
   const T = doc.totals || {};
   const share = (x) => pct(x, x < 0.01 ? 1 : 0); // under 1 %, with a decimal: «0,4 %», never «0 %»
@@ -61,8 +62,9 @@ function figures(doc) {
     segs: fixed(T.segments_followed), of: fixed(T.segments), km: km0(T.km_followed), pct: pct(T.km_followed / T.km, 0),
     main: km0(T.km_followed_main), mainPct: pct(T.km_followed_main / T.km_main, 0),
   });
+  const hidden = T.segments_hidden ? ` ${t("calzadas.how.hidden", { segs: fixed(T.segments_hidden), km: km0(T.km_hidden) })}` : "";
   const left = t("calzadas.how.left", { removed: km0(T.km_removed), outside: km0(T.km_outside) });
-  return `${table}<p>${followed}</p><p>${left}</p>`;
+  return `${table}<p>${followed}${hidden}</p><p>${left}</p>`;
 }
 
 /** The note under the switch (HTML; data escaped): what the layer is and, folded, how it is made with its exact

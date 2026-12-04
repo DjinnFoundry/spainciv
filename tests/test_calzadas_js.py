@@ -42,7 +42,7 @@ DOC = {
     "links": [[1, 2, 0], [2, 3, 1], [3, 4, 2], [4, 5, 3]],
     "totals": {"km": 34687.5, "km_main": 8684.8, "km_secondary": 26002.7, "km_certain": 223.3,
                "km_conjectured": 34341.6, "km_hypothetical": 122.5, "km_removed": 74.5, "km_outside": 6630.6,
-               "segments": 643, "segments_followed": 135, "km_followed": 2790.0, "km_followed_main": 1394.0,
+               "segments": 643, "segments_followed": 135, "segments_hidden": 40, "km_hidden": 319.5, "km_followed": 2790.0, "km_followed_main": 1394.0,
                "follow": {"km": 1, "cos": 0.9, "run_km": 5}},
 }
 
@@ -69,7 +69,8 @@ class ModelTest(unittest.TestCase):
         _, tips, _ = self.tips()
         main, hyp, certain, tiny = (t.split("<br>") for t in tips)
         self.assertEqual(main[0], "<b>Calzada principal: Caesaraugusta – Segontia</b>")
-        self.assertEqual(main[1], "Trazado aproximado: se sabe que existió y por dónde iba, no el metro exacto.")
+        self.assertEqual(main[1], "Trazado aproximado: la calzada está identificada, pero su línea se trazó con menos "
+                                  "precisión que la de las seguras.")
         self.assertEqual(main[2], "Más de 180 km en España.")
         self.assertEqual(main[3], "La A-2 va por aquí casi 90 km.")
         self.assertEqual(main[4], '<span class="muted">Fuente: Magallón, 1991. Atlas Itiner-e, CC BY 4.0.</span>')
@@ -91,16 +92,31 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(main[0], "<b>Main Roman road: Caesaraugusta – Segontia</b>")
         self.assertEqual(main[2], "Over 180 km in Spain.")
         self.assertEqual(main[3], "The A-2 runs along it for almost 90 km.")
+        self.assertTrue(main[1].startswith("Conjectured line: the road is identified"))
+        self.assertTrue(tips[1].split("<br>")[1].startswith("Hypothetical road"))
+        self.assertNotIn("autovía", " ".join(tips))
+
+    def test_the_english_fold(self):
+        html = run(f"out(M.howHtml({json.dumps(DOC)}));", "en")
+        self.assertIn("A motorway runs along 135 of the 643 segments on the map", html.replace(",", ""))
+        self.assertIn("Motorways: © OpenStreetMap contributors, ODbL (", html)
+        self.assertIn("<td>Hypothetical</td>", html)
+
+    def test_no_hidden_sentence_without_hidden_segments(self):
+        doc = json.loads(json.dumps(DOC))
+        doc["totals"]["segments_hidden"] = 0
+        self.assertNotIn("Otros", run(f"out(M.howHtml({json.dumps(doc)}));"))
 
     def test_the_how_fold(self):
         html = run(f"out(M.howHtml({json.dumps(DOC)}));")
         self.assertTrue(html.startswith("<details><summary>Cómo se hace</summary><p>Certeza.</p>"))
         self.assertIn("<td>Principales</td><td class=\"n\">8685</td>", html.replace(".", ""))
-        self.assertIn("Una autovía va por 135 de las 643 calzadas: 2790 km, el 8", html.replace(".", ""))
+        self.assertIn("Una autovía va por 135 de los 643 tramos del mapa: 2790 km, el 8", html.replace(".", ""))
+        self.assertIn("Otros 40 tramos (320 km) van por los mismos enlaces", html)
         self.assertIn("<p>Regla.</p><p>Ojo.</p>", html)
         self.assertIn('<a href="https://doi.org/10.5281/zenodo.14254118" target="_blank" rel="noopener">Pau de Soto, '
                       '«Roman roads from Hispania», Itiner-e, CC BY 4.0</a>, pasadas a los enlaces entre hexágonos.', html)
-        self.assertIn("Autovías: OpenStreetMap (Geofabrik), 2026-11-30 (ODbL).", html)
+        self.assertIn("Autovías: © colaboradores de OpenStreetMap, ODbL (OpenStreetMap (Geofabrik), 2026-11-30).", html)
         self.assertIn("<td>Supuestas</td><td class=\"n\">123</td><td class=\"n\">0,4", html)  # a decimal under 1 %
 
 
@@ -130,14 +146,16 @@ class InstallTest(unittest.TestCase):
         got = run(self.APP + """
             console.warn = () => {};
             const [tg] = toggles, [layer] = layers;
-            tg.set(true); await settle();
-            const first = [layer.visible(), tg.note().includes('Cargando')];
+            tg.set(true);
+            const during = tg.note().includes('Cargando');
+            await settle();
+            const first = [during, layer.visible(), tg.note().includes('No se han podido cargar')];
             tg.set(false); tg.set(true); await settle();
             const second = [layer.visible(), calls, tg.note().startsWith('<p>Nota.</p>')];
             tg.set(false); tg.set(true); await settle();
             out([first, second, calls]);
         """)
-        self.assertEqual(got, [[False, True], [True, 2, True], 2])  # loaded once: no third call
+        self.assertEqual(got, [[True, False, True], [True, 2, True], 2])  # loaded once: no third call
 
 
 if __name__ == "__main__":

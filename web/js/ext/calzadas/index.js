@@ -5,9 +5,11 @@
 //     is and, folded, how it is made, its exact figures and the credit the licence asks for
 //   static layer "calzadas" (z 52, under the drove roads at 53, the pipes at 54 and the roads at 55): the roads of
 //     Hispania of the Itiner-e atlas on hex links, a basalt-grey core with a thin pale edge, wide for a main road and
-//     narrow for a secondary one, the core dashed on a hypothetical segment; thin lines in the country view
-//     (Rpx < ROAD_MIN_RPX). A link's tooltip (or a tap on a touch screen) names the road
-// calzadas.json loads the first time the switch turns on (again on the next switch-on if it failed); the layer draws
+//     narrow for a secondary one, the core dashed on a hypothetical segment; in the country view (Rpx < ROAD_MIN_RPX)
+//     thin lines, the secondary ones faded so the main network reads first. A link's tooltip (or a tap on a touch
+//     screen) names the road
+// calzadas.json loads the first time the switch turns on (again on the next switch-on if it failed, and the note says
+// so); the layer draws
 // into the cached static map with buildPieces, so A18 / A26 stay intact. model.js holds the rules.
 import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
@@ -20,13 +22,13 @@ import * as M from "./model.js";
 const FILE = "calzadas";
 const Z = 52;
 // Basalt grey with a thin pale edge: neither the drove roads' terracotta nor the modern roads' paving.
-const STYLE = { core: "rgba(58,60,64,.92)", edge: "rgba(236,230,214,.9)" };
+const STYLE = { core: "rgba(58,60,64,.92)", edge: "rgba(236,230,214,.9)", faded: "rgba(58,60,64,.38)" };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** A band's width in css px: wide for a main road, narrow for a secondary one; thin in the country view. */
 export const bandWidth = (cls, Rpx) => {
-  const w = Rpx < ROAD_MIN_RPX ? 1.6 : clamp(Rpx * 0.13, 2.5, 7);
-  return M.isMain(cls) ? w : w * 0.55;
+  const w = Rpx < ROAD_MIN_RPX ? 1.8 : clamp(Rpx * 0.13, 2.5, 7);
+  return M.isMain(cls) ? w : w * (Rpx < ROAD_MIN_RPX ? 0.5 : 0.45);
 };
 
 function drawBands(ctx, tiles, vp, o) {
@@ -45,7 +47,7 @@ function drawBands(ctx, tiles, vp, o) {
     }
     ctx.setLineDash(M.isDashed(cls) ? [(w * 1.6) / s, (w * 1.1) / s] : []);
     ctx.lineCap = M.isDashed(cls) ? "butt" : "round";
-    ctx.strokeStyle = STYLE.core;
+    ctx.strokeStyle = thin && !M.isMain(cls) ? STYLE.faded : STYLE.core;
     ctx.lineWidth = w / s;
     strokeAll(ctx, shown, cls);
   }
@@ -54,15 +56,18 @@ function drawBands(ctx, tiles, vp, o) {
 
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
-  let on = false, doc = null, net = null, version = 0, loading = null;
+  let on = false, doc = null, net = null, version = 0, loading = null, failed = false;
 
   const load = () => (loading ??= app.loadData(FILE).catch(() => null).then((d) => {
     if (!d?.links) {
       console.warn(`roman roads: ${FILE}.json failed to load`);
       loading = null; // the next switch-on tries again
+      failed = true;
+      app.ui.refreshMapToggles?.(); // the note says so
       return;
     }
     doc = d;
+    failed = false;
     net = { tiles: buildPieces(app.w, M.pieces(d), M.CLASSES), index: M.byCell(d) };
     version++;
     app.requestDraw();
@@ -74,11 +79,14 @@ export function install(app) {
     get: () => on,
     set(v) {
       on = !!v;
-      if (on) load();
+      if (on && !doc) {
+        failed = false;
+        load();
+      }
       app.requestDraw();
     },
     note: () => (doc ? `<p>${esc(doc.rules?.note || "")}</p><p>${t("calzadas.key.hover")}</p>${M.howHtml(doc)}`
-      : `<p>${t("calzadas.loading")}</p>`),
+      : `<p>${t(failed ? "calzadas.failed" : "calzadas.loading")}</p>`),
   });
 
   const tip = (it) => M.linkTip(doc, it);
