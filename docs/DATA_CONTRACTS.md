@@ -3175,6 +3175,51 @@ The interim `nasa_firms_viirs.json` (`pipeline/sources/es/firms.py`): `{"satelli
 [version]}, "lon": [5 decimals], "lat": [5 decimals], "t": ["YYYY-MM-DDTHH:MM" UTC], "sat": ["N" | "N20"], "frp": [MW],
 "conf": ["n" | "l" | "h"]}`, one entry per type-0 detection of every yearly VIIRS file. `effis_incendios` fires also carry
 `id`, `commune`, `start` and `end` ("YYYY-MM-DD HH:MM", F116).
+### ruido.json (lazy, Spain)
+
+Built by `pipeline/build/spain_ruido.py` (`COUNTRIES = ("es",)`) from `sica_ruido` (F299), `_world`, `ine_padron`,
+`aena_airports` and `siane`. Read by the `ruido` lens and its panel (`web/js/ext/ruido`, which adds the lens in the
+browser after `aguas_bano`) through the cached `loadData`. A map without the file (the US) never asks for it. About
+520 kB, plus `ruido.en.json` (the rules and the description).
+
+```jsonc
+{
+  "version": 1, "source": "sica_ruido", "phase": 4, "year": 2022, "retrieved": "2026-12-04T…",
+  "indicator": "Lnight", "threshold_db": 55, "step_m": 50, "bands": ["5559", "6064", "6569", "70"],
+  "categories": ["road", "rail", "air", "industry"],
+  "mapped": [cell, …],                         // land hexes any Lnight contour of any band reaches; the others → null
+  "cells": {"<cell>": {"share": 12.345,        // % of the hex (land and sea) at 55 dB or more, every map's samples
+                                               // once; only hexes with a share above 0
+                       "by": {"road": 11.0, "rail": 1.2},   // each source's own share (they overlap)
+                       "units": [i, …]}},      // indices into units, most loud area in the hex first
+  "units": [{"key": "<pinned key>:<unit id>", "kind": "agglomeration" | "road" | "rail" | "airport",
+             "name": "Zaragoza" | "A-2" | "<line>" | "<airport>", "road"?: "A-2", "province"?: "50", "icao"?: "LEMD",
+             "author": "<institution>", "source": "all" | "road" | "rail" | "airport",
+                                               // an agglomeration's figure: all sources together, else road traffic
+             "people": {"5559": n, "6064": n, "6569": n, "70": n} | null,   // the map's own count; null: none at night
+             "people_55": n | null, "municipalities": n, "cells": [cell, …]}],   // by kind, then name
+  "coverage": {"agglomerations": 39, "airports": 12, "authorities": 30},
+  "missing": {"agglomerations": [name], "authorities": [{"kind", "name"}],
+              "big_municipalities": [{"ine", "name", "population"}], "padron_year": 2025},
+  "skipped": [{"file", "reason": "third_phase_xls" | "superseded"}],
+  "rules": {"threshold": Text, "share": Text, "units": Text, "missing": Text},
+  "description": Text, "home": "https://sicaweb.miteco.gob.es/", "vintage": "MITECO, SICA, 4.ª fase"
+}
+```
+
+In the browser a land hex's value is the step (model.js `step`) of `cells[c].share`, 0 when `mapped` has it and
+`cells` does not, null otherwise. `check` (`spain_ruido.check`) fails on a share outside (0, 100], a hex with a share
+that is not mapped or not land, a unit line pointing nowhere, a unit whose bands do not add up to `people_55`, or a
+changed anchor (Madrid 337,200 people with its road map, Zaragoza 137,449 with all sources, Madrid's road area at 55 dB
+or more 104.3 ± 0.5 km²), and gives a NOTE when SICA's page offers or drops a file the pinned list has not.
+
+Interim `sica_ruido`: `{"phase", "year", "step_m", "threshold_db", "retrieved", "files": [{"key", "file", "kind",
+"author", "name", "label", "tables", "srs", "stray_features", "mapped": spans, "units": {id: {"people" | null,
+"people_55" | null, "source", "municipalities", "sources"?, "loud": {category: spans}}}}], "api": {kind: {"units":
+[{"id", "code", "name", "estudio"}], "institutions": [{"id", "name"}]}}, "pin_diff": {"new", "gone"}, "pinned": [row of
+the CSV]}`. Spans are lattice samples ((j + ½)·50 m, (k + ½)·50 m) in EPSG:3035: `{"k": [j0, j1, j0, j1, …]}`, j0 ≤ j
+< j1, merged.
+
 ### rutas.json (lazy, Spain)
 
 `pipeline/build/spain_rutas.py`; read by the route lens and its panel (`web/js/ext/rutas`) the first time the lens

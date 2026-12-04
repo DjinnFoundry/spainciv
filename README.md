@@ -123,6 +123,10 @@ lists the public data behind the map.
   map never says who broke it. The energy advisor adds that rural scattered zones go without power more than four
   times as long as urban ones, and in the Unciv mod an unserviced grid ends in a blackout, more often in the
   communities whose distributors have more faults of their own ([#lens=cortes](https://spainciv.djinnfoundry.com/#lens=cortes&cortes=RD)).
+- **Night noise**: the share of each hex where the official strategic noise maps of the 4th round give 55 dB or more
+  at night, Spain's target for homes (RD 1367/2007), from roads, rail, aircraft and industry, with each map's own count
+  of people (never added up). A hex without colour has no map: the panel lists the agglomerations, authorities and big
+  municipalities without one ([#lens=ruido](https://spainciv.djinnfoundry.com/#lens=ruido)).
 - **Where would you move?**: weigh 15 criteria (climate, rent, income, unemployment, hospital, train to Madrid, age,
   education, size, fiestas, beaches, commerce) and the 86 large urban areas are ordered by the mean of their percentiles,
   each with its real values; a score is the map's convention, not advice
@@ -226,6 +230,10 @@ uv run --locked python -m pipeline serve               # original United States 
 uv run --locked python -m pipeline all --country es    # rebuild Spain, downloads ~730 MB of source data (needs Node)
 uv run --locked python -m unittest discover -s tests   # Python tests and browser-module checks via Node
 ```
+
+Fetching the night noise maps (`fetch sica_ruido --country es`, about 15 GB downloaded, 2.8 GB kept) needs `bsdtar`
+(libarchive; macOS has it, on Linux it is the libarchive-tools package) for the eleven RAR and 7z archives; processing
+them is standard library only.
 
 Rebuilding Spain needs [Node](https://nodejs.org/) as well: `partida_mejor.json` is made by running the game's own
 search module (`web/js/ext/game/mejor.js`) in node, so its rules are not written twice.
