@@ -112,6 +112,10 @@ lists the public data behind the map.
   staff (EPSAP microdata) and INE's population on 1 January; views by administration, the provinces by name only,
   each person counted where they work (each university whole in the province the bulletin gives it). Spain's figure also sits in the economy advisor
   ([#lens=empleo_publico](https://spainciv.djinnfoundry.com/#lens=empleo_publico)).
+- **Businesses won and lost**: the change in active businesses from 1 January 2023, the first year INE calls
+  comparable, to the latest DIRCE (table 4721), each counted where its head office is; municipalities with 100
+  businesses or more in 2023 carry their own change and the rest of each province goes together. Spain by sector and
+  the provinces sit in the economy advisor ([#lens=empresas_saldo](https://spainciv.djinnfoundry.com/#lens=empresas_saldo)).
 - **Inventions**: national patent and utility model applications per 100,000 residents in each province, 2024 and
   2025, from the OEPM's monthly workbooks by province (each counts where its first applicant lives) and the Padrón;
   both kinds together, patents only or utility models only. The year under way is for Spain only, against the same
