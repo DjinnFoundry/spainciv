@@ -2514,7 +2514,7 @@ F233). Two readers through main.js's cached `loadData`, so one request (A264): t
                 …},                               // the 52 INE province codes
   "spain": {same shape},                          // the provinces plus the staff abroad over Spain's ECP
   "abroad": 9694,                                 // State staff abroad, in Spain and in no province
-  "views": ["todas", "estado", "comunidad", "local"],   // no universities view (E564)
+  "views": ["todas", "estado", "comunidad", "local"],   // no universities view (E601)
   "domain": {"todas": [46, 110], "estado": [3, 29], "comunidad": [17, 58], "local": [7.7, 24]},  // [p2, p98] rounded
                                                  // out, null rates left out
   "universities_by_province": {"01": 7226, …},    // university staff where the bulletin puts them, after corrections

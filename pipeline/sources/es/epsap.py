@@ -18,7 +18,7 @@ EPSAP; DECISIONS F232).
   sector), the State without them, the communities without them and the local entities. Each group splits into
   functions by TIPO_ORGANISMO or SUBTIPO_ADMINISTRACION through explicit tables; a value outside them fails. The staff
   types are TIPO_PERSONAL (funcionario de carrera, laboral, otro personal: interinos, eventuales, en prácticas).
-* **Universities** (E564): the bulletin puts each university (NOMBRE_ORGANISMO) whole in one province, campuses in other
+* **Universities** (E601): the bulletin puts each university (NOMBRE_ORGANISMO) whole in one province, campuses in other
   provinces included, and does not say on what basis: the University of the Basque Country in Álava, Castilla-La
   Mancha in Toledo. UNIVERSITY_PROVINCES pins the province of each one; a university that is new or that changes
   province fails. One is plainly wrong: the Universitat de València sits in Alicante, where it has no campus. MOVED
@@ -107,7 +107,7 @@ UNIVERSITY_PROVINCES = {
     "SALAMANCA": "37", "SANTIAGO DE COMPOSTELA": "15", "SEVILLA": "41", "VALLADOLID": "47",
     "VALÈNCIA (ESTUDI GENERAL)": "03", "VIGO": "36", "ZARAGOZA": "50",
 }
-# The universities this map moves, to the province where all of their campuses are (E564): the Universitat de València
+# The universities this map moves, to the province where all of their campuses are (E601): the Universitat de València
 # has none in Alicante. Applied after the check against Table 1.6.
 MOVED = {"VALÈNCIA (ESTUDI GENERAL)": "46"}
 # Functions of each group: the State's by TIPO_ORGANISMO, the communities' and the local entities' by

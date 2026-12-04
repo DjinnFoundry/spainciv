@@ -1,5 +1,5 @@
 """«Empleados públicos»: people working for the public administrations per 1,000 residents, by province (DECISIONS A264,
-A265, E564-E567, F232, F233).
+A265, E601-E567, F232, F233).
 
 empleo_publico.json is a lazy file that only web/js/ext/empleoPublico (the lens, its views and its panel) and the
 Economy advisor's «Empleados públicos» section read; nothing in lenses.json or world.json changes. The people come from
@@ -14,7 +14,7 @@ computed here, once, with one decimal; the browser shows them and draws the bars
 and the staff abroad, who count in no province, over Spain's residents.
 
 * **Views**: all the staff, the State, the community and the local entities. The universities have no view: the
-  bulletin puts each one whole in one province (E564; the Universitat de València moved to Valencia, epsap.MOVED).
+  bulletin puts each one whole in one province (E601; the Universitat de València moved to Valencia, epsap.MOVED).
 * **No local tier**: Ceuta and Melilla have no local staff in the bulletin (their autonomous cities count as a region),
   so their local rate is null, not 0, and stays out of that view's domain.
 * **Domain**: each view's [p2, p98] of the provinces' rates rounded outward to two significant digits
@@ -46,7 +46,7 @@ PRODUCES = [f"{FILE}.json"]
 COUNTRIES = ("es",)
 PER = 1000
 GROUPS = list(E.GROUPS)
-VIEWS = ["todas", "estado", "comunidad", "local"]  # no universities view (E564)
+VIEWS = ["todas", "estado", "comunidad", "local"]  # no universities view (E601)
 NO_LOCAL = ("51", "52")  # Ceuta and Melilla: no local sector in the bulletin (Table 1.6 «-»)
 TYPES = list(E.TYPES.values())
 SIZE_KB = 40  # check() fails above this

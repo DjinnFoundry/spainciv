@@ -1,12 +1,12 @@
 // People working for the public administrations per 1,000 residents, by province, on a map whose data has
-// empleo_publico.json (Spain; pipeline/build/spain_empleo_publico.py, DECISIONS A264, A265, E564-E567).
+// empleo_publico.json (Spain; pipeline/build/spain_empleo_publico.py, DECISIONS A264, A265, E601-E567).
 //
 //   lens "empleo_publico" in the public finance group, after the payment period (or at the end of the group): each land
 //     hex takes its province's rate in the chosen view, on that view's domain; its tooltip adds the province's people
 //     and their split by administration (the core gives the province and the rate). In the local view Ceuta and
 //     Melilla, with no local tier, read «no data» and say why
 //   views: all the staff, the State, the community and the town halls and provincial councils. The universities have
-//     none: the bulletin puts each one whole in one province (E564)
+//     none: the bulletin puts each one whole in one province (E601)
 //   mode "empleo_publico" (app/lensPanel.js): the view chips, the colour key on phones, Spain's three sentences (one
 //     rounded figure each, model.prose), the bars' colour key (shown on every width: the map legend has the ramp, not
 //     the groups), the 52 provinces by name only with the view's rate and a stacked bar by administration (hover

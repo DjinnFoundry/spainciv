@@ -9,7 +9,7 @@ import { approx, deMillions } from "../../approx.js";
 export { cellIndex } from "../covid/series.js";
 
 // One slate blue (OKLCH hue about 265), no alarm colour and no good-or-bad reading: lightness rises evenly from dark to
-// light, the most weight on the highest rates. No other lens of the map uses this hue. DECISIONS E564.
+// light, the most weight on the highest rates. No other lens of the map uses this hue. DECISIONS E601.
 export const RAMP = ["#262f48", "#303b59", "#3b486b", "#48577e", "#576892", "#6a7ca7", "#8193bd"];
 // The stacked bar's segments: the three groups with a view, and the universities hatched (the bulletin puts each one
 // whole in one province).

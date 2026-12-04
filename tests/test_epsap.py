@@ -181,7 +181,7 @@ class FailuresTest(unittest.TestCase):
 
 
 class UniversitiesTest(unittest.TestCase):
-    """The province the bulletin gives each university, as the January 2026 microdata have it (E564)."""
+    """The province the bulletin gives each university, as the January 2026 microdata have it (E601)."""
 
     def test_the_known_oddities_are_pinned(self):
         u = E.UNIVERSITY_PROVINCES
