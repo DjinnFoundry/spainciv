@@ -11,7 +11,10 @@ Padrón residents the map puts on the hex (the weights every municipal lens uses
 A consultorio depends on the centro de salud of its basic health zone (RD 1277/2003). The catalogue gives each centre
 its zone; a zone named «Localidad adscrita a la ZONA BÁSICA: X» is attached to the zone named X (sanidad.adscribed).
 The tooltip line of a consultorio-only municipality names the municipalities of its zones' centros de salud and the
-straight-line distance between SIANE municipal capitals to the nearest one: a convention of this map, never a road.
+straight-line distance between SIANE municipal capitals to the nearest one: a convention of this map, never a road
+(none when SIANE gives both the same capital). A centre the catalogue codes to a municipality it is not in is put where
+its address is (CORRECTIONS, cited). What only the names suggest (a zone «A - B» with no centro de salud, a double-named
+centre that names a municipality with none) is said as a reading, never as a link (annotate).
 The walker (web/js/ext/medico) draws those straight lines on hover; its data, FILE, aligned with the tooltip lines of
 PLACES, loads only when the lens opens.
 
@@ -61,6 +64,14 @@ KM_DIGITS = 1
 LONE_I = re.compile(r"(?<![^\W\d_] )\bi\b|\bi\b(?! [^\W\d_])")
 CODE_WORD = re.compile(r"[^\W\d_]{3,}")  # a zone name with no such word is a code
 ARTICLES = {"el", "la", "los", "las", "l", "lo", "els", "les", "es", "sa", "ses", "o", "a", "os", "as"}
+NAME_PARTS = re.compile(r"\s+-\s+|/")  # «MONTIJO - PUEBLA DE LA CALZADA», «ALCANTARILLA/SANGONERA LA SECA»
+# Centres the catalogue codes to a municipality they are not in, put where their address is: {centre id: (the
+# catalogue's municipality, the right one)}. Each is applied only while the catalogue still has the wrong code, and
+# check WARNs when one no longer applies (DECISIONS E684, F291, with the evidence).
+# 120388, centro de salud La Magdalena: coded to León (24089), but its address, Avenida de la Magdalena 4, is in
+# Canales-La Magdalena, Soto y Amío (24167); the Ayuntamiento de Soto y Amío lists it there with the phone the catalogue
+# gives (987 581 373, https://www.aytosotoyamio.es/ayuntamiento/telefonos-de-interes/).
+CORRECTIONS = {"120388": ("24089", "24167")}
 
 NAME = tr("El médico que viene", "The visiting doctor")
 NULL_LABEL = tr("El catálogo de {y} no tiene este municipio", "The {y} catalogue does not have this municipality")
@@ -77,6 +88,18 @@ def place_key(name: str) -> str:
     return " ".join(words)
 
 
+def corrected(centres: list[dict], fixes: dict[str, tuple[str, str]] = CORRECTIONS) -> tuple[list[dict], list[dict]]:
+    """The centres with `fixes` applied ({id: (wrong municipality, right one)}), and the ones applied."""
+    out, done = [], []
+    for c in centres:
+        fix = fixes.get(c["id"])
+        if fix and c["municipality"] == fix[0]:
+            c = {**c, "municipality": fix[1]}
+            done.append(c)
+        out.append(c)
+    return out, done
+
+
 def reassign(centres: list[dict], listed: dict[str, str], names: dict[str, str]) -> tuple[list[dict], dict]:
     """The split-municipality rule (F291): a map municipality (`names`, code → name) that the catalogue's municipality
     list (`listed`) lacks takes the centres coded to another municipality of its province whose locality is its name
@@ -91,6 +114,14 @@ def reassign(centres: list[dict], listed: dict[str, str], names: dict[str, str])
             c = {**c, "municipality": to}
         out.append(c)
     return out, {k: sorted(v) for k, v in moved.items()}
+
+
+def placed(centres: list[dict], geoids: list[str]) -> None:
+    """Raises when a centre is coded to a municipality that is not on the map (a merger or a new code in a later
+    edition), which would otherwise crash a tooltip line or drop its consultorios without a word."""
+    if lost := sorted({c["municipality"] for c in centres} - set(geoids)):
+        raise RuntimeError(f"{LENS}: the catalogue codes centres to municipalities {lost[:10]} that are not on the map "
+                           "(a merger or a new code?): give them a place before building")
 
 
 def categories(centres: list[dict], listed: dict[str, str], geoids: list[str]) -> dict[str, int | None]:
@@ -147,13 +178,71 @@ def zone_name(name: str) -> str:
 def record(code: str, kind: int | None, counts: Counter, dep: dict | None, zones: dict, names: dict[str, str],
            centre: dict[str, tuple]) -> dict:
     """What a municipality's tooltip line says: its kind, its centros de salud and consultorios, and, when it has only
-    consultorios, its zones' names and [(municipality name, centros de salud, km)] nearest first."""
+    consultorios, its zones' names and [(code, municipality name, centros de salud, km)] nearest first. km is None when
+    SIANE gives the two municipalities the same capital (Usansolo and Galdakao): no distance is known."""
     out = {"kind": kind, "cs": counts.get(sanidad.HEALTH_CENTRE, 0), "consultorios": counts.get(sanidad.CONSULTORIO, 0)}
     if kind == CONSULTORIO and dep is not None:
         out["zones"] = [zone_name(zones[z]["name"]) for z in dep["zones"]]
-        out["to"] = sorted(((m, names[m], n, straight_km(centre, code, m)) for m, n in dep["cs"].items()),
-                           key=lambda t: (t[3], t[0]))
+        km = lambda m: None if centre[m] == centre[code] else straight_km(centre, code, m)
+        out["to"] = sorted(((m, names[m], n, km(m)) for m, n in dep["cs"].items()),
+                           key=lambda t: (t[3] is None, t[3] or 0, t[0]))
     return out
+
+
+def double_named(centres: list[dict], codes: dict[str, str]) -> dict[str, tuple[str, str]]:
+    """{code: (centre name, its municipality's code)} for each municipality of `codes` (code → name) that a centro de
+    salud of another municipality of its province names as one part of a double name («Montijo - Puebla de la
+    Calzada» for Puebla de la Calzada). The first such centre by id."""
+    keys = {(code[:2], place_key(name)): code for code, name in codes.items()}
+    out = {}
+    for c in sorted(centres, key=lambda c: int(c["id"]) if c["id"].isdigit() else 0):
+        parts = NAME_PARTS.split(c["name"])
+        if c["type"] != sanidad.HEALTH_CENTRE or len(parts) < 2:
+            continue
+        for part in parts:
+            g = keys.get((c["municipality"][:2], place_key(part)))
+            if g and g != c["municipality"]:
+                out.setdefault(g, (zone_name(c["name"]), c["municipality"]))
+    return out
+
+
+def paired_zones(centres: list[dict], zones: dict) -> dict[str, tuple[str, list[str]]]:
+    """{zone id: (partner zone name, [municipalities with its centros de salud])} for a zone with no centro de salud
+    whose name has two parts («ARROYOMOLINOS - PARQUE COIMBRA») of which exactly one names, folded, a single zone with
+    one. A reading of the zone's name, never a link: the catalogue does not say it."""
+    target = lambda z: zones[z]["target"]
+    cs: dict[str, set] = {}
+    for c in centres:
+        if c["type"] == sanidad.HEALTH_CENTRE:
+            cs.setdefault(target(c["zone"]), set()).add(c["municipality"])
+    by_name: dict[str, list[str]] = {}
+    for zid, z in zones.items():
+        by_name.setdefault(sanidad.fold(z["name"]), []).append(zid)
+    out = {}
+    for zid in {target(c["zone"]) for c in centres} - set(cs):
+        parts = NAME_PARTS.split(zones[zid]["name"])
+        hits = {h for p in parts if len(parts) == 2 and len(found := by_name.get(sanidad.fold(p), [])) == 1
+                for h in found if h in cs and h != zid}
+        if len(hits) == 1:
+            (h,) = hits
+            out[zid] = (zone_name(zones[h]["name"]), sorted(cs[h]))
+    return out
+
+
+def annotate(recs: dict, centres: list[dict], zones: dict, deps: dict, names: dict[str, str]) -> None:
+    """Adds to the records what the catalogue's names suggest and its codes do not say: `named` (a «ninguno»
+    municipality a double-named centro de salud elsewhere names: double_named) and `pairs` (a consultorio-only
+    municipality whose zones have no centro de salud: paired_zones), with municipality names."""
+    nones = {g: names[g] for g, r in recs.items() if r["kind"] == NONE}
+    for g, (centre_name, m) in double_named(centres, nones).items():
+        recs[g]["named"] = (centre_name, names[m])
+    pairs = paired_zones(centres, zones)
+    for g, r in recs.items():
+        if r["kind"] == CONSULTORIO and r.get("to") == []:
+            found = [(p, [names[m] for m in ms]) for z in deps[g]["zones"] if (hit := pairs.get(z))
+                     for p, ms in [hit]]
+            if found:
+                r["pairs"] = found
 
 
 def _names(items: list[str]) -> Text:
@@ -165,21 +254,36 @@ def _names(items: list[str]) -> Text:
 
 
 def _km(km: float) -> Text:
-    """«a 12 km en línea recta»; «a menos de 1 km» below half a kilometre (SIANE puts some capitals on one point)."""
+    """«12 km»; «menos de 1 km» below half a kilometre. Always a straight line between capitals (the description says
+    so once)."""
     if km < 0.5:
-        return tr("a menos de 1 km en línea recta", "under 1 km in a straight line")
-    return tr("a {k} km en línea recta", "{k} km in a straight line").format(k=round(km))
+        return tr("menos de 1 km", "under 1 km")
+    return tr("{k} km", "{k} km").format(k=round(km))
+
+
+def _zones_tail(zones: list[str], said: list[str]) -> Text:
+    """« · zona básica Z» when a zone's name is not one of the municipalities the line already says, else nothing."""
+    if {place_key(z) for z in zones} <= {place_key(w) for w in said}:
+        return ""
+    return (tr(" · zona básica {z}", " · basic health zone {z}") if len(zones) == 1 else
+            tr(" · zonas básicas {z}", " · basic health zones {z}")).format(z=and_list(zones))
 
 
 def line(name: str, r: dict | None, year: int) -> Text:
-    """The tooltip line of a municipality (record `r`; None or kind None: not in the catalogue of `year`)."""
+    """The tooltip line of a municipality (record `r`; None or kind None: not in the catalogue of `year`). Short: the
+    straight-line convention is the description's."""
     kind = None if r is None else r["kind"]
     if kind is None:
         return tr("{m}: el catálogo de {y} no tiene este municipio",
                   "{m}: the {y} catalogue does not have this municipality").format(m=name, y=str(year))
     if kind == NONE:
-        return tr("{m}: el catálogo no registra ningún centro en el municipio",
+        head = tr("{m}: el catálogo no registra ningún centro en el municipio",
                   "{m}: the catalogue lists no centre in the municipality").format(m=name)
+        if "named" not in r:
+            return head
+        centre, where = r["named"]
+        return head + tr("; el centro de salud «{c}» está en {w}", "; the health centre «{c}» is in {w}").format(
+            c=centre, w=where)
     if kind == CS:
         head = (tr("{m}: centro de salud", "{m}: health centre") if r["cs"] == 1 else
                 tr("{m}: {n} centros de salud", "{m}: {n} health centres")).format(m=name, n=str(r["cs"]))
@@ -189,25 +293,27 @@ def line(name: str, r: dict | None, year: int) -> Text:
         return head + (tr(" y un consultorio", " and a local clinic") if c == 1 else
                        tr(" y {n} consultorios", " and {n} local clinics").format(n=str(c)))
     zones, to = r.get("zones", []), r.get("to", [])
-    zone_list = and_list(zones)
-    head = tr("{m}: consultorio local", "{m}: local clinic").format(m=name)
+    head = tr("{m}: consultorio", "{m}: local clinic").format(m=name)
     if not to:
-        return head + (tr(" · su zona básica, {z}, no tiene centro de salud en el catálogo",
-                          " · its basic health zone, {z}, has no health centre in the catalogue") if len(zones) == 1
-                       else tr(" · sus zonas básicas, {z}, no tienen centro de salud en el catálogo",
-                               " · its basic health zones, {z}, have no health centre in the catalogue")).format(
-            z=zone_list)
-    zone_text = (tr("zona básica {z}", "basic health zone {z}") if len(zones) == 1 else
-                 tr("zonas básicas {z}", "basic health zones {z}")).format(z=zone_list)
-    if len(to) == 1:
-        _, where, n, km = to[0]
-        return head + (tr(" · su centro de salud está en {w} ({z}), {k}", " · its health centre is in {w} ({z}), {k}")
-                       if n == 1 else
-                       tr(" · sus centros de salud están en {w} ({z}), {k}",
-                          " · its health centres are in {w} ({z}), {k}")).format(w=where, z=zone_text, k=_km(km))
-    return head + tr(" · {z}, con centros de salud en {w}; el más cercano, {k}",
-                     " · {z}, with health centres in {w}; the nearest, {k}").format(
-        z=zone_text, w=_names([t[1] for t in to]), k=_km(to[0][3]))
+        out = head + (tr(" · su zona básica, {z}, no tiene centro de salud en el catálogo",
+                         " · its basic health zone, {z}, has no health centre in the catalogue") if len(zones) == 1
+                      else tr(" · sus zonas básicas, {z}, no tienen centro de salud en el catálogo",
+                              " · its basic health zones, {z}, have no health centre in the catalogue")).format(
+            z=and_list(zones))
+        for zone, where in r.get("pairs", []):
+            out += tr("; por su nombre va con la zona {p}, que tiene centro de salud en {w}",
+                      "; its name pairs it with the zone {p}, which has a health centre in {w}").format(
+                p=zone, w=and_list(where))
+        return out
+    _, where, n, km = to[0]
+    dest = (tr(" → {w}", " → {w}") if n == 1 or len(to) > 1 else
+            tr(" → {w} ({n} centros de salud)", " → {w} ({n} health centres)")).format(w=where, n=str(n))
+    dist = (tr("; sin distancia: el SIANE pone las dos capitales en el mismo punto",
+               "; no distance: SIANE puts both capitals on one point") if km is None else
+            tr(", {k}", ", {k}").format(k=_km(km)))
+    rest = [t[1] for t in to[1:]]
+    also = tr("; también {w}", "; also {w}").format(w=_names(rest)) if rest else ""
+    return head + dest + dist + also + _zones_tail(zones, [t[1] for t in to])
 
 
 def hex_values(kind: list, weights: list) -> list:
@@ -224,17 +330,22 @@ def hex_values(kind: list, weights: list) -> list:
 
 
 def figures(cat: dict[str, int | None], pops: dict[str, int], centres: list[dict], zones: dict, recs: dict,
-            names: dict[str, str], year: int) -> dict:
+            names: dict[str, str], year: int, fixed: list[dict] = ()) -> dict:
     """The lens's `stats`: municipalities and residents per category (and without data), centres, zones by how many
     centros de salud they have, the consultorio-only municipalities by how many municipalities with a centro de salud
-    their zones have, and their straight-line km to the nearest."""
+    their zones have, and their straight-line km to the nearest (none for a shared SIANE capital: `no_km`); the most
+    populous municipality with only consultorios; the records `annotate` added to; the corrections applied (`fixed`,
+    the centres as corrected) as [centre name, the catalogue's municipality, ours]."""
     groups = {key: [g for g, k in cat.items() if k == i] for i, key in enumerate(KEYS)}
     groups["sin_dato"] = [g for g, k in cat.items() if k is None]
     cs_zone = Counter(zones[c["zone"]]["target"] for c in centres if c["type"] == sanidad.HEALTH_CENTRE)
     used = {zones[c["zone"]]["target"] for c in centres}
     deps = [r for r in recs.values() if r["kind"] == CONSULTORIO and "to" in r]
-    kms = sorted(r["to"][0][3] for r in deps if r["to"])
+    kms = sorted(r["to"][0][3] for r in deps if r["to"] and r["to"][0][3] is not None)
     nones = sorted(groups["ninguno"], key=lambda g: (-pops.get(g, 0), g))[:NONE_NAMED]
+    biggest = min(groups["consultorio"], key=lambda g: (-pops.get(g, 0), g), default=None)
+    by_pop = lambda key: sorted(((g, r) for g, r in recs.items() if key in r), key=lambda t: (-pops.get(t[0], 0), t[0]))
+    paired, named = by_pop("pairs"), by_pop("named")
     return {
         "municipalities": {k: len(v) for k, v in groups.items()},
         "residents": {k: sum(pops.get(g, 0) for g in v) for k, v in groups.items()},
@@ -246,10 +357,16 @@ def figures(cat: dict[str, int | None], pops: dict[str, int], centres: list[dict
                   "adscribed": sum(1 for i, z in zones.items() if z["target"] != i)},
         "dependency": {"one": sum(1 for r in deps if len(r["to"]) == 1),
                        "several": sum(1 for r in deps if len(r["to"]) > 1),
-                       "zone_without_cs": sum(1 for r in deps if not r["to"])},
+                       "zone_without_cs": sum(1 for r in deps if not r["to"]),
+                       "no_km": sum(1 for r in deps if r["to"] and r["to"][0][3] is None),
+                       "paired": len(paired), "named": len(named)},
+        "readings": {"paired": paired[0][1]["zones"][0] if paired else None,
+                     "named": named[0][1]["named"][0] if named else None},
         "km": {"median": round(percentile(kms, 0.5), KM_DIGITS), "p90": round(percentile(kms, 0.9), KM_DIGITS),
                "max": round(kms[-1], KM_DIGITS)} if kms else None,
         "largest_none": [[names[g], pops.get(g, 0)] for g in nones],
+        "largest_consultorio": [names[biggest], pops.get(biggest, 0)] if biggest else None,
+        "corrected": [[zone_name(c["name"]), names[CORRECTIONS[c["id"]][0]], names[c["municipality"]]] for c in fixed],
     }
 
 
@@ -287,19 +404,38 @@ def note(stats: dict) -> Text:
                                                                     if lang == "es" else t)),
     ]
     if stats["km"]:
-        parts.append(tr("Para la mitad de ellos, el centro de salud más cercano está a menos de {k} km en línea recta.",
-                        "For half of them, the nearest health centre is under {k} km away in a straight line.").format(
+        parts.append(tr("Para la mitad de esos municipios, el centro de salud más cercano está a menos de {k} km en línea "
+                        "recta.",
+                        "For half of those municipalities, the nearest health centre is under {k} km away in a "
+                        "straight line.").format(
             k=math.ceil(stats["km"]["median"])))
+    parts.append(tr("El catálogo no trae horarios: no dice cuántos días pasa consulta el médico en cada consultorio.",
+                    "The catalogue has no opening hours: it does not say how many days the doctor sees patients at "
+                    "each local clinic."))
+    if big := stats.get("largest_consultorio"):
+        parts.append(tr("La clase de un centro sigue su papel en la zona básica: {m}, con {n} residentes, solo tiene "
+                        "consultorio.",
+                        "A centre's kind follows its role in the basic health zone: {m}, with {n} residents, has only "
+                        "a local clinic.").format(m=big[0], n=Text(es=game_copy.rounded(big[1], "es"),
+                                                                   en=game_copy.rounded(big[1], "en"))))
     parts += [
-        tr("El catálogo no trae horarios: no dice cuántos días pasa consulta el médico en cada consultorio.",
-           "The catalogue has no opening hours: it does not say how many days the doctor sees patients at each "
-           "local clinic."),
-        tr("Cada comunidad decide qué centro es consultorio según su papel en la zona, y algunos abren todos los días.",
-           "Each region decides which centre is a local clinic by its role in the zone, and some open every day."),
         tr("Pasa el ratón por un hexágono, o tócalo, para ver la línea hasta su centro de salud.",
            "Hover over a hex, or tap it, to see the line to its health centre."),
     ]
     return Text(**{lang: " ".join(p[lang] for p in parts) for lang in ("es", "en")})
+
+
+def no_km(n: int) -> Text:
+    """The sentence on the municipalities left without a distance because SIANE gives them their health centre's
+    capital, or nothing."""
+    if not n:
+        return ""
+    if n == 1:
+        return tr(" Un municipio comparte capital en el SIANE con el de su centro de salud y queda sin distancia.",
+                  " One municipality shares its SIANE capital with its health centre's and has no distance.")
+    return tr(" {n} municipios comparten capital en el SIANE con el de su centro de salud y quedan sin distancia.",
+              " {n} municipalities share their SIANE capital with their health centre's and have no distance.").format(
+        n=str(n))
 
 
 def description(stats: dict, year: int, updated: str, moved: dict[str, list[str]]) -> Text:
@@ -309,17 +445,19 @@ def description(stats: dict, year: int, updated: str, moved: dict[str, list[str]
     m, r, c, z, d, km = (stats[k] for k in ("municipalities", "residents", "centres", "zones", "dependency", "km"))
     total = sum(r[k] for k in (*KEYS, "sin_dato"))
     share = {k: share_text(r[k] / total, 1) for k in r}
+    when = (tr(" (actualizado el {d})", " (updated {d})").format(d=updated) if updated else "")
     parts = [tr(
         "Lo que tiene cada municipio, un centro de salud, solo consultorios locales o ningún centro, según el "
-        "Catálogo de Centros de Atención Primaria {y} del Ministerio de Sanidad (actualizado el {d}). Según el Ministerio, en torno a un centro "
-        "cabecera, el centro de salud, se coordinan las actividades con el resto de centros, los consultorios, de su "
-        "zona básica de salud; las dos clases de centro son las del Real Decreto 1277/2003.",
+        "Catálogo de Centros de Atención Primaria {y} del Ministerio de Sanidad{w}. La introducción del catálogo dice: "
+        "«En torno a un centro cabecera (centro de salud), se coordinan las actividades para la atención global a la "
+        "población de la zona básica con el resto de centros (consultorios)». Las dos clases de centro son las del "
+        "Real Decreto 1277/2003.",
         "What each municipality has, a health centre (centro de salud), only local clinics (consultorios) or no "
-        "centre, according to the catalogue of primary care centres of the Ministerio de Sanidad, {y} edition "
-        "(updated {d}). In the Ministry's "
-        "words, activities are coordinated around a head centre, the health centre, with the other centres, the "
-        "local clinics, of its basic health zone; the two kinds of centre are those of Real Decreto 1277/2003.").format(
-        y=str(year), d=updated),
+        "centre, according to the catalogue of primary care centres of the Ministerio de Sanidad, {y} edition{w}. "
+        "The catalogue's introduction says: “Around a head centre (centro de salud), the activities for the overall "
+        "care of the basic zone's population are coordinated with the other centres (consultorios)” (our "
+        "translation). The two kinds of centre are those of Real Decreto 1277/2003.").format(
+        y=str(year), w=when),
         tr("El catálogo tiene {cs} centros de salud y {co} consultorios. De los {n} municipios del mapa, {a} tienen "
            "centro de salud ({ra} residentes, {pa}), {b} solo consultorio ({rb}, {pb}) y {e} ningún centro en el "
            "catálogo ({re}, {pe}); residentes del Padrón de 1 de enero de {y}.",
@@ -333,6 +471,18 @@ def description(stats: dict, year: int, updated: str, moved: dict[str, list[str]
         parts.append(tr("{n} municipios del mapa no están en el catálogo y quedan sin color.",
                         "{n} of the map's municipalities are not in the catalogue and stay uncoloured.").format(
             n=m["sin_dato"]))
+    if fixed := stats.get("corrected"):
+        parts.append((tr("El catálogo pone un centro en un municipio en el que no está, y el mapa lo pone donde está su "
+                         "dirección: {c}.",
+                         "The catalogue codes one centre to a municipality it is not in, and the map puts it where its "
+                         "address is: {c}.") if len(fixed) == 1 else
+                      tr("El catálogo pone {n} centros en un municipio en el que no están, y el mapa los pone donde "
+                         "está su dirección: {c}.",
+                         "The catalogue codes {n} centres to a municipality they are not in, and the map puts them "
+                         "where their addresses are: {c}.")).format(
+            n=str(len(fixed)), c=and_list([tr("el centro de salud {x}, que el catálogo pone en {a}, en {b}",
+                           "the health centre {x}, coded to {a}, in {b}").format(x=x, a=a, b=b)
+                        for x, a, b in fixed])))
     if moved:
         parts.append(tr("{m}, que el catálogo aún no tiene en su lista de municipios, toma los centros que el "
                         "catálogo pone en {o} con una localidad de su nombre.",
@@ -359,22 +509,50 @@ def description(stats: dict, year: int, updated: str, moved: dict[str, list[str]
             ads=z["adscribed"], b=m["consultorio"], one=d["one"], sev=d["several"], no=d["zone_without_cs"],
             z1=z["one_cs"], zn=z["several_cs"], z0=z["no_cs"]),
     ]
+    if d.get("paired"):
+        parts.append((tr("La ficha de un municipio con solo consultorio cuya zona no tiene centro de salud dice con qué "
+                         "zona lo empareja el nombre de la suya («{a}»): es una lectura del nombre y no lleva línea.",
+                         "The tooltip of one municipality with only a local clinic, in a zone with no health centre, "
+                         "says which zone its own zone's name pairs it with («{a}»): a reading of the name, with no "
+                         "line.")
+                      if d["paired"] == 1 else
+                      tr("La ficha de {p} municipios con solo consultorio cuya zona no tiene centro de salud dice con qué "
+                         "zona los empareja el nombre de la suya («{a}»): es una lectura del nombre y no lleva línea.",
+                         "The tooltip of {p} municipalities with only a local clinic, in zones with no health centre, "
+                         "says which zone their own zone's name pairs them with («{a}»): a reading of the name, with "
+                         "no line.")).format(p=d["paired"], a=stats["readings"]["paired"]))
+    if d.get("named"):
+        parts.append((tr("La ficha de un municipio sin ningún centro dice qué centro de salud de otro municipio lleva su "
+                         "nombre («{b}»), también como lectura.",
+                         "The tooltip of one municipality with no centre says which health centre of another "
+                         "municipality bears its name («{b}»), also as a reading.") if d["named"] == 1 else
+                      tr("La ficha de {q} municipios sin ningún centro dice qué centro de salud de otro municipio lleva "
+                         "su nombre (como «{b}»), también como lectura.",
+                         "The tooltip of {q} municipalities with no centre says which health centre of another "
+                         "municipality bears their name (such as «{b}»), also as a reading.")).format(
+            q=d["named"], b=stats["readings"]["named"]))
     if km:
         parts.append(tr(
             "La distancia es la línea recta entre las capitales municipales del SIANE (Instituto Geográfico Nacional), "
             "una convención de este mapa que no sigue ninguna carretera: mediana, {md} km; nueve de cada diez, a {p90} "
-            "km o menos; la mayor, {mx} km. Es la línea que se dibuja al pasar el ratón o tocar un hexágono.",
+            "km o menos; la mayor, {mx} km. Es la línea que se dibuja al pasar el ratón o tocar un hexágono; sale del "
+            "hexágono cuando la capital del municipio cae fuera de él.{nk}",
             "The distance is the straight line between the SIANE municipal capitals (Instituto Geográfico Nacional), a "
             "convention of this map that follows no road: median {md} km; nine in ten, {p90} km or less; the longest, "
-            "{mx} km. It is the line drawn when you hover over or tap a hex.").format(
-            md=Num(km["median"], KM_DIGITS), p90=Num(km["p90"], KM_DIGITS), mx=Num(km["max"], KM_DIGITS)))
+            "{mx} km. It is the line drawn when you hover over or tap a hex; it starts at the hex when the "
+            "municipality's capital falls outside it.{nk}").format(
+            md=Num(km["median"], KM_DIGITS), p90=Num(km["p90"], KM_DIGITS), mx=Num(km["max"], KM_DIGITS),
+            nk=no_km(d.get("no_km", 0))))
+    if big := stats.get("largest_consultorio"):
+        parts.append(tr(
+            "La clase de cada centro sigue su papel en la zona básica, sea cual sea el tamaño del municipio: el más "
+            "poblado con solo consultorio es {m}, con {n} residentes.",
+            "Each centre's kind follows its role in the basic health zone, whatever the municipality's size: the most "
+            "populous with only a local clinic is {m}, with {n} residents.").format(m=big[0], n=big[1]))
     parts.append(tr(
-        "La clase de cada centro la decide su comunidad autónoma según su papel en la zona, sea cual sea su tamaño, y "
-        "hay consultorios grandes que abren todos los días. El catálogo no trae horarios: no dice cuántos días pasa "
-        "consulta el médico en cada consultorio.",
-        "Each centre's kind is the one its region gives it for its role in the zone, whatever its size, and some "
-        "large local clinics open every day. The catalogue has no opening hours: it does not say how many days the "
-        "doctor sees patients at each local clinic."))
+        "El catálogo no trae horarios: no dice cuántos días pasa consulta el médico en cada consultorio.",
+        "The catalogue has no opening hours: it does not say how many days the doctor sees patients at each local "
+        "clinic."))
     return Text(**{lang: " ".join(p[lang] for p in parts) for lang in ("es", "en")})
 
 
@@ -393,14 +571,17 @@ def lens(world: dict, weights: list, padron: dict, proj, municipalities: list[di
     year = padron["year"]
     names = {g: padron["municipalities"].get(g, {}).get("display") or siane[g]["name"] for g in geoids}
     pops = {g: padron["municipalities"].get(g, {}).get("pop", {}).get(str(year)) or 0 for g in geoids}
-    centres, moved = reassign(data["centres"], data["municipalities"], {g: siane[g]["name"] for g in geoids})
+    centres, fixed = corrected(data["centres"])
+    centres, moved = reassign(centres, data["municipalities"], {g: siane[g]["name"] for g in geoids})
+    placed(centres, geoids)
     cat = categories(centres, data["municipalities"], geoids)
     deps = dependency(centres, data["zones"])
     counts: dict[str, Counter] = {}
     for c in centres:
         counts.setdefault(c["municipality"], Counter())[c["type"]] += 1
     recs = {g: record(g, cat[g], counts.get(g, Counter()), deps.get(g), data["zones"], names, centre) for g in geoids}
-    stats = figures(cat, pops, centres, data["zones"], recs, names, year)
+    annotate(recs, centres, data["zones"], deps, names)
+    stats = figures(cat, pops, centres, data["zones"], recs, names, year, fixed)
     hexes = hex_units(_units({g: None for g in geoids}), geoids, weights)
     keys = hexes["keys"]
     index = {k: i for i, k in enumerate(keys)}
@@ -421,7 +602,9 @@ def lens(world: dict, weights: list, padron: dict, proj, municipalities: list[di
     walker = {
         "xy": [[round(v, 1) for v in proj(*centre[k])] for k in keys],
         "kind": [cat[k] for k in keys],
-        "to": [[index[t[0]] for t in recs[k]["to"]] if recs[k].get("to") else None for k in keys],
+        # a link with no distance (a capital SIANE shares) draws no line
+        "to": [[index[t[0]] for t in recs[k]["to"] if t[3] is not None] or None if recs[k].get("to") else None
+               for k in keys],
     }
     print(f"    {LENS}: " + ", ".join(f"{k} {v}" for k, v in stats["municipalities"].items())
           + f"; km to the nearest health centre {stats['km']}")
@@ -473,7 +656,7 @@ def expected_counts() -> Counter | None:
     data, siane = load_interim(SOURCE), load_interim("siane")["municipalities"]
     geoids = load_interim("_world")["counties"]
     names = {mu["geoid"]: mu["name"] for mu in siane}
-    centres, _ = reassign(data["centres"], data["municipalities"], {g: names[g] for g in geoids})
+    centres, _ = reassign(corrected(data["centres"])[0], data["municipalities"], {g: names[g] for g in geoids})
     return Counter(KEYS[k] if k is not None else "sin_dato"
                    for k in categories(centres, data["municipalities"], geoids).values())
 
@@ -498,6 +681,9 @@ def check(web_dir) -> list[tuple[str, str]]:
     found = problems(the_lens, places, walker, expected_counts() if own else None)
     out = [("FAIL", f"{LENS}: {p}") for p in found]
     s = the_lens["stats"]
+    if len(s.get("corrected", [])) != len(CORRECTIONS):
+        out.append(("WARN", f"{LENS}: {len(s.get('corrected', []))} of the {len(CORRECTIONS)} corrections of "
+                            f"CORRECTIONS apply; the catalogue may have fixed the others: drop them"))
     if s["km"] and s["km"]["max"] > WARN_KM:
         out.append(("WARN", f"{LENS}: a straight line of {s['km']['max']} km to the nearest health centre (over "
                             f"{WARN_KM}); check it"))

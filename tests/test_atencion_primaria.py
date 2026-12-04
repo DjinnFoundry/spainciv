@@ -112,6 +112,14 @@ class Source(unittest.TestCase):
         with LOOSE, self.assertRaisesRegex(RuntimeError, "matches 0 zones"):
             S.primary_care({**FILES, S.AP_ZONES: ZONES.replace("ZONA BÁSICA: REQUENA", "ZONA BÁSICA: X")})
 
+    def test_process_needs_the_update_date(self):
+        """The licence asks to cite the date of the last update: no Last-Modified, no interim."""
+        entry = {S.AP_FILE: {"last_modified": "Thu, 05 Feb 2026 10:00:00 GMT"}}
+        self.assertEqual(S.ap_updated(entry), "05-02-2026")
+        for manifest in ({}, {S.AP_FILE: {}}, {S.AP_FILE: {"last_modified": "nonsense"}}):
+            with self.subTest(manifest=manifest), self.assertRaisesRegex(RuntimeError, "Last-Modified"):
+                S.ap_updated(manifest)
+
     def test_texts(self):
         self.assertIn("sanidad_atencion_primaria", TEXTS_ES)
         self.assertEqual(TEXTS_ES["sanidad_atencion_primaria"]["license"], TEXTS_ES["sanidad_urgencias"]["license"])
@@ -138,6 +146,13 @@ class Categories(unittest.TestCase):
         centres, moved = A.reassign(data["centres"], data["municipalities"], {"48916": "Otra"})
         self.assertEqual(moved, {})
         self.assertIsNone(A.categories(centres, data["municipalities"], ["48916"])["48916"])
+
+    def test_a_centre_off_the_map_stops_the_build(self):
+        data = catalogue()
+        centres, _ = A.reassign(data["centres"], data["municipalities"], MAP)
+        A.placed(centres, list(MAP))
+        with self.assertRaisesRegex(RuntimeError, r"municipalities \['46213'\] that are not on the map"):
+            A.placed(centres, [g for g in MAP if g != "46213"])
 
     def test_place_key(self):
         self.assertEqual({A.place_key(n) for n in ("REBOLLAR (EL)", "El Rebollar", "rebollar")}, {"rebollar"})
@@ -179,40 +194,120 @@ class Lines(unittest.TestCase):
                                                           "48916")}
         self.assertEqual(got["46213"], {"es": "Requena: centro de salud y un consultorio",
                                         "en": "Requena: health centre and a local clinic"})
-        self.assertEqual(got["46108"]["es"], "Chera: consultorio local · su centro de salud está en Requena (zona "
-                                             "básica Requena), a 16 km en línea recta")
-        self.assertEqual(got["46108"]["en"], "Chera: local clinic · its health centre is in Requena (basic health zone "
-                                             "Requena), 16 km in a straight line")
-        self.assertEqual(got["46900"]["es"], "Villa: consultorio local · zonas básicas Requena y Utiel, con centros de "
-                                             "salud en Utiel, Sinarcas y Requena; el más cercano, a 9 km en línea "
-                                             "recta")
-        self.assertEqual(got["46900"]["en"], "Villa: local clinic · basic health zones Requena and Utiel, with health "
-                                             "centres in Utiel, Sinarcas and Requena; the nearest, 9 km in a "
-                                             "straight line")
+        # the zone has the name of the destination: it is left out
+        self.assertEqual(got["46108"], {"es": "Chera: consultorio → Requena, 16 km",
+                                        "en": "Chera: local clinic → Requena, 16 km"})
+        self.assertEqual(got["46900"], {"es": "Villa: consultorio → Utiel, 9 km; también Sinarcas y Requena",
+                                        "en": "Villa: local clinic → Utiel, 9 km; also Sinarcas and Requena"})
         self.assertEqual(got["25005"], {
-            "es": "Alcanó: consultorio local · su zona básica, Lleida Rural 2 Sud, no tiene centro de salud en el "
-                  "catálogo",
+            "es": "Alcanó: consultorio · su zona básica, Lleida Rural 2 Sud, no tiene centro de salud en el catálogo",
             "en": "Alcanó: local clinic · its basic health zone, Lleida Rural 2 Sud, has no health centre in the "
                   "catalogue"})
         self.assertEqual(got["01006"], {"es": "Armiñón: el catálogo no registra ningún centro en el municipio",
                                         "en": "Armiñón: the catalogue lists no centre in the municipality"})
         self.assertEqual(got["09999"], {"es": "Nadie: el catálogo de 2026 no tiene este municipio",
                                         "en": "Nadie: the 2026 catalogue does not have this municipality"})
-        self.assertEqual(got["48916"]["es"], "Usansolo: consultorio local · su centro de salud está en Galdakao (zona "
-                                             "básica Galdakao), a 2 km en línea recta")
+        self.assertEqual(got["48916"]["es"], "Usansolo: consultorio → Galdakao, 2 km")
 
-    def test_several_centres_and_long_lists(self):
+    def test_several_centres_zones_and_short_distances(self):
         r = {"kind": A.CS, "cs": 5, "consultorios": 6}
         self.assertEqual(A.line("Ávila", r, 2026)["es"], "Ávila: 5 centros de salud y 6 consultorios")
         self.assertEqual(A.line("Ávila", {**r, "consultorios": 0}, 2026)["en"], "Ávila: 5 health centres")
         one = {"kind": A.CONSULTORIO, "zones": ["Z"], "to": [("1", "A", 3, 0.2)]}
-        self.assertEqual(A.line("X", one, 2026)["es"], "X: consultorio local · sus centros de salud están en A (zona "
-                                                       "básica Z), a menos de 1 km en línea recta")
-        many = {"kind": A.CONSULTORIO, "zones": ["Z"], "to": [(str(k), n, 1, 7.2 + k) for k, n in enumerate("ABCDE")]}
-        self.assertEqual(A.line("X", many, 2026)["es"], "X: consultorio local · zona básica Z, con centros de salud en "
-                                                        "A, B, C y 2 más; el más cercano, a 7 km en línea recta")
-        self.assertEqual(A.line("X", many, 2026)["en"], "X: local clinic · basic health zone Z, with health centres in "
-                                                        "A, B, C and 2 more; the nearest, 7 km in a straight line")
+        self.assertEqual(A.line("X", one, 2026), {"es": "X: consultorio → A (3 centros de salud), menos de 1 km · zona "
+                                                        "básica Z",
+                                                  "en": "X: local clinic → A (3 health centres), under 1 km · basic "
+                                                        "health zone Z"})
+        many = {"kind": A.CONSULTORIO, "zones": ["Z", "B"],
+                "to": [(str(k), n, 1, 7.2 + k) for k, n in enumerate("ABCDE")]}
+        self.assertEqual(A.line("X", many, 2026)["es"], "X: consultorio → A, 7 km; también B, C, D y 1 más · zonas "
+                                                        "básicas Z y B")
+        self.assertEqual(A.line("X", many, 2026)["en"], "X: local clinic → A, 7 km; also B, C, D and 1 more · basic "
+                                                        "health zones Z and B")
+
+    def test_a_shared_capital_has_no_distance(self):
+        """SIANE gives Usansolo and Galdakao the same capital: no distance, no line, out of the km figures."""
+        centre = {**CENTRE, "48916": CENTRE["48036"]}
+        data = catalogue()
+        centres, _ = A.reassign(data["centres"], data["municipalities"], MAP)
+        deps = A.dependency(centres, data["zones"])
+        r = A.record("48916", A.CONSULTORIO, Counter({S.CONSULTORIO: 1}), deps["48916"], data["zones"], MAP, centre)
+        self.assertEqual(r["to"], [("48036", "Galdakao", 1, None)])
+        self.assertEqual(A.line("Usansolo", r, 2026), {
+            "es": "Usansolo: consultorio → Galdakao; sin distancia: el SIANE pone las dos capitales en el mismo punto",
+            "en": "Usansolo: local clinic → Galdakao; no distance: SIANE puts both capitals on one point"})
+        stats = A.figures({"48916": A.CONSULTORIO, "48036": A.CS}, {}, centres, data["zones"],
+                          {"48916": r, "48036": {"kind": A.CS}}, MAP, 2025)
+        self.assertIsNone(stats["km"])
+        self.assertEqual(stats["dependency"]["no_km"], 1)
+        # nearest first, the one with no distance last
+        two = A.record("48916", A.CONSULTORIO, Counter(), {"zones": ["14"], "cs": {"48036": 1, "46213": 1}},
+                       data["zones"], MAP, centre)
+        self.assertEqual([t[0] for t in two["to"]], ["46213", "48036"])
+
+    def test_readings_of_the_names(self):
+        """A «ninguno» municipality named by a double-named centro de salud elsewhere, and a zone with no centro de
+        salud whose «A - B» name points at one zone that has one: said as readings, never as links."""
+        rows = [
+            {"id": "1", "zone": "20", "type": "1", "name": "MONTIJO - PUEBLA DE LA CALZADA", "locality": "MONTIJO",
+             "municipality": "06088"},
+            {"id": "2", "zone": "21", "type": "1", "name": "PARQUE COIMBRA", "locality": "MÓSTOLES",
+             "municipality": "28092"},
+            {"id": "3", "zone": "22", "type": "2", "name": "ARROYOMOLINOS", "locality": "ARROYOMOLINOS",
+             "municipality": "28015"},
+            {"id": "4", "zone": "23", "type": "1", "name": "MONTCLAR", "locality": "SANT BOI",
+             "municipality": "08200"},  # one name, not a double one: no reading for Montclar
+        ]
+        zones = {"20": {"name": "MONTIJO", "target": "20"}, "21": {"name": "PARQUE COIMBRA", "target": "21"},
+                 "22": {"name": "ARROYOMOLINOS - PARQUE COIMBRA", "target": "22"},
+                 "23": {"name": "SANT BOI", "target": "23"}}
+        names = {"06088": "Montijo", "06105": "Puebla de la Calzada", "28092": "Móstoles", "28015": "Arroyomolinos",
+                 "08200": "Sant Boi de Llobregat", "08131": "Montclar"}
+        self.assertEqual(A.double_named(rows, {"06105": "Puebla de la Calzada", "08131": "Montclar"}),
+                         {"06105": ("Montijo - Puebla de la Calzada", "06088")})
+        self.assertEqual(A.paired_zones(rows, zones), {"22": ("Parque Coimbra", ["28092"])})
+        recs = {"06105": {"kind": A.NONE}, "08131": {"kind": A.NONE},
+                "28015": {"kind": A.CONSULTORIO, "zones": ["Arroyomolinos - Parque Coimbra"], "to": []}}
+        A.annotate(recs, rows, zones, {"28015": {"zones": ["22"], "cs": {}}}, names)
+        self.assertEqual(A.line("Puebla de la Calzada", recs["06105"], 2026), {
+            "es": "Puebla de la Calzada: el catálogo no registra ningún centro en el municipio; el centro de salud "
+                  "«Montijo - Puebla de la Calzada» está en Montijo",
+            "en": "Puebla de la Calzada: the catalogue lists no centre in the municipality; the health centre «Montijo "
+                  "- Puebla de la Calzada» is in Montijo"})
+        self.assertNotIn("named", recs["08131"])
+        self.assertEqual(A.line("Arroyomolinos", recs["28015"], 2026), {
+            "es": "Arroyomolinos: consultorio · su zona básica, Arroyomolinos - Parque Coimbra, no tiene centro de salud "
+                  "en el catálogo; por su nombre va con la zona Parque Coimbra, que tiene centro de salud en Móstoles",
+            "en": "Arroyomolinos: local clinic · its basic health zone, Arroyomolinos - Parque Coimbra, has no health "
+                  "centre in the catalogue; its name pairs it with the zone Parque Coimbra, which has a health centre "
+                  "in Móstoles"})
+        # «A - B» where B names no zone, or names a zone with no centro de salud: no reading
+        self.assertEqual(A.paired_zones(rows, {**zones, "22": {"name": "ARROYOMOLINOS - OTRA", "target": "22"}}), {})
+
+
+class Corrections(unittest.TestCase):
+    def test_a_centre_goes_where_its_address_is(self):
+        rows = [{"id": "120388", "zone": "1", "type": "1", "name": "LA MAGDALENA", "locality": "LEÓN",
+                 "municipality": "24089"},
+                {"id": "120396", "zone": "1", "type": "2", "name": "SOTO Y AMÍO", "locality": "SOTO Y AMÍO",
+                 "municipality": "24167"}]
+        out, done = A.corrected(rows)
+        self.assertEqual([c["municipality"] for c in out], ["24167", "24167"])
+        self.assertEqual([c["id"] for c in done], ["120388"])
+        self.assertEqual(rows[0]["municipality"], "24089")  # the input is left as it came
+        # once the catalogue codes it right (or somewhere else), the correction does nothing
+        out, done = A.corrected([{**rows[0], "municipality": "24999"}])
+        self.assertEqual((out[0]["municipality"], done), ("24999", []))
+        self.assertEqual(A.CORRECTIONS["120388"], ("24089", "24167"))
+
+    def test_the_correction_is_in_the_figures(self):
+        rows = [{"id": "9", "zone": "1", "type": "1", "name": "LA MAGDALENA", "municipality": "24089"}]
+        out, done = A.corrected(rows, {"9": ("24089", "24167")})
+        with unittest.mock.patch.dict(A.CORRECTIONS, {"9": ("24089", "24167")}):
+            stats = A.figures({}, {}, out, {"1": {"name": "Z", "target": "1"}}, {}, {"24089": "León",
+                                                                                     "24167": "Soto y Amío"}, 2025,
+                              done)
+        self.assertEqual(stats["corrected"], [["La Magdalena", "León", "Soto y Amío"]])
 
 
 STATS = {"municipalities": {"centro_salud": 1872, "consultorio": 6030, "ninguno": 230, "sin_dato": 0},
@@ -220,7 +315,10 @@ STATS = {"municipalities": {"centro_salud": 1872, "consultorio": 6030, "ninguno"
          "padron_year": 2025, "centres": {"cs": 3067, "consultorio": 9986},
          "zones": {"one_cs": 2444, "several_cs": 198, "no_cs": 41, "adscribed": 52},
          "dependency": {"one": 5795, "several": 159, "zone_without_cs": 76},
-         "km": {"median": 9.2, "p90": 17.7, "max": 58.1}, "largest_none": [["Urretxu", 6730]]}
+         "km": {"median": 9.2, "p90": 17.7, "max": 44.0}, "largest_none": [["Urretxu", 6730]],
+         "largest_consultorio": ["Arroyomolinos", 38122], "corrected": [["La Magdalena", "León", "Soto y Amío"]]}
+STATS["dependency"].update(no_km=1, paired=11, named=1)
+STATS["readings"] = {"paired": "Arroyomolinos - Parque Coimbra", "named": "Montijo - Puebla de la Calzada"}
 
 
 class Texts(unittest.TestCase):
@@ -232,6 +330,11 @@ class Texts(unittest.TestCase):
         self.assertIn("Más o menos uno de cada cuatro municipios tiene centro de salud", note["es"])
         self.assertIn("vive más o menos uno de cada ocho residentes", note["es"])
         self.assertIn("a menos de 10 km en línea recta", note["es"])
+        # the median is per municipality, and the sentence says so
+        self.assertIn("Para la mitad de esos municipios,", note["es"])
+        self.assertIn("For half of those municipalities,", note["en"])
+        self.assertIn("Arroyomolinos, con casi cuarenta mil residentes, solo tiene consultorio", note["es"])
+        self.assertNotRegex(note["es"], "todos los días")
         self.assertIn("Roughly one in four municipalities has a health centre", note["en"])
         self.assertIn("no opening hours", note["en"])
 
@@ -249,10 +352,27 @@ class Texts(unittest.TestCase):
         d = A.description(STATS, 2026, "05-02-2026",
                           {"Usansolo": ["Galdakao"]})
         for s in ("3067 centros de salud y 9986 consultorios", "De los 8132 municipios", "1872 tienen centro de salud",
-                  "6030 solo consultorio", "Atención Primaria 2026 del Ministerio de Sanidad (actualizado el 05-02-2026)", "Real Decreto 1277/2003", "mediana, 9,2 km",
-                  "Usansolo, que el catálogo aún no tiene", "Galdakao", "no trae horarios", "Las 52 zonas"):
+                  "6030 solo consultorio", "Atención Primaria 2026 del Ministerio de Sanidad (actualizado el 05-02-2026)",
+                  "Real Decreto 1277/2003", "mediana, 9,2 km", "Usansolo, que el catálogo aún no tiene", "Galdakao",
+                  "no trae horarios", "Las 52 zonas",
+                  # the Ministry's own sentence, verbatim and quoted
+                  "«En torno a un centro cabecera (centro de salud), se coordinan las actividades para la atención "
+                  "global a la población de la zona básica con el resto de centros (consultorios)»",
+                  "el centro de salud La Magdalena, que el catálogo pone en León, en Soto y Amío",
+                  "Un municipio comparte capital en el SIANE", "Arroyomolinos, con 38.122 residentes",
+                  "La ficha de 11 municipios con solo consultorio", "(«Arroyomolinos - Parque Coimbra»)",
+                  "La ficha de un municipio sin ningún centro"):
             self.assertIn(s, d["es"])
         self.assertIn("median 9.2 km", d["en"])
+        self.assertIn("(our translation)", d["en"])
+        self.assertNotIn("Ministry's words", d["en"])
+        self.assertNotRegex(d["es"], "todos los días|a diario")
+
+    def test_no_update_date_no_empty_clause(self):
+        d = A.description(STATS, 2026, "", {})
+        self.assertIn("Ministerio de Sanidad. La introducción", d["es"])
+        self.assertNotIn("actualizado", d["es"])
+        self.assertNotIn("updated", d["en"])
 
 
 def built(values: list, kind: list, to: list, labels: list, stats: dict | None = None) -> tuple:

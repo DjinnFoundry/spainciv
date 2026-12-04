@@ -281,6 +281,15 @@ def primary_care(files: dict[str, str]) -> dict:
             "municipalities": munis}
 
 
+def ap_updated(manifest: dict) -> str:
+    """The catalogue's Last-Modified as its licence asks to cite it ("05-02-2026"). Raises when the download recorded
+    none: the lens cannot cite the catalogue without it."""
+    if not (when := updated(manifest.get(AP_FILE, {}))):
+        raise RuntimeError(f"{AP_FILE}: the server sent no Last-Modified, and the licence asks to cite the date of the "
+                           "last update; fetch it again")
+    return when
+
+
 class CentrosAtencionPrimaria(Source):
     info = SourceInfo(
         id="sanidad_atencion_primaria",
@@ -303,4 +312,4 @@ class CentrosAtencionPrimaria(Source):
             files = {n: z.read(n).decode("latin-1") for n in (AP_CENTRES, AP_ZONES, AP_MUNICIPALITIES)}
         title, manifest = f"Catálogo de Centros de Atención Primaria {AP_YEAR}", read_manifest(self.id)
         return {"vintage": vintage(title, manifest, AP_FILE), "_files": [AP_FILE], "year": AP_YEAR,
-                "updated": updated(manifest.get(AP_FILE, {})), **primary_care(files)}
+                "updated": ap_updated(manifest), **primary_care(files)}

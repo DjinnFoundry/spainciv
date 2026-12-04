@@ -534,6 +534,8 @@ class EnglishDataTest(unittest.TestCase):
         ("escasez.json", ".excluded[].name"), ("escasez.json", ".excluded[].agency"),
         ("clima.json", ".stations[].name"),  # AEMET's weather stations as AEMET (or the WMO header) names them
         ("lenses.json", ".lenses[].stations[].name"),  # the same stations on «Paraguas sí o no» (spain_paraguas)
+        # «El médico que viene»'s readings: a basic health zone and a centre as the catalogue names them
+        ("lenses.json", ".lenses[].stats.readings.paired"), ("lenses.json", ".lenses[].stats.readings.named"),
         ("novedades.json", ".items[].lines[].places[]"),  # the basins, airports, ports, places a news line names
         # MITECO's air quality stations and their municipalities as its station metadata writes them ("BARRIOS (LOS)")
         ("aire.json", ".stations[].name"), ("aire.json", ".stations[].municipality"),
@@ -596,12 +598,15 @@ class EnglishDataTest(unittest.TestCase):
         ("hacienda_municipios.json", ".names[]"): [re.compile(r"^.+?(?=, € per inh\.)")],
         ("hacienda_pmp.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|sent no|no payments))")],
         ("hacienda_deuda_anos.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|under 0\.1|no |debt of))")],
-        # «El médico que viene»'s lines name municipalities as the Padrón writes them and basic health zones as the
-        # catalogue does: the line's own, those with the health centres and the zones
+        # «El médico que viene»'s lines name municipalities as the Padrón writes them, basic health zones as the
+        # catalogue does and, as readings, a zone or a centre by its catalogue name: the line's own municipality, those
+        # with the health centres, the zones and those readings
         ("atencion_primaria_lineas.json", ".names[]"): [
-            re.compile(r"^.+?(?=: )"), re.compile(r"(?:is|are) in .+? (?=\(basic health)"), re.compile(r"\(basic health zones? .+\), "),
-            re.compile(r"with health centres in .+; "), re.compile(r"· basic health zones? .+?,"),
-            re.compile(r"its basic health zones?, .+, ha(?:s|ve) no")],
+            re.compile(r"^.+?(?=: )"), re.compile(r"→ .+?(?= \(\d|, (?:\d|under)|; )"),
+            re.compile(r"; also .+?(?= · |$)"), re.compile(r" · basic health zones? .+$"),
+            re.compile(r"its basic health zones?, .+?(?=, ha(?:s|ve) no)"),
+            re.compile(r"pairs it with the zone .+?(?=, which)"), re.compile(r"has a health centre in .+$"),
+            re.compile(r" is in .+$")],
         # the centenarians lens's lines open with the municipality's name as the Padrón writes it ("Rello: 1")
         ("centenarios_municipios.json", ".names[]"): [re.compile(r"^.+?(?=: \d)")],
         # the crops, irrigation and livestock lenses' lines open with the agricultural comarca's name as INE writes it
@@ -678,9 +683,10 @@ class EnglishDataTest(unittest.TestCase):
                    r"Red Nacional de Silos y Graneros|"
                    r"(?:Criterios técnicos del )?Mapa de Tráfico|"
                    r"Catálogo Nacional de Hospitales|Catálogo de Centros de Atención Urgente Extrahospitalaria|"
-                   # the catalogue of primary care, its two kinds of centre and its attached zones, as the Ministry
-                   # names them (atencion_primaria)
-                   r"Catálogo de Centros de Atención Primaria|centros? de salud|consultorios?|"
+                   # the catalogue of primary care and its attached zones as the Ministry names them, and its two
+                   # kinds of centre only as glosses in brackets after their English ("health centre (centro de
+                   # salud)"; atencion_primaria)
+                   r"Catálogo de Centros de Atención Primaria|(?<=\()(?:centros? de salud|consultorios?)(?=\))|"
                    r"Localidad adscrita a la ZONA BÁSICA|"
                    r"Universitat de València|"  # a university's own name (empleo_publico.json, the sources)
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
