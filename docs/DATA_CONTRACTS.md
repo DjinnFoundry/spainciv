@@ -623,12 +623,14 @@ without the files.
 categorical, `icon` `l-surname`, `higher_is` `neutral`, `touch_details`, `hide_empty`, `values_by: "state"` (one value
 per province, as the surname lenses), no tooltip lines in the file: `web/js/ext/nombres` writes the tooltip (`lens.tip`)
 once its files are in. The file holds each lens's default view; the panel swaps `values`, `categories`, `ramp`,
-`domain` and `heading` for the others and puts them back on close.
+`domain` and `heading` for the others and puts them back on close. While the game «¿De qué década?» is open it also
+swaps `description` and `null_label` and blanks the lens on screen (every value null), so the map gives no clue.
+`nombre_decada`'s `heading` is the default view's `heading` from `nombres_decadas.json`, the one the panel shows.
 
 | id | source | default view | notes |
 |---|---|---|---|
-| `nombre_bebes` | `ine_nombres_nacidos` | the latest year, boys | each province takes its community's most given name (INE publishes newborns' names by community only). Categories: one per name that ever leads two or more communities in one year, the same for every year of a sex (the most leading name first, in the quiet colour), then «Empate en cabeza» and «Encabeza solo aquí»; `null_label` «El fichero del INE no trae este dato» for a list INE's file gets wrong |
-| `nombre_decada` | `ine_nombres_decada` | 2010-2019, men | the most frequent name of the people resident on 1 January 2025 born in the province in the period; categories per view (names leading two or more provinces, then tie and single) |
+| `nombre_bebes` | `ine_nombres_nacidos` | the latest year, boys | each province takes its community's most given name (INE publishes newborns' names by community only). Categories: one per name that ever leads two or more communities in one year, the same for every year of a sex (the most leading name first; no name takes a grey), then «Empate en cabeza» and «Encabeza solo aquí» (a name that in no year leads two communities at once); `null_label` «El fichero del INE no trae este dato» for a list INE's file gets wrong |
+| `nombre_decada` | `ine_nombres_decada` | 2010-2019, men | the most frequent name of the people resident on 1 January 2025 born in the province in the period; categories per view (names leading two or more provinces, each in its babies' lens colour when it has one and otherwise the palette's next free colour, then tie and «Encabeza solo aquí», a name leading only that province in the period) |
 
 `check(web_dir)` fails a missing lens, a hex whose value is not its unit's in the default view, values not written per
 province, years with a gap, a view without its 19 communities or 52 provinces, more coloured names than the palette
@@ -835,7 +837,9 @@ without the dates `period` gives, rounded from five significant digits on; the e
 `aeropuertos`, `puertos`, `pib`, `listas_espera`, `aguas_bano`, `escasez`, `nombres`, at most one item each; a source without its previous period has none. `id` is
 `<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`, `listas_espera-2025-12`, `aguas_bano-2025`, `nombres-2025`).
 `nombres` gives each sex's most given name of INE's latest year against the year before and the name that rose the
-most among the first ten; its `open` is `{"lens": "nombre_bebes", "nombres": "<year>-f"}` and `values` holds the two
+most among the first ten (with its sex), or a line saying the ten keep last year's order; a first name's line lights
+the communities it leads alone or tied. Its `open` is `{"lens": "nombre_bebes", "nombres": "<year>-m"}`, the view its
+title opens too, and `values` holds the two
 first names' counts (`unit` `babies`). `date` is a week's Tuesday, the last day of a month or quarter,
 1 January for the Padrón or 31 December for a year; there is no build date, so a rebuild from the cache writes the same
 bytes. The `.en.json` overlay holds the English `period`, `title` and `lines[].text`. `values` holds the headline's
@@ -2393,11 +2397,16 @@ vintage, the community names and the category texts.
 
 Same builder and panel (about 83 kB with gzip): `{"vintage": Text, "source": "ine_nombres_decada", "date":
 "2025-01-01", "periods": [{"id": "pre1930", "to": 1929}, {"id": "1930", "from": 1930, "to": 1939}, …, {"id": "2020",
-"from": 2020, "to": 2024}], "names": [name, …], "spain": {"m": {"1970": {"cohort": 3601000, "top": [[i, count, ‰×10]
+"from": 2020, "to": 2024}], each period also with `label`, `when` and `short` (Text: «antes de 1930», «los años setenta»,
+«2020-2024»; «antes de 1930», «en los años setenta», «entre 2020 y 2024», the words after «nacidos»; «< 1930», «años 70»,
+«2020-24» for the game's table), "names": [name, …], "spain": {"m": {"1970": {"cohort": 3601000, "top": [[i, count, ‰×10]
 × 50]}}, "f": {…}}, "provinces": {"08": {"m": {"1970": {"cohort", "top": [[i, count, ‰×10] × 10]}}, "f": {…}}},
-"abroad": {"m": {…}, "f": {…}}, "views": {"1970-f": {"categories": [...], "by_province": {code: category index}}},
+"abroad": {"m": {…}, "f": {…}}, "views": {"1970-f": {"heading": Text, "categories": [...], "by_province": {code: category index}}},
 "quiz": {"1970-f": [[i, score × 1000] × 15]}}`. ‰ are INE's, of the people of that sex resident on `date` and born in
-that place and period, stored as whole tenths; `cohort` is count × 1000 ÷ ‰ of the list's first row. Ten of the
+that place and period, stored as whole tenths; `cohort` is count × 1000 ÷ ‰ of the list's first row, rounded. INE
+gives no cohort and prints ‰ with one decimal, so the cohort is approximate (up to about 0.25 % off for a national
+period, more for a small province); the panel says «unas N personas» with the formula, and the share born abroad
+(abroad cohort ÷ Spain's) comes from the same figures. Ten of the
 twenty names INE publishes per province are kept. `quiz` lists the game's fifteen candidates per period and sex,
 highest score first (E550): the name's ‰ in the period ÷ its highest ‰ in any other, the fiftieth's ‰ standing in for a
 period it is not in, so a lower bound.
