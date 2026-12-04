@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from pipeline.build import spain_elecciones as E
+from pipeline.core.paths import ROOT
 
 PARTIES = [{"clave": "A", "siglas": ["A", "A."], "nombres": [], "color": "#1D84CE", "fuente": "u"},
            {"clave": "B", "siglas": ["B"], "nombres": [], "color": "#EF1C27", "fuente": "u"},
@@ -630,6 +631,15 @@ class VoteShareTest(unittest.TestCase):
                 with self.subTest(clave=r["clave"], url=url):
                     self.assertTrue(url.startswith(FAMILY_SOURCES), url)
 
+    def test_the_decisions_annex_is_the_table(self):
+        """DECISIONS.md's annex to E611 is bloques.csv's territorial rows, one source of truth: a row changed in one
+        place and not in the other fails here, with the table as it should be."""
+        text = (ROOT / "DECISIONS.md").read_text(encoding="utf-8")
+        start = text.index(ANNEX)
+        table = [l for l in text[start:].splitlines() if l.startswith("| ")][1:]
+        expected = [annex_row(r) for r in family_rows()]
+        self.assertEqual(table, expected, "\n" + "\n".join(expected))
+
     def test_a_share_ramp_runs_from_the_base_to_a_tint_of_the_colour(self):
         self.assertEqual(E.mix("#000000", "#ffffff", 0.5), "#808080")
         ramp = E.share_ramp("#EF1C27")
@@ -683,6 +693,7 @@ def made_votes(build, mesas, cells):
     return [round(sum(v for k, v in (c or {}).items() if lists[k]["siglas"] == "A."), 6) for c in agg["cells"]["votes"]]
 
 
+ANNEX = "## Anexo E611"
 # The sources the E611 rule cites: the European Parliament's MEP records, the European Free Alliance's members and
 # ParlGov 2024 (doi:10.7910/DVN/2VZ5ZC).
 EP_MEP = "https://data.europarl.europa.eu/api/v2/meps"
@@ -695,6 +706,18 @@ def family_rows():
     import csv
     with open(E.BLOCS, encoding="utf-8") as f:
         return [r for r in csv.DictReader(l for l in f if not l.startswith("#")) if r["bloque"] == "territorial"]
+
+
+def annex_row(r):
+    """A territorial row of bloques.csv as DECISIONS.md's annex writes it: clave, family, why, the sources as links."""
+    def link(url):
+        if url.startswith(EP_MEP + "?"):
+            return f"[PE, eurodiputados de España]({url})"
+        if url.startswith(EP_MEP + "/"):
+            return f"[PE {url[len(EP_MEP) + 1:].split('?')[0]}]({url})"
+        return f"[{'EFA' if url == EFA else 'ParlGov'}]({url})"
+    links = ", ".join(link(u) for u in r["fuente_familia"].split(";"))
+    return f"| {r['clave']} | {r['familia']} | {r['criterio_familia']} | {links} |"
 
 
 def election_lists_keys(made):
