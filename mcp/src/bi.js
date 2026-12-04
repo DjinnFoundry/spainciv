@@ -487,6 +487,7 @@ export function createBI(site) {
         caveats: [
           "A correlation between places is not a relation between people (ecological fallacy), and neither is proof of cause.",
           level === "hex" ? "Neighbouring hexes share sources (a municipality's figure is spread over its hexes; a province's over all of them), so hex values are not independent and the correlations overstate the evidence." : null,
+          level === "municipality" ? `Municipalities sharing a hex repeat its figure (${idx.muniAt.size} hexes hold the main towns of ${idx.world.counties.length} municipalities), so the joined places are fewer than they look and the correlations overstate the evidence; the Padrón datasets are the only ones of each municipality's own.` : null,
           ...list.map((d) => levelWarning(d, level)).filter(Boolean),
         ].filter(Boolean),
         datasets: Object.fromEntries(list.map((d) => [d.id, card(d)])),

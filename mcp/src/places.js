@@ -177,7 +177,7 @@ async function buildIndex(site) {
     let hits = pool.filter((x) => x.key === key);
     if (!hits.length) hits = pool.filter((x) => x.key.startsWith(key));
     if (!hits.length) hits = pool.filter((x) => x.key.includes(key));
-    if (!hits.length) return { error: `no place called «${q}»${level ? ` at level ${level}` : ""}` };
+    if (!hits.length) return { error: `no place called «${q}»${level ? ` at level ${level}` : ""}: try its official name, an INE code, «lat,lon» or «hex:<id>»` };
     const seen = new Set();
     const uniq = hits.filter((x) => { const id = `${x.level}:${x.ref}`; return !seen.has(id) && seen.add(id); })
       .sort((a, b) => RANK[a.level] - RANK[b.level] || a.key.length - b.key.length);
