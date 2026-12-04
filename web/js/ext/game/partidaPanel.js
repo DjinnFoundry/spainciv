@@ -49,6 +49,9 @@ export async function loadPartida(app, w) {
   // fails, the tab goes on without it.
   const recetario = Promise.all(country().data?.includes("recetario")
     ? [app.loadData("recetario").catch(() => null), import("./recetarioPanel.js").catch(() => null)] : [null, null]);
+  // The ranks (rangoPanel.js), the same way, on a map whose data has rangos.json (A346).
+  const rangos = Promise.all(country().data?.includes("rangos")
+    ? [app.loadData("rangos").catch(() => null), import("./rangoPanel.js").catch(() => null)] : [null, null]);
   const [part, hab, wonders, values, ref] = await Promise.all([...["partida", "habitantes", "wonders"].map((n) => app.loadData(n)),
     app.lensValues(P.LENS_IDS.filter((id) => app.lensById.has(id))), best]);
   if (!part || !hab || values.some((v) => !v)) return null;
@@ -60,6 +63,8 @@ export async function loadPartida(app, w) {
   if (data.best && !N.benchmark(data, { region: null })) data.best = null;
   const [doc, m] = await recetario;
   if (doc && m) data.recetario = m.recetarioSection(app, data, doc);
+  const [rDoc, rm] = await rangos;
+  if (rDoc && rm) data.rango = rm.rangoSection(app, data, rDoc);
   return data;
 }
 
@@ -87,9 +92,9 @@ export function partidaTab(app, data, { shareUrl }, day) {
   let el = null, offOverlay = null, offHint = null, mark = null, version = 0, paths = null, pathsAt = -1;
   const lineDocs = new Map(); // advisor key → Promise<consejeros doc | null>
   let ending = null; // {g, speaker}: who speaks at the end of game g (caracter.js endSpeaker, E517), once worked out
-  // The tab's sections (recetarioPanel.js), those the map's data has: each gives the hooks it has, and the tab calls
+  // The tab's sections (recetarioPanel.js, rangoPanel.js), those the map's data has: each gives the hooks it has, and the tab calls
   // them in this order (A347). `sectionsHtml(hook, ...args)`: what every section's hook returns, joined.
-  const sections = [data.recetario].filter(Boolean);
+  const sections = [data.recetario, data.rango].filter(Boolean);
   const sectionsHtml = (hook, ...args) => sections.map((s) => s[hook]?.(...args) || "").join("");
 
   // The saved game; one saved on other data is played again on today's, and the panel says so (as for a link).
@@ -155,7 +160,9 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const cities = g.cities.map((c) => ({ fill: hexes(new Path2D(), c.cells), edge: outline(new Path2D(), c.cells) }));
     const border = !g.over && selected >= 0 ? P.frontier(g, selected) : [];
     const front = border.length ? hexes(new Path2D(), border, 0.9) : null;
-    const label = (faint) => (cell) => ({ cell, faint, text: P.myriadText(P.hexGain(g, cell), lang) });
+    // A border hex that would promote the city gets a «▲» (a section's mark: the ranks, A346).
+    const up = (cell) => sections.some((s) => s.mark?.(g, selected, cell));
+    const label = (faint) => (cell) => ({ cell, faint, text: P.myriadText(P.hexGain(g, cell), lang) + (!faint && up(cell) ? " ▲" : "") });
     // With a city selected, the hexes the explorer saw just beyond its frontier carry their points too, fainter.
     const labels = [...border.map(label(false)), ...(border.length ? P.seenBeyond(g, selected) : []).map(label(true))];
     const next = g.over || shared ? [] : P.growth(g).filter((x) => x.cell >= 0);
@@ -617,7 +624,8 @@ export function partidaTab(app, data, { shareUrl }, day) {
   const seenHtml = (head, cells) => `<h4>${esc(head)}</h4>${bodyHtml(cells, P.playYear(game()), { perHex: true, entorno: P.entornoGain(game(), cells) })}`;
 
   // The exact figures of a city and where they come from (A128, A129: prose carries one rounded figure).
-  function exactHtml(g, c, year) {
+  function exactHtml(g, k, year) {
+    const c = g.cities[k];
     const y = P.territoryYields(data, c.cells, year), prov = data.provinceOf(c.cell), gold = P.goldYear(data, prov?.fips, year);
     const v = data.part.vintage;
     const row = (label, value, note = "") => `<tr><th scope="row">${esc(label)}</th><td>${esc(value)}</td><td class="muted">${esc(note)}</td></tr>`;
@@ -630,10 +638,12 @@ export function partidaTab(app, data, { shareUrl }, day) {
       <table>${P.YIELDS.map((k) => row(t(`game.pt.part.${k}`), int(y[k]), note(k))).join("")}
       ${row(t("game.pt.part.people"), int(y.people), String(year))}
       ${row(t("game.pt.part.entorno"), `${num(P.entornoPoints(data, g.held, c.cells), 2, lang)}\u00a0‱`, t("game.pt.exact.entorno", P.entornoCounts(data, g.held, c.cells)))}
-      ${gold.value != null ? row(t("game.pt.exact.gold", { province: prov.name }), `${int(gold.value)}\u00a0€`, stage ? t("game.pt.exact.stage", { year: gold.year, stage }) : String(gold.year)) : ""}</table>
+      ${gold.value != null ? row(t("game.pt.exact.gold", { province: prov.name }), `${int(gold.value)}\u00a0€`, stage ? t("game.pt.exact.stage", { year: gold.year, stage }) : String(gold.year)) : ""}
+      ${sectionsHtml("exactRows", g, k)}</table>
       <p class="muted">${esc([v.census, v.rd, v.padron, v.gdp].filter(Boolean).join(" · "))}</p>
       ${y.modelled.food + y.modelled.production + y.modelled.culture + y.modelled.science ? `<p class="muted">${esc(data.part.notes.estimado)}</p>` : ""}
-      ${y.science || y.noScience ? `<p class="muted">${esc(data.part.notes.science)}</p>` : ""}</details>`;
+      ${y.science || y.noScience ? `<p class="muted">${esc(data.part.notes.science)}</p>` : ""}
+      ${sectionsHtml("exactAfter", g, k)}</details>`;
   }
 
   function cityHtml(g, k) {
@@ -646,8 +656,9 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${bodyHtml(c.cells, year, { entorno: P.entornoPoints(data, g.held, c.cells) })}
       ${sentences.map((s) => `<p>${esc(s)}</p>`).join("")}
       ${gold ? `<p class="pt-gold">${esc(gold)}</p>` : ""}
+      ${sectionsHtml("city", g, k)}
       ${canPick ? `<button type="button" class="btn pt-select" data-city="${k}" aria-pressed="${selected === k}">${esc(t(selected === k ? "game.pt.selectDone" : "game.pt.select"))}</button>` : ""}
-      ${exactHtml(g, c, year)}</li>`;
+      ${exactHtml(g, k, year)}</li>`;
   }
 
   function voicesHtml() {
