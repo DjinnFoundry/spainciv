@@ -177,7 +177,8 @@ class PanelTest(unittest.TestCase):
         self.assertIn("8131 municipios en el fichero", got["coverage"].replace(".", ""))
         self.assertIn("Usansolo se cuenta con Galdakao", got["coverage"])
         self.assertRegex(got["top"], 'title="PP">.*PP <span class="el-share">33,1\u00a0%')
-        self.assertRegex(got["tip"], "^[^ ]+ \\d+,\\d\u00a0% · .+ \\(PSOE\\) .+ del voto válido$")  # a Galician hex
+        # A Galician hex: the PSOE's list there already names its party, so the tooltip does not add it again
+        self.assertRegex(got["tip"], "^[^ ]+ \\d+,\\d\u00a0% · .*PSdeG-PSOE \\d+,\\d\u00a0% .+ del voto válido$")
         self.assertEqual(got["status"], "")
 
     def test_a_hex_is_named_by_the_list_that_ran_there(self):
@@ -187,7 +188,8 @@ class PanelTest(unittest.TestCase):
             globalThis.extra = lens('elecciones').tip(bcn.cell);""")
         # By section since E594: the hex of Barcelona's centre holds part of the city only
         self.assertRegex(got["extra"], "^PSC \\(PSOE\\) \\d+,\\d\u00a0% · ")
-        self.assertIn("SUMAR - ECP (SUMAR)", got["extra"])
+        self.assertIn("SUMAR - ECP ", got["extra"])  # its siglas name its party: no «(SUMAR)» after them
+        self.assertNotIn("(SUMAR)", got["extra"])
 
     def test_spain_s_figure_follows_the_lens(self):
         got = self.open("#lens=fragmentacion")
