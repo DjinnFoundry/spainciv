@@ -5,6 +5,7 @@ spies, the Novedades item, check() on what it passes and fails, and the United S
 
 import json
 import re
+from collections import Counter
 import tempfile
 import unittest
 from pathlib import Path
@@ -83,6 +84,41 @@ def lenses(b=None, d=None, default_period="2010"):
         N.DEFAULT_PERIOD = orig
 
 
+def assert_single_rule(test, data: dict, doc: dict) -> None:
+    """«Encabeza solo aquí» means what its legend says: such a name never leads two communities in one year, and a name
+    with its own colour does in some year."""
+    wide = {s: set() for s in N.SEXES}
+    for y in data["years"]:
+        for s in N.SEXES:
+            per = Counter(l for c in data["communities"][str(y)].values() if isinstance(l := N.leader(c[s]["top"]), str))
+            wide[s] |= {n for n, k in per.items() if k > 1}
+    for key, view in doc["views"].items():
+        y, s = key.split("-")
+        for code, k in view.items():
+            if k is None:
+                continue
+            cat, lead = doc["categories"][s][k], N.leader(data["communities"][y][code][s]["top"])
+            if cat["kind"] == N.SINGLE:
+                test.assertNotIn(lead, wide[s], (key, code))
+            elif cat["kind"] == "name":
+                test.assertEqual(cat["name"], lead)
+                test.assertIn(lead, wide[s], (key, code))
+
+
+def assert_decade_single_rule(test, data: dict, doc: dict) -> None:
+    """In a period view, «Encabeza solo aquí» is a name leading only that province; a coloured name leads two or more."""
+    for key, view in doc["views"].items():
+        pid, s = key.split("-")
+        leads = {c: N.leader(p[s][pid]["top"]) for c, p in data["provinces"].items()}
+        per = Counter(l for l in leads.values() if isinstance(l, str))
+        for code, k in view["by_province"].items():
+            kind = view["categories"][k]["kind"]
+            if kind == N.SINGLE:
+                test.assertEqual(per[leads[code]], 1, (key, code))
+            elif kind == "name":
+                test.assertGreater(per[leads[code]], 1, (key, code))
+
+
 class BabiesTest(unittest.TestCase):
     def setUp(self):
         self.doc = N.babies_doc(babies())
@@ -91,16 +127,33 @@ class BabiesTest(unittest.TestCase):
         k = self.doc["views"][key][code]
         return None if k is None else self.doc["categories"][key[-1]][k]
 
-    def test_the_most_leading_name_takes_the_quiet_colour_and_keeps_it(self):
+    def test_the_most_leading_name_comes_first_with_a_full_colour_and_keeps_it(self):
         cats = self.doc["categories"]["m"]
         self.assertEqual([c["name"] for c in cats if c["kind"] == "name"], ["MATEO", "HUGO"])
         self.assertEqual(cats[0]["color"], N.PALETTE[0])
         self.assertEqual(self.doc["views"]["2024-m"]["01"], self.doc["views"]["2025-m"]["01"])
 
+    def test_no_name_wears_a_neutral(self):
+        neutrals = {N.TIE_COLOR, N.SINGLE_COLOR, "#b5ad9c"}  # the tie, «leads only here» and the surnames' grey
+        self.assertFalse(neutrals & set(N.PALETTE))
+        self.assertEqual(len(set(N.PALETTE)), len(N.PALETTE))
+
     def test_a_tie_and_a_name_that_leads_only_one_community(self):
         self.assertEqual(self.cat("2025-m", "17")["kind"], N.TIE)
         self.assertEqual(self.cat("2025-m", "16")["kind"], N.SINGLE)
         self.assertEqual(pick(self.cat("2025-m", "16")["name"], "es"), "Encabeza solo aquí")
+        self.assertEqual(pick(self.cat("2025-m", "16")["description"], "es"),
+                         "Un nombre que ningún año encabeza dos comunidades a la vez; el recuadro dice cuál")
+
+    def test_a_name_that_leads_two_communities_in_one_year_keeps_its_colour_where_it_leads_one(self):
+        b = babies()
+        b["communities"]["2024"]["12"]["m"]["top"] = community_list("MATEO", BOYS)  # HUGO leads only 11 in 2024
+        doc = N.babies_doc(b)
+        self.assertEqual(doc["categories"]["m"][doc["views"]["2024-m"]["11"]]["name"], "HUGO")
+        assert_single_rule(self, b, doc)
+
+    def test_the_single_rule_holds_on_the_toy(self):
+        assert_single_rule(self, babies(), self.doc)
 
     def test_a_list_inines_file_gets_wrong_is_null(self):
         self.assertIsNone(self.doc["views"]["2025-m"]["18"])
@@ -136,7 +189,35 @@ class DecadesTest(unittest.TestCase):
         self.assertEqual([c["name"] for c in v["categories"] if c["kind"] == "name"], ["JOSE", "ANTONIO"])
         self.assertEqual(sorted(v["by_province"]), CODES)
         self.assertEqual(v["categories"][v["by_province"]["44"]]["kind"], N.SINGLE)
+        self.assertEqual(pick(v["categories"][v["by_province"]["44"]]["description"], "es"),
+                         "Un nombre que en este periodo encabeza solo esta provincia; el recuadro dice cuál")
         self.assertEqual(v["categories"][v["by_province"]["51"]]["name"], "JOSE")  # Ceuta
+        assert_decade_single_rule(self, decades(), self.doc)
+
+    def test_a_name_coloured_in_the_babies_lens_keeps_its_colour(self):
+        fixed = {"m": {"ANTONIO": N.PALETTE[0]}}  # ANTONIO wears the colour JOSE would take
+        cats = N.decades_doc(decades(), fixed)["views"]["2010-m"]["categories"]
+        colour = {c["name"]: c["color"] for c in cats if c["kind"] == "name"}
+        self.assertEqual(colour, {"JOSE": N.PALETTE[1], "ANTONIO": N.PALETTE[0]})
+
+    def test_each_period_carries_its_texts_and_each_view_its_heading(self):
+        texts = {p["id"]: {k: pick(p[k], lang) for k in ("label", "when", "short") for lang in ("es",)} | {
+            f"{k}.en": pick(p[k], "en") for k in ("label", "when", "short")} for p in self.doc["periods"]}
+        self.assertEqual(texts["pre1930"], {"label": "antes de 1930", "when": "antes de 1930", "short": "< 1930",
+                                            "label.en": "before 1930", "when.en": "before 1930", "short.en": "< 1930"})
+        self.assertEqual(texts["1930"], {"label": "los años treinta", "when": "en los años treinta", "short": "años 30",
+                                         "label.en": "the 1930s", "when.en": "in the 1930s", "short.en": "1930s"})
+        self.assertEqual(texts["2010"]["when"], "en los años 2010")
+        r = N.period_texts({"id": "2020", "from": 2020, "to": 2024})
+        self.assertEqual((pick(r["label"], "es"), pick(r["when"], "es"), pick(r["when"], "en"), pick(r["short"], "es")),
+                         ("2020-2024", "entre 2020 y 2024", "between 2020 and 2024", "2020-24"))
+        self.assertEqual(pick(self.doc["views"]["pre1930-f"]["heading"], "es"),
+                         "Nombre más frecuente, mujeres nacidas antes de 1930")
+        for p in self.doc["periods"]:
+            for s in N.SEXES:
+                for lang in ("es", "en"):
+                    h = pick(self.doc["views"][f"{p['id']}-{s}"]["heading"], lang)
+                    self.assertNotRegex(h, r"\b(en antes|in before|en entre|in between|en en)\b", h)
 
     def test_permille_in_tenths_and_ten_names_kept_per_province(self):
         top = self.doc["provinces"]["44"]["m"]["2010"]["top"]
@@ -170,7 +251,21 @@ class LensesTest(unittest.TestCase):
         self.assertEqual(pick(d["heading"], "en"), "Most frequent name, men born in the 2010s")
 
     def test_the_provisional_years_are_named(self):
-        self.assertIn("2024 son datos provisionales", pick(self.lenses[N.BABY_LENS]["description"], "es"))
+        self.assertIn("Los datos de 2024 son provisionales según el INE.", pick(self.lenses[N.BABY_LENS]["description"], "es"))
+        self.assertIn("nunca encabezan dos comunidades el mismo año", pick(self.lenses[N.BABY_LENS]["description"], "es"))
+
+    def test_without_a_provisional_year_the_sentence_goes(self):
+        b = babies()
+        b["status"] = {"2024": "definitive"}
+        desc = lenses(b)[N.BABY_LENS]["description"]
+        for lang in ("es", "en"):
+            self.assertNotIn("provisional", pick(desc, lang))
+            self.assertNotIn(" .", pick(desc, lang))
+
+    def test_the_decade_lens_heading_is_its_views(self):
+        d = self.lenses[N.DECADE_LENS]
+        self.assertEqual(d["heading"], N.decades_doc(decades())["views"]["2010-m"]["heading"])
+        self.assertEqual(pick(d["heading"], "es"), "Nombre más frecuente, hombres nacidos en los años 2010")
 
 
 class SpiesTest(unittest.TestCase):
@@ -211,6 +306,12 @@ class NovedadesTest(unittest.TestCase):
         self.assertNotIn(INDEX["06"], boys)  # Badajoz: Extremadura (11) is HUGO's
         self.assertNotIn(INDEX["51"], boys)
 
+    def test_a_first_name_tied_for_first_lights_the_community_too(self):
+        b = babies()
+        b["communities"]["2025"]["11"]["m"]["top"] = [["HUGO", 50], ["MATEO", 50], ["LEO", 40]]  # INE lists HUGO first
+        boys = NV.nombres(b, INDEX)["lines"][0]["states"]
+        self.assertIn(INDEX["06"], boys)
+
     def test_the_item_follows_the_headline_rules(self):
         it = NV.nombres(babies(), INDEX)
         self.assertEqual((it["id"], it["date"], it["previous_date"]), ("nombres-2025", "2025-12-31", "2024-12-31"))
@@ -218,7 +319,7 @@ class NovedadesTest(unittest.TestCase):
             self.assertEqual(headline_problems(it["title"][lang], lang), [], it["title"][lang])
         self.assertEqual(it["title"]["es"], "Los nombres más puestos en 2025: MATEO a los niños y SOFIA a las niñas")
         self.assertIn("también el más puesto en 2024", it["lines"][0]["text"]["es"])
-        self.assertEqual(it["open"], {"lens": N.BABY_LENS, "nombres": "2025-f"})
+        self.assertEqual(it["open"], {"lens": N.BABY_LENS, "nombres": "2025-m"})  # the view the title opens
 
     def test_a_new_leader_and_a_climber(self):
         b = babies()
@@ -228,7 +329,8 @@ class NovedadesTest(unittest.TestCase):
         it = NV.nombres(b, INDEX)
         texts = [l["text"]["es"] for l in it["lines"]]
         self.assertIn("en 2024 el más puesto fue MATEO", texts[0])
-        self.assertEqual(texts[1], "Más sube entre los diez primeros: B56, del puesto 61 al 6")
+        self.assertEqual(texts[1], "Niños, el que más sube entre los diez primeros: B56, del puesto 61 al 6")
+        self.assertEqual(texts[3], "Niñas: los diez primeros, en el mismo orden que en 2024")
 
     def test_one_year_gives_no_item(self):
         self.assertIsNone(NV.nombres(babies(years=(2025,)), INDEX))
@@ -293,10 +395,30 @@ class BuiltTest(unittest.TestCase):
         d = json.loads(BUILT.read_text())
         self.assertEqual(d["names"][d["quiz"]["1970-f"][0][0]], "SUSANA")
 
+    def test_the_single_rule_holds_on_the_built_views(self):
+        from pipeline.core.store import load_interim
+        try:
+            with countries.using("es"):
+                data_b, data_d = load_interim(N.BABIES), load_interim(N.DECADES)
+        except FileNotFoundError:
+            self.skipTest("the interims are not processed")
+        assert_single_rule(self, data_b, json.loads((BUILT.parent / "nombres_bebes.json").read_text()))
+        assert_decade_single_rule(self, data_d, json.loads(BUILT.read_text()))
+
     def test_the_lenses_open_on_the_latest_year(self):
         b = json.loads((BUILT.parent / "nombres_bebes.json").read_text())
         lens = next(l for l in json.loads((BUILT.parent / "lenses.json").read_text())["lenses"] if l["id"] == N.BABY_LENS)
         self.assertIn(str(b["years"][-1]), lens["heading"])
+
+
+class WebRulesTest(unittest.TestCase):
+    def test_a_decade_is_a_time_not_a_figure(self):
+        from pipeline.build.game_copy import web_problems
+        self.assertEqual(web_problems("JOSE es el nombre de casi el 6 % de los hombres nacidos en los años setenta.", "es"), [])
+        self.assertEqual(web_problems("JOSE is the name of almost 6% of the men born in the 1970s.", "en"), [])
+        self.assertEqual(web_problems("MARIA, en los años 2010, casi el 6 %.", "es"), [])
+        self.assertEqual(web_problems("MARIA, born before 1930, almost 6%.", "en"), [])
+        self.assertEqual(web_problems("Treinta nombres, casi el 6 %.", "es"), ["2 numbers"])  # a count still counts
 
 
 class UnitedStatesTest(unittest.TestCase):

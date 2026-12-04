@@ -42,6 +42,7 @@ from .spain_daily import burnt_cells
 from ..sources.es.miteco_escasez import memoria_totals
 from .spain_escasez import counts, printed
 from .spain_fiesta import municipality_cells
+from .spain_nombres import DEFAULT_SEX as NOMBRES_SEX, leader as nombres_leader
 from .texts_es import EN_MONTHS, MONTHS, date_text, month_year
 
 FILE = "novedades"
@@ -628,9 +629,9 @@ def aguas_bano(doc: dict | None) -> dict | None:
 def nombres(src: dict | None, index: dict[str, int]) -> dict | None:
     """The names most given to the babies born in Spain in the latest year INE publishes against the year before: the
     first of each sex, and the name that rose the most in Spain's list among the ten first (one from outside the
-    hundred counts as rising from 101). A first name's line lights the provinces of the communities it leads that year
-    (`index`: province code → world.json state). The card's button opens the baby names lens on the girls of that
-    year."""
+    hundred counts as rising from 101), or, when none rose, that the ten keep last year's order. A first name's line
+    lights the provinces of the communities it leads that year, alone or tied (`index`: province code → world.json
+    state). The card's title and button open the baby names lens on its default view, that year's boys."""
     if not src or len(src.get("years", [])) < 2:
         return None
     y, p = src["years"][-1], src["years"][-2]
@@ -645,7 +646,10 @@ def nombres(src: dict | None, index: dict[str, int]) -> dict | None:
         prev = before[sex]["top"][0][0]
         same = tr("también el más puesto en {p}", "also the most given in {p}") if prev == name else \
             tr("en {p} el más puesto fue {prev}", "in {p} the most given was {prev}")
-        led = [prov for code, c in src["communities"][str(y)].items() if (c[sex]["top"] or [[None]])[0][0] == name
+        def leads(top, name=name):
+            lead = nombres_leader(top)
+            return lead == name or (isinstance(lead, tuple) and name in lead[1])
+        led = [prov for code, c in src["communities"][str(y)].items() if leads(c[sex]["top"])
                for prov in COMMUNITIES[code][1] if prov in index]
         lines.append(line(tr("{w}: {name}, puesto a {n} {noun}; {same}", "{w}: {name}, given to {n} {noun}; {same}").format(
             w=word, name=name, n=Num(n), noun=noun, same=same.format(p=p, prev=prev)), states=[index[q] for q in led]))
@@ -656,18 +660,22 @@ def nombres(src: dict | None, index: dict[str, int]) -> dict | None:
         if rises[best] > 0:
             k = next(i for i, r in enumerate(now[sex]["top"]) if r[0] == best) + 1
             frm = rank_before.get(best)
-            lines.append(line((tr("Más sube entre los diez primeros: {name}, del puesto {a} al {b}",
-                                  "Rose the most among the first ten: {name}, from place {a} to {b}") if frm else
-                               tr("Más sube entre los diez primeros: {name}, que en {p} no estaba entre los cien",
-                                  "Rose the most among the first ten: {name}, outside the hundred in {p}")).format(
-                name=best, a=frm or 0, b=k, p=p)))
+            lines.append(line((tr("{w}, el que más sube entre los diez primeros: {name}, del puesto {a} al {b}",
+                                  "{w}, the one that rose most among the first ten: {name}, from place {a} to {b}")
+                               if frm else
+                               tr("{w}, el que más sube entre los diez primeros: {name}, que en {p} no estaba entre los "
+                                  "cien", "{w}, the one that rose most among the first ten: {name}, outside the hundred "
+                                  "in {p}")).format(w=word, name=best, a=frm or 0, b=k, p=p)))
+        else:
+            lines.append(line(tr("{w}: los diez primeros, en el mismo orden que en {p}",
+                                 "{w}: the first ten, in the same order as in {p}").format(w=word, p=p)))
     status = src.get("status", {}).get(str(y)) == "provisional"
     period = tr("{a} frente a {b}", "{a} against {b}").format(a=y, b=p)
     if status:
         period = period + tr(" (datos provisionales)", " (provisional figures)")
     return item("nombres", f"{y}-12-31", f"{p}-12-31", period, title, lines,
                 {"boys": first["m"][1], "girls": first["f"][1], "unit": "babies"}, str(y),
-                lens="nombre_bebes", open={"lens": "nombre_bebes", "nombres": f"{y}-f"})
+                lens="nombre_bebes", open={"lens": "nombre_bebes", "nombres": f"{y}-{NOMBRES_SEX}"})
 
 
 # --- the feed ---------------------------------------------------------------------------------------------------

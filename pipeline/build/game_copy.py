@@ -297,13 +297,15 @@ def _number_runs(text: str, lang: str) -> list[str]:
 
 # --- the web's game texts (A129, E368-E372) ------------------------------------------------------------------------
 
-# Phrases that name a unit or a definition, not a figure: they do not count as a text's number.
+# Phrases that name a unit or a definition, not a figure: they do not count as a text's number. A decade is a time, as
+# a year is («los años setenta», «the 1970s»).
 UNIT_PHRASES = {"es": (r"\bpor cada mil\b", r"\b100 Mbps\b", r"\ba 100 m\b", r"\ba los 65\b",
-                       r"\bde quince años o más\b", r"\bpor cada 100 km²"),
+                       r"\bde quince años o más\b", r"\bpor cada 100 km²",
+                       r"\blos años (?:veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|20[0-9]0)\b"),
                 "en": (r"\b(?:per|for every|in every) thousand\b", r"\b100 Mbps\b", r"\bat 100 m\b", r"\b(?:at|reach) 65\b",
-                       r"\baged fifteen or over\b", r"\bper 100 km²")}
+                       r"\baged fifteen or over\b", r"\bper 100 km²", r"\bthe (?:1[5-9]|20)[0-9]0s\b")}
 YEAR_WORDS = {"es": ("en", "año", "desde", "hasta", "de", "del", "entre", "y", "a"),
-              "en": ("in", "year", "since", "until", "of", "between", "and", "to", "from")}
+              "en": ("in", "year", "since", "until", "of", "between", "and", "to", "from", "before", "after")}
 YEAR = re.compile(r"\b(1[5-9]\d\d|20\d\d)(?:-(?:1[5-9]\d\d|20\d\d))?\b")
 CRITERIA = re.compile(r"\((?:i{1,3}|iv|vi{0,3}|ix|x)\)")
 SPAIN_LINE = {"es": re.compile(r"\bEspaña: [\d−+-]"), "en": re.compile(r"\bSpain: [\d−+-]")}
