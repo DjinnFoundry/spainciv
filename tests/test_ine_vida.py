@@ -136,5 +136,27 @@ class ProcessTest(unittest.TestCase):
         self.assertTrue(all(V.ends_whole(f) for f in FIXTURES.glob("*.csv")))
 
 
+class FetchTest(unittest.TestCase):
+    def test_a_download_cut_short_is_discarded_and_fails(self):
+        """fetch keeps the whole tables, forgets the first one that does not end with a line break and stops there."""
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d)
+            cut = V.IneVida.TABLES["fertility_rates"]
+
+            def download(url, rel, **_):
+                path = raw / rel
+                path.write_text("a;b\n1;2" + ("" if f"/{cut}." in url else "\n"), encoding="utf-8")
+                return path
+
+            src = V.IneVida()
+            with mock.patch.object(src, "download", side_effect=download) as got, \
+                    mock.patch.object(src, "discard") as discard:
+                with self.assertRaisesRegex(RuntimeError, f"table {cut} came back cut short"):
+                    src.fetch()
+            discard.assert_called_once_with(src._file(cut))
+            fetched = list(V.IneVida.TABLES.values())
+            self.assertEqual(got.call_count, fetched.index(cut) + 1)
+
+
 if __name__ == "__main__":
     unittest.main()
