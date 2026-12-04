@@ -27,7 +27,7 @@ const PAGE_LABEL = { "About this map": "core.pedia.about", Yields: "core.pedia.y
 
 /** The Almanac. `data`: {world, nation, lenses, sources, w, resources, states, loadSourceFiles?}; a map whose
  *  sources.json leaves out the files of each source passes `loadSourceFiles()` → Promise of {source id: files}, asked
- *  for the first time the Almanac opens (DECISIONS A306). */
+ *  for the first time «Fuentes» opens and again on its next opening after a failure (DECISIONS A306). */
 export function initPedia(data) {
   const modal = document.getElementById("pedia");
   const card = modal.querySelector(".modal-card");
@@ -35,16 +35,25 @@ export function initPedia(data) {
   const body = document.getElementById("pedia-body");
   const srcName = (id) => data.sources?.find((s) => s.id === id)?.title || id || "";
   let restoreFocus = null, current = null;
-  // Each source's files: in sources.json, or from loadSourceFiles once it arrives (null until then).
-  let sourceFiles = data.loadSourceFiles ? null : {}, asked = false;
+  // Each source's files: in sources.json, or from loadSourceFiles once it arrives (null until then; `failed` after a
+  // failed load, until «Fuentes» opens again and asks again).
+  let sourceFiles = data.loadSourceFiles ? null : {}, asked = false, failed = false;
   const filesOf = (s) => s.files ?? sourceFiles?.[s.id] ?? [];
   function loadSourceFiles() {
     if (sourceFiles || asked) return;
     asked = true;
+    failed = false;
+    const arrived = () => {
+      asked = false;
+      if (!modal.hidden && current === "Sources") show("Sources", true);
+    };
     data.loadSourceFiles().then((files) => {
       sourceFiles = files || {};
-      if (!modal.hidden && current === "Sources") show("Sources", true);
-    }, () => { asked = false; }); // asked again the next time the Almanac opens
+      arrived();
+    }, () => {
+      failed = true;
+      arrived();
+    });
   }
 
   const h2 = (ic, fb, text) => `<h2>${icon(ic, fb, { size: 24 })}<span>${esc(text)}</span></h2>`;
@@ -116,7 +125,7 @@ export function initPedia(data) {
     },
     Sources: () => `
       ${h2("pedia", "📖", t("core.pedia.sources"))}
-      ${sourceFiles ? "" : `<p class="muted">${t("core.pedia.sources.loading")}</p>`}
+      ${sourceFiles ? "" : `<p class="muted">${t(failed ? "core.pedia.sources.failed" : "core.pedia.sources.loading")}</p>`}
       ${data.sources.map((s) => `
         <h4>${esc(s.title)}</h4>
         <p>${esc(s.description)}<br>
@@ -126,13 +135,24 @@ export function initPedia(data) {
   };
   const label = (id) => (id === "States" ? country().levels.region.many : t(PAGE_LABEL[id]));
 
-  // `keep`: the same page again with what has just loaded, where the reader is.
+  // The first <h4> in view and how far below the top of the body it sits, so a page drawn again with more above it
+  // (the file lists) scrolls back to the same heading at the same height (null: none, or no layout).
+  const headings = () => [...body.querySelectorAll("h4")];
+  const anchor = () => {
+    const top = body.getBoundingClientRect?.().top;
+    const k = top == null ? -1 : headings().findIndex((h) => h.getBoundingClientRect().bottom > top);
+    return k < 0 ? null : { k, dy: headings()[k].getBoundingClientRect().top - top };
+  };
+  // `keep`: the same page again with what has just loaded, at the heading the reader was on.
   const show = (name, keep = false) => {
     if (!pages[name]) name = "About this map";
     current = name;
-    const top = body.scrollTop;
+    if (name === "Sources" && !keep) loadSourceFiles();
+    const top = body.scrollTop, at = keep ? anchor() : null;
     body.innerHTML = pages[name]();
     body.scrollTop = keep ? top : 0;
+    const h = at && headings()[at.k];
+    if (h) body.scrollTop += h.getBoundingClientRect().top - body.getBoundingClientRect().top - at.dy;
     nav.querySelectorAll("button").forEach((b) => {
       const on = b.dataset.page === name;
       b.classList.toggle("active", on);
@@ -166,7 +186,6 @@ export function initPedia(data) {
   return {
     open(page = "About this map") {
       if (modal.hidden) restoreFocus = document.activeElement;
-      loadSourceFiles();
       show(page);
       modal.hidden = false;
       (nav.querySelector("button.active") || card.querySelector("[data-close]"))?.focus();

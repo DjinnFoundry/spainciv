@@ -218,4 +218,5 @@ export default {
   "core.pedia.sources": "Sources",
   "core.pedia.homepage": "homepage",
   "core.pedia.sources.loading": "Loading the list of files…",
+  "core.pedia.sources.failed": "The list of files could not be loaded; it will be asked for again when this page opens again.",
 };

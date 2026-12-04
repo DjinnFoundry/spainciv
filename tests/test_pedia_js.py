@@ -1,7 +1,7 @@
 """The Almanac's «Fuentes» page (web/js/ui/pedia.js) in node: with Spain's sources.json, which leaves each source's
-files to sources/files.json, it asks for that file the first time it opens, says it is loading the list meanwhile and
-shows the files once they arrive (DECISIONS A306); with the files inline (the United States' shape) it asks for
-nothing."""
+files to sources/files.json, it asks for that file the first time «Fuentes» opens (no other page asks), says it is
+loading the list meanwhile, shows the files once they arrive and says so when they could not be loaded (DECISIONS
+A306); with the files inline (the United States' shape) it asks for nothing."""
 
 import unittest
 
@@ -16,7 +16,7 @@ def run(body: str):
     return js_app.run("""
         import { readFileSync } from 'node:fs';
         const read = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
-        const world = read('world'), sources = read('sources'), files = read('sources/files');
+        const world = read('world'), nation = read('nation'), sources = read('sources'), files = read('sources/files');
         const { setCountry } = await import('./web/js/app/country.js');
         setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES' } }, null);
     """ + BROWSER + """
@@ -34,11 +34,14 @@ def run(body: str):
 @unittest.skipUnless(js_app.NODE, "node is not installed")
 @unittest.skipUnless((DATA / "sources" / "files.json").exists(), "Spain's data is not built")
 class SourcesPageTest(unittest.TestCase):
-    def test_the_file_list_loads_when_the_almanac_opens(self):
+    def test_the_file_list_loads_when_the_sources_page_opens(self):
         got = run("""
             let asked = 0, arrive = null;
-            const pedia = initPedia({ world, sources, loadSourceFiles: () => (asked++, new Promise((r) => (arrive = r))) });
+            const pedia = initPedia({ world, nation, sources, loadSourceFiles: () => (asked++, new Promise((r) => (arrive = r))) });
+            pedia.open('Yields');
+            pedia.close(); pedia.open();
             const before = asked;
+            pedia.close();
             pedia.open('Sources');
             const loading = body();
             arrive(files);
@@ -48,21 +51,24 @@ class SourcesPageTest(unittest.TestCase):
             out({ before, asked, loading: [loading.includes('Cargando la lista de ficheros…'), loading.includes('<code>')],
                   loaded: [loaded.includes('Cargando'), (loaded.match(/<code>/g) || []).length], n: Object.values(files).flat().length });
         """)
-        self.assertEqual(got["before"], 0)  # nothing before the first open
+        self.assertEqual(got["before"], 0)  # the other pages ask for nothing
         self.assertEqual(got["asked"], 1)  # once, however often it opens
         self.assertEqual(got["loading"], [True, False])
         self.assertEqual(got["loaded"], [False, got["n"]])
 
-    def test_a_failed_load_is_asked_again_on_the_next_open(self):
+    def test_a_failed_load_says_so_and_is_asked_again_on_the_next_open(self):
         got = run("""
             let asked = 0;
             const pedia = initPedia({ world, sources, loadSourceFiles: () => (asked++, Promise.reject(new Error('offline'))) });
             pedia.open('Sources');
             await tick();
+            const failed = body();
+            const once = asked;
             pedia.close(); pedia.open('Sources');
-            out({ asked, loading: body().includes('Cargando') });
+            out({ once, asked, failed: [failed.includes('No se pudo cargar la lista de ficheros'), failed.includes('Cargando')],
+                  again: [body().includes('Cargando'), body().includes('No se pudo')] });
         """)
-        self.assertEqual(got, {"asked": 2, "loading": True})
+        self.assertEqual(got, {"once": 1, "asked": 2, "failed": [True, False], "again": [True, False]})
 
     def test_inline_files_need_no_load(self):
         got = run("""
