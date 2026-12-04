@@ -113,24 +113,14 @@ def lock_conditions() -> str:
     return f"{ev.equal(DUE, 0)} {ev.more_than('turns', f'[{OVER}] - 1')}"
 
 
-def civ_filter(name: str) -> str:
-    return f"<for [{name}] Civilizations>"
-
-
-def others_filter(names: list[str]) -> str:
-    """Every major civilization but the named nations (MultiFilter: `{Major} {non-[A]} …`)."""
-    return civ_filter(" ".join(["{Major}", *(f"{{non-[{n}]}}" for n in names)]))
-
-
 def trigger(filter_: str, pct: int) -> str:
-    return (f"Triggers a [{WARNING}] event <upon turn start> {filter_} <with [{pct}]% chance> "
-            f"<after discovering [{TECH}]> {lock_conditions()} {ev.HIDDEN}")
+    return ev.chance_trigger(WARNING, filter_, pct, f" <after discovering [{TECH}]> {lock_conditions()}")
 
 
 def global_uniques(summary: dict) -> list[str]:
     comms = summary["cortes"]["communities"]
-    return ([trigger(civ_filter(c["name"]), c["chance"]) for c in comms]
-            + [trigger(others_filter([c["name"] for c in comms]), BASE_PCT), ev.due_trigger(BLACKOUT, DUE)])
+    return ([trigger(ev.civ_filter(c["name"]), c["chance"]) for c in comms]
+            + [trigger(ev.others_filter([c["name"] for c in comms]), BASE_PCT), ev.due_trigger(BLACKOUT, DUE)])
 
 
 def events(summary: dict) -> list[dict]:
