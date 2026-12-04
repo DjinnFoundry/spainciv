@@ -11,6 +11,30 @@ test("tokens round-trip and refuse what is not one", () => {
   const o = { v: 1, day: 3, mode: "normal", guesses: [1, 2], clues: 2 };
   assert.deepEqual(decodeToken(encodeToken(o)), o);
   assert.throws(() => decodeToken("P2-x"), /hx1/);
+  // A token is input: every field is checked, and only the known ones come back.
+  const bad = (o) => assert.throws(() => decodeToken(encodeToken(o)), /damaged/);
+  bad({ ...o, clues: 99 });
+  bad({ ...o, clues: 0 });
+  bad({ ...o, guesses: Array(7).fill(1) });
+  bad({ ...o, guesses: [-1] });
+  bad({ ...o, mode: "x" });
+  bad({ ...o, seed: 4 });
+  bad({ v: 1, mode: "normal", guesses: [], clues: 1 });
+  assert.throws(() => decodeToken("hx1.bm90IGpzb24"), /damaged/);
+  assert.throws(() => decodeToken(`hx1.${"A".repeat(3000)}`), /not a hex game token/);
+  assert.deepEqual(decodeToken(encodeToken({ ...o, extra: "x" })), o);
+});
+
+test("«today» is a calendar day of a time zone; a day is refused only before it begins anywhere", async () => {
+  const madrid = createGames(sites("es"), { timeZone: "Europe/Madrid" });
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+  const n = Math.floor((Date.parse(`${day}T00:00:00Z`) - Date.UTC(2026, 10, 27)) / 864e5) + 1;
+  const s = await madrid.partidaStart({ mode: "daily" });
+  assert.equal(s.day, n);
+  const kiritimati = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Kiritimati" }).format(new Date());
+  const last = Math.floor((Date.parse(`${kiritimati}T00:00:00Z`) - Date.UTC(2026, 10, 27)) / 864e5) + 1;
+  assert.equal((await madrid.partidaStart({ mode: "daily", day: last })).day, last);
+  await assert.rejects(madrid.partidaStart({ mode: "daily", day: last + 1 }), /nobody|latest that has begun/);
 });
 
 test("day 1 is the website's day 1 (Guadix), and guessing it wins", async () => {
@@ -43,7 +67,7 @@ test("a miss gives distance, direction and the next clue; clues cost points", as
 test("seeds are reproducible, future days refused, mode one has one clue", async () => {
   const a = await G.hexStart({ seed: 99 }), b = await G.hexStart({ seed: 99 });
   assert.deepEqual(a.clues, b.clues);
-  await assert.rejects(G.hexStart({ day: dayNumber() + 1 }), /nobody has played yet/);
+  await assert.rejects(G.hexStart({ day: dayNumber() + 3 }), /nobody has played yet/);
   const one = await E.hexStart({ seed: 5, mode: "one" });
   assert.equal(one.clues[0].title, "Where it is");
   assert.equal(one.can_buy_clue, false);

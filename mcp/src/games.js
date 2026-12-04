@@ -20,22 +20,47 @@ function hexOf(idx, q) {
   return { hex: p.level === "hex" ? p.cells[0] : p.main_cell, place: { ...p, alternatives: r.alternatives.map((a) => `${a.name} (${a.province})`) } };
 }
 
-const PLAYABLE_MODES = ["normal", "one"]; // «Sin relieve» only takes the relief off the drawn map: nothing for an agent
 
 // --- tokens ----------------------------------------------------------------------------------------------------------
 const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
 export const encodeToken = (o) => `hx1.${b64(JSON.stringify(o))}`;
+/** A hex game's state from its token, checked field by field: a token is the agent's to keep, so it is input like any
+ *  other. It is not signed: it holds no secret (the answer follows from the day or seed with the website's public
+ *  code), and an edited one only changes the points its holder reports. */
 export function decodeToken(token) {
-  const m = /^hx1\.([A-Za-z0-9_-]+)$/.exec(String(token || "").trim());
+  const m = /^hx1\.([A-Za-z0-9_-]{1,2000})$/.exec(String(token || "").trim());
   if (!m) throw new Error("not a hex game token (it starts with hx1.)");
-  const o = JSON.parse(unb64(m[1]));
-  if (!Number.isInteger(o.day ?? o.seed) || !Array.isArray(o.guesses) || !Number.isInteger(o.clues)) throw new Error("a damaged hex game token");
-  return o;
+  let o;
+  try { o = JSON.parse(unb64(m[1])); } catch { o = null; }
+  const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+  const ok = o && typeof o === "object" && (o.day != null) !== (o.seed != null)
+    && (o.day == null || int(o.day, 1, 1e6)) && (o.seed == null || Number.isSafeInteger(o.seed))
+    && PLAYABLE_MODES.includes(o.mode) && int(o.clues, 1, P.CLUES.length)
+    && Array.isArray(o.guesses) && o.guesses.length <= P.MAX_GUESSES && o.guesses.every((c) => int(c, 0, 1e7));
+  if (!ok) throw new Error("a damaged hex game token: start again with hex_game_start");
+  return { v: 1, ...(o.day != null ? { day: o.day } : { seed: o.seed }), mode: o.mode, guesses: o.guesses, clues: o.clues };
 }
 
-/** The games over one site (one language). The heavy views of the data are built once, on first use. */
-export function createGames(site) {
+// --- the day ----------------------------------------------------------------------------------------------------------
+// The website numbers its daily games by the player's own calendar day (day.js dayNumber), so on the same instant two
+// players can be on different days. A day is refused only when it has not begun anywhere yet (UTC+14).
+const dayIn = (timeZone, now = new Date()) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "numeric", day: "numeric" })
+    .formatToParts(now).map((x) => [x.type, Number(x.value)]));
+  return Math.floor((Date.UTC(p.year, p.month - 1, p.day) - P.EPOCH) / 864e5) + 1;
+};
+const latestDay = () => dayIn("Etc/GMT-14");
+
+const PLAYABLE_MODES = ["normal", "one"]; // «Sin relieve» only takes the relief off the drawn map: nothing for an agent
+
+/**
+ * The games over one site (one language). The heavy views of the data are built once, on first use. `timeZone`: whose
+ * calendar day is «today» when no day is given (undefined: this machine's, as the website uses the player's; the
+ * Worker passes Europe/Madrid).
+ */
+export function createGames(site, { timeZone } = {}) {
+  const today = () => (timeZone ? dayIn(timeZone) : P.dayNumber());
   let hexData = null, partData = null;
 
   async function world() {
@@ -100,7 +125,7 @@ export function createGames(site) {
         out.share_text = P.shareText({ day: o.day, kms: st.kms, won: st.won, clues: st.clues, url: link("#juego"), mode: o.mode });
       }
     }
-    out.website = o.day != null && o.day === P.dayNumber()
+    out.website = o.day != null && o.day === today()
       ? { url: link("#juego"), note: "Today's game on the website (the site plays only today's hex)." }
       : { url: link("#juego"), note: "The website plays only today's hex; this game is not playable there." };
     return out;
@@ -172,10 +197,10 @@ export function createGames(site) {
     /** A new hex game: today's (or an earlier day's) puzzle, or a free game from an integer seed. */
     async hexStart({ day = null, seed = null, mode = "normal" } = {}) {
       if (!PLAYABLE_MODES.includes(mode)) throw new Error(`mode must be one of ${PLAYABLE_MODES.join(", ")}`);
-      const today = P.dayNumber();
-      if (seed == null && day == null) day = today;
       if (day != null && seed != null) throw new Error("give a day or a seed, not both");
-      if (day != null && (!Number.isInteger(day) || day < 1 || day > today)) throw new Error(`day must be a puzzle number from 1 to today's, ${today}: a later day is a puzzle nobody has played yet`);
+      if (seed == null && day == null) day = today();
+      const last = latestDay();
+      if (day != null && (!Number.isInteger(day) || day < 1 || day > last)) throw new Error(`day must be a puzzle number from 1 to ${last}, the latest that has begun somewhere (today is ${today()} here): a later day is a puzzle nobody has played yet`);
       if (seed != null && !Number.isInteger(seed)) throw new Error("seed must be an integer");
       const ctx = await hexGame();
       return hexView(ctx, { v: 1, ...(day != null ? { day } : { seed }), mode, guesses: [], clues: 1 },
@@ -208,10 +233,10 @@ export function createGames(site) {
     /** A new «Tres ciudades»: the daily game (today's or an earlier day's community) or a free game in all of Spain. */
     async partidaStart({ mode = "daily", day = null } = {}) {
       const ctx = await partida();
-      const today = P.dayNumber();
       if (mode === "daily") {
-        day ??= today;
-        if (!Number.isInteger(day) || day < 1 || day > today) throw new Error(`day must be from 1 to today's, ${today}`);
+        day ??= today();
+        const last = latestDay();
+        if (!Number.isInteger(day) || day < 1 || day > last) throw new Error(`day must be from 1 to ${last}, the latest that has begun somewhere (today is ${today()} here)`);
       } else if (mode !== "free") throw new Error("mode must be daily or free");
       const game = T.newGame(ctx.data, mode, mode === "daily" ? day : null);
       return partidaView(ctx, game, { rules: `Found ${T.CITIES} cities on the real map and grow them for ${T.TURNS} turns, the Padrón years ${T.FIRST_YEAR}-${T.yearOf(T.TURNS - 1)}. Each turn every city takes one border hex (your pick, else the one with the most heritage) and scores its Food, Production, Science and Culture workers and its residents in ten-thousandths of Spain's, plus ${T.ENTORNO_PCT} % per river, coast or wonder beside it. Wonders of ${T.VICTORY_CLASSES} of the 4 classes win a Heritage victory. The scout reveals hexes but uses the turn; an advisor can govern the rest of the game. Moves: found, pick, explore, govern, end_turn.` });

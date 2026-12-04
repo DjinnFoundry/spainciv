@@ -36,7 +36,7 @@ export default {
     if (url.pathname !== "/mcp") return new Response("Not found", { status: 404, headers: CORS });
     // Everything is made per request: the server, its transport and the sites, so no state outlives a call.
     const sites = createSites({ fetchJSON: edgeFetch(env.SITE_URL, Number(env.DATA_CACHE_TTL) || 300), base: env.SITE_URL });
-    const server = createServer({ sites, local: false });
+    const server = createServer({ sites, local: false, timeZone: "Europe/Madrid" });
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     try {
       await server.connect(transport);

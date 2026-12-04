@@ -19,11 +19,11 @@ Games: hex_game_* («Adivina el hexágono») and tres_ciudades_* pass a token ba
 tournaments reproducible.`;
 
 /** Memoised per language: one BI engine and one games engine per site. */
-function contexts(sites, extra) {
+function contexts(sites, extra, timeZone) {
   const bis = new Map(), games = new Map();
   return {
     bi: (lang = "es") => bis.get(lang) || bis.set(lang, createBI(sites(lang))).get(lang),
-    games: (lang = "es") => games.get(lang) || games.set(lang, createGames(sites(lang))).get(lang),
+    games: (lang = "es") => games.get(lang) || games.set(lang, createGames(sites(lang), { timeZone })).get(lang),
     ...extra,
   };
 }
@@ -38,13 +38,14 @@ export async function callTool(tool, ctx, args) {
   }
 }
 
-export function createServer({ sites, local = false, extra = {} }) {
+/** timeZone: whose calendar day the daily games default to (games.js); this machine's when not given. */
+export function createServer({ sites, local = false, extra = {}, timeZone }) {
   const server = new McpServer({ name: NAME, version: VERSION }, { instructions: INSTRUCTIONS });
-  const ctx = contexts(sites, extra);
+  const ctx = contexts(sites, extra, timeZone);
   for (const tool of toolsFor({ local })) {
     server.registerTool(tool.name, {
       title: tool.title, description: tool.description, inputSchema: tool.input(z),
-      annotations: { readOnlyHint: !tool.write, openWorldHint: false, destructiveHint: false, idempotentHint: !tool.write },
+      annotations: { readOnlyHint: !tool.write, openWorldHint: !!tool.open, destructiveHint: false, idempotentHint: !tool.write },
     }, (args) => callTool(tool, ctx, args));
   }
   return server;

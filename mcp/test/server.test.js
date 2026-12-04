@@ -20,6 +20,7 @@ async function connect(opts) {
   return { client, call };
 }
 
+const GAME = "0b4c4a0e-5f2b-4d8e-9a77-3c1d2e5f6a7b";
 const unciv = {
   setup: async () => ({ ok: "setup" }), server: async (a) => ({ ok: "server", a }), newGame: async (a) => ({ ok: "new", a }),
   games: async () => ({ ok: "games" }), state: async (a) => ({ ok: "state", a }), play: async (a) => ({ ok: "play", a }),
@@ -35,6 +36,23 @@ test("the local server lists every tool; the Worker's leaves out the local ones"
   const names = (await remote.client.listTools()).tools.map((t) => t.name);
   assert.deepEqual(names, toolsFor({ local: false }).map((t) => t.name));
   assert.ok(!names.some((n) => n.startsWith("unciv_")));
+  assert.deepEqual(tools.filter((t) => t.annotations.openWorldHint).map((t) => t.name), ["unciv_setup"]);
+});
+
+// The Worker takes calls from anyone: no string or list of any tool is unbounded.
+test("every string and list of every input is bounded", async () => {
+  const { client } = await connect({ local: true, extra: { unciv } });
+  const loose = [];
+  const walk = (schema, path) => {
+    if (!schema || typeof schema !== "object") return;
+    if (schema.type === "string" && !schema.enum && schema.maxLength == null && schema.format !== "uuid") loose.push(path);
+    if (schema.type === "array" && schema.maxItems == null && !(schema.minItems != null && schema.minItems === schema.maxItems)) loose.push(path);
+    for (const [k, v] of Object.entries(schema.properties || {})) walk(v, `${path}.${k}`);
+    if (schema.items) walk(schema.items, `${path}[]`);
+    for (const alt of schema.anyOf || []) walk(alt, path);
+  };
+  for (const t of (await client.listTools()).tools) walk(t.inputSchema, t.name);
+  assert.deepEqual(loose, []);
 });
 
 test("every tool answers through MCP", async () => {
@@ -62,8 +80,8 @@ test("every tool answers through MCP", async () => {
   assert.equal((await ok("unciv_server", { action: "status" })).a.action, "status");
   assert.equal((await ok("unciv_new_game", { civ: "Galicia" })).a.difficulty, "Prince");
   assert.equal((await ok("unciv_games", {})).ok, "games");
-  assert.equal((await ok("unciv_state", { game_id: "x" })).ok, "state");
-  assert.deepEqual((await ok("unciv_play_turn", { game_id: "x", orders: [{ order: "action", unit: 1, type: "Fortify" }] })).a.orders.length, 1);
+  assert.equal((await ok("unciv_state", { game_id: GAME })).ok, "state");
+  assert.deepEqual((await ok("unciv_play_turn", { game_id: GAME, orders: [{ order: "action", unit: 1, type: "Fortify" }] })).a.orders.length, 1);
 });
 
 test("a tool's failure is the tool's error, in words", async () => {
