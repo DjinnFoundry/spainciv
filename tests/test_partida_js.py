@@ -835,6 +835,80 @@ class AdvisorTest(unittest.TestCase):
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
+class EndVoiceTest(unittest.TestCase):
+    """The founding comments name each speaker's trait with its label, and one character speaks at the end when more
+    than half of the hexes picked by hand was of one kind (caracter.js, E517)."""
+
+    # The dock with the five scoring ministries' files, on the partida tab.
+    DOCK = G.GameDockTest.SETUP + """
+        setCountry({ country: { ...world.country, lang: LANG, locale: 'es-ES', game: true, site_url: 'x',
+          data: ['personajes', 'wonders', 'resources', 'infrastructure', 'partida', 'habitantes',
+                 ...['land', 'economy', 'knowledge', 'culture', 'people'].map((k) => 'consejeros_' + k)] } }, null);
+        const { t } = await import('./web/js/i18n.js');
+        const { esc } = await import('./web/js/format.js');
+        const C = await import('./web/js/ext/game/caracter.js');
+        const h = harness();
+        Object.assign(h.app.data, { nation: load('nation'), resources: load('resources'), sources: load('sources') });
+        h.app.emit = () => {}; // a founding reveals its hexes on the page's map
+        const gmPanel = () => String(h.dock.querySelector('#gm-panel').innerHTML);
+    """
+
+    def test_the_founding_comments_label_the_trait(self):
+        for lang in ("es", "en"):
+            got = G.run(self.DOCK + """
+                mem.set('spainciv.partida', JSON.stringify({ mode: 'free' })); // anywhere in Spain, whatever the day
+                h.hashes.juego.set('partida');
+                for (let k = 0; k < 200 && !gmPanel().includes('pt-'); k++) await tick();
+                const docs = ['land', 'economy', 'knowledge', 'culture', 'people'].map((k) => load('consejeros_' + k));
+                h.click(load('consejeros_people').lines.find((l) => l.id === 'rosalia-de-castro-1').place.cell); // a province line
+                for (let k = 0; k < 50 && !gmPanel().includes('pt-voices'); k++) await tick();
+                const html = gmPanel(), byName = new Map(docs.flatMap((doc) => doc.characters.map((c) => [c.name, c])));
+                const shown = [...html.matchAll(/<div class="pt-voice"><p><b>([^<]*)<\/b> <span class="muted">([^<]*)<\/span>/g)]
+                  .map((m) => [m[1], m[2]]);
+                out(shown.map(([name, tag]) => {
+                  const c = [...byName.values()].find((x) => esc(x.name) === name);
+                  return tag.endsWith(' · ' + esc(t('adv.voice.traitTag', { word: c.trait.word })));
+                }));
+            """, lang)
+            self.assertTrue(got, lang)  # a city founded with comments
+            self.assertTrue(all(got), (lang, got))
+
+    def test_the_default_growth_says_nothing_and_the_picks_speak(self):
+        got = run("""
+            const C = await import('./web/js/ext/game/caracter.js');
+            const docs = ['land', 'economy', 'knowledge', 'culture', 'people'].map((k) => load('consejeros_' + k));
+            // A free game whose city picks, every turn, the frontier hex with residents and without heritage, if any.
+            const f = P.newGame(d, 'free');
+            P.found(f, inAragon('Teruel'));
+            while (!f.over) {
+              const year = P.yearOf(f.turn);
+              const c = P.frontier(f, 0).find((x) => P.reason(d, x, year).kind === 'people');
+              if (c != null) P.pick(f, 0, c);
+              P.endTurn(f);
+            }
+            const picks = f.log.filter((e) => e.picked).length;
+            const style = C.growthStyle(f), sp = C.endSpeaker(style, docs, P.encode(f));
+            out({ scripted: C.growthStyle(scripted()), picks, style, who: sp && [sp.key, sp.character.id, sp.character.trait.id],
+                  code: P.encode(f) });
+        """)
+        self.assertIsNone(got["scripted"])  # every border by default: the player picked nothing
+        self.assertGreaterEqual(got["picks"], 3)
+        self.assertEqual(got["style"], "sociable")
+        self.assertEqual(got["who"][2], "sociable")
+        for lang in ("es", "en"):
+            html = G.run(self.DOCK + """
+                h.hashes.partida.set(CODE); // a shared free game, shown as it ended
+                h.hashes.juego.set('partida');
+                const who = load('consejeros_' + WHO[0]).characters.find((c) => c.id === WHO[1]);
+                const said = esc(t('game.said', { name: C.shortName(who), text: t('game.pt.say.sociable') }));
+                let html = '';
+                for (let k = 0; k < 200 && !(html = gmPanel()).includes('pt-say'); k++) await tick();
+                out({ said: html.includes(said), before: html.indexOf('pt-say') < html.indexOf('pt-score') });
+            """.replace("CODE", repr(got["code"])).replace("WHO", repr(got["who"][:2])), lang)
+            self.assertEqual(html, {"said": True, "before": True}, lang)
+
+
+@unittest.skipUnless(G.NODE, "node is not installed")
 class CopyTest(unittest.TestCase):
     def test_every_sentence_carries_one_rounded_figure(self):
         for lang in ("es", "en"):

@@ -247,6 +247,18 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(len(got["by"]), got["advisors"])  # every advisor asks
         self.assertLess(max(got["by"].values()), 0.3 * got["n"])  # none asks most of them
 
+    def test_the_asker_is_the_advisor_of_the_asked_condition_as_before(self):
+        # The draw as it was written before askedCondition (DECISIONS E516): the same condition and advisor for every
+        # request, so requestText says what it said (test_words_of_a_request_and_its_values has its exact words).
+        got = run("""
+            const { shuffled } = await import('./web/js/ext/game/puzzle.js');
+            const fnv = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+            const old = (req) => rg.byId.get(shuffled(req.conds, fnv(req.conds.join('+')))[0]);
+            out(rg.pool.filter((req) => R.askedCondition(rg, req) !== old(req) || R.asker(rg, req) !== old(req).advisor
+              || R.hash(req.id) !== fnv(req.id)).map((req) => req.id));
+        """)
+        self.assertEqual(got, [])
+
     def test_the_tooltip_gives_what_no_lens_shows_and_what_the_lens_rounds(self):
         # Climate always (the climate lenses show one month); the lens on the map only when its tooltip rounds coarser
         # than the try; never elevation (the tooltip has it) or a count (the same in both); never ✓ or ✗.
@@ -438,6 +450,22 @@ class RequestTabTest(unittest.TestCase):
         self.assertEqual(got["album"], {got["other"]: [2]})
         self.assertTrue(got["won"] and got["answers"] and got["share"])
         self.assertFalse(got["afterEnd"])  # a finished request lets the map open its panels
+
+    def test_a_map_without_the_ministries_files_asks_for_none_and_shows_no_character(self):
+        # Like the US: country().data lists no consejeros_* file, so the tab never loads one (DECISIONS A216, E516).
+        got = run(self.SETUP + """
+            const h = harness(), asked = [], load_ = h.app.loadData;
+            h.app.loadData = (n) => (asked.push(n), load_(n));
+            await h.open();
+            await openRequest(h);
+            for (let n = 0; n < 20; n++) await tick();
+            h.click(answer);
+            for (let n = 0; n < 20; n++) await tick();
+            const html = panel(h);
+            out({ asked: asked.filter((n) => n.startsWith('consejeros_')),
+                  who: html.includes('gm-req-who'), why: html.includes('gm-req-why'), say: html.includes('gm-req-say') });
+        """)
+        self.assertEqual(got, {"asked": [], "who": False, "why": False, "say": False})
 
     def test_a_win_adds_favor_once_and_a_loss_none(self):
         got = run(self.SETUP + """
