@@ -734,14 +734,16 @@ summary { cursor: pointer; color: var(--gold); }
   </ul>
 
   <h2>Grandes personajes</h2>
-  <p>Cuando una comunidad consigue un gran científico, ingeniero, artista, comerciante o profeta, la unidad lleva el
+  <p>Cuando una comunidad consigue un gran científico, ingeniero, artista, comerciante, profeta o general, la unidad lleva el
   nombre de alguien nacido en lo que hoy es esa comunidad, si la comunidad tiene lista propia en ese grupo
   ($gp_min nombres o más), o de alguien nacido en cualquier parte de España si no la tiene. En la Civilopedia, en «Nombres de unidades», cada lista trae
   sus nombres con un enlace a Wikipedia.</p>
   <ul>
     <li>Científicos: ciencia, medicina y filosofía. Ingenieros: inventores, ingenieros y arquitectos. Artistas:
       pintores, escultores, escritores y músicos, como en la lista de artistas de Unciv. Comerciantes: empresarios y
-      comerciantes. Profetas: santos y beatos.</li>
+      comerciantes. Profetas: santos y beatos. Generales: militares y jefes militares.</li>
+    <li>Un rey, un rebelde o un conquistador va por la primera de sus otras categorías que tenga grupo (un rey que fue
+      militar, con los generales); sin ninguna, se queda fuera.</li>
     <li>Un premio Nobel va por su premio: el de Literatura con los artistas (Echegaray, Cela), los de Física, Química y
       Medicina con los científicos (Ramón y Cajal, Severo Ochoa).</li>
   </ul>
@@ -753,24 +755,24 @@ summary { cursor: pointer; color: var(--gold); }
   romana, al-Ándalus, un segundo lugar en el extranjero).</p>
   <div class="scroll"><table class="narrow">
     <caption>Nombres por comunidad de nacimiento y grupo (técnica: inventores, ingenieros y arquitectos; santos: santos y beatos). Con asterisco, la comunidad tiene lista propia.</caption>
-    <tr><th>Comunidad</th><th class=n>Ciencia</th><th class=n>Técnica</th><th class=n>Arte</th><th class=n>Empresa</th><th class=n>Santos</th></tr>
+    <tr><th>Comunidad</th><th class=n>Ciencia</th><th class=n>Técnica</th><th class=n>Arte</th><th class=n>Empresa</th><th class=n>Santos</th><th class=n>Milicia</th></tr>
     $gp_rows
   </table></div>
   <p>Lo que es del juego:</p>
   <ul>
-    <li>Convención: solo personas fallecidas ($gp_alive vivas se quedan fuera) y nadie que Wikidata tenga por monarca,
-      militar, rebelde o conquistador ($gp_excluded), porque ningún líder del mod es una persona. Los políticos no se
-      quitan: Wikidata no tiene una categoría que los separe, y un político que también fue escritor o científico entra
-      en ese grupo.</li>
+    <li>Convención: solo personas fallecidas ($gp_alive vivas se quedan fuera) y con $gp_sitelinks enlaces o más en
+      Wikidata a Wikipedias y otros proyectos (sitelinks), la misma vara para todos: deja las listas en los más conocidos
+      y fuera a $gp_few personas. No se veta ninguna categoría: reyes, militares, rebeldes y conquistadores entran como
+      cualquiera.</li>
     <li>Convención: los profetas son solo santos y beatos, y se quedan fuera $gp_not_canonized religiosos sin
       canonizar. Cine, canción, deporte y navegación no tienen gran personaje en Unciv: con ellos se quedan fuera
       $gp_other personas. Dos personas con el mismo nombre dan un nombre, el de la más conocida ($gp_same).</li>
     <li>Convención: una comunidad con $gp_min nombres o más en un grupo tiene lista propia; hay $gp_own. Las demás,
       Ceuta y Melilla y el resto de civilizaciones toman la de España, que lleva todos los nombres del grupo. Un nombre
       ya usado en la partida no vuelve a salir, y si una lista propia se acaba, el personaje sale sin nombre.</li>
-    <li>El mod cambia las listas de Unciv de esos cinco grupos por las de España, también para las civilizaciones que
-      no son españolas. Generales, almirantes y kanes conservan los nombres de Unciv: entre los militares de Wikidata
-      están los de la dictadura y los golpes de Estado, y los navegantes de Wikidata juntan exploradores, corsarios y
+    <li>El mod cambia las listas de Unciv de esos seis grupos por las de España, también para las civilizaciones que
+      no son españolas (el kan de Mongolia toma la de generales, como en Unciv). Los almirantes conservan los nombres de
+      Unciv: las categorías militares de Wikidata no separan la Armada, y sus navegantes juntan exploradores, corsarios y
       piratas, que no son almirantes.</li>
   </ul>
 

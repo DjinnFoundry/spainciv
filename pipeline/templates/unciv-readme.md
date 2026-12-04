@@ -285,19 +285,19 @@ da +$spa_culture_es de cultura. La tecnología y la cultura son convención.
 
 ### Grandes personajes
 
-Un gran científico, ingeniero, artista, comerciante o profeta lleva el nombre de alguien nacido en lo que hoy es su
+Un gran científico, ingeniero, artista, comerciante, profeta o general lleva el nombre de alguien nacido en lo que hoy es su
 comunidad si la comunidad tiene lista propia en ese grupo, y si no, de alguien nacido en España, de los $gp_names_es nombres que entran de la lente «Grandes personajes» (Wikidata, $gp_date_es). Científicos:
 ciencia, medicina y filosofía; ingenieros: inventores, ingenieros y arquitectos; artistas: pintores, escultores,
-escritores y músicos; comerciantes: empresarios y comerciantes; profetas: santos y beatos. Un premio Nobel va por su
+escritores y músicos; comerciantes: empresarios y comerciantes; profetas: santos y beatos; generales: militares. Un premio Nobel va por su
 premio: Literatura con los artistas; Física, Química y Medicina con los científicos. Un nombre va con una comunidad solo
-si Wikidata pone en ella todos los lugares de nacimiento de la persona; si no, solo en la lista de España. Convención: solo personas fallecidas, nadie que Wikidata tenga por monarca, militar, rebelde o
-conquistador, y una comunidad tiene lista propia con $gp_min_es nombres o más en un grupo; las demás, Ceuta, Melilla y
-el resto de civilizaciones toman la de España. El mod cambia las listas de Unciv de esos cinco grupos, también para
-las civilizaciones que no son españolas; generales, almirantes y kanes conservan los nombres de Unciv. Con asterisco,
+si Wikidata pone en ella todos los lugares de nacimiento de la persona; si no, solo en la lista de España. Convención: solo personas fallecidas y con $gp_sitelinks_es enlaces o más en Wikidata (sitelinks), la misma vara para
+todos; un rey, un rebelde o un conquistador va por su primera otra categoría con grupo; una comunidad tiene lista propia con $gp_min_es nombres o más en un grupo; las demás, Ceuta, Melilla y
+el resto de civilizaciones toman la de España. El mod cambia las listas de Unciv de esos seis grupos, también para
+las civilizaciones que no son españolas; los almirantes conservan los nombres de Unciv. Con asterisco,
 lista propia:
 
-| Comunidad | Científicos | Ingenieros | Artistas | Comerciantes | Santos y beatos |
-|---|---|---|---|---|---|
+| Comunidad | Científicos | Ingenieros | Artistas | Comerciantes | Santos y beatos | Militares |
+|---|---|---|---|---|---|---|
 $gp_rows_es
 
 ### Cañadas reales
@@ -593,19 +593,19 @@ which are not every spa in Spain; $spa_placed_en tiles have it. A $spa_improveme
 
 ### Great people
 
-A Great Scientist, Engineer, Artist, Merchant or Prophet takes the name of someone born in what is now its community
+A Great Scientist, Engineer, Artist, Merchant, Prophet or General takes the name of someone born in what is now its community
 when the community has a list of its own in that group, and of someone born in Spain otherwise, out of the $gp_names_en names that get in from the lens "Great people" (Wikidata, $gp_date_en). Scientists: science,
 medicine and philosophy; engineers: inventors, engineers and architects; artists: painters, sculptors, writers and
-musicians; merchants: business people and merchants; prophets: saints and blessed. A Nobel laureate goes by the
+musicians; merchants: business people and merchants; prophets: saints and blessed; generals: soldiers. A Nobel laureate goes by the
 prize: Literature with the artists; Physics, Chemistry and Medicine with the scientists. A name goes with a community
-only when Wikidata puts every birthplace of the person in it; otherwise only in Spain's list. Convention: only people who have died, nobody Wikidata has as a monarch, soldier, rebel or
-conquistador, and a community has a list of its own with $gp_min_en or more names in a group; the other communities,
-Ceuta, Melilla and every other civilization take Spain's. The mod replaces Unciv's lists of those five groups, for
-civilizations that are not Spanish too; generals, admirals and khans keep Unciv's names. With an asterisk, a list of
+only when Wikidata puts every birthplace of the person in it; otherwise only in Spain's list. Convention: only people who have died and with $gp_sitelinks_en or more sitelinks in Wikidata, the same cut for
+everybody; a monarch, rebel or conquistador goes by their first other category with a group; a community has a list of its own with $gp_min_en or more names in a group; the other communities,
+Ceuta, Melilla and every other civilization take Spain's. The mod replaces Unciv's lists of those six groups, for
+civilizations that are not Spanish too; admirals keep Unciv's names. With an asterisk, a list of
 its own:
 
-| Community | Scientists | Engineers | Artists | Merchants | Saints and blessed |
-|---|---|---|---|---|---|
+| Community | Scientists | Engineers | Artists | Merchants | Saints and blessed | Soldiers |
+|---|---|---|---|---|---|---|
 $gp_rows_en
 
 ### Royal drove roads

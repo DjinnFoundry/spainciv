@@ -20,9 +20,9 @@ from tests.test_unciv import SCHEMAS, built, schema_errors
 ES = countries.COUNTRIES["es"]
 
 
-def person(qid, name, kinds, primary=None, role="Q1", dead=True, prizes=()):
+def person(qid, name, kinds, primary=None, role="Q1", dead=True, prizes=(), sitelinks=100):
     return {"qid": qid, "name": name, "kinds": kinds, "primary": primary or kinds[0], "role": role, "dead": dead,
-            "prizes": list(prizes)}
+            "prizes": list(prizes), "sitelinks": sitelinks}
 
 
 def born(*places):
@@ -60,7 +60,7 @@ class SyntheticTest(unittest.TestCase):
         return s, {"great_people": s, "nations": self.nations}
 
     def test_every_category_has_a_rule(self):
-        self.assertEqual(set(KIND_IDS), set(P.BY_CATEGORY) | P.EXCLUDED_KINDS | P.NO_GROUP | {P.NOBEL})
+        self.assertEqual(set(KIND_IDS), set(P.BY_CATEGORY) | P.BY_OTHER | P.NO_GROUP | {P.NOBEL})
         with mock.patch.object(P, "KIND_IDS", [*KIND_IDS, "astronauts"]):
             with self.assertRaises(ValueError):
                 self.summary()
@@ -85,18 +85,28 @@ class SyntheticTest(unittest.TestCase):
             (person("Q10", "Un beato", ["religious", "writers"], role="Q2369287"), "Prophet"),
             (person("Q11", "Un inquisidor", ["religious"], role="Q1664338"), None),
             (person("Q12", "Un escritor vivo", ["writers"], dead=False), None),
-            (person("Q13", "Un general escritor", ["military", "writers"], primary="writers"), None),
-            (person("Q14", "Un rey poeta", ["monarchs", "writers"]), None),
-            (person("Q15", "Un rebelde pintor", ["rebels", "artists"], primary="artists"), None),
+            # No category is vetoed (A315): a soldier is a General, and a monarch, rebel or conquistador goes by the
+            # first other category that has a group.
+            (person("Q13", "Un general escritor", ["military", "writers"], primary="writers"), "Artist"),
+            (person("Q21", "Un militar", ["military"]), "General"),
+            (person("Q22", "Un rey soldado", ["monarchs", "military", "writers"]), "General"),
+            (person("Q14", "Un rey poeta", ["monarchs", "writers"]), "Artist"),
+            (person("Q15", "Un rebelde pintor", ["rebels", "artists"], primary="artists"), "Artist"),
+            (person("Q23", "Una reina santa", ["monarchs", "religious"], role="Q116"), None),
             (person("Q16", "Un conquistador", ["conquistadors", "explorers"]), None),
+            # The same relevance cut for everybody: under MIN_SITELINKS sitelinks, out.
+            (person("Q24", "Un escritor poco conocido", ["writers"], sitelinks=P.MIN_SITELINKS - 1), None),
+            (person("Q25", "Una escritora en el corte", ["writers"], sitelinks=P.MIN_SITELINKS), "Artist"),
             (person("Q17", "Una navegante", ["explorers"]), None),
             (person("Q18", "Una futbolista", ["athletes"]), None),
         ]
         for p, group in cases:
             self.assertEqual(P.group_of(p)[0], group, p["name"])
         why = {p["name"]: P.group_of(p)[1] for p, _ in cases}
-        self.assertEqual((why["Un escritor vivo"], why["Un general escritor"], why["Un inquisidor"], why["Una navegante"]),
-                         ("alive", "excluded_kinds", "not_canonized", "other_categories"))
+        self.assertEqual((why["Un escritor vivo"], why["Un escritor poco conocido"], why["Un inquisidor"],
+                          why["Una navegante"], why["Un conquistador"], why["Una reina santa"]),
+                         ("alive", "few_sitelinks", "not_canonized", "other_categories", "other_categories",
+                          "other_categories"))
 
     def test_a_list_of_its_own_from_ten_names_and_spains_for_the_rest(self):
         for k in range(P.MIN_NAMES):  # Andalucía: 10 scientists
@@ -213,9 +223,12 @@ class BuiltTest(unittest.TestCase):
         self.assertEqual(groups["Santiago Ramón y Cajal"], "Scientist")
         self.assertEqual(groups["Camilo José Cela"], "Artist")
         self.assertEqual(groups["José Echegaray"], "Artist")  # Nobel Prize in Literature
-        for left_out in ("Francisco Franco Bahamonde", "José Antonio Primo de Rivera", "Tomás de Torquemada", "Rafael Nadal"):
+        # No category is vetoed (A315): a soldier is a General, a conquistador with a soldier's category too.
+        self.assertEqual((groups["Francisco Franco Bahamonde"], groups["Hernán Cortés"]), ("General", "General"))
+        # Out: a monarch with no other category with a group, a religious never canonized, the living.
+        for left_out in ("Felipe II", "Tomás de Torquemada", "Rafael Nadal"):
             self.assertNotIn(left_out, groups)
-        self.assertTrue(all(self.s["left_out"].values()))
+        self.assertTrue(all(v for k, v in self.s["left_out"].items() if k != "same_name"))
 
     def test_ceuta_and_melilla_only_in_spains_list(self):
         city_states = {n["code"] for n in self.summary["nations"] if n["city_state"]}
@@ -231,7 +244,7 @@ class BuiltTest(unittest.TestCase):
         for name in ("Menchu Gal", "Augusto Borderas", "Ramón Iribarren"):
             if name in rows:
                 self.assertIn(rows[name], ("16", None), name)
-        for name in ("Juan de Dios", "Muhyi al-Din al-Maghribi", "Justo de Urgel", "Columba de Sens"):
+        for name in ("Juan de Dios", "Muhyi al-Din al-Maghribi", "Columba de Sens"):
             self.assertIsNone(rows[name], name)
         self.assertGreater(self.s["spain_only"]["none"], 0)
 
@@ -241,10 +254,10 @@ class BuiltTest(unittest.TestCase):
         by = {g["name"]: g for g in self.groups}
         self.assertEqual([g["name"] for g in self.groups[:1]], ["Scientist"])
         self.assertNotIn("Khan", by)
-        self.assertNotIn("General", by)
-        self.assertNotIn("Admiral", by)
+        self.assertIn("General", by)  # the Great General (and the Khan, which replaces it) take the General group
+        self.assertNotIn("Admiral", by)  # Wikidata's military categories do not tell the navy apart
         own = [g for g in self.groups if g["name"] not in P.BY_NAME]
-        self.assertGreater(len(own), 20)
+        self.assertGreater(len(own), 10)
         for g in own:
             tag, only = g["uniques"]
             self.assertIn(tag.removesuffix(f" {P.HIDDEN}"), P.BY_NAME)
@@ -276,13 +289,11 @@ class BuiltTest(unittest.TestCase):
             self.assertIn(title, html)
             self.assertIn("santos y beatos" if lang == "es" else "saints and blessed", html)
             self.assertIn("*</td>", html)
-            # The rule excludes four categories and no more: the page names them and does not claim it keeps out power.
-            self.assertEqual(P.EXCLUDED_KINDS, {"monarchs", "military", "rebels", "conquistadors"})
+            # No veto, one relevance cut for everybody, and the page says both (A315).
             self.assertNotIn("nombres del poder" if lang == "es" else "names of power", html)
-            for word in (("monarca", "militar", "rebelde", "conquistador") if lang == "es"
-                         else ("monarch", "soldier", "rebel", "conquistador")):
-                self.assertIn(word, html)
-            self.assertIn("Los políticos no se" if lang == "es" else "Politicians are not", html)
+            self.assertIn("No se veta ninguna categoría" if lang == "es" else "No category is vetoed", html)
+            self.assertIn(f"con {P.MIN_SITELINKS} enlaces o más" if lang == "es" else f"with {P.MIN_SITELINKS} or more",
+                          html)
         readme = play.readme(ES, self.summary)
         self.assertIn("### Grandes personajes", readme)
         self.assertIn("### Great people", readme)
