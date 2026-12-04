@@ -52,6 +52,21 @@ export function placeIds(raw, cell, fipsSet) {
   return { fips: fipsSet.has(fips) ? fips : null, muni: muni ?? null };
 }
 
+/** A province of world.json by its INE code: {name, states: [index]} or null. */
+export function province(raw, fips) {
+  const idx = raw.states.findIndex((s) => s.fips === fips);
+  return idx < 0 ? null : { name: raw.states[idx].name, states: [idx] };
+}
+
+/** A logged cell as a place: «Pájara (Las Palmas)» while the cell still lies in municipality `muni`, else province
+ *  `fips` alone (a rebuilt grid moved the cell), else null. Never a place the entry did not keep. c: {w, isLand(cell),
+ *  placeOf(cell)}. */
+export function hexPlace(c, cell, fips, muni) {
+  const at = c.isLand(cell) ? c.w.raw.counties[c.w.raw.county[cell]]?.geoid : undefined;
+  if (muni != null && at === muni) return { name: c.placeOf(cell), cells: [cell] };
+  return fips == null ? null : province(c.w.raw, fips);
+}
+
 // One stored entry, cleaned: a known kind with every field in range, or null.
 function clean(e, fipsSet) {
   if (!e || typeof e !== "object" || Array.isArray(e) || !posInt(e.day)) return null;

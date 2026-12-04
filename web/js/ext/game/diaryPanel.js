@@ -13,7 +13,7 @@ import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { cardFor, cardPrint, cardText, contextOf, loadDeck, placeCells, placeOf as cardPlace, readCounter } from "../expedicion/model.js";
 import { openHash } from "../novedades/model.js";
-import { days, weekRows } from "./diary.js";
+import { days, hexPlace, province, weekRows } from "./diary.js";
 import { diaryCard } from "./diaryCard.js";
 import { CLUES, MAX_GUESSES } from "./puzzle.js";
 import { CONDITIONS, MAX_TRIES, askList } from "./requests.js";
@@ -31,20 +31,6 @@ export const XP_FAILED = Object.freeze({ failed: true });
 export function dateText(day, today = day, opts = { weekday: "long", day: "numeric", month: "long" }) {
   const d = dateOfDay(day), year = d.getFullYear() !== dateOfDay(today).getFullYear();
   return new Intl.DateTimeFormat(country().locale, { ...opts, ...(year ? { year: "numeric" } : {}) }).format(d);
-}
-
-/** A province of world.json by its INE code: {name, states: [index]} or null. */
-function province(c, fips) {
-  const idx = c.w.raw.states.findIndex((s) => s.fips === fips);
-  return idx < 0 ? null : { name: c.w.raw.states[idx].name, states: [idx] };
-}
-
-/** A logged hex as a place: «Pájara (Las Palmas)» while the cell still lies in municipality `muni`, else province
- *  `fips` alone (a rebuilt grid moved the cell), else null. Never a place the entry did not keep. */
-function hexPlace(c, cell, fips, muni) {
-  const at = c.isLand(cell) ? c.w.raw.counties[c.w.raw.county[cell]]?.geoid : undefined;
-  if (muni != null && at === muni) return { name: c.placeOf(cell), cells: [cell] };
-  return fips == null ? null : province(c, fips);
 }
 
 /** Expedition `item`'s card: card n of the deck (what #expedicion=n opens), only while it is still the card that was
@@ -80,7 +66,7 @@ export function itemText(item, c) {
     }
     case "album":
     case "new": {
-      const place = province(c, item.fips);
+      const place = province(c.w.raw, item.fips);
       return place && placed(item.k === "album" ? "game.diary.hex.album" : "game.diary.album.new", {}, place);
     }
     case "community": {
@@ -145,8 +131,8 @@ export function totalLines(dated) {
  *  place, an older hex's says whether it was found there. */
 export function cardRows(list, today, c) {
   return weekRows(list, today).map((r) => {
-    const fresh = r.fresh && province(c, r.fips);
-    const place = fresh ? null : r.cell != null ? hexPlace(c, r.cell, r.fips, r.muni) : r.fips ? province(c, r.fips) : null;
+    const fresh = r.fresh && province(c.w.raw, r.fips);
+    const place = fresh ? null : r.cell != null ? hexPlace(c, r.cell, r.fips, r.muni) : r.fips ? province(c.w.raw, r.fips) : null;
     const text = r.today ? t("game.diary.card.today") : r.yesterday ? t("game.diary.card.yesterday")
       : fresh ? t("game.diary.card.new", { place: fresh.name })
       : place && r.hex ? t(r.hex.won ? "game.diary.card.hexWon" : "game.diary.card.hexLost", { place: place.name }) : "";
