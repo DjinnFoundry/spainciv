@@ -198,6 +198,9 @@ lists the public data behind the map.
   is Saint James's Day, 25 July, of the 2027 Holy Year (or 2032 for a start after 23 June 2027), and when the deadline
   gets close the tab says how many days you have to spare
   ([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
+- **For AI agents**: an MCP server, `spainciv-mcp` ([mcp/](mcp/README.md)), lets an agent query and cross the map's
+  data with each figure's source and caveats, play the hex game and «Three cities», and play Unciv on this map with
+  Unciv's own engine; how to connect it is on [agents.html](https://spainciv.djinnfoundry.com/agents.html).
 - **Logbook**: the game panel's last tab keeps, in your browser only, a dated record of what you played: the hex of
   the day, the advisors' requests, the expeditions you sent, and the provinces, communities, modes and streaks they
   brought; the week saves as an image that never names today's place.
@@ -279,5 +282,7 @@ diario de a bordo que apunta, solo en tu navegador, lo que jugaste cada día:
 en el pueblo de llegada, con el 25 de julio del Año Santo de 2027 como meta (o el de 2032 si se sale después del 23 de
 junio de 2027)
 ([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
+Un agente de IA puede usar el mapa por MCP (consultar y cruzar sus datos, jugar sus juegos y jugar Unciv):
+[agentes.html](https://spainciv.djinnfoundry.com/agentes.html).
 En el menú Mapa, «Por descubrir» cubre de niebla la España que aún no has explorado. Las lentes Hospital y
 Urgencias dan los minutos en coche desde cada municipio hasta el hospital público y las urgencias más cercanas.

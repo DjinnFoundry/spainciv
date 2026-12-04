@@ -6,6 +6,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Agentes (MCP).** Un servidor MCP, `spainciv-mcp` (carpeta `mcp/`), deja que un agente de IA use el mapa con sus
+  propias herramientas: consulta las lentes y el Padrón por hexágono, municipio, provincia, comunidad, área urbana o
+  España, filtra, ordena y cruza datos (correlaciones, recta, atípicos, extremos) y da series por año, cada cifra con
+  su fuente, su fecha, su licencia, las advertencias de la leyenda y cómo se calculó; rechaza ordenar por hexágonos un
+  dato que la fuente da por provincia o comunidad. Juega «Adivina el hexágono» (el del día o con semilla) y «Tres
+  ciudades» con los motores de la web, y juega Unciv con el mod en el mapa de España con el motor del propio Unciv
+  5.0.4, en partidas a las que una persona puede unirse desde Unciv con el servidor local. Va por stdio (`npx
+  spainciv-mcp`, sin publicar aún en npm) y, sin Unciv, como Worker de Cloudflare sin estado (sin desplegar). La
+  página «Agentes» (`agentes.html`, `agents.html`) explica cómo conectarlo y enseña una sesión real (D18, D19,
+  A400-A407, E710-E714).
 - **Voto por candidatura.** Una cuarta lente en el panel de elecciones pinta la parte del voto que se llevó cada candidatura en cada hexágono, en las 16 generales de 1977 a 2023 y con la reproducción una a una. Un selector elige la candidatura (las que tienen al menos el 1 % del voto de España o el 10 % de alguna provincia), un bloque (izquierda, derecha, centro, nacionalistas y regionalistas) o el resto; la clasificación en bloques es del mapa, con una regla para todos, y el panel enlaza el criterio de cada partido (`bloques.csv`). La URL lleva la opción (`#lens=voto&partido=PSOE`). Las generales de julio de 2023 van ahora por sección censal: los resultados de cada mesa, sumados por sección del INE, se reparten entre los hexágonos que cubre cada sección, así que Madrid, Barcelona o Valencia ya no salen de un solo color (A290, A291, E590-E595, F250, F251).
 - **El explorador de «Tres ciudades».** Las cifras de la partida enseñan solo lo que conoces: tus territorios, su frontera y lo que ha visto el explorador; de un sitio sin conocer solo ves el terreno, como en el tooltip. «Mandar al explorador», junto a «Fin del turno», descubre un hexágono un paso más allá de tu frontera (o donde podrías fundar, antes de la primera ciudad) y sus vecinos de tierra, y gasta el turno. Con una ciudad elegida, lo que vio cerca de ella lleva sus puntos más tenues. Medido en Aragón: explorar antes de fundar cuesta 568 puntos, y una estrategia que mira un paso más con todo conocido da 505 más que la que elige el mejor borde. El código pasa a `P2` y los enlaces `P1` siguen abriéndose (A200, E500-E502, F200).
 - **Entorno en «Tres ciudades».** Cada hexágono de tus ciudades rinde un 10 % más de Comida, Producción, Ciencia y
