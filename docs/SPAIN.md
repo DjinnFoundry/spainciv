@@ -85,7 +85,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `audes` | Ministerio de Vivienda y Agenda Urbana, Atlas Digital de las Áreas Urbanas: large urban areas 2025 and their municipalities | Public-sector information, reuse citing the source (Ley 37/2007) | Cities (urban areas) and their members |
 | `oapn_parques` | OAPN (Red de Parques Nacionales), boundaries via its WFS | Public-sector information, reuse citing the source (Ley 37/2007) | National Park wonders, protected land |
 | `wikidata_es` | Wikidata SPARQL: World Heritage sites, cathedrals, museums, Bienes de Interés Cultural, castles (Q23413 and subclasses) and bullrings (Q1193438 and subclasses), without the demolished (P576) | CC0 | World Heritage and cathedral wonders; heritage, museums, castles and bullrings lenses (named in the tooltip) |
-| `wikidata_personajes` | Wikidata SPARQL: people (Q5) whose place of birth (P19) has Spain, or a historical polity of the peninsula, as its country; their occupations (P106), positions (P39), Nobel Prizes (P166), canonization status (P411), sitelinks, dates (P569, P570) and birthplace coordinates (P625, or those of the place it is in, P131) | CC0 | Great people lenses (people per hex, main category per hex) and the people in the search box: 19 categories with a fame threshold each (DECISIONS E58, F27); their dates of birth and death place them in time for the timeline of who was alive each year (E105) |
+| `wikidata_personajes` | Wikidata SPARQL: people (Q5) whose place of birth (P19) has Spain, or a historical polity of the peninsula, as its country; their occupations (P106), positions (P39), Nobel Prizes (P166), canonization status (P411), sitelinks, dates (P569, P570) and birthplace coordinates (P625, or those of the place it is in, P131) | CC0 | Great people lenses (people per hex, main category per hex) and the people in the search box: 19 categories with a fame threshold each (DECISIONS E58, F27); their dates of birth and death place them in time for the timeline of who was alive each year (E105); the Unciv mod's great people take the names of the dead born in their community (`pipeline/build/spain_unciv_personajes.py`, A315) |
 | `wikidata_maravillas` | Wikidata SPARQL: the Tower of Hercules, the Aqueduct of Segovia, the Mosque-Cathedral of Córdoba, the Cathedral of Santiago de Compostela, El Escorial, the Sagrada Família, the Guggenheim Museum Bilbao and the Alhambra, with their labels and aliases in Spanish and English, inception (P571, value, precision and rank) and coordinates (P625) | CC0 | The Unciv mod's buildable wonders: names, date (which sets the era) and municipality (which sets the community with the home bonus) (E259, E260, F108) |
 | `aena_airports` | AENA traffic 2025 (XLSX) + OurAirports positions (public domain) | Aena legal notice; OurAirports public domain | Airports |
 | `puertos_estado` | Puertos del Estado: traffic 2025 by Port Authority (XLSX) + service areas (WFS, CC BY 4.0) | Puertos del Estado legal notice; WFS CC BY 4.0 | Ports |
@@ -1129,7 +1129,7 @@ Forestal 2024) get the base ruleset's Deer, one each, on the free forest or tund
 atlas squares of roe or red deer, after the livestock (`pipeline/build/spain_unciv_caza.py`, E448): six provinces, five
 with a tile. The two is a game convention the page states, and the deer never decide a community's unique.
 
-Five more mechanics come from lenses already on the map (A310-A315). Three are alerts whose chance follows each
+Six more mechanics come from lenses already on the map (A310-A315). Three are alerts whose chance follows each
 community's own figure against Spain's, a convention times the ratio (`pipeline/build/spain_unciv_alerts.py`): a strike
 from the Industrial era (MITES strike days per employee, 2019-2025; negotiate for gold or lose 15% production for three
 turns), an earthquake checked every five turns (the IGN's peak ground acceleration; the penalty skips cities with the
@@ -1138,7 +1138,14 @@ mod's Seismic-resistant Construction) and a storm on the coast (days with an ora
 tiles reaching 1.25 and 1.10 times Spain's mean wind and irradiation, unless half or more of the tile is in MITECO's
 «máxima» sensitivity (13 and 16 tiles), worked by a Wind Farm or a Solar Farm; and Spa Waters, a luxury, where the
 Imserso programme's 76 spas are (40 tiles), worked by a Thermal Spa. Sheep stay as they were: the comarcas with three
-times Spain's sheep per km² have no Hill tile, the only terrain Unciv allows sheep on.
+times Spain's sheep per km² have no Hill tile, the only terrain Unciv allows sheep on. The sixth names the great people
+(`pipeline/build/spain_unciv_personajes.py`, A315): a Great Scientist, Engineer, Artist, Merchant or Prophet takes the
+name of someone born in what is now its community, from the people of the lens «Grandes personajes» (Wikidata) who have
+died and have no category of power, war or conquest (monarchs, soldiers, rebels, conquistadors). The primary category
+picks the group (a Nobel laureate goes by the next one; Prophet only with a canonization status), and a community has a
+list of its own in a group from 10 names (52 lists). The mod's `jsons/UnitNameGroups.json` replaces the base lists of
+those five groups with Spain's, which every civilization without a list of its own takes; General, Admiral and Khan
+keep Unciv's names. The rules are game conventions the page, the README and the Civilopedia state.
 
 The olive chain (`pipeline/build/spain_unciv_almazara.py`, E428): Olives, a bonus resource improved by a plantation,
 stand on the 22 agricultural comarcas with at least four times Spain's density of olive groves (21 tiles). A city

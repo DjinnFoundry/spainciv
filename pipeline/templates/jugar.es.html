@@ -692,11 +692,46 @@ summary { cursor: pointer; color: var(--gold); }
       +$spa_culture de cultura, y el lujo cuenta para la felicidad como cualquier otro.</li>
   </ul>
 
+  <h2>Grandes personajes</h2>
+  <p>Cuando una comunidad consigue un gran científico, ingeniero, artista, comerciante o profeta, la unidad lleva el
+  nombre de alguien nacido en lo que hoy es esa comunidad. En la Civilopedia, en «Nombres de unidades», cada lista trae
+  sus nombres con un enlace a Wikipedia.</p>
+  <ul>
+    <li>Científicos: ciencia, medicina y filosofía. Ingenieros: inventores, ingenieros y arquitectos. Artistas:
+      pintores, escultores, escritores y músicos, como en la lista de artistas de Unciv. Comerciantes: empresarios y
+      comerciantes. Profetas: santos y beatos.</li>
+    <li>Un premio Nobel va con su siguiente categoría: Ramón y Cajal con los científicos, Cela con los artistas.</li>
+  </ul>
+  <p>Lo que es dato: los nombres, si Wikidata da una fecha de muerte, las categorías de cada persona y su lugar de
+  nacimiento, los mismos de la lente «Grandes personajes» (Wikidata, consultado el $gp_date). Entran $gp_names
+  nombres.</p>
+  <div class="scroll"><table>
+    <caption>Nombres por comunidad de nacimiento y grupo (técnica: inventores, ingenieros y arquitectos; santos: santos y beatos). Con asterisco, la comunidad tiene lista propia.</caption>
+    <tr><th>Comunidad</th><th class=n>Ciencia</th><th class=n>Técnica</th><th class=n>Arte</th><th class=n>Empresa</th><th class=n>Santos</th></tr>
+    $gp_rows
+  </table></div>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: solo personas fallecidas ($gp_alive vivas se quedan fuera) y nadie que Wikidata tenga por monarca,
+      militar, rebelde o conquistador ($gp_excluded). Ningún líder del mod es una persona, y los grandes personajes
+      tampoco llevan nombres del poder, la guerra o la conquista.</li>
+    <li>Convención: los profetas son solo santos y beatos, y se quedan fuera $gp_not_canonized religiosos sin
+      canonizar. Cine, canción, deporte y navegación no tienen gran personaje en Unciv: con ellos se quedan fuera
+      $gp_other personas. Dos personas con el mismo nombre dan un nombre, el de la más conocida ($gp_same).</li>
+    <li>Convención: una comunidad con $gp_min nombres o más en un grupo tiene lista propia; hay $gp_own. Las demás,
+      Ceuta y Melilla y el resto de civilizaciones toman la de España, que lleva todos los nombres del grupo. Un nombre
+      ya usado en la partida no vuelve a salir, y si una lista propia se acaba, el personaje sale sin nombre.</li>
+    <li>El mod cambia las listas de Unciv de esos cinco grupos por las de España, también para las civilizaciones que
+      no son españolas. Generales, almirantes y kanes conservan los nombres de Unciv: entre los militares de Wikidata
+      están los de la dictadura y los golpes de Estado, y los navegantes de Wikidata juntan exploradores, corsarios y
+      piratas, que no son almirantes.</li>
+  </ul>
+
   <h2>Créditos</h2>
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, el IGME, el INE y el Ministerio de Agricultura; Estatutos de Autonomía en el BOE; los incendios, del
   EFFIS (Copernicus); las repoblaciones, las vías pecuarias, los escenarios de sequía y los cortes de luz, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
-  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0); las torres de la costa y los saqueos, de Wikidata (CC0); las huelgas, del Ministerio de Trabajo y Economía Social y la Seguridad Social; la peligrosidad sísmica, del IGN; los avisos costeros, de AEMET; el viento, del Global Wind Atlas (CC BY 4.0); la irradiación, de PVGIS (Comisión Europea, CC BY 4.0); la zonificación para renovables, del Ministerio para la Transición Ecológica; los balnearios, del Imserso (BOE). El mod se publica con licencia CC BY 4.0.
+  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0); las torres de la costa, los saqueos y los grandes personajes, de Wikidata (CC0); las huelgas, del Ministerio de Trabajo y Economía Social y la Seguridad Social; la peligrosidad sísmica, del IGN; los avisos costeros, de AEMET; el viento, del Global Wind Atlas (CC BY 4.0); la irradiación, de PVGIS (Comisión Europea, CC BY 4.0); la zonificación para renovables, del Ministerio para la Transición Ecológica; los balnearios, del Imserso (BOE). El mod se publica con licencia CC BY 4.0.
   Unciv es de Yair Morgenstern y sus colaboradores (MPL 2.0).</p>
 </main>
 </body>

@@ -946,7 +946,7 @@ class KeptNumbersTest(unittest.TestCase):
         spanish = play.translations(summary, "es")
         table = dict(line.split(unciv.PROPERTIES_SEP, 1) for line in unciv.properties(spanish).splitlines())
         jsons = [play.tile_resources_json(), play.events_json(summary), play.global_uniques_json(summary),
-                 play.buildings_json(summary), play.tile_improvements_json(summary),
+                 play.buildings_json(summary), play.tile_improvements_json(summary), play.feature_json_files(summary),
                  [play.nation_json(summary, n) for n in summary["nations"]]]
         texts = []
 
@@ -997,7 +997,8 @@ class ModAndPageTest(unittest.TestCase):
         nations = [n["name"] for n in self.doc["summary"]["nations"]]
         self.assertEqual(inner, {"jsons/ModOptions.json", "jsons/TileResources.json", "jsons/Nations.json",
                                  "jsons/Events.json", "jsons/GlobalUniques.json", "jsons/Buildings.json",
-                                 "jsons/TileImprovements.json", "Images/ImprovementIcons/Coastal watchtower.png",
+                                 "jsons/TileImprovements.json", "jsons/UnitNameGroups.json",
+                                 "Images/ImprovementIcons/Coastal watchtower.png",
                                  "Images/ImprovementIcons/Replant forest.png",
                                  "jsons/translations/Spanish.properties", f"maps/{map_name}",
                                  "Images/ResourceIcons/Cerdo ibérico.png", "Images/ResourceIcons/Olives.png",

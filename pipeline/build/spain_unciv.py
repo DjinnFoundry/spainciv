@@ -50,7 +50,8 @@ Scientific Theory can build a nursery school, with the Ministry of Education's e
 to 2 in its Civilopedia (spain_unciv_escuela_infantil.summary, summary.nursery_school). Three alerts follow each
 community's own figure against Spain's: a strike (MITES, spain_unciv_huelgas, summary.strikes), an earthquake with a
 building that spares a city its penalty (IGN, spain_unciv_sismo, summary.earthquakes) and a storm on the coast (AEMET,
-spain_unciv_temporal, summary.coastal_storms).
+spain_unciv_temporal, summary.coastal_storms). A community's great people take the names of those born in it
+(Wikidata, spain_unciv_personajes, summary.great_people).
 """
 
 from __future__ import annotations
@@ -84,6 +85,7 @@ from . import spain_unciv_sismo as sismo
 from . import spain_unciv_temporal as temporal
 from . import spain_unciv_renovables as renovables
 from . import spain_unciv_balnearios as balnearios
+from . import spain_unciv_personajes as personajes
 from .spain_repoblacion import overlap
 from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
@@ -98,7 +100,8 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
             "escasez.json", "inpro_rogativas", "_torres", spain_nombres.BABIES, *nursery.SOURCES, "patentes.json",
-            "cortes.json", "huelgas.json", "sismo.json", "avisos.json", "parque.json", "balnearios.json"]
+            "cortes.json", "huelgas.json", "sismo.json", "avisos.json", "parque.json", "balnearios.json",
+            "wikidata_personajes", "personajes.json"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -740,6 +743,8 @@ def build() -> None:
         "coastal_storms": temporal.summary(load_web("avisos.json"), world, nation_list),
         "renewables": renovables.summary(renewables),
         "spas": balnearios.summary(spa_doc, spa_placed, spa_unplaced),
+        "great_people": personajes.summary(load_interim("wikidata_personajes"), load_web("personajes.json"), world,
+                                           nation_list),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})

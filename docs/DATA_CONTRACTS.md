@@ -3781,6 +3781,16 @@ the chance `clip(round(base × ratio), min, max)` worked out from it; a communit
 (`spain_unciv_balnearios`, A315), from `balnearios.json`: `{"boe", "published", "spas": 76, "placed", "joined" (next to
 one already placed), "unplaced", "tech": "Construction", "resource": Text, "improvement": Text, "pedia": [Text]}`.
 
+`summary.great_people` (`spain_unciv_personajes.summary`, A315), from the interim `wikidata_personajes`,
+`personajes.json` and `world.json`: `{"vintage": "2026-11-27" (the interim's `retrieved`), "min_names": 10, "groups":
+[{"group": "Scientist" | "Engineer" | "Artist" | "Merchant" | "Prophet", "categories": [lens category ids]}], "people":
+[[name, group, community code | null]] (one row per name, in the lens order, most famous first; the code is the INE code
+of the birth community when that community's own list of the group takes the name, null when only Spain's does), "counts":
+{community code: {group: names born there}} (Ceuta's and Melilla's too), "left_out": {"alive", "excluded_kinds",
+"other_categories", "not_canonized", "same_name"}, "texts": {"spain", "community", "list_of", "rule", "prophet",
+"spain_rule", "own_rule", "source"} (Text templates)}`. The lists themselves are derived in `pipeline/play.py`
+(`spain_unciv_personajes.lists`), never stored twice.
+
 Interim `miteco_repoblaciones` (DECISIONS F109): `{"updated": "2025-07-10", "years": {"2016": {"protective_ha",
 "productive_ha", "farmland_ha", "total_ha", "replacement_ha", "unreported": [INE community codes], "no_total": [INE
 community codes], "notes": [the sheet's notes], "rows_minus_total"?: {column: ha}}}}`, 2005-2022, the TOTAL row's figures (None for no figure; `farmland_ha` is None before 2014);

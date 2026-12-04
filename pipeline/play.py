@@ -13,6 +13,7 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   pipeline/build/spain_unciv_escuela_infantil.py, and the buildings of MOD_FEATURES),
   jsons/TileImprovements.json (the coastal watchtower of the raids on the coast, pipeline/build/spain_unciv_raids.py,
   which also adds an event and tags the Mediterranean nations, and the improvements of MOD_FEATURES),
+  jsons/UnitNameGroups.json (the great people's names by community, pipeline/build/spain_unciv_personajes.py),
   jsons/translations/Spanish.properties (the Spanish of all of them),
   maps/<map name>, Images/ (each mod resource's icon, each nation's flag in NationPortraits/, each major nation's
   city-banner icon in NationIcons/, each new building's in BuildingIcons/ and each new improvement's in
@@ -59,6 +60,7 @@ from .build import spain_unciv_sismo as sismo
 from .build import spain_unciv_temporal as temporal
 from .build import spain_unciv_renovables as renovables
 from .build import spain_unciv_balnearios as balnearios
+from .build import spain_unciv_personajes as personajes
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
@@ -95,11 +97,11 @@ UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Un
 EVENT_FEATURES = (fire, fiestas, drought, cortes, canadas, raids, huelgas, sismo, temporal)
 # The modules that add buildings, improvements or resources with icons and texts of their own: each offers
 # buildings(summary), improvements(summary), translations(summary, lang) and icons(summary) (kind, English name,
-# shapes); a new one joins this tuple.
-MOD_FEATURES = (sismo, renovables, balnearios)
+# shapes), and may offer json_files(summary) (a json file of the mod of its own, by path); a new one joins this tuple.
+MOD_FEATURES = (sismo, renovables, balnearios, personajes)
 # The modules whose numbers the page and the README show: page_fields(summary, lang), its tables under keys ending in
 # TABLE (rows of cells, the first column text).
-PAGE_FEATURES = (huelgas, sismo, temporal, renovables, balnearios)
+PAGE_FEATURES = (huelgas, sismo, temporal, renovables, balnearios, personajes)
 TABLE = "_rows"
 
 LICENSE = """The map in maps/, the nations in jsons/ and the images in Images/ are published under the Creative Commons
@@ -118,7 +120,7 @@ General del Agua, reused citing their source (Ley 37/2007); the rogation's recor
 Pro pluvia Rogation database (Domínguez-Castro et al., Scientific Data 8, 186, 2021; dataset CC0). The roads on the
 royal drove roads follow MITECO, Banco de Datos de la Naturaleza, Red General de Vías Pecuarias (2024), with the
 itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley 37/2007). The coastal
-watchtowers and the corsair raids come from Wikidata (CC0). The blackout's chances come from the continuity of
+watchtowers, the corsair raids and the great people's names come from Wikidata (CC0). The blackout's chances come from the continuity of
 supply indices (TIEPI) of the Ministerio para la Transición Ecológica y el Reto Demográfico (GECOS), reused citing
 their source (Ley 37/2007). The strike's chances come from the strike statistics of the Ministerio de Trabajo y Economía
 Social and the Social Security's registered employees, reused citing their source; the earthquake's, from the seismic
@@ -197,6 +199,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         "jsons/GlobalUniques.json": json_bytes(global_uniques_json(summary)),
         "jsons/Buildings.json": json_bytes(buildings_json(summary)),
         "jsons/TileImprovements.json": json_bytes(tile_improvements_json(summary)),
+        **{path: json_bytes(value) for path, value in feature_json_files(summary).items()},
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
         f"maps/{doc['map']['mapParameters']['name']}": unciv.encode(doc["map"]),
@@ -206,6 +209,11 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         "README.md": readme(country, summary).encode("utf-8"),
         "LICENSE": LICENSE.encode("utf-8"),
     }
+
+
+def feature_json_files(summary: dict) -> dict[str, list[dict]]:
+    """The json files of MOD_FEATURES that are theirs alone, by path in the mod (the great people's names)."""
+    return {path: value for f in MOD_FEATURES if hasattr(f, "json_files") for path, value in f.json_files(summary).items()}
 
 
 def buildings_json(summary: dict) -> list[dict]:

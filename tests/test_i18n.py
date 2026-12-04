@@ -358,8 +358,9 @@ class SpanishDataTest(unittest.TestCase):
                                                 "lens", "initials", "original_lang", "also_sources")}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
-    # Toledo") and some surnames are English words ("Eva Forest").
-    PEOPLE = {("personajes.json", "name")}
+    # Toledo") and some surnames are English words ("Eva Forest"). The lens's, and the Unciv mod's great people
+    # (unciv.json summary.great_people.people, rows of [name, group, community]).
+    PEOPLE = {("personajes.json", "name"), ("unciv.json", "people")}
     # (file, key) whose values are battles and wars as Wikidata labels them: a battle with only an English label prints
     # in English in both languages ("Action of 17 July 1761"), as the panel's rules say (DECISIONS E273).
     BATTLES = {("batallas.json", "name")}

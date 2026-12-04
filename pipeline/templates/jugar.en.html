@@ -670,11 +670,45 @@ summary { cursor: pointer; color: var(--gold); }
       +$spa_culture culture, and the luxury counts for happiness like any other.</li>
   </ul>
 
+  <h2>Great people</h2>
+  <p>When a community gets a Great Scientist, Engineer, Artist, Merchant or Prophet, the unit takes the name of someone
+  born in what is now that community. In the Civilopedia, under "Unit Names", each list has its names with a link to
+  Wikipedia.</p>
+  <ul>
+    <li>Scientists: science, medicine and philosophy. Engineers: inventors, engineers and architects. Artists:
+      painters, sculptors, writers and musicians, as in Unciv's list of artists. Merchants: business people and
+      merchants. Prophets: saints and blessed.</li>
+    <li>A Nobel laureate goes with their next category: Ramón y Cajal with the scientists, Cela with the artists.</li>
+  </ul>
+  <p>What is data: the names, whether Wikidata gives a date of death, each person's categories and birthplace, the same
+  as the lens "Great people" (Wikidata, retrieved $gp_date). $gp_names names get in.</p>
+  <div class="scroll"><table>
+    <caption>Names by community of birth and group (tech: inventors, engineers and architects; saints: saints and blessed). With an asterisk, the community has a list of its own.</caption>
+    <tr><th>Community</th><th class=n>Science</th><th class=n>Tech</th><th class=n>Art</th><th class=n>Trade</th><th class=n>Saints</th></tr>
+    $gp_rows
+  </table></div>
+  <p>What is the game's:</p>
+  <ul>
+    <li>Convention: only people who have died ($gp_alive living people are left out) and nobody Wikidata has as a
+      monarch, soldier, rebel or conquistador ($gp_excluded). No leader of the mod is a person, and the great people do
+      not carry names of power, war or conquest either.</li>
+    <li>Convention: the prophets are only saints and blessed, which leaves out $gp_not_canonized religious people never
+      canonized. Film, song, sport and seafaring have no great person in Unciv: with them, $gp_other people are left
+      out. Two people with the same name make one name, the better known one's ($gp_same).</li>
+    <li>Convention: a community with $gp_min or more names in a group has a list of its own; there are $gp_own. The
+      other communities, Ceuta and Melilla and every other civilization take Spain's, which has all the names of the
+      group. A name already used in the game does not come up again, and when a list of its own runs out, the great
+      person comes without a name.</li>
+    <li>The mod replaces Unciv's lists of those five groups with Spain's, for civilizations that are not Spanish too.
+      Generals, admirals and khans keep Unciv's names: Wikidata's soldiers include those of the dictatorship and the
+      coups, and its navigators mix explorers, privateers and pirates, who are not admirals.</li>
+  </ul>
+
   <h2>Credits</h2>
   <p>Map: <a href="$url/">$product</a>, with data from IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, IGME, INE and the Spanish Ministry of Agriculture; Statutes of Autonomy from the BOE; the fires from
   EFFIS (Copernicus); the planting, the drove roads, the drought scenarios and the power cuts from the Ministry for the Ecological Transition; the fiestas from the Secretaría de
-  Estado de Turismo and the autonomous communities; the rogations from INPRO (Domínguez-Castro and others, 2021, CC0); the coastal watchtowers and the raids from Wikidata (CC0); the strikes from the Ministry of Labour and Social Economy and the Social Security; the seismic hazard from IGN; the coastal warnings from AEMET; the wind from the Global Wind Atlas (CC BY 4.0); the irradiation from PVGIS (European Commission, CC BY 4.0); the renewables zoning from the Ministry for the Ecological Transition; the spas from Imserso (BOE). The mod is published under the CC BY 4.0 licence.
+  Estado de Turismo and the autonomous communities; the rogations from INPRO (Domínguez-Castro and others, 2021, CC0); the coastal watchtowers, the raids and the great people from Wikidata (CC0); the strikes from the Ministry of Labour and Social Economy and the Social Security; the seismic hazard from IGN; the coastal warnings from AEMET; the wind from the Global Wind Atlas (CC BY 4.0); the irradiation from PVGIS (European Commission, CC BY 4.0); the renewables zoning from the Ministry for the Ecological Transition; the spas from Imserso (BOE). The mod is published under the CC BY 4.0 licence.
   Unciv is by Yair Morgenstern and its contributors (MPL 2.0).</p>
 </main>
 </body>
