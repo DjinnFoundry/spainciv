@@ -1,5 +1,5 @@
 // The rules of «Cómo creció tu pueblo» that need no canvas (ext/edificado/index.js draws; tests/test_edificado_js.py
-// runs this in node). edificado.json is described in docs/DATA_CONTRACTS.md (DECISIONS A377, E686-E691).
+// runs this in node). edificado.json is described in docs/DATA_CONTRACTS.md (DECISIONS A377, E686-E688, E710-E712).
 //
 // Every year rule lives here and nowhere else: what stood by the end of a year (the cumulative footprint of the
 // buildings standing today dated in it or before; the first year holds everything older), the year half of today's

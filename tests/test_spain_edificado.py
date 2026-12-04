@@ -1,6 +1,6 @@
 """The builder of «Cómo creció tu pueblo» (pipeline/build/spain_edificado.py) on made-up interims: lattice cells to
 hexes, Gipuzkoa's hexes, the coverage rule, the last whole year, the town of each hex, the cumulative rounding, Spain's
-series, the heaping figure, the census comparison and the check (DECISIONS A377, E686-E690, docs/DATA_CONTRACTS.md)."""
+series, the heaping figure, the census comparison and the check (DECISIONS A377, E686-E688, E710-E711, docs/DATA_CONTRACTS.md)."""
 
 import json
 import tempfile

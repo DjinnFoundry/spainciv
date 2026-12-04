@@ -166,7 +166,7 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(t["dwellings"], {"28": [0, 0]})  # the undated one's 4 dwellings are not in the check
 
     def test_what_is_not_a_building_is_left_out(self):
-        """The shapes the review found on the map, made up at their size (E689): Arcos de la Frontera's reservoir
+        """The shapes the review found on the map, made up at their size (E710): Arcos de la Frontera's reservoir
         (2P53006M01ARCO, 208.7 ha, officialArea 0), a whole rustic parcel of Cabrejas del Pinar filed around a 94 m²
         building (182 ha), Lorca's 309 ha polygon around 500 m² of floor, Morón's air base (51.6 ha in 23 polygons
         under 10 ha each, with 163 ha of floor area), and two that stay: a nuclear plant's building (a BICE of

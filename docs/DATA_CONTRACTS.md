@@ -2807,7 +2807,7 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 
 Built by `pipeline/build/spain_calor.py` (`COUNTRIES = ("es",)`) from `isciii_momo` (MoMo, CNE-ISCIII), `aemet_avisos`
 and `ine_padron`; read by the lens «Muertes atribuidas al calor» (`web/js/ext/calor`) the first time it opens. About
-330 kB, 60 kB gzipped. DECISIONS E704-E706, A394-A397, F298. Held while MoMo's licence is undecided (A397): the build
+330 kB, 60 kB gzipped. DECISIONS E704-E706, A394-A396, A400, F298. Held while MoMo's licence is undecided (A400): the build
 writes it only with `MOMO_PREVIEW=1`, the file is gitignored, `check` fails on it and `package` refuses a site with it.
 
 ```jsonc
@@ -3332,7 +3332,7 @@ The four interims (`catastro_inspire`, `navarra_edificios`, `bizkaia_edificios`,
 `pipeline/sources/es/inspire_bu.py`): `{"cells": {"i,j": [year, res_m2, other_m2, buildings, …]}, "left_out":
 {"no_year", "bad_year", "ruin", "no_geometry", "not_a_building"}, "dwellings": {province: [before 1981, dated]},
 "buildings", "updated", "files"}`. The key is the 0.002° lattice cell (floor of lon and lat over 0.002); year 0 is
-undated; years before 1900 are 1900 (A376); what is not a building is counted, not summed (E689).
+undated; years before 1900 are 1900 (A376); what is not a building is counted, not summed (E710).
 
 ### batallas.json (lazy, Spain)
 

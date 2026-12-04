@@ -1,6 +1,6 @@
 """«Cómo creció tu pueblo» in the browser: the year rules (web/js/ext/edificado/model.js) on a made-up file and on
 Spain's edificado.json, and the extension (index.js) driven with the URL, the modes and the events of app/api.js
-(tests/js_app.py). Run with node; skipped without it (DECISIONS A377, E686-E691)."""
+(tests/js_app.py). Run with node; skipped without it (DECISIONS A377, E686-E688, E710-E712)."""
 
 import json
 import subprocess
@@ -204,7 +204,7 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(len(names), 8)
         self.assertEqual(len(set(names)), 8, names)  # twins carry their compass point
         self.assertTrue(any(n.startswith("Madrid (") for n in names), names)
-        self.assertNotIn("Arcos de la Frontera", names)  # its reservoir is not a building (E689)
+        self.assertNotIn("Arcos de la Frontera", names)  # its reservoir is not a building (E710)
         self.assertEqual(got["head"], "Dónde más queda de 1900 o antes")
         self.assertIn("quedan ", got["first"])
         self.assertNotIn(" más<", got["first"])

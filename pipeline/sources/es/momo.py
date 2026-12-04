@@ -14,7 +14,7 @@ deaths matching `^\\d+(\\.\\d+)?$` and no repeated (place, day); every series mu
 2015-01-01 to one shared last day, for the 52 provinces and Spain. Empty observed deaths, which MoMo leaves in some
 sex and age subgroups, are counted and printed, not used.
 
-Held (DECISIONS F298, A397): MoMo publishes no licence and the ISCIII's legal notice reserves reproduction, so until
+Held (DECISIONS F298, A400): MoMo publishes no licence and the ISCIII's legal notice reserves reproduction, so until
 David decides, `held` is true: the Almanac leaves the source out and spain_calor writes no calor.json. Set
 MOMO_PREVIEW=1 to build it locally anyway (a preview; `package` refuses a site that holds it). Once the licence is
 decided, LICENCE_DECIDED = True.

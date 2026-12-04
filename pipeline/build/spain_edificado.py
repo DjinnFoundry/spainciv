@@ -1,12 +1,12 @@
 """«Cómo creció tu pueblo»: the ground covered by today's buildings, hex by hex and year by year (`edificado.json`,
-loaded the first time one of its lenses opens; DECISIONS A376-A377, E686-E690).
+loaded the first time one of its lenses opens; DECISIONS A376-A377, E686-E688, E710-E711).
 
 The four building sources (sources/es/inspire_bu.py) give m² of footprint per 0.002° lattice cell and year of
 construction. Here each lattice cell goes to the hex its centre falls in; a centre at sea or abroad goes to the nearest
 land hex (`cities.nearest_land`, the stations' rule of spain_tren_historia), and one more than OFF_KM from that hex's
 centre is left out (`left_out.off_map`, in buildings).
 
-* Gipuzkoa is not read: its cadastre's feed licenses its buildings CC BY-SA, which would bind this file (E690). A land
+* Gipuzkoa is not read: its cadastre's feed licenses its buildings CC BY-SA, which would bind this file (E711). A land
   hex with any of its seven county samples (world.py) in a LEFT_OUT_PROVINCES municipality is `no_data`, whatever
   else it holds.
 * A land hex with buildings whose footprint is less than COVERAGE dated is `no_data` (a convention); the others keep
@@ -61,7 +61,7 @@ UNIT_M2 = 100  # the rows' unit
 ROUND_YEARS = (1910, 1920, 1930, 1940, 1950)
 HEAP_SPAN = (1901, 1959)
 CENSUS_POINTS = 3  # check: Spain's two shares before 1981 may differ by this many points at most (measured: 0.6)
-LEFT_OUT_PROVINCES = ("20",)  # Gipuzkoa (E690)
+LEFT_OUT_PROVINCES = ("20",)  # Gipuzkoa (E711)
 MAX_BYTES = 3_000_000  # check: the file stays small enough to load on a phone
 
 

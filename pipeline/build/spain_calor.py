@@ -1,7 +1,7 @@
 """calor.json: the deaths MoMo attributes to heat, by province and day of each summer, with the AEMET heat warnings of
 those days, for the lens «Muertes atribuidas al calor» (web/js/ext/calor; DECISIONS E704-E706, A394-A396, F298).
 
-* **Held** (F298, A397): while MoMo's licence is undecided (`momo.held()`), build() writes nothing and deletes a
+* **Held** (F298, A400): while MoMo's licence is undecided (`momo.held()`), build() writes nothing and deletes a
   calor.json left by a preview, and check() fails on one; MOMO_PREVIEW=1 builds it locally.
 * **Days** (E704): every day from 16 May to 30 September (the Plan Calor 2025's period, which MoMo's summer 2025 report
   applies to every summer since 2015, table 5.6.1; earlier plans ran 1 June to 15 September) of each year from the first in the source to the last whose window has begun, cut at the source's last day. `dates`

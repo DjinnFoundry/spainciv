@@ -1,5 +1,5 @@
 // «Cómo creció tu pueblo»: the ground under today's buildings year by year, on a map whose data has edificado.json
-// (Spain; DECISIONS A376-A377, E686-E691).
+// (Spain; DECISIONS A376-A377, E686-E688, E710-E712).
 //
 //   lens "built_by" (hectares of ground covered by the buildings standing today that were built by the end of the
 //     year; log scale on a domain fixed over every year, so years compare; land with nothing that old in a light

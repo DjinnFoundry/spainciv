@@ -1,10 +1,10 @@
 """INSPIRE Buildings (theme BU) in GML: the one parser of the four building sources of «Cómo creció tu pueblo»
-(DECISIONS A376, E689, F292).
+(DECISIONS A376, E710, F292).
 
 The Dirección General del Catastro (common regime) and three foral cadastres (Navarra, Bizkaia, Álava) publish their
 buildings as INSPIRE GML, each in its own dialect: bu-ext2d 2.0 (Catastro), bu-core2d and bu-base 4.0 (the foral
 ones), in projected UTM (easting northing) or EPSG:4258 (latitude longitude). Gipuzkoa's cadastre is not read (its
-feed is CC BY-SA, DECISIONS E690). This module reads one zip member as a stream of bytes (nothing is unzipped to disk), cuts it at each
+feed is CC BY-SA, DECISIONS E711). This module reads one zip member as a stream of bytes (nothing is unzipped to disk), cuts it at each
 `</…:Building>` and takes from every building:
 
 * its **footprint**: m² of ground under it, the shoelace area of each patch's exterior rings minus its interior ones,
@@ -17,7 +17,7 @@ feed is CC BY-SA, DECISIONS E690). This module reads one zip member as a stream 
 * its **dwellings** (they feed only `check`, against the census) and its **position**: the centre of the bounding box of
   its exterior rings, in longitude and latitude;
 * a building whose conditionOfConstruction is `ruin` no longer stands: counted in `left_out.ruin`, not drawn;
-* what is not a building is counted in `left_out.not_a_building`, not drawn (E689): a Catastro special property
+* what is not a building is counted in `left_out.not_a_building`, not drawn (E710): a Catastro special property
   (BICE) that is a dam or reservoir, a wind farm or a solar plant (NOT_BUILDING_BICE, by the reference's first two
   characters, Circular 07.04/08P of the DG del Catastro); a feature whose polygons cover more than AREA_FACTOR times
   its officialArea (the gross floor area the Catastro gives: 0 for a reservoir, a few hundred m² for a whole rustic
@@ -54,8 +54,8 @@ MIN_FREE_GB = 15  # a fetch refuses to start with less free disk than this
 DELAY = 1.0  # seconds between two downloads of one server (the Catastro licence lets it cut off heavy downloaders)
 CENSUS_SPLIT = 1981  # the check compares the dwellings in buildings from before this year with the Censo 2021
 CHUNK = 1 << 24  # bytes read from a zip member at a time
-MAX_BUILDING_M2 = 100_000  # a feature over 10 ha is not counted as one building (a convention, E689)
-AREA_FACTOR = 2  # a polygon over twice the building's gross floor area is not its footprint (a convention, E689)
+MAX_BUILDING_M2 = 100_000  # a feature over 10 ha is not counted as one building (a convention, E710)
+AREA_FACTOR = 2  # a polygon over twice the building's gross floor area is not its footprint (a convention, E710)
 # Catastro special properties that are not buildings: wind farms, solar plants and group-B dams («1P», «1S», «2P»;
 # Circular 07.04/08P, instrucción sexta). Thermal, nuclear and hydro plants, motorways, airports and ports keep their
 # buildings, whose oversized polygons the two rules above catch.

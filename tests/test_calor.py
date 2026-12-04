@@ -124,7 +124,7 @@ class BuildTest(unittest.TestCase):
 
 
 class HeldTest(unittest.TestCase):
-    """While MoMo's licence is undecided (DECISIONS F298, A397) nothing built from it is published."""
+    """While MoMo's licence is undecided (DECISIONS F298, A400) nothing built from it is published."""
 
     def test_held_until_decided_or_previewed(self):
         with mock.patch.dict("os.environ", {}, clear=True):
