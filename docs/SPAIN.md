@@ -478,6 +478,23 @@ territories never meet, the best triples of the top 15, a sequential pick and a 
 `partida_mejor.json`; the browser plays the code again and shows nothing when it was made on other data or rules
 (DECISIONS A208, A209, E508-E510, F204).
 
+**Recetario.** Each land hex gives the products its agricultural comarca stands out in, among 23: those the comarca
+has, per hectare of farmland, at least three times as much of as Spain in the Censo Agrario 2020 (a crop from 100 ha, a
+species from 10 holdings), or the one it comes closest in when none reaches that; and the sea when it touches ocean or
+coast water (a convention about access to a port). A hex gives two products on average. The three territories pool
+them, and a Spanish dish, sweet, cheese or drink is discovered when the territory has every product its Wikidata
+ingredients come from; salt, sugar, flour, bread, generic cheese and milk of no stated species are pantry and never
+block one. A protected name (Queso Manchego) is discovered with a hex of its own area. A first city finds about ten
+recipes and a whole game a few dozen, so the book takes many games. The preview of a site or border hex says what it
+adds and which recipes it would complete, those of its own province first; the section under the city cards lists the
+land's products, the recipes found and up to three recipes one product short, each naming the nearest hex that has
+the missing product; the log gives one line a turn to the recipes found. «Tu recetario» keeps, in the browser, every
+recipe found in one's own daily and free games, grouped by kind, with its ingredients, the provinces whose cuisine the
+Spanish Wikipedia lists it under and a link to its Wikidata item; «Fuera del recetario» lists the items none of whose
+ingredients the book can match to a product. Recipes score no points and travel in no game code: the turn each one was
+found follows from the moves. The share text adds «🥘 n recetas» when the game found any (DECISIONS A220-A223, A296,
+E520-E523, F210, F211).
+
 ## Daily game: the Camino de Santiago
 
 The game panel's «Camino» tab (`#juego=camino`, only where the site has `camino.json`) walks the Camino Francés one

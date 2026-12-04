@@ -832,7 +832,7 @@ SOURCES = {
         "tabla 51175 del INE no da UGT a los équidos ni a las colmenas (las publica a 0), y las explotaciones que solo "
         "tienen équidos no están en el censo. El INE oculta las cifras de Ceuta y Melilla. El censo equino del Ministerio de Agricultura (REGA) solo "
         "se publica por comunidad autónoma.",
-        "used_for": ["Lentes de ganadería", "Caballos y ganado del mapa de Unciv"],
+        "used_for": ["Lentes de ganadería", "Caballos y ganado del mapa de Unciv", "Juego «Tres ciudades»: recetario"],
     },
     "ine_censo_cultivos": {
         "title": "Censo Agrario 2020: hectáreas de cada cultivo (tabla 51128) y superficie regable (tabla 51131) por "
@@ -843,7 +843,7 @@ SOURCES = {
         "de 2019 a septiembre de 2020. Cada explotación cuenta en el municipio donde tiene la mayor parte de sus tierras. "
         "Ceuta y Melilla son secreto estadístico.",
         "used_for": ["Lente de cultivos", "Lente de regadío", "Consejero de la tierra",
-                     "Trigo y algodón del mapa de Unciv"],
+                     "Trigo y algodón del mapa de Unciv", "Juego «Tres ciudades»: recetario"],
     },
     "calidad_diferenciada": {
         "title": "Denominaciones de calidad: el registro de la UE (eAmbrosia) y sus zonas (MAPA y pliegos)",
@@ -857,7 +857,7 @@ SOURCES = {
         "UE, pasada a pipeline/sources/es/data/calidad_diferenciada_zonas.csv como comunidades, provincias, islas o "
         "municipios. Un vino de pago es una finca y va en su municipio.",
         "used_for": ["Lente de denominaciones de origen",
-                     "Recursos del mapa de Unciv (vino, cítricos, especias, ganado, ovejas, pescado, plátanos)"],
+                     "Recursos del mapa de Unciv (vino, cítricos, especias, ganado, ovejas, pescado, plátanos)", "Juego «Tres ciudades»: recetario"],
     },
     "pleiades_iberia": {
         "title": "Pueblos de la Iberia antigua (Pleiades)",
@@ -886,7 +886,18 @@ SOURCES = {
         "description": "Los artículos de la categoría «Gastronomía de …» de cada provincia en la Wikipedia en español que "
         "Wikidata clasifica como comida o bebida: platos, embutidos, quesos, dulces, panes, vinos. Lo editan "
         "voluntarios: unas provincias están mucho mejor cubiertas que otras, y Canarias comparte una sola categoría.",
-        "used_for": ["Lente de platos regionales"],
+        "used_for": ["Lente de platos regionales", "Juego «Tres ciudades»: recetario"],
+    },
+    "wikidata_recetas": {
+        "title": "Wikidata: de qué están hechos los platos y productos españoles",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (dominio público)",
+        "description": "Los platos, dulces, quesos, embutidos y bebidas que Wikidata da como españoles o que están en la "
+        "categoría de gastronomía de una provincia en la Wikipedia en español, con lo que registra que llevan "
+        "(«hecho de material», P186), las clases, materiales y taxones de cada ingrediente (P279, P1582, P171), el "
+        "número del registro de la UE de las denominaciones (P9854) y la clase de alimento de cada uno. Lo editan "
+        "voluntarios: muchos platos no registran ningún ingrediente y otros solo una parte.",
+        "used_for": ["Juego «Tres ciudades»: recetario"],
     },
     "bandera_azul": {
         "title": "Playas con Bandera Azul 2026-2027 (ADEAC)",

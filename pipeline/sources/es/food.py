@@ -186,7 +186,8 @@ class CalidadDiferenciada(Source):
         "on it (revised in 2017), otherwise the area the specification or EU single document delimits, read into "
         "pipeline/sources/es/data/calidad_diferenciada_zonas.csv as communities, provinces, islands or municipalities. "
         "A vino de pago is an estate, placed in its municipality.",
-        used_for=["Food and drink lens", "Unciv map resources (wine, citrus, spices, cattle, sheep, fish, bananas)"],
+        used_for=["Food and drink lens", "Unciv map resources (wine, citrus, spices, cattle, sheep, fish, bananas)",
+                  "Three cities game: recetario"],
     )
 
     def fetch(self, force=False):

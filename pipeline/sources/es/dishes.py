@@ -61,7 +61,7 @@ class GastronomiaEs(Source):
         "Wikidata classes as a food or a drink: dishes, sausages, cheeses, sweets, breads, wines. Volunteer-edited: "
         "some provinces are far better covered than others (Madrid dozens, Álava a handful), and the Canary Islands "
         "share one category.",
-        used_for=["Regional dishes lens"],
+        used_for=["Regional dishes lens", "Three cities game: recetario"],
     )
 
     def fetch(self, force=False):

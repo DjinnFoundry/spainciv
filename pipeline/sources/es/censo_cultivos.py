@@ -105,7 +105,7 @@ class IneCensoCultivos(Source):
         "citrus, greenhouses…) and the irrigable area, for Spain and its 326 agricultural comarcas, campaign October "
         "2019 to September 2020. A holding counts in the municipality where most of its land lies. Ceuta and Melilla "
         "are statistical secrets.",
-        used_for=["Crops lens", "Irrigation lens", "Land advisor", "Wheat and Cotton of the Unciv map"],
+        used_for=["Crops lens", "Irrigation lens", "Land advisor", "Wheat and Cotton of the Unciv map", "Three cities game: recetario"],
     )
 
     def fetch(self, force=False):
