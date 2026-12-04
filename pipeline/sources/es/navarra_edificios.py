@@ -20,10 +20,10 @@ class NavarraEdificios(BuildingsSource):
         title="Buildings of Navarra (INSPIRE Buildings, «Registro de la Riqueza Territorial»)",
         publisher="Gobierno de Navarra",
         homepage=FEED,
-        license="CC BY 4.0, «Información geográfica propiedad del Gobierno de Navarra»",
+        license="CC BY 4.0 (the feed's <rights>), «Información geográfica propiedad del Gobierno de Navarra»",
         description="Every building of Navarra with its footprint polygon, the year of its oldest construction unit, "
         "its uses with their percentage, dwellings and condition. Only sums by hex are published.",
-        used_for=["«Built by» and «Year half of today's buildings stood» lenses"],
+        used_for=["«Built by» and «Year half of today's built ground stood» lenses"],
     )
 
     def zips(self, force=False):

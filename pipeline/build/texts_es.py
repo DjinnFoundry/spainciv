@@ -1626,39 +1626,33 @@ SOURCES = {
         "description": "Cada edificio del territorio de régimen común con la planta que pisa, el año de su unidad "
         "constructiva más antigua que sigue en pie, su uso, sus viviendas y su estado, en un fichero por municipio. Solo "
         "se publican sumas por hexágono.",
-        "used_for": ["Lentes «Edificado en…» y «Año en que llegó a la mitad»"],
+        "used_for": ["Lentes «Edificado en…» y «Año en que se llegó a la mitad de lo edificado hoy»"],
     },
     "navarra_edificios": {
         "title": "Edificios de Navarra (INSPIRE, Registro de la Riqueza Territorial)",
         "publisher": "Gobierno de Navarra",
-        "license": "CC BY 4.0, «Información geográfica propiedad del Gobierno de Navarra»",
+        "license": "CC BY 4.0 (el <rights> del feed), «Información geográfica propiedad del Gobierno de Navarra»",
         "description": "Cada edificio de Navarra con la planta que pisa, el año de su unidad constructiva más antigua, "
         "sus usos con su porcentaje, sus viviendas y su estado. Solo se publican sumas por hexágono.",
-        "used_for": ["Lentes «Edificado en…» y «Año en que llegó a la mitad»"],
+        "used_for": ["Lentes «Edificado en…» y «Año en que se llegó a la mitad de lo edificado hoy»"],
     },
     "bizkaia_edificios": {
         "title": "Edificios de Bizkaia (INSPIRE)",
         "publisher": "Diputación Foral de Bizkaia",
-        "license": "CC BY 3.0",
+        "license": "Acceso libre en todos los casos citando la autoría y titularidad como «©Bizkaiko Foru Aldundia» (lo "
+        "dice el <rights> del feed)",
         "description": "Cada edificio de Bizkaia con la planta que pisa, su año de construcción, sus usos, sus viviendas "
         "y su estado, en un fichero por municipio. Solo se publican sumas por hexágono.",
-        "used_for": ["Lentes «Edificado en…» y «Año en que llegó a la mitad»"],
+        "used_for": ["Lentes «Edificado en…» y «Año en que se llegó a la mitad de lo edificado hoy»"],
     },
     "araba_edificios": {
         "title": "Edificios de Álava (INSPIRE)",
         "publisher": "Diputación Foral de Álava",
-        "license": "CC BY 4.0",
+        "license": "Sin condiciones («No se aplican condiciones», el <rights> del feed); se cita a la Diputación Foral de "
+        "Álava",
         "description": "Cada edificio de Álava con la planta que pisa, su año de construcción, sus usos, sus viviendas y "
         "su estado. Solo se publican sumas por hexágono.",
-        "used_for": ["Lentes «Edificado en…» y «Año en que llegó a la mitad»"],
-    },
-    "gipuzkoa_edificios": {
-        "title": "Edificios de Gipuzkoa (INSPIRE, b5m)",
-        "publisher": "Diputación Foral de Gipuzkoa",
-        "license": "CC BY-SA 4.0",
-        "description": "Cada edificio de Gipuzkoa con la planta que pisa, su año de construcción (en la mitad de ellos), "
-        "sus usos, sus viviendas y su estado. Solo se publican sumas por hexágono.",
-        "used_for": ["Lentes «Edificado en…» y «Año en que llegó a la mitad»"],
+        "used_for": ["Lentes «Edificado en…» y «Año en que se llegó a la mitad de lo edificado hoy»"],
     },
     "wikidata_playas": {
         "title": "Wikidata: playas de España con coordenadas, nombres y municipio",

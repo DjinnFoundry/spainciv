@@ -19,10 +19,10 @@ class BizkaiaEdificios(BuildingsSource):
         title="Buildings of Bizkaia (INSPIRE Buildings)",
         publisher="Diputación Foral de Bizkaia",
         homepage=FEED,
-        license="CC BY 3.0",
+        license="Free access citing the authorship and ownership as «©Bizkaiko Foru Aldundia» (the feed's <rights>: «Access to this service is permitted in all cases, provided that the authorship and ownership of BFA are referred to as follows»)",
         description="Every building of Bizkaia with its footprint polygon, its year of construction, uses, dwellings "
         "and condition, one file per municipality. Only sums by hex are published.",
-        used_for=["«Built by» and «Year half of today's buildings stood» lenses"],
+        used_for=["«Built by» and «Year half of today's built ground stood» lenses"],
     )
 
     def zips(self, force=False):

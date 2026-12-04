@@ -59,7 +59,7 @@ class CatastroInspire(BuildingsSource):
         description="Every building of the common-regime territory with its footprint polygon, the year of its oldest "
         "construction unit still standing, its use, dwellings and condition, one file per municipality. Only sums by "
         "hex are published.",
-        used_for=["«Built by» and «Year half of today's buildings stood» lenses"],
+        used_for=["«Built by» and «Year half of today's built ground stood» lenses"],
     )
     member = r"\.building\.gml$"
     cafile = FNMT_SERVIDORES_SEGUROS

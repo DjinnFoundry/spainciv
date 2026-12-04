@@ -19,10 +19,10 @@ class ArabaEdificios(BuildingsSource):
         title="Buildings of Álava (INSPIRE Buildings)",
         publisher="Diputación Foral de Álava",
         homepage=FEED,
-        license="CC BY 4.0",
+        license="No conditions («No se aplican condiciones», the feed's <rights>); credited as Diputación Foral de Álava",
         description="Every building of Álava with its footprint polygon, its year of construction, uses, dwellings and "
         "condition. Only sums by hex are published.",
-        used_for=["«Built by» and «Year half of today's buildings stood» lenses"],
+        used_for=["«Built by» and «Year half of today's built ground stood» lenses"],
     )
 
     def zips(self, force=False):
