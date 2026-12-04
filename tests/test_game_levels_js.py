@@ -14,7 +14,7 @@ LEVELS = "const L = await import('./web/js/ext/game/levels.js');\n"
 STREAK = "const streakOf = (n, last = day - 1) => ({ played: n, won: n, streak: n, best: n, lastDay: last, lastWin: last });\n"
 # The sentences of the panel, held to the web's game-text rules, and those of the fold, where the exact rules live (A129).
 LINES = ("game.level.1.about", "game.level.2.about", "game.level.up", "game.level.tomorrow.up", "game.level.tomorrow.down")
-FOLD = ("game.level.fold", "game.level.down", "game.level.rule")
+FOLD = ("game.level.down", "game.level.rule")
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -72,21 +72,23 @@ class LevelsTest(unittest.TestCase):
 
     def test_level_2_weakens_clue_2_and_never_the_rest(self):
         # Over the first year: without the relief line clue 2 leaves as many hexes or more; from clue 3 on nothing
-        # changes, and the last clue still settles every day.
+        # changes, and clue 4 already settles every day.
         got = run(LEVELS + """
             const days = Array.from({ length: 365 }, (_, k) => P.dailyCell(pool, k + 1));
             const a = days.map((c) => P.candidates(g, c)), b = days.map((c) => P.candidates(g, c, { hide: L.LEVELS[1].hide }));
             const median = (rows, k) => { const x = rows.map((r) => r[k]).sort((p, q) => p - q); return x[x.length >> 1]; };
             out({ one: [0, 1, 2, 3, 4, 5].map((k) => median(a, k)), two: [0, 1, 2, 3, 4, 5].map((k) => median(b, k)),
                   wider: b.every((r, k) => r[1] >= a[k][1]), changed: b.filter((r, k) => r[1] !== a[k][1]).length,
-                  fifth: Math.max(...b.map((r) => r[4])) });
+                  most: [0, 1, 2, 3, 4, 5].map((k) => Math.max(...b.map((r) => r[k]))) });
         """)
         self.assertGreaterEqual(got["two"][1], got["one"][1])
         self.assertEqual(got["two"][0], got["one"][0])
         self.assertEqual(got["two"][2:], got["one"][2:])
         self.assertTrue(got["wider"])
         self.assertGreater(got["changed"], 0)
-        self.assertLessEqual(got["fifth"], 3)
+        # The bounds E650 quotes: clue 3 leaves 3 hexes at most, and from clue 4 on a single one every day.
+        self.assertLessEqual(got["most"][2], 3)
+        self.assertEqual(got["most"][3:], [1, 1, 1])
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -151,18 +153,24 @@ class LevelDockTest(unittest.TestCase):
             h.click(misses[4]);
             const end = h.dock.innerHTML, s = saved();
             h.close();
-            out({ label: /class="gm-mode-note gm-level"><b>Nivel 2<\\/b> · Un intento menos/.test(first),
-                  fold: first.includes('Cómo funciona el nivel'), rules: first.includes('tienes 5 intentos'),
+            out({ label: /class="gm-level-box"><summary><b>Nivel 2<\\/b> · Un intento menos/.test(first),
+                  fold: first.includes('Con 3 aciertos seguidos subes de nivel') && first.includes('<b>Nivel 1</b> · 6 intentos'),
+                  rules: first.includes('tienes 5 intentos'),
                   reliefFirst: relief(first), reliefMid: relief(mid), reliefEnd: relief(end), midOpen: unlockedClues(mid),
                   badge: mid.includes('gm-mode-badge gm-level">Nivel 2<'), count: mid.includes('4/5'),
                   over: end.includes('gm-end'), share: /n\\.º \\d+ · Nivel 2 · X\\/5/.test(end),
-                  tomorrow: end.includes('Mañana vuelves al nivel 1.'), today: s.today, stats: s.stats });
+                  tomorrow: end.includes('Mañana vuelves al nivel 1.'), today: s.today, stats: s.stats,
+                  result: end.includes('5 de 5 intentos · 5 de 6 pistas'), clues: /Pistas: 5\\/6/.test(end),
+                  badgeFold: /<details class="gm-level-box gm-level-on"><summary class="gm-mode-badge gm-level">Nivel 2<\\/summary>/.test(mid) });
         """)
         self.assertTrue(got["label"] and got["fold"] and got["rules"])
         self.assertFalse(got["reliefFirst"] or got["reliefMid"])  # clue 2 is open by the second miss, without the line
         self.assertEqual(got["midOpen"], 5)
         self.assertTrue(got["reliefEnd"])  # the end shows every clue in full
-        self.assertTrue(got["badge"] and got["count"])
+        self.assertTrue(got["badge"] and got["count"] and got["badgeFold"])  # the rules stay one click away
+        # The miss that ends the game opens no clue: clue 6 was never shown, so it is neither counted nor charged.
+        self.assertEqual(got["today"]["clues"], 5)
+        self.assertTrue(got["result"] and got["clues"])
         self.assertTrue(got["over"] and got["share"] and got["tomorrow"])
         self.assertEqual((got["today"]["level"], len(got["today"]["guesses"])), (2, 5))
         self.assertEqual((got["stats"]["streak"], got["stats"]["played"]), (0, 4))
@@ -217,10 +225,17 @@ class LevelDockTest(unittest.TestCase):
             await old.open();
             const legacy = [old.dock.innerHTML.includes('1/6'), old.dock.innerHTML.includes('gm-level')];
             old.close();
-            out({ kept, legacy });
+            // A game saved before the levels with a mode and no guess yet: level 1, and no line asking for wins it has.
+            mem.set(KEY, JSON.stringify({ today: { day, cell, mode: 'flat', guesses: [], clues: 1 }, stats: streakOf(5) }));
+            const fresh = harness();
+            await fresh.open();
+            const unguessed = [fresh.dock.innerHTML.includes('tienes 6 intentos'), fresh.dock.innerHTML.includes('gm-level'), fresh.dock.innerHTML.includes('aciertos seguidos')];
+            fresh.close();
+            out({ kept, legacy, unguessed });
         """)
         self.assertEqual(got["kept"], [2, True])
         self.assertEqual(got["legacy"], [True, False])
+        self.assertEqual(got["unguessed"], [True, False, False])
 
     def test_without_storage_level_1_and_no_label(self):
         got = run(self.SETUP + """
@@ -265,7 +280,7 @@ class LevelDockTest(unittest.TestCase):
             const entries = JSON.parse(mem.get('spainciv.diario')).entries;
             out({ entry: entries.find((e) => e.k === 'hex'), exact: DP.exactLines(entries) });
         """)
-        self.assertEqual((got["entry"]["level"], got["entry"]["tries"], got["entry"]["won"]), (2, 5, False))
+        self.assertEqual((got["entry"]["level"], got["entry"]["tries"], got["entry"]["won"], got["entry"]["clues"]), (2, 5, False, 5))
         self.assertTrue(got["exact"][0].startswith("Hexágono: 5 de 5 intentos"))
         self.assertTrue(got["exact"][0].endswith(" · nivel 2"))
 
@@ -304,16 +319,32 @@ class LevelCopyTest(unittest.TestCase):
         for lang in ("es", "en"):
             got = run(f"const lines = {list(LINES)!r}, fold = {list(FOLD)!r};\n" + """
                 const { t } = await import('./web/js/i18n.js');
-                out({ lines: [...lines.map((k) => t(k, { n: 2 })), t('game.level.up', { n: 1 })], fold: fold.map((k) => t(k)) });
+                const L = await import('./web/js/ext/game/levels.js'), args = { n: 2, tries: L.guessesOf(1), streak: L.LEVELS[1].streak };
+                out({ lines: [...lines.map((k) => t(k, args)), t('game.level.up', { n: 1 })], fold: fold.map((k) => t(k, args)) });
             """, lang)
             for line in got["lines"]:
                 self.assertEqual(copy.web_problems(line, lang), [], line)
             for line in got["fold"]:
                 self.assertEqual(copy.fold_problems(line, lang), [], line)
+            self.assertNotIn("{", "".join(got["lines"] + got["fold"]))  # every placeholder filled
             if lang == "en":
                 for line in got["lines"] + got["fold"]:
                     for word in ("nivel", "intentos", "pista", "relieve", "aciertos"):
                         self.assertNotIn(word, line.lower())
+
+    def test_the_fold_says_the_numbers_levels_js_holds(self):
+        # The tries and the streak come from LEVELS, never from the copy; and on level 2 the misses open clue 5 at most,
+        # so the last clue is only bought, as its sentence says.
+        got = run(LEVELS + """
+            const { t } = await import('./web/js/i18n.js');
+            out({ one: t('game.level.1.about', { tries: L.guessesOf(1) }), rule: t('game.level.rule', { streak: L.LEVELS[1].streak }),
+                  tries: [L.guessesOf(1), L.guessesOf(2)], streak: L.LEVELS[1].streak, clues: P.CLUES.length,
+                  last: [5, 6].map((n) => M.cluesAfterGuess('normal', 1, n - 1, false)) });
+        """.replace("const { t }", "const M = await import('./web/js/ext/game/modes.js');\n            const { t }"))
+        self.assertTrue(got["one"].startswith(f"{got['tries'][0]} intentos"))
+        self.assertEqual(got["rule"].count(str(got["streak"])), 2)
+        self.assertLess(got["tries"][1], got["clues"])
+        self.assertEqual(got["last"], [got["clues"] - 1, got["clues"]])  # four misses open clue 5, five would open clue 6
 
 
 if __name__ == "__main__":

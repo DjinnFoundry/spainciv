@@ -72,6 +72,7 @@ export function install(app) {
   let tab = "today"; // the dock's tab (TABS); every opening starts on "today", or on "request" from its link
   let opening = "today";
   let modesOpen = false; // the mode chooser unfolded; kept across re-renders, every opening starts folded
+  let levelOpen = false; // the level's fold, the same way
   let dock = null, mark = null, offOverlay = null, offRequest = null, token = 0;
   let request = null; // the request tab's controller (requestsPanel.js) for its day
   let requestLoad = null; // a promise of {m: requestsPanel.js, g: its data}, made the first time the tab opens
@@ -201,7 +202,7 @@ export function install(app) {
     enter() {
       tab = opening;
       opening = "today";
-      modesOpen = false;
+      modesOpen = levelOpen = false;
       app.clearSelection();
       dock = app.ui.dock("left", { width: 360, label: t("game.title") });
       dock.classList.add("game-dock");
@@ -316,7 +317,8 @@ export function install(app) {
     if (game.guesses.includes(cell)) return app.ui.toast(t("game.again"));
     game.guesses.push(cell);
     const s = now();
-    game.clues = M.cluesAfterGuess(game.mode, game.clues, game.guesses.length, s.won);
+    // The guess that ends the game opens no clue: a lost level-2 game keeps the five it played with (E650).
+    if (!s.over) game.clues = M.cluesAfterGuess(game.mode, game.clues, game.guesses.length, s.won);
     persist();
     if (s.over) {
       store((x) => ({ stats: P.recordResult(x.stats, game.day, s.won) }));
@@ -449,6 +451,8 @@ export function install(app) {
     if (pick) pick.onchange = (e) => chooseMode(e.target.value);
     const fold = dock.querySelector(".gm-modes-box");
     if (fold) fold.ontoggle = () => (modesOpen = fold.open);
+    const levelFold = dock.querySelector(".gm-level-box");
+    if (levelFold) levelFold.ontoggle = () => (levelOpen = levelFold.open);
     const copy = dock.querySelector(".gm-copy");
     if (copy) copy.onclick = async () => app.ui.toast(t((await copyText(text(s))) ? "game.copied" : "game.copyFailed"));
     const image = dock.querySelector(".gm-image");
@@ -462,22 +466,24 @@ export function install(app) {
     if (credencial) credencial.onclick = () => showTab("camino");
   }
 
-  // The level (levels.js), only where storage keeps the streak. Before the first guess, a line saying what level 2 asks,
-  // with a fold on how levels work; on level 1, the wins still needed, only while a streak is on (so clue 1 stays in
-  // view on a phone). After the first guess, level 2 as a badge beside the mode's.
+  // The level (levels.js), only where storage keeps the streak, as a fold styled like the mode chooser's, holding the
+  // rules of every level. Before the first guess its summary says what level 2 asks or, on level 1, the wins still
+  // needed while a streak is on (with no streak, or none that can still move the level, nothing: clue 1 stays in view on
+  // a phone, E245). After the first guess, level 2 only, its summary is a badge beside the mode's.
   function levelLine(s) {
     if (!canStore()) return "";
-    const name = `<b>${esc(t("game.level.name", { n: game.level }))}</b>`;
-    if (!M.canChoose(game, s.over)) {
-      return game.level > 1 ? `<p class="gm-mode-badge gm-level">${esc(t("game.level.name", { n: game.level }))}</p>` : "";
-    }
-    const n = L.winsToNext(saved.stats, game.day), streak = P.currentStreak(saved.stats, game.day);
-    if (game.level === 1 && !streak) return "";
+    const name = esc(t("game.level.name", { n: game.level }));
+    const line = (html) => `<p class="muted">${html}</p>`;
+    const rules = [
+      ...L.LEVELS.map((l) => line(`<b>${esc(t("game.level.name", { n: l.id }))}</b> · ${esc(t(`game.level.${l.id}.about`, { tries: l.guesses }))}`)),
+      line(esc(t("game.level.down"))), line(esc(t("game.level.rule", { streak: L.LEVELS[1].streak }))),
+    ].join("");
+    const fold = (summary, cls) => `<details class="gm-level-box${cls}"${levelOpen ? " open" : ""}><summary${summary}</summary>${rules}</details>`;
+    if (!M.canChoose(game, s.over)) return game.level > 1 ? fold(` class="gm-mode-badge gm-level">${name}`, " gm-level-on") : "";
+    const n = L.winsToNext(saved.stats, game.day);
+    if (game.level === 1 && (!n || !P.currentStreak(saved.stats, game.day))) return "";
     const about = game.level > 1 ? t(`game.level.${game.level}.about`) : t("game.level.up", { n });
-    const levels = L.LEVELS.map((l) => `<p class="muted"><b>${esc(t("game.level.name", { n: l.id }))}</b> · ${esc(t(`game.level.${l.id}.about`))}</p>`);
-    return `<p class="gm-mode-note gm-level">${name} · ${esc(about)}</p>
-      <details class="gm-level-box"><summary class="muted">${esc(t("game.level.fold"))}</summary>
-      ${levels.join("")}${[t("game.level.down"), t("game.level.rule")].map((x) => `<p class="muted">${esc(x)}</p>`).join("")}</details>`;
+    return fold(`><b>${name}</b> · ${esc(about)}`, "");
   }
 
   // Before the first guess: once a mode besides Normal is unlocked, the mode chooser folded under a line naming today's
