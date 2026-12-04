@@ -4,12 +4,12 @@ Each source cites only the raw files its latest process() used (interim "files")
 or every manifest entry if it did not say.
 
 A country with `source_files` (Spain) writes each entry without its "files" and with "retrieved", the newest
-retrieval of its files, and the lists by source id in sources/files.json, which the Almanac loads when it opens: the
-lists are most of sources.json (3 MB of 3.1 for Spain) and the first paint waits for sources.json (DECISIONS A306).
+retrieval of its files, and the lists by source id in sources/files.json, which the Almanac loads when «Fuentes» opens: the
+lists are most of sources.json (2.9 MB of 3.1 for Spain) and the first paint waits for sources.json (DECISIONS A306).
 """
 
 from ..core.fetch import read_manifest
-from ..core.store import _dump, atomic_write_text, load_interim_payload, web_dir, write_web
+from ..core.store import load_interim_payload, write_web, write_web_raw
 from ..countries import active
 from ..sources import sources_for
 from . import texts_es
@@ -54,6 +54,4 @@ def build() -> None:
         out.append(entry)
     write_web("sources.json", out)
     if active().source_files:
-        text = _dump(by_id)
-        atomic_write_text(web_dir() / FILES, text)
-        print(f"    → {web_dir().name}/{FILES} ({len(text) / 1e3:.0f} kB)")
+        write_web_raw(FILES, by_id)
