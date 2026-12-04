@@ -141,6 +141,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   cartas de un título, 19,9 años, con lo que no cuenta. Ningún nombre de persona sale del extracto crudo. Enlaces:
   `#lens=titulos`, `#lens=titulos_ultima`, `titulo=<slug>`. Nueva fuente `boe_titulos` en el Almanaque y
   `fetch.get_many` (A260, A261, E560-E564, F230, F231).
+- **Empleados públicos.** Una lente de Hacienda pública pinta las personas que trabajan para las administraciones en
+  cada provincia por cada mil habitantes: unas 62 en España, de los microdatos del Boletín Estadístico del Personal al
+  Servicio de las Administraciones Públicas de enero de 2026, que dan fila a fila la tabla por provincias del boletín,
+  y de la población del INE el 1 de enero. Vistas por administración (todas, Estado, comunidad, ayuntamientos y
+  diputaciones); las universidades no tienen vista porque el boletín pone cada una entera en una sola provincia, y la
+  Universitat de València, que pone en Alicante, cuenta aquí en Valencia. El panel da tres frases de España, las 52 provincias por nombre con su barra por administración y un pliegue
+  con las cifras por función y tipo de personal, las notas (cada persona cuenta donde trabaja, fechas, exclusiones) y
+  la cita que pide la licencia. El consejero de economía tiene una sección con las cifras de España (A264, A265,
+  E601-E567, F232, F233).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):

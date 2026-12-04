@@ -224,8 +224,8 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("datos del ", "data of "), ("(servicio ", "(service "),
                      ("descargado el ", "downloaded on "), ("temporada ", "season "), (", cerrado el ", ", closed on "),
                      ("Panel de consumo alimentario en hogares", "household food consumption panel"),
-                     ("(base Censo 2021)", "(Censo 2021 base)"),
-                     (", modelo 2024 (ficheros del ", ", model 2024 (files of ")]
+                     ("(base Censo 2021)", "(Censo 2021 base)"), ("microdatos del ", "microdata of "),
+                     ("PDF del ", "PDF of "), (", modelo 2024 (ficheros del ", ", model 2024 (files of ")]
 _ES_CAMPAIGN_REPORT = re.compile(r"\bInforme final de la campaña (\d{4}/\d{2})")  # SIMO's olive oil campaign
 
 
@@ -1713,6 +1713,33 @@ SOURCES = {
         "jornadas no trabajadas por huelga por cada 1000 afiliados. Cuentan en la provincia de la cuenta de "
         "cotización.",
         "used_for": ["Lente de huelgas: los asalariados entre los que se dividen las jornadas no trabajadas de cada "
+                     "provincia"],
+    },
+    "epsap": {
+        "title": "Boletín Estadístico del Personal al Servicio de las Administraciones Públicas (EPSAP), microdatos por "
+        "provincia",
+        "license": "Condiciones generales de datos.gob.es (nota legal del Ministerio, Ley 37/2007 y Real Decreto "
+        "1495/2011): reutilización comercial y no comercial citando «Origen de los datos: Ministerio para la "
+        "Transformación Digital y de la Función Pública» y la fecha de la última actualización, sin desnaturalizar el "
+        "sentido de los datos ni dar a entender que el Ministerio avala este mapa",
+        "description": "Personas que trabajan para el Estado, las comunidades autónomas, las entidades locales y las "
+        "universidades públicas, por la provincia donde trabajan, la administración, el organismo y el tipo de "
+        "personal, del Registro Central de Personal y de los registros que reúne (afiliación a la Seguridad Social "
+        "para las entidades locales, SIIU para las universidades). Quedan fuera los altos cargos y los cargos electos, "
+        "jueces y fiscales, las empresas públicas, los consorcios y las fundaciones. El mapa usa la edición de enero "
+        "de 2026; sus microdatos dan, fila a fila, la tabla por provincias del propio boletín. El mapa pasa la "
+        "Universitat de València, que el boletín pone en Alicante, a Valencia.",
+        "used_for": ["Lente de empleados públicos (por cada mil habitantes, por administración)",
+                     "Consejero de economía: la sección de empleados públicos"],
+    },
+    "ine_ecp_provincias": {
+        "title": "Estadística Continua de Población (ECP): población residente por provincia a 1 de enero, tabla 56945",
+        "license": _INE_LICENCE,
+        "description": "Población residente en España y en cada provincia el 1 de enero del año del boletín de "
+        "personal público, de todas las edades y ambos sexos, de la Estadística Continua de Población trimestral del "
+        "INE. Es el divisor de los empleados públicos por cada mil habitantes, en la fecha general del recuento de "
+        "personal.",
+        "used_for": ["Lente de empleados públicos: los habitantes entre los que se divide el personal de cada "
                      "provincia"],
     },
     "ine_padron_edad": {

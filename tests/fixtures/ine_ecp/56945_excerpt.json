@@ -1,0 +1,62 @@
+[
+ {
+  "COD": "ECP320",
+  "Nombre": "Total Nacional. Todas las edades. Total. Población. Número. ",
+  "T3_Unidad": "Personas",
+  "T3_Escala": " ",
+  "Data": [
+   {
+    "Fecha": "2026-01-01T00:00:00.000+01:00",
+    "T3_TipoDato": "Definitivo",
+    "T3_Periodo": "1 de enero de",
+    "Anyo": 2026,
+    "Valor": 49618622.0
+   }
+  ]
+ },
+ {
+  "COD": "ECP131397",
+  "Nombre": "Total. Todas las edades. Coruña, A. Población. Número. ",
+  "T3_Unidad": "Personas",
+  "T3_Escala": " ",
+  "Data": [
+   {
+    "Fecha": "2026-01-01T00:00:00.000+01:00",
+    "T3_TipoDato": "Definitivo",
+    "T3_Periodo": "1 de enero de",
+    "Anyo": 2026,
+    "Valor": 1143732.0
+   }
+  ]
+ },
+ {
+  "COD": "ECP131385",
+  "Nombre": "Total. Todas las edades. Madrid. Población. Número. ",
+  "T3_Unidad": "Personas",
+  "T3_Escala": " ",
+  "Data": [
+   {
+    "Fecha": "2026-01-01T00:00:00.000+01:00",
+    "T3_TipoDato": "Definitivo",
+    "T3_Periodo": "1 de enero de",
+    "Anyo": 2026,
+    "Valor": 7162167.0
+   }
+  ]
+ },
+ {
+  "COD": "ECP131372",
+  "Nombre": "Total. Todas las edades. Soria. Población. Número. ",
+  "T3_Unidad": "Personas",
+  "T3_Escala": " ",
+  "Data": [
+   {
+    "Fecha": "2026-01-01T00:00:00.000+01:00",
+    "T3_TipoDato": "Definitivo",
+    "T3_Periodo": "1 de enero de",
+    "Anyo": 2026,
+    "Valor": 90923.0
+   }
+  ]
+ }
+]

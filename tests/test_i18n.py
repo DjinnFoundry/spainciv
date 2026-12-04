@@ -352,7 +352,8 @@ class SpanishDataTest(unittest.TestCase):
                   ("mudarte.json", "field"), ("mudarte.json", "lens"), ("expediciones.json", "lens"),
                   ("expediciones.json", "pattern"), ("parecidos.json", "lens_ids"),
                   ("parecidos.json", "lens"), ("hacienda_cien_municipios.json", "columns"),
-                  ("partida_mejor.json", "code")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \
+                  ("partida_mejor.json", "code"), ("empleo_publico.json", "groups"), ("empleo_publico.json", "views"),
+                  ("empleo_publico.json", "functions")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \
         | {(f, k) for f in CONSEJEROS for k in ("ministry", "advisor", "section", "character", "measure", "op", "level",
                                                 "lens", "initials", "original_lang", "also_sources")}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
@@ -668,6 +669,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Red Nacional de Silos y Graneros|"
                    r"(?:Criterios técnicos del )?Mapa de Tráfico|"
                    r"Catálogo Nacional de Hospitales|Catálogo de Centros de Atención Urgente Extrahospitalaria|"
+                   r"Universitat de València|"  # a university's own name (empleo_publico.json, the sources)
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),
