@@ -168,7 +168,7 @@ class CollectionTest(unittest.TestCase):
         # persist() returns before the recetario records anything for a challenge or a shared game.
         src = (GAME / "partidaPanel.js").read_text()
         body = re.search(r"function persist\(\) \{(.*?)\n  \}", src, re.S).group(1)
-        self.assertLess(body.index("if (shared || challenge) return;"), body.index("rc?.record(g);"))
+        self.assertLess(body.index("if (shared || challenge) return;"), body.index("s.record?.(g);"))
 
     def test_the_recetario_comes_only_with_its_data_file(self):
         src = (GAME / "partidaPanel.js").read_text()
@@ -267,7 +267,7 @@ class PanelTest(unittest.TestCase):
         # partidaPanel.js's shareText hands the line to P.shareText among its `extra` lines, which go before the link,
         # and only when there is one (filter(Boolean)); the mark's line (nota.js) goes first.
         src = (GAME / "partidaPanel.js").read_text()
-        self.assertIn("[notaLine(g), rc?.shareLine(g)].filter(Boolean)", src)
+        self.assertIn("[notaLine(g), ...sections.map((x) => x.shareLine?.(g))].filter(Boolean)", src)
 
 
 class RenderingTest(unittest.TestCase):

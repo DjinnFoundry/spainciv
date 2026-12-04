@@ -87,7 +87,10 @@ export function partidaTab(app, data, { shareUrl }, day) {
   let el = null, offOverlay = null, offHint = null, mark = null, version = 0, paths = null, pathsAt = -1;
   const lineDocs = new Map(); // advisor key → Promise<consejeros doc | null>
   let ending = null; // {g, speaker}: who speaks at the end of game g (caracter.js endSpeaker, E517), once worked out
-  const rc = data.recetario || null; // the recetario's hooks (recetarioPanel.js), or null
+  // The tab's sections (recetarioPanel.js), those the map's data has: each gives the hooks it has, and the tab calls
+  // them in this order (A347). `sectionsHtml(hook, ...args)`: what every section's hook returns, joined.
+  const sections = [data.recetario].filter(Boolean);
+  const sectionsHtml = (hook, ...args) => sections.map((s) => s[hook]?.(...args) || "").join("");
 
   // The saved game; one saved on other data is played again on today's, and the panel says so (as for a link).
   function resume(entry, m) {
@@ -110,7 +113,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     if (shared || challenge) return;
     const entry = { code: P.encode(g), ended: g.turn, ...(mode === "daily" ? { day } : {}) };
     save({ [mode]: entry, mode });
-    rc?.record(g);
+    for (const s of sections) s.record?.(g);
   }
   function changed() {
     version++;
@@ -572,7 +575,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const city = g.cities[selected].name, name = data.nameOf(cell);
     const head = cell === next?.cell && !next.picked ? t("game.pt.growDefault", { city, name }) : t("game.pt.growPreview", { city, name });
     return `<h4>${esc(head)}</h4><p>${esc(P.growthSentence(g, cell, lang))}</p>
-      ${rc ? rc.preview(g, [cell]) : ""}
+      ${sectionsHtml("preview", g, [cell], { city: selected, cell })}
       ${bodyHtml([cell], P.playYear(g), { perHex: true, entorno: P.entornoGain(g, [cell]) })}
       ${spent ? `<p class="pt-hint muted">${esc(t("game.pt.err.explored"))}</p>` : ""}`;
   }
@@ -604,7 +607,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       return `<h4>${esc(t("game.pt.preview", { name: data.nameOf(preview) }))}</h4>
         ${known ? "" : terrainHtml(preview)}
         <p>${esc(P.previewSentence(g, preview, lang))}</p>
-        ${known && rc ? rc.preview(g, P.ring(g, preview)) : ""}
+        ${known ? sectionsHtml("preview", g, P.ring(g, preview), { site: preview }) : ""}
         ${known ? bodyHtml(P.ring(g, preview), P.yearOf(g.turn), { perHex: true, entorno: P.entornoGain(g, P.ring(g, preview)) }) : ""}
         ${hint(preview, "game.pt.tapAgain", "game.pt.clickToFound")}`;
     }
@@ -781,8 +784,9 @@ export function partidaTab(app, data, { shareUrl }, day) {
   }
 
   const notaLine = (g) => N.notaShare(g, N.benchmark(data, g), lang);
-  // The mark's line and the recetario's go before the link.
-  const shareText = (g, s) => P.shareText(g, s, shareUrl("partida", { partida: P.encode(g) }), [notaLine(g), rc?.shareLine(g)].filter(Boolean));
+  // The mark's line and the sections' go before the link.
+  const shareText = (g, s) => P.shareText(g, s, shareUrl("partida", { partida: P.encode(g) }),
+    [notaLine(g), ...sections.map((x) => x.shareLine?.(g))].filter(Boolean));
 
   // The passed game beside one's own: who governed it, if an advisor did, and that it is off the map while an
   // advisor's game is hatched in its place.
@@ -803,8 +807,10 @@ export function partidaTab(app, data, { shareUrl }, day) {
       <div class="pt-turn-btns">${shared || P.scoutTurnError(g) || !reachable().size ? "" : `<button type="button" class="btn pt-explore" aria-pressed="${exploring}"
         title="${esc(t("game.pt.exploreTitle"))}">${esc(t(exploring ? "game.pt.exploreCancel" : "game.pt.explore"))}</button>`}
       <button type="button" class="btn pt-end-turn">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.lastTurn" : "game.pt.endTurn"))}</button></div></div>`;
-    // The hexes taken (and the explorer's trips) and, after those of the same turn, the recipes made.
-    const taken = g.log.map((e) => ({ turn: e.turn, text: P.logLine(g, e, lang) })), lines = rc ? rc.log(g, taken) : taken;
+    // The hexes taken (and the explorer's trips) and, after those of the same turn, each section's lines (the recipes
+    // made).
+    const taken = g.log.map((e) => ({ turn: e.turn, text: P.logLine(g, e, lang) }));
+    const lines = sections.reduce((ls, x) => (x.log ? x.log(g, ls) : ls), taken);
     const log = lines.length ? `<details class="pt-log"${g.over ? "" : " open"}><summary>${esc(t("game.pt.log"))}</summary><ol>${lines.reverse().slice(0, g.over ? undefined : 9)
       .map((e) => `<li><span class="muted">${P.yearOf(e.turn)}</span> ${esc(e.text)}</li>`).join("")}</ol></details>` : "";
     el.innerHTML = `<div class="pt">
@@ -818,13 +824,13 @@ export function partidaTab(app, data, { shareUrl }, day) {
       <div class="pt-preview" aria-live="polite">${previewHtml()}</div>
       ${voicesHtml()}
       ${g.cities.length ? `<ol class="pt-cities">${g.cities.map((_, k) => cityHtml(g, k)).join("")}</ol>` : ""}
-      ${rc ? rc.html(g) : ""}
+      ${sectionsHtml("html", g)}
       ${log}
       ${hatched(g) && hatched(g) === benchGame(g) ? `<p class="pt-legend pt-bench-legend">${esc(t("game.pt.nota.legend"))}</p>` : ""}
       <p class="pt-legend muted">${esc(t("game.pt.legend"))}</p>
       <details class="pt-rules"><summary>${esc(t("game.pt.rules"))}</summary>
         ${["found", "grow", "explore", "score", "entorno", "victory", ...(data.best ? ["nota"] : [])].map((k) => `<p>${esc(t(`game.pt.rule.${k}`, P.entornoRuleVars(data, lang)))}</p>`).join("")}
-        ${rc ? rc.rulesHtml() : ""}
+        ${sectionsHtml("rulesHtml")}
         <p class="muted">${esc(data.part.notes.census)}</p><p class="muted">${esc(data.part.notes.gold)}</p></details></div>`;
     wire(g);
   }
@@ -835,7 +841,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
 
   function wire(g) {
     wireLensButtons(el);
-    rc?.wire(el, () => render());
+    for (const s of sections) s.wire?.(el, () => render());
     el.querySelector(".pt-modes")?.addEventListener("change", (e) => setMode(e.target.value));
     const end = el.querySelector(".pt-end-turn");
     if (end) end.onclick = endTurn;
