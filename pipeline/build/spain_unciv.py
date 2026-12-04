@@ -44,7 +44,10 @@ figures for the State's network in its Civilopedia (spain_unciv_silos.summary, s
 on the Mediterranean communities' coast, and a coastal watchtower warns of them (spain_unciv_raids.summary,
 summary.coast_raids, from the watchtowers of the lens «Torres de la costa»). A city with
 Scientific Theory can build a nursery school, with the Ministry of Education's enrolment rates of children aged 0
-to 2 in its Civilopedia (spain_unciv_escuela_infantil.summary, summary.nursery_school).
+to 2 in its Civilopedia (spain_unciv_escuela_infantil.summary, summary.nursery_school). Three alerts follow each
+community's own figure against Spain's: a strike (MITES, spain_unciv_huelgas, summary.strikes), an earthquake with a
+building that spares a city its penalty (IGN, spain_unciv_sismo, summary.earthquakes) and a storm on the coast (AEMET,
+spain_unciv_temporal, summary.coastal_storms).
 """
 
 from __future__ import annotations
@@ -73,6 +76,9 @@ from .spain_cazador import province_km2
 from . import spain_unciv_almazara as almazara
 from . import spain_unciv_raids as raids
 from . import spain_unciv_repoblar as repoblar
+from . import spain_unciv_huelgas as huelgas
+from . import spain_unciv_sismo as sismo
+from . import spain_unciv_temporal as temporal
 from .spain_repoblacion import overlap
 from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
@@ -87,7 +93,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
             "escasez.json", "inpro_rogativas", "_torres", spain_nombres.BABIES, *nursery.SOURCES, "patentes.json",
-            "cortes.json"]
+            "cortes.json", "huelgas.json", "sismo.json", "avisos.json"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -714,6 +720,9 @@ def build() -> None:
         "coast_raids": raids.summary(load_interim("_torres"), grid, tiles, tile_communities(world, grid, fine, tiles)),
         "nursery_school": nursery.summary(load_interim(nursery.SOURCES[0])),
         "replant": replant_summary(load_interim("miteco_repoblaciones"), load_interim("effis_incendios")),
+        "strikes": huelgas.summary(load_web("huelgas.json"), nation_list),
+        "earthquakes": sismo.summary(load_web("sismo.json"), nation_list),
+        "coastal_storms": temporal.summary(load_web("avisos.json"), world, nation_list),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})

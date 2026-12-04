@@ -204,6 +204,48 @@ $cortes_low_es % y $cortes_high_es %; las demás civilizaciones, $cortes_base_es
 |---|---|---|---|
 $cortes_rows_es
 
+### Huelga
+
+Desde la Era Industrial, los sindicatos pueden convocar una huelga: negociar ($strike_cost_es de oro, el precio de las
+brigadas en la Era Industrial) o no ceder (−$strike_penalty_es % de producción durante $strike_turns_es turnos). Dato:
+las jornadas de huelga por cada mil asalariados del Ministerio de Trabajo y Economía Social, sumadas por comunidad de
+$strike_from_es a $strike_to_es; España, $strike_spain_es. Cada trabajador cuenta en la provincia de la cuenta de
+cotización de su empresa, y las huelgas generales cuentan. Convención: la probabilidad es $strike_base_es % por la cifra
+de la comunidad frente a la de España, entre $strike_low_es % y $strike_high_es %; las demás civilizaciones,
+$strike_base_es %; una huelga a la vez.
+
+| Comunidad | Jornadas por mil asalariados | Frente a España | Huelga por turno (%) |
+|---|---|---|---|
+$strike_rows_es
+
+### Terremoto
+
+Cada $quake_every_es turnos puede temblar la tierra: reconstruir deprisa (el precio de las brigadas en tu era y
+−$quake_fast_es % de producción durante $quake_fast_turns_es turnos) o con lo que hay (−$quake_slow_es % durante
+$quake_slow_turns_es turnos). El castigo no llega a las ciudades con $quake_building_es, un edificio del mod que pide
+$quake_tech_es. Dato: la aceleración máxima del suelo del mapa de peligrosidad sísmica del IGN (2016, periodo de retorno
+de 475 años), media de los hexágonos de cada comunidad; España, el $quake_spain_es % de la gravedad. Es la sacudida que
+puede llegar, no cuántos terremotos hay. Convención: la probabilidad de cada comprobación es $quake_base_es % por la
+cifra de la comunidad frente a la de España, hasta $quake_high_es %; las demás civilizaciones, $quake_base_es %; un
+castigo a la vez.
+
+| Comunidad | Aceleración (% de g) | Frente a España | Terremoto por comprobación (%) |
+|---|---|---|---|
+$quake_rows_es
+
+### Temporal en la costa
+
+Una civilización con ciudades en la costa puede sufrir un temporal: sus ciudades de la costa sin $storm_harbor_es
+tienen −$storm_penalty_es % de oro durante $storm_turns_es turnos. Dato: los días al año con aviso naranja o rojo por
+fenómenos costeros de AEMET (Meteoalerta) en las $storm_zones_es zonas de costa, media de $storm_from_es a $storm_to_es,
+y la media de las zonas de cada comunidad; la zona media de España, $storm_spain_es días. Son avisos emitidos, no
+temporales observados, y cada zona tiene sus umbrales. Convención: la probabilidad es $storm_base_es % por la cifra de la
+comunidad frente a la de España, hasta $storm_high_es %; sin costa, ninguna; las demás civilizaciones, $storm_base_es %.
+
+| Comunidad | Días al año | Frente a España | Temporal por turno (%) |
+|---|---|---|---|
+$storm_rows_es
+
 ### Cañadas reales
 
 Empiezan con camino las casillas con $canadas_min_km_es km o más de los quince itinerarios de la Red Nacional de Vías
@@ -409,6 +451,46 @@ $cortes_high_en%; every other civilization, $cortes_base_en%; one blackout at a 
 | Community | Hours a year | Against Spain | Warning a turn (%) |
 |---|---|---|---|
 $cortes_rows_en
+
+### Strike
+
+From the Industrial era on, the unions can call a strike: negotiate ($strike_cost_en gold, the fire crews' price in
+the Industrial era) or hold firm (−$strike_penalty_en% production for $strike_turns_en turns). Data: the strike days
+per thousand employees of the Ministry of Labour and Social Economy, added up by community from $strike_from_en to
+$strike_to_en; Spain, $strike_spain_en. Each worker counts in the province of the employer's contribution account, and
+general strikes count. Convention: the chance is $strike_base_en% times the community's figure against Spain's, between
+$strike_low_en% and $strike_high_en%; every other civilization, $strike_base_en%; one strike at a time.
+
+| Community | Days per thousand employees | Against Spain | Strike a turn (%) |
+|---|---|---|---|
+$strike_rows_en
+
+### Earthquake
+
+Every $quake_every_en turns the earth can shake: rebuild quickly (the fire crews' price of your era and
+−$quake_fast_en% production for $quake_fast_turns_en turns) or with what you have (−$quake_slow_en% for
+$quake_slow_turns_en turns). The penalty skips the cities with $quake_building_en, a building of the mod that needs
+$quake_tech_en. Data: the peak ground acceleration of the IGN's seismic hazard map (2016, 475-year return period), mean
+of each community's hexes; Spain, $quake_spain_en% of gravity. It is the shaking that can come, not how many earthquakes
+there are. Convention: the chance at each check is $quake_base_en% times the community's figure against Spain's, up to
+$quake_high_en%; every other civilization, $quake_base_en%; one penalty at a time.
+
+| Community | Acceleration (% of g) | Against Spain | Earthquake a check (%) |
+|---|---|---|---|
+$quake_rows_en
+
+### Storm on the coast
+
+A civilization with coastal cities can get a storm: its coastal cities without a $storm_harbor_en get
+−$storm_penalty_en% gold for $storm_turns_en turns. Data: the days a year with an orange or red AEMET warning for coastal
+phenomena (Meteoalerta) in the $storm_zones_en coastal zones, $storm_from_en to $storm_to_en mean, and the mean of each
+community's zones; Spain's mean zone, $storm_spain_en days. These are warnings issued, not storms observed, and every
+zone has its own thresholds. Convention: the chance is $storm_base_en% times the community's figure against Spain's, up
+to $storm_high_en%; none without a coast; every other civilization, $storm_base_en%.
+
+| Community | Days a year | Against Spain | Storm a turn (%) |
+|---|---|---|---|
+$storm_rows_en
 
 ### Royal drove roads
 

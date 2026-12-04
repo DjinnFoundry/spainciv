@@ -579,11 +579,95 @@ summary { cursor: pointer; color: var(--gold); }
       está avisado o en curso no llega otro aviso. Si puede pagar, la IA paga $fire_ai de cada $fire_ai_of veces.</li>
   </ul>
 
+  <h2>Huelga</h2>
+  <p>Solo las civilizaciones mayores, desde la Era Industrial. En cualquier turno los sindicatos pueden convocar una
+  <b>huelga</b>:</p>
+  <ul>
+    <li><b>$btn_strike_negotiate</b>: pagas $strike_cost de oro, lo mismo que las brigadas del incendio en la Era
+      Industrial. No hay huelga.</li>
+    <li><b>$btn_strike_hold</b>: gratis. Todas tus ciudades tienen −$strike_penalty % de producción durante
+      $strike_turns turnos.</li>
+  </ul>
+  <p>Lo que es dato: el Ministerio de Trabajo y Economía Social publica cada mes los trabajadores que hicieron huelga en
+  cada provincia, y la Seguridad Social, los asalariados. El juego suma las jornadas de huelga y los asalariados de las
+  provincias de cada comunidad de $strike_from a $strike_to, los años completos; en España salen $strike_spain jornadas
+  por cada mil asalariados. Cada trabajador cuenta en la provincia de la cuenta de cotización de su empresa, y las
+  huelgas generales cuentan.</p>
+  <div class="scroll"><table>
+    <caption>Jornadas de huelga por cada mil asalariados, de $strike_from a $strike_to, y la probabilidad de huelga por turno.</caption>
+    <tr><th>Comunidad</th><th class=n>Jornadas por mil asalariados</th><th class=n>Frente a España</th><th class=n>Huelga por turno (%)</th></tr>
+    $strike_rows
+  </table></div>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: la probabilidad es $strike_base % por las jornadas de la comunidad frente a las de España,
+      redondeada y entre $strike_low % y $strike_high %; las demás civilizaciones llevan $strike_base %. Con el
+      $strike_high % salen unas $strike_high huelgas cada 100 turnos: cuántas hay en una partida es del juego, no del
+      dato.</li>
+    <li>Convención: el precio y el castigo. Mientras dura una huelga no se convoca otra. Si puede pagar, la IA negocia
+      $fire_ai de cada $fire_ai_of veces.</li>
+  </ul>
+
+  <h2>Terremoto</h2>
+  <p>Cada $quake_every turnos, en cualquier era, puede temblar la tierra:</p>
+  <ul>
+    <li><b>$btn_quake_fast</b>: pagas el precio de las brigadas del incendio en tu era ($quake_cost_1, $quake_cost_2 o
+      $quake_cost_3 de oro). Las ciudades sin construcción sismorresistente tienen −$quake_fast % de producción durante
+      $quake_fast_turns turnos.</li>
+    <li><b>$btn_quake_slow</b>: gratis. Las ciudades sin construcción sismorresistente tienen −$quake_slow % de
+      producción durante $quake_slow_turns turnos.</li>
+  </ul>
+  <p>La <b>$quake_building</b> es un edificio del mod. Pide $quake_tech, cuesta $quake_cost de producción a velocidad
+  normal y $quake_maintenance de oro por turno, y solo sirve para que la ciudad no pierda producción con un
+  terremoto.</p>
+  <p>Lo que es dato: el mapa de peligrosidad sísmica del IGN (2016) da la aceleración máxima del suelo para un periodo de
+  retorno de 475 años. El juego hace la media de los hexágonos de tierra de cada comunidad; la de España es el
+  $quake_spain % de la gravedad. Mide la sacudida que puede llegar, no cuántos terremotos hay: el catálogo de terremotos
+  de intensidad VII o más tiene muy pocos en tierra para distinguir una comunidad de otra.</p>
+  <div class="scroll"><table>
+    <caption>Aceleración máxima del suelo media de cada comunidad, en % de la gravedad, y la probabilidad de terremoto en cada comprobación.</caption>
+    <tr><th>Comunidad</th><th class=n>Aceleración (% de g)</th><th class=n>Frente a España</th><th class=n>Terremoto por comprobación (%)</th></tr>
+    $quake_rows
+  </table></div>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: la probabilidad de cada comprobación es $quake_base % por la aceleración de la comunidad frente a la
+      de España, redondeada y hasta $quake_high %; las demás civilizaciones llevan $quake_base %. Con el $quake_high %
+      salen unos $quake_per100 terremotos cada 100 turnos.</li>
+    <li>Convención: el precio, el castigo y el edificio. Mientras dura un castigo no llega otro terremoto. Si puede
+      pagar, la IA reconstruye deprisa $fire_ai de cada $fire_ai_of veces.</li>
+  </ul>
+
+  <h2>Temporal en la costa</h2>
+  <p>Solo las civilizaciones mayores con alguna ciudad en la costa. En cualquier turno puede llegar un temporal, con un
+  solo botón:</p>
+  <ul>
+    <li><b>$btn_storm_moor</b>: las ciudades de la costa sin $storm_harbor tienen −$storm_penalty % de oro durante
+      $storm_turns turnos. El $storm_harbor es el edificio de Unciv.</li>
+  </ul>
+  <p>Lo que es dato: AEMET guarda en AEMET OpenData todos los avisos de Meteoalerta. El juego cuenta los días al año con
+  aviso naranja o rojo por fenómenos costeros en cada una de las $storm_zones zonas de costa, de media de $storm_from a
+  $storm_to, y hace la media de las zonas de cada comunidad; la zona media de España tiene $storm_spain días. Son avisos
+  emitidos, no temporales observados, y cada zona tiene sus propios umbrales. Una zona va con la comunidad que tiene más
+  de su tierra.</p>
+  <div class="scroll"><table>
+    <caption>Días al año con aviso costero naranja o rojo, media de $storm_from a $storm_to, y la probabilidad de temporal por turno.</caption>
+    <tr><th>Comunidad</th><th class=n>Días al año</th><th class=n>Frente a España</th><th class=n>Temporal por turno (%)</th></tr>
+    $storm_rows
+  </table></div>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: la probabilidad es $storm_base % por los días de la comunidad frente a los de la zona media,
+      redondeada y hasta $storm_high %; una comunidad sin costa no tiene temporales y las demás civilizaciones llevan
+      $storm_base %.</li>
+    <li>Convención: el castigo. Mientras dura uno no llega otro temporal.</li>
+  </ul>
+
   <h2>Créditos</h2>
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, el IGME, el INE y el Ministerio de Agricultura; Estatutos de Autonomía en el BOE; los incendios, del
   EFFIS (Copernicus); las repoblaciones, las vías pecuarias, los escenarios de sequía y los cortes de luz, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
-  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0); las torres de la costa y los saqueos, de Wikidata (CC0). El mod se publica con licencia CC BY 4.0.
+  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0); las torres de la costa y los saqueos, de Wikidata (CC0); las huelgas, del Ministerio de Trabajo y Economía Social y la Seguridad Social; la peligrosidad sísmica, del IGN; los avisos costeros, de AEMET. El mod se publica con licencia CC BY 4.0.
   Unciv es de Yair Morgenstern y sus colaboradores (MPL 2.0).</p>
 </main>
 </body>

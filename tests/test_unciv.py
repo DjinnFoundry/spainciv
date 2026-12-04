@@ -26,6 +26,7 @@ from pipeline.build import spain_unciv_wonders as wonders
 from pipeline.build import spain_unciv_almazara as almazara
 from pipeline.build import spain_unciv_escuela_infantil as nursery
 from pipeline.build import spain_unciv_repoblar as repoblar
+from pipeline.build import spain_unciv_sismo as sismo
 from pipeline.build.game_copy import popup_problems
 from pipeline.core.paths import ROOT
 from pipeline.build.world import COAST, LAKE, LAND, OCEAN
@@ -921,7 +922,8 @@ class KeptNumbersTest(unittest.TestCase):
         spanish = play.translations(summary, "es")
         table = dict(line.split(unciv.PROPERTIES_SEP, 1) for line in unciv.properties(spanish).splitlines())
         jsons = [play.tile_resources_json(), play.events_json(summary), play.global_uniques_json(summary),
-                 play.buildings_json(summary), [play.nation_json(summary, n) for n in summary["nations"]]]
+                 play.buildings_json(summary), play.tile_improvements_json(summary),
+                 [play.nation_json(summary, n) for n in summary["nations"]]]
         texts = []
 
         def walk(value):
@@ -976,6 +978,7 @@ class ModAndPageTest(unittest.TestCase):
                                  "jsons/translations/Spanish.properties", f"maps/{map_name}",
                                  "Images/ResourceIcons/Cerdo ibérico.png", "Images/ResourceIcons/Olives.png",
                                  "Images/ResourceIcons/Olive Oil.png", "Images/BuildingIcons/Olive Mill.png",
+                                 "Images/BuildingIcons/Seismic-resistant Construction.png",
                                  "game.png", "game.atlas", "Atlases.json",
                                  "preview.png", "README.md", "LICENSE",
                                  *(f"Images/NationPortraits/{n}.png" for n in nations),
@@ -995,12 +998,15 @@ class ModAndPageTest(unittest.TestCase):
         self.assertEqual(json.loads(read("jsons/Buildings.json")), unciv.kept_numbers_json(play.buildings_json(self.doc["summary"])))
         self.assertEqual(json.loads(read("jsons/TileImprovements.json")),
                          unciv.kept_numbers_json(play.tile_improvements_json(self.doc["summary"])))
-        self.assertEqual(json.loads(read("jsons/Buildings.json"))[:-3], unciv.kept_numbers_json(
-                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"])))  # the wonders, the silo, the mill, the school
-        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-3],
+        # the wonders, the silo, the mill, the school, then MOD_FEATURES' (the seismic-resistant construction)
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[:-4], unciv.kept_numbers_json(
+                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"])))
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-4],
                          unciv.kept_numbers_json(silos.building_json(self.doc["summary"]["grain_silo"])))
-        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-1],
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-2],
                          unciv.kept_numbers_json(nursery.building_json(self.doc["summary"]["nursery_school"])))
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-1],
+                         unciv.kept_numbers_json(sismo.buildings(self.doc["summary"])[0]))
         self.assertEqual(read("jsons/translations/Spanish.properties").decode("utf-8"),
                          unciv.properties(play.translations(self.doc["summary"], "es")))
         self.assertEqual(read("Atlases.json").strip(), b"[game]")
