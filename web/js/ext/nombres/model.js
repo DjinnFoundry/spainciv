@@ -19,7 +19,7 @@ export const QUIZ = "decada"; // the hash value that opens «¿De qué década?�
 export const MAX_LENGTH = 40; // characters a visitor or a link may type
 export const PERMILLE_SCALE = 10; // nombres_decadas.json stores ‰ as whole tenths
 // The panel's sentence leaves out places this small, whose first name's share swings from year to year (Ceuta and
-// Melilla have 300 to 900 births of each sex a year); the rankings keep them, marked. Our convention (DECISIONS E552).
+// Melilla have 300 to 900 births of each sex a year); the rankings keep them, marked. Our convention (DECISIONS E600).
 export const MIN_BIRTHS = 1000; // births of the sex in the community and year
 export const MIN_COHORT = 1000; // people of the sex born in the province in the period (the cohort, approximate)
 export const INE_APP = "https://www.ine.es/tnombres/inicio.do"; // INE's search of any name (a form: no deep link)
