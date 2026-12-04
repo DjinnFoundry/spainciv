@@ -945,6 +945,281 @@ class ResourcesTest(unittest.TestCase):
             self.assertNotRegex(name, r"\((Autonómica|Nacional|Internacional)[^()]*\)$", name)
 
 
+@unittest.skipUnless(G.NODE, "node is not installed")
+class DelegationTest(unittest.TestCase):
+    """«Que gobierne un consejero» (DECISIONS A212, A213, E512-E515): the five advisors' ways to play, the hand-over and
+    the advisors' own games beside a finished one."""
+
+    def test_cultura_is_the_default(self):
+        got = run("""
+            const g = P.newGame(d, 'daily', ARAGON_DAY);
+            let same = true, turns = 0;
+            const check = () => g.cities.forEach((_, k) => {
+              const taken = new Set(g.picks.filter((p) => p != null));
+              same &&= P.advisorPick(g, k, 'culture', taken) === P.defaultPick(g, k, taken);
+              turns++;
+            });
+            P.found(g, inAragon('Alcañiz')); check(); P.endTurn(g);
+            P.found(g, inAragon('Jaca')); check(); P.endTurn(g);
+            P.found(g, inAragon('Zaragoza'));
+            while (!g.over) { check(); P.endTurn(g); }
+            // Handed to Cultura after Alcañiz, and the same foundings left to the defaults.
+            const a = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(a, inAragon('Alcañiz'));
+            P.govern(a, 'culture');
+            const b = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(b, inAragon('Alcañiz'));
+            for (const c of a.cities.slice(1)) P.found(b, c.cell);
+            while (!b.over) P.endTurn(b);
+            out({ same, turns, held: JSON.stringify([...a.held]) === JSON.stringify([...b.held]),
+                  scores: [P.score(a).total, P.score(b).total],
+                  logs: [a.log.map((e) => P.logLine(a, e, LANG)), b.log.map((e) => P.logLine(b, e, LANG))] });
+        """)
+        self.assertTrue(got["same"])
+        self.assertGreater(got["turns"], 20)
+        self.assertTrue(got["held"])
+        self.assertEqual(got["scores"][0], got["scores"][1])
+        self.assertEqual(got["logs"][0], got["logs"][1])  # a Cultura-governed game logs as a default one
+
+    def test_each_style_maximises_its_own_measure(self):
+        got = run("""
+            const bad = [];
+            for (const style of P.ADVISORS) {
+              const g = P.newGame(d, 'free');
+              P.found(g, inAragon('Zaragoza'));
+              P.found(g, inAragon('Huesca'));
+              for (let turn = 0; turn < 6; turn++) {
+                const year = P.playYear(g), m = (c) => P.STYLES[style](d, [c], year), pop = (c) => d.popOf(c, year);
+                g.cities.forEach((_, k) => {
+                  const pick = P.advisorPick(g, k, style), front = P.frontier(g, k);
+                  const top = Math.max(...front.map(m)), tied = front.filter((c) => m(c) === top);
+                  const topPop = Math.max(...tied.map(pop)), first = tied.filter((c) => pop(c) === topPop).sort((a, b) => a - b)[0];
+                  if (pick !== first) bad.push([style, turn, k, pick, first]);
+                });
+                P.endTurn(g);
+              }
+            }
+            out(bad);
+        """)
+        self.assertEqual(got, [])
+
+    def test_the_advisors_games_of_day_3(self):
+        # E515: Aragón, every advisor founds its three cities in turn 1 and plays its way; the measure the design made.
+        got = run("""
+            const g = scripted(), games = P.advisorGames(g);
+            const madrid = P.newGame(d, 'free');
+            P.found(madrid, d.part.cells.find((c) => d.nameOf(c) === 'Madrid'));
+            while (!madrid.over) P.endTurn(madrid);
+            const ceuta = P.newGame(d, 'free');
+            P.found(ceuta, d.part.cells.find((c) => d.provinceOf(c).fips === '51'));
+            while (!ceuta.over) P.endTurn(ceuta);
+            const empty = P.newGame(d, 'free');
+            while (!empty.over) P.endTurn(empty);
+            out({ mine: P.score(g).total, again: P.advisorGames(g) === games, going: P.advisorGames(P.newGame(d, 'daily', 3)),
+                  games: games.map((a) => ({ key: a.key, total: a.score.total, victory: a.victory, cities: a.game.cities.map((c) => c.name),
+                    founded: a.game.cities.map((c) => c.founded), regions: a.game.cities.map((c) => d.regionOf(c.cell)), mode: a.game.mode, day: a.game.day })),
+                  madrid: P.advisorGames(madrid).map((a) => a.game.cities.map((c) => d.regionOf(c.cell))),
+                  ceuta: P.advisorGames(ceuta).map((a) => a.game.cities.length), empty: P.advisorGames(empty).length });
+        """)
+        self.assertEqual(got["mine"], 2726)
+        self.assertTrue(got["again"])  # memoised per game
+        self.assertEqual(got["going"], [])  # only once the game is over
+        games = {a["key"]: a for a in got["games"]}
+        self.assertEqual(list(games), ["land", "economy", "knowledge", "culture", "people"])
+        self.assertEqual({k: a["total"] for k, a in games.items()},
+                         {"land": 938, "economy": 1040, "knowledge": 7916, "culture": 4990, "people": 8644})
+        for a in games.values():
+            self.assertEqual(a["founded"], [0, 0, 0])
+            self.assertEqual(a["regions"], ["02"] * 3)
+            self.assertEqual((a["mode"], a["day"]), ("daily", 3))
+            self.assertFalse(a["victory"])
+        self.assertEqual(games["land"]["cities"], ["Alcolea de Cinca", "Fabara", "Bujaraloz"])
+        self.assertEqual(games["economy"]["cities"], ["Sos del Rey Católico", "Pina de Ebro", "Gurrea de Gállego"])
+        self.assertEqual(games["knowledge"]["cities"], ["Cuarte de Huerva", "Zuera", "Puebla de Albortón"])
+        self.assertEqual(games["culture"]["cities"], ["Zaragoza", "Aínsa-Sobrarbe", "Paracuellos de Jiloca"])
+        self.assertEqual(games["people"]["cities"], ["Zaragoza"] * 3)
+        self.assertEqual(len(got["madrid"]), 5)
+        for regions in got["madrid"]:
+            self.assertEqual(regions, ["13"] * 3)
+        self.assertEqual(got["ceuta"], [1] * 5)  # one land hex: one city
+        self.assertEqual(got["empty"], 0)  # a free game with no city has no community to play in
+
+    def test_handing_over(self):
+        got = run("""
+            const fresh = P.newGame(d, 'daily', ARAGON_DAY);
+            const g = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(g, inAragon('Alcañiz'));
+            const err = P.govern(g, 'people');
+            const code = P.encode(g), r = P.decode(d, code);
+            const saved = P.resumeGame(d, { code, ended: g.turn, day: ARAGON_DAY }, 'daily', ARAGON_DAY).game;
+            const over = scripted();
+            // Handed over in turn 3 with a pick of that turn: the pick stays, the rest is the advisor's.
+            const h = P.newGame(d, 'free');
+            P.found(h, inAragon('Jaca'));
+            P.endTurn(h); P.endTurn(h);
+            const picked = P.frontier(h, 0).at(-1);
+            P.pick(h, 0, picked);
+            P.govern(h, 'land');
+            const hr = P.decode(d, P.encode(h));
+            const pickLog = h.log.find((e) => e.cell === picked);
+            const id = d.id, c3 = P.cellCode, alc = c3(inAragon('Alcañiz')), jaca = c3(inAragon('Jaca'));
+            const tries = {
+              afterG: `P1-${id}-d3-f${alc}g004f${jaca}`,
+              laterTurn: `P1-${id}-d3-f${alc}g004.f${jaca}`,
+              twice: `P1-${id}-d3-f${alc}g004g001`,
+              noCity: `P1-${id}-d3-g000`,
+              style: `P1-${id}-d3-f${alc}g005`,
+            };
+            out({ errors: [P.governError(fresh), P.governError(over), P.governError(g), P.govern(g, 'land'), P.govern(fresh, 'land')],
+                  err, over: g.over, cities: g.cities.length, code, score: P.score(g).total, by: g.governor, at: g.governedAt,
+                  back: [r.error || null, P.score(r.game).total, JSON.stringify([...r.game.held]) === JSON.stringify([...g.held]), P.encode(r.game) === code],
+                  saved: [saved.over, P.score(saved).total, saved.governor],
+                  h: [h.governedAt, P.score(hr.game).total === P.score(h).total, pickLog.picked, pickLog.by ?? null, h.log.filter((e) => !e.picked && e.turn >= 2).every((e) => e.by === 'land'),
+                      h.log.filter((e) => e.turn < 2).every((e) => e.by === undefined)],
+                  rejected: Object.fromEntries(Object.entries(tries).map(([k, c]) => [k, P.decode(d, c).error || null])),
+                  plain: P.decode(d, P.encode(over)).error || null });
+        """)
+        self.assertEqual(got["errors"], ["noCity", "over", "governed", "governed", "noCity"])
+        self.assertIsNone(got["err"])
+        self.assertTrue(got["over"])
+        self.assertEqual(got["cities"], 3)
+        self.assertRegex(got["code"], r"^P1-[0-9a-z]{6}-d3-f[0-9a-z]{3}g004$")
+        self.assertEqual((got["score"], got["by"], got["at"]), (8256, "people", 0))  # E515
+        self.assertEqual(got["back"], [None, 8256, True, True])
+        self.assertEqual(got["saved"], [True, 8256, "people"])
+        self.assertEqual(got["h"], [2, True, True, None, True, True])
+        self.assertEqual(got["rejected"], {k: "illegal" for k in ("afterG", "laterTurn", "twice", "noCity", "style")})
+        self.assertIsNone(got["plain"])  # a P1 code without g decodes as before
+
+    def test_the_log_names_the_advisor(self):
+        got = run("""
+            const out_ = {};
+            for (const key of P.ADVISORS) {
+              const g = P.newGame(d, 'daily', ARAGON_DAY);
+              P.found(g, inAragon('Alcañiz'));
+              P.govern(g, key);
+              out_[key] = [g.log.every((e) => e.by === key), P.logLine(g, g.log[0], LANG)];
+            }
+            // A hex taken where the advisor's measure is nothing (Buendía: all its sections estimated) gets the
+            // default's reason, not a figure of zero.
+            const z = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(z, inAragon('Alcañiz'));
+            P.govern(z, 'land');
+            const zero = { ...z.log[0], cell: d.part.cells.find((c) => d.nameOf(c) === 'Buendía') };
+            out_.zero = [P.STYLES.land(d, [zero.cell]), P.logLine(z, zero, LANG), P.logLine(z, { ...zero, by: undefined }, LANG)];
+            out(out_);
+        """)
+        self.assertEqual(got["land"], [True, "Alcañiz gana un hexágono en Caspe, donde casi el 10 % de los vecinos trabaja en el campo o la "
+                                             "pesca, por orden de Territorio."])
+        self.assertEqual(got["zero"][0], 0)
+        self.assertEqual(got["zero"][1], got["zero"][2])
+        self.assertIn("Economía", got["economy"][1])
+        self.assertIn("Conocimiento", got["knowledge"][1])
+        self.assertIn("Población", got["people"][1])
+        self.assertNotIn("Cultura", got["culture"][1])  # Cultura's hexes keep their patrimonio reasons
+        for key in ("land", "economy", "knowledge", "culture", "people"):
+            self.assertTrue(got[key][0], key)
+
+    def test_copy(self):
+        for lang in ("es", "en"):
+            got = run("""
+                const plain = scripted();
+                const g = P.newGame(d, 'daily', ARAGON_DAY);
+                P.found(g, inAragon('Alcañiz'));
+                P.govern(g, 'land');
+                const totals = [plain, g].flatMap((x) => [P.score(x).total, ...P.advisorGames(x).map((a) => a.score.total)]);
+                const cmp = [...P.comparisonSentences(plain, LANG), ...P.comparisonSentences(g, LANG)];
+                out({ prose: [...P.prose(plain, LANG), ...P.prose(g, LANG), ...P.ADVISORS.map(P.styleSentence)], cmp, totals,
+                      shared: P.prose(plain, LANG, true).length === P.prose(plain, LANG).length - 6,
+                      shares: [P.shareText(plain, P.score(plain), 'URL'), P.shareText(g, P.score(g), 'URL')] });
+            """, lang)
+            for text in got["prose"]:
+                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
+            self.assertEqual(len(got["cmp"]), 12)
+            self.assertTrue(set(got["cmp"]) <= set(got["prose"]))
+            self.assertTrue(got["shared"])  # a shared game is never set beside the advisors
+            for n in got["totals"]:  # the exact totals only in the list
+                for written in (str(n), f"{n:,}".replace(",", "." if lang == "es" else ",")):
+                    self.assertFalse(any(re.search(rf"(?<![\d.,]){re.escape(written)}(?![\d.,])", s) for s in got["cmp"]), (lang, written))
+            plain, gov = got["shares"]
+            for text in got["shares"]:  # no place (E246, A133)
+                self.assertNotRegex(text, r"Zaragoza|Alcañiz|Alcampell|Fraga|Arag")
+            compass = r"(?m)^🧭 (ganas a \d de 5 consejeros|beat \d of 5 advisors)$"
+            self.assertRegex(plain, compass)
+            self.assertRegex(gov, compass)
+            self.assertNotRegex(plain, r"Gobernó|Governed")
+            self.assertRegex(gov, r"(?m)^(Gobernó Territorio desde 2016|Governed by Land from 2016)$")
+
+    def test_the_measures_go_where_each_advisor_says(self):
+        # E512: Territorio, Economía and Conocimiento weigh their part among the residents, so the day-7 game
+        # (Castilla-La Mancha) handed to Territorio from Toledo stays in farm country instead of growing into Madrid,
+        # and the five advisors' own games are five different games.
+        got = run("""
+            const g = P.newGame(d, 'daily', 7);
+            P.found(g, d.part.cells.find((c) => d.nameOf(c) === 'Toledo' && d.regionOf(c) === '08'));
+            P.govern(g, 'land');
+            const ratio = (cells) => P.STYLES.land(d, cells);
+            const day = (n) => { const x = P.newGame(d, 'daily', n); P.found(x, d.part.cells.find((c) => !P.foundError(x, c)));
+              while (!x.over) P.endTurn(x); return P.advisorGames(x).map((a) => a.game.cities.map((c) => c.cell).join()); };
+            out({ madrid: [...P.territory(g)].filter((c) => d.regionOf(c) === '13').length, region: g.region,
+                  measured: P.STYLES.land(d, [d.part.cells.find((c) => d.nameOf(c) === 'Buendía')]),
+                  share: ratio([...P.territory(g)]), spain: ratio(d.part.cells),
+                  distinct: [1, 3, 7, 13, 14].map((n) => new Set(day(n)).size) });
+        """)
+        self.assertEqual(got["region"], "08")
+        self.assertEqual(got["madrid"], 0)
+        self.assertGreater(got["share"], 2 * got["spain"])  # farm country: twice Spain's share of section A or more
+        self.assertEqual(got["measured"], 0)  # Buendía's sections are all estimated (E374): no measure
+        self.assertEqual(got["distinct"], [5] * 5)  # five advisors, five sets of founding sites
+
+    def test_founding_voices(self):
+        # Each advisor says a line once per game, and two cities with one name keep their own voices.
+        got = run("""
+            const docs = P.ADVISORS.map((key) => ({ key, doc: load(`consejeros_${key}`) }));
+            const lines = (g) => P.foundingVoices(docs, g.cities, d.stateOf);
+            const madrid = P.newGame(d, 'daily', 14);
+            P.found(madrid, d.part.cells.find((c) => !P.foundError(madrid, c)));
+            P.govern(madrid, 'people');
+            const day1 = P.newGame(d, 'daily', 1);
+            P.found(day1, d.part.cells.find((c) => !P.foundError(day1, c)));
+            while (!day1.over) P.endTurn(day1);
+            const murcia = P.advisorGames(day1).find((a) => a.key === 'people').game;
+            const vs = [madrid, murcia].map(lines);
+            const one = P.foundingVoices(docs, [madrid.cities[0]], d.stateOf);
+            out({ pairs: vs.map((v) => v.map((x) => `${x.key}|${x.line.id}`)), ks: vs.map((v) => v.map((x) => x.k)),
+                  names: [madrid, murcia].map((g) => g.cities.map((c) => c.name)), first: one.map((x) => x.line.id),
+                  firstAgain: vs[0].filter((x) => x.k === 0).map((x) => x.line.id), none: P.foundingVoices([{ key: 'land', doc: null }], madrid.cities, d.stateOf) });
+        """)
+        self.assertGreater(len(got["pairs"][0]), 5)
+        for pairs in got["pairs"]:
+            self.assertEqual(len(pairs), len(set(pairs)))  # no advisor repeats a line
+        self.assertEqual(sorted(set(got["ks"][0])), [0, 1, 2])  # day 14: every city has its own voices
+        self.assertEqual(got["first"], got["firstAgain"])  # an earlier city's voices do not depend on later ones
+        # Day 1: two cities called Murcia; voices carry the city's index, so the panel heads them apart.
+        self.assertEqual(got["names"][1].count("Murcia"), 2)
+        self.assertEqual(got["ks"][1], sorted(got["ks"][1]))
+        self.assertTrue(set(got["ks"][1]) <= {0, 1, 2})
+        self.assertEqual(got["none"], [])
+
+    def test_ghost_and_stats(self):
+        got = run("""
+            const games = [{ key: 'land', game: 'L' }, { key: 'people', game: 'P' }], rival = { game: 'R' };
+            let s = P.recordResult(undefined, 3, true, true);
+            const again = P.recordResult(s, 3, true, false);
+            s = P.recordResult(s, 4, true);
+            s = P.recordResult(s, 5, false, true);
+            out({ ghost: [P.ghostGame(games, 'people', rival), P.ghostGame(games, null, rival), P.ghostGame(games, 'land', null),
+                          P.ghostGame(games, null, null), P.ghostGame([], 'land', rival)], again: again === s ? null : again, s });
+        """)
+        self.assertEqual(got["ghost"], ["P", "R", "L", None, "R"])  # the advisor's over the passed game; off: the passed one
+        self.assertEqual(got["again"], {"played": 1, "won": 0, "governed": 1, "lastDay": 3})  # once a day
+        self.assertEqual(got["s"], {"played": 3, "won": 1, "governed": 2, "lastDay": 5})  # a governed game never wins
+
+    def test_advisors_are_defined_once(self):
+        found = [f.name for f in GAME.glob("*.js") if re.search(r"\bADVISORS\s*=\s*Object\.freeze", f.read_text())]
+        self.assertEqual(found, ["partida.js"])
+
+
 class RenderingTest(unittest.TestCase):
     def test_no_static_layer_and_no_invalidate(self):
         for f in GAME.glob("partida*.js"):
