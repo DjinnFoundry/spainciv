@@ -8,14 +8,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Añadido
 - **Repoblado por cada 100 ha quemadas.** Una lente de Riesgos, justo detrás de la superficie quemada, da a cada
   provincia las hectáreas de repoblación protectora y productora que declararon las comunidades de 2016 a 2024 por
-  cada 100 que el EFFIS cartografió quemadas allí; en España, 12. La línea de cada provincia dice cuánto se plantó
-  donde ya había bosque, cuánto ardió y qué años no tienen fila en el anuario, que nunca cuentan como cero. Escala
-  logarítmica y color neutro: en Bizkaia y Gipuzkoa, donde casi no arde, la tala para madera lleva la cifra por
-  encima de 3000. La nota dice que compara totales y no si se plantó donde ardió (E576).
+  cada 100 de los incendios que el EFFIS sitúa en ella, contando cada provincia solo los años en que tiene cifra de
+  repoblación; en España, 14. La línea de cada provincia dice cuánto se plantó donde ya había bosque, cuánto ardió
+  esos años y qué años no tienen cifra, que no suman ni lo plantado ni sus incendios. Escala logarítmica y color
+  neutro: en Gipuzkoa (4665) y Bizkaia (1460), donde casi no arde, la tala para madera lleva la cifra por encima de
+  1000. La nota dice que compara totales y no si se plantó donde ardió (E576).
 - **Repoblar el monte en Unciv.** Un trabajador con Minería puede repoblar una sabana, una pradera, una tundra o unas
-  colinas sin bosque: en 10 turnos la casilla vuelve a ser bosque, que en Unciv no vuelve nunca solo. La Civilopedia
-  dice, redondeado, que más del 60 % de lo repoblado en España se planta donde ya hubo bosque y que las plantas secas
-  repuestas ocupan algo más de la mitad de lo repoblado; la página y el README dan las cifras exactas (E577).
+  colinas sin bosque (no de desierto ni de nieve): en 10 turnos la casilla vuelve a ser bosque, que en Unciv no vuelve
+  nunca solo. La Civilopedia dice, redondeado, que más del 60 % de lo repoblado con desglose en España se planta donde
+  ya había bosque y que cada año se reponen las plantas que no arraigaron en más de 1300 ha de monte protector o
+  productor; la página y el README dan las cifras exactas. Talar ese bosque da producción como cualquier otro, y el
+  ciclo se puede repetir (E577).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
@@ -817,7 +820,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Cambiado
 - **La repoblación sale del Anuario de Estadística Forestal, por provincia.** `miteco_repoblaciones` lee los nueve
   libros de 2016 a 2024 en lugar de las tablas resumen por comunidad; cada año es la suma de sus provincias. El
-  después del incendio de Unciv pasa a 2016-2024: 101.670 ha repobladas frente a 883.066 quemadas (A276, E578, F238).
+  después del incendio de Unciv pasa a 2016-2024: 101.670 ha repobladas frente a 883.066 quemadas, y su tabla dice
+  cuántas provincias tienen cifra cada año (27 de 50 en 2016) (A276, E578, F238).
 - **«Residencial, comercial, industrial» abre con la mezcla.** Cada hexágono lleva los colores de los tres usos mezclados según cuántas veces su parte es la de España, con un triángulo en el panel que enseña cada mezcla, dónde cae España y dónde el hexágono señalado. «Qué destaca» sigue como segunda vista (A187).
 - **Las pestañas del juego caben.** «3 ciudades» / «3 cities», y el Álbum sin el contador en la pestaña, que ya lo dice su panel: las seis caben sin desplazarse de 320 px a escritorio, en castellano y en inglés.
 - **Agustina de Aragón cita su memorial.** «¡Animo Artilleros, que aquí hay mugeres cuando no podáis más!», de su memorial a la Junta Suprema Central (Sevilla, 1809), con el mismo formato que María Pita y el Gran Capitán (A186).

@@ -525,14 +525,17 @@ causa», and the red, roe and fallow deer hunted place the Unciv Deer (below). D
 
 The lens «Repoblado por cada 100 ha quemadas» / "Planted per 100 ha burnt" (`repoblacion`, hazards group, right after
 «Superficie quemada»; `pipeline/build/spain_repoblacion.py`) gives each province the hectares of protective and
-productive planting the communities reported to MITECO (`miteco_repoblaciones`) per 100 ha EFFIS mapped burnt on its
-hexes, over the years both cover (2016-2024). Farmland afforestation is left out, as in the Unciv aftermath. One value
-per province on a log scale with a neutral colour: where little burns, felling and replanting for timber put the
-Basque provinces above 1,000. A year without a row adds nothing and the province's tooltip line names it, with the
-hectares planted, those on land that was already forest (segunda repoblación) and those burnt; a province with no row
-in any year, or nothing burnt (Ceuta, Melilla), shows «Sin cifra en el anuario». The note says it compares totals: it
-does not say whether the planting was where the fire was, nor whether it took. It gives no expedition cards and no
-daily-game clue. DECISIONS E576, F238, F239.
+productive planting the communities reported to MITECO (`miteco_repoblaciones`) per 100 ha of the fires EFFIS places
+in the province, over the years both cover (2016-2024), each province only in its years with a planting figure: a year
+without one adds neither the planting nor that year's fires. Farmland afforestation is left out, as in the Unciv
+aftermath. One value per province on a log scale with a neutral colour: where little burns, felling and replanting for
+timber put the Basque provinces above 1,000 (Gipuzkoa 4665, Bizkaia 1460). The province's tooltip line gives the
+hectares planted, those on land that was already forest (segunda repoblación) and those burnt in its years, and names
+the years without a figure; Toledo, whose only rows (2021-2022) are zeros, shows 0 and says so; a province with no
+figure in any year, or nothing burnt (Ceuta, Melilla), shows «Sin cifra en el anuario». Spain's figure, 14, sums the
+same province-years, so it is not the Unciv aftermath's 12 (all of Spain's planting over all of its fires). The note
+says it compares totals: it does not say whether the planting was where the fire was, nor whether it took. It gives
+no expedition cards and no daily-game clue. DECISIONS E576, F238, F239.
 
 ## Since your last visit
 
@@ -800,11 +803,13 @@ validates with no warning; a city founded next to an Olives tile cannot build th
 Calendar, not until the olives have a plantation; then it can, and once built the civilization has 1 Olive Oil.
 
 Replant forest («Repoblar el monte», `pipeline/build/spain_unciv_repoblar.py`, E577): a worker's improvement, with
-Mining, on plains, grassland, tundra or hills without a feature, that takes 10 turns and leaves the tile with Forest
+Mining, on plains, grassland, tundra or hills without a feature (not desert or snow hills), that takes 10 turns and leaves the tile with Forest
 and no improvement (Unciv's `OneTimeChangeTerrain`, triggered when the improvement is built). In vanilla Unciv a felled
-forest never comes back. Its Civilopedia gives, rounded, the share of Spain's planting that goes where there was forest
-before and the area of dead plants replaced against the area planted (Anuario de Estadística Forestal, the lens's
-years); turns, technology and the forest appearing when the work ends are conventions.
+forest never comes back. Its Civilopedia gives, rounded, the share of Spain's planting split by type that goes where
+there was forest (several communities report all of theirs as one type) and the yearly area of plants replaced on
+protective and productive planting (reposición de marras, of that year's planting or an earlier one; Anuario de
+Estadística Forestal, the lens's years); turns, technology and the forest appearing when the work ends are
+conventions, and so is the loop it allows: felling the replanted forest gives production like any forest.
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
 `pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,

@@ -2868,9 +2868,11 @@ The lens `repoblacion` (`pipeline/build/spain_repoblacion.py`, DECISIONS E576) i
 `wildfires` in the hazards group: `values_by: "state"` and `labels_by: "state"` (one value and one tooltip line per
 province, `names`), `format: "float"`, `decimals` 2, `whole_from` 10, `scale: "log"`, `higher_is: "neutral"`, source
 `miteco_repoblaciones` with `also_sources: ["effis_incendios"]`, `null_label`, `note`, `touch_details`, and `national`
-(basis `source`: Spain's planting over Spain's burnt hexes). The value is Σ (protective + productive) over the years
-with a planting row ÷ Σ EFFIS hectares on the province's land hexes (`spain_daily.burnt_cells`) × 100, over the years
-both interims cover; null without a row in any year or with nothing burnt. `check(web_dir)` rebuilds the lens from the
+(basis `source`: the sum of planting over the sum of burnt, over every province-year with a planting figure; it is
+not the Unciv aftermath's all-Spain figure). The value is Σ (protective + productive) over the years the province has
+a planting figure ÷ Σ the area of the EFFIS fires EFFIS places in the province in those same years
+(`effis.province_code`, islands to their province) × 100, within the years both interims cover; 0 when its rows say 0
+planted; null without a planting figure in any year or with nothing burnt in its years. `check(web_dir)` rebuilds the lens from the
 interims and fails when it is missing, not right after `wildfires`, its province values, note or `national` differ, or
 fewer than 45 provinces have a value.
 
@@ -3076,7 +3078,9 @@ weights give them when the mod is packaged. The numbers above are those of the c
  "ai_weights": {"natural": 1767, "productive": 43, "protective": 0},       // unciv_events.weights_for(odds)
  "by_year": [{"year", "burnt_ha", "total_ha", "protective_ha", "productive_ha", "farmland_ha",
               "unreported": [INE codes of the communities without any figure],
-              "no_split": [INE codes of those without first and second planting apart], "rows_minus_total"?: {…}}, …],
+              "no_split": [INE codes of those without first and second planting apart], "rows_minus_total"?: {…},
+              "provinces_with_figure": 27}, …],                 // of "provinces" (50): the page's last column
+ "provinces": 50,
  "texts": {"name", "event", "productive", "protective", "natural", "ready", "forest_name", "forest_event", "cut",
            "enjoy", "pedia"}}
 ```
@@ -3115,14 +3119,19 @@ E367) are the modules' constants. The mod's `TileResources.json` adds ten hidden
 
 Interim `miteco_repoblaciones` (DECISIONS A276, F238): `{"updated": "2026-11-26", "updated_by_year": {"2016":
 "2023-03-29", …}, "years": {"2016": {"protective_ha", "productive_ha", "farmland_ha", "total_ha", "second_ha",
-"first_ha", "replacement_ha", "unreported": [INE community codes], "no_split": [INE community codes], "notes": [the
-sheet's notes], "rows_minus_total"?: {column: ha}}, …}, "provinces": {"2016": {"<INE province>": {"protective_ha",
-"productive_ha", "farmland_ha", "total_ha", "second_ha", "first_ha", "replacement_ha"} | null, …}, …}}`, 2016-2024.
+"first_ha", "replacement_ha", "replacement_forest_ha", "unreported": [INE community codes], "unreported_provinces":
+[INE province codes], "no_split": [INE community codes], "notes": [the sheet's notes], "rows_minus_total"?: {column:
+ha}, "row_total_off"?: {"<INE province>": ha}}, …}, "provinces": {"2016": {"<INE province>": {"protective_ha",
+"productive_ha", "farmland_ha", "total_ha", "second_ha", "first_ha", "replacement_ha", "replacement_forest_ha"} |
+null, …}, …}}`, 2016-2024. `replacement_ha` is the marras table's total, `replacement_forest_ha` its protective plus
+productive columns (without the marras on farmland afforestation).
 Spain's figures are the sums of the province rows; `second_ha` and `first_ha` sum the provinces with the split, and
 `no_split` names the communities of those without it (País Vasco 2024). A province is null for an empty planting row
 and no marras figure, absent when it has no row; one with only a marras row has the planting keys null.
-`unreported` lists the communities with no province with a planting figure (Ceuta and Melilla never).
-`rows_minus_total` only in the years of `EXPLAINED` (2020, 2023). Interim `fiestas_interes_turistico` also has `promotions`:
+`unreported` lists the communities with no province with a planting figure (Ceuta and Melilla never),
+`unreported_provinces` every province without one (no row, an empty row or marras only). `rows_minus_total` only in
+the years of `EXPLAINED` (2020, 2023); `row_total_off` only for the rows of `ROWS_EXPLAINED` (2021 Asturias, whose
+total is 1,133.28 ha more than its parts). Interim `fiestas_interes_turistico` also has `promotions`:
 `[{name, national_year, international_year}]`.
 
 `summary.buildable_wonders` (`pipeline/build/spain_unciv_wonders.py`, DECISIONS E259-E261), one entry per monument,
@@ -3147,10 +3156,11 @@ E428): `{"campaign": "2024/25", "oil_t": 1421096.8, "top_province": "23", "top_o
 Buildings.json text and the translation key).
 
 `summary.replant` (`pipeline/build/spain_unciv_repoblar.py`, E577), over the years of the lens `repoblacion`:
-`{"name": Text, "years": [2016, 2024], "second_ha": 61123, "first_ha": 38432, "planted_ha": 118230,
-"replacement_ha": 63223, "turns": 10, "tech": "Mining", "terrains": ["Plains", "Grassland", "Tundra", "Hill"],
-"pedia": [Text]}`: MITECO's sums of second and first planting (the provinces with the split), of all the area planted
-(`total_ha`, farmland included) and of reposición de marras, rounded; the improvement's Civilopedia lines (English is
+`{"name": Text, "years": [2016, 2024], "second_ha": 61123, "first_ha": 38432, "planted_ha": 101670,
+"replacement_ha": 12054, "turns": 10, "tech": "Mining", "terrains": ["Plains", "Grassland", "Tundra", "Hill"],
+"pedia": [Text]}`: MITECO's sums of second and first planting (the provinces with the split), of protective plus
+productive planting (the lens's and the aftermath's base) and of reposición de marras on protective and productive
+planting (`replacement_forest_ha`), rounded; the improvement's Civilopedia lines (English is
 the TileImprovements.json text and the translation key). The mod's `jsons/TileImprovements.json` holds that one
 improvement, and `Images/ImprovementIcons/Replant forest.png` its icon.
 
