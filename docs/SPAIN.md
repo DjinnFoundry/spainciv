@@ -213,6 +213,8 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `nasa_firms_viirs` | NASA FIRMS yearly country files of VIIRS 375 m active fires (`data/country/{sensor}/{year}/{sensor}_{year}_Spain.csv`, no key): Suomi NPP 2016-2025 and NOAA-20 2018-2025, standard processing, type-0 detections only | NASA full and open data sharing, as is; the acknowledgement NASA asks for is in the credit | Wildfires day by day (`incendios_dia.json`): the detections inside the final EFFIS perimeter of each fire of 10,000 ha or more, day by day and pass by pass (DECISIONS E278-E281, A95, F115, F116) |
 | `caminos_santiago` | FEAACS «Rutas de Caminos de Santiago 2020-2026», served by IGN's Camino de Santiago WMS: one GetMap of the layer `camino_frances` as GeoJSON (`application/json;type=geojson`, CRS:84, box lon -9..0, lat 42..43.5, WIDTH=8192, about 100 m a pixel), 86 stage lines, 97 kB; and the FEAACS page of each of the 33 main stages (`url_info`), for its km and its table of towns | CC BY 4.0; credited with the CNIG's Tipo 3 formula «Obra derivada de Rutas de Caminos de Santiago 2020-2026 CC-BY 4.0 FEAACS» | The game's Camino tab: the 33 main stages of the Camino Francés, their names, km and FEAACS pages (DECISIONS E405, F156) |
 | `osm_fuentes` | OpenStreetMap via Overpass: one pinned query for `amenity=drinking_water` and `drinking_water=yes` in the box lat 42.2..43.2, lon -8.6..-1.2 (the Camino Francés, stage 1's French km included), as TSV, 9,718 rows on 3 December 2026; 9,545 kept: water points only (drinking fountains, and fountains, water points, taps, wells and springs marked drinkable), without camp sites, rest areas, toilets, shelters, troughs, or points not drinkable, private, for customers, by permit or disused | ODbL 1.0, «© colaboradores de OpenStreetMap» | The Camino tab's «Andar en agosto»: the fountains within 250 m of each stage (DECISIONS E527, F212) |
+| `csn_radon` | Consejo de Seguridad Nuclear, «Mapa del potencial de radón de España» (2017): the zip «Descargar datos como shapefile para ArcGIS», which holds a File Geodatabase read in memory by `core.filegdb` (A385); csn.es needs the bundled HARICA root; pinned SHA-256 | CSN legal notice: published data may be reproduced intact citing the source (Ley 37/2007, RD 1495/2011); credit «Mapa del Potencial de Radón de España CSN, 2017» | «Radón en casa» lens (DECISIONS F295, E696) |
+| `cte_radon` | BOE, Real Decreto 732/2019 (BOE-A-2019-18528), CTE DB HS 6, Apéndice B: the municipalities of zones I and II, from the decree's XML; pinned SHA-256 | Legal text (LPI art. 13), BOE reuse terms, citing «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» | «Radón en casa» tooltip: the CTE zone of each municipality (DECISIONS F295, A387) |
 
 The two monthly sources gain a month every month: `fetch sepe_paro --country es --force` (the current year's CSV) and
 `fetch ss_afiliados_municipios --country es --force` (the index pages; each new workbook downloads once), then
@@ -749,6 +751,23 @@ exact PGA, the province's minimum, median and maximum, the dwellings of each ban
 the credits and the fixed line that adding or crossing the two measures does not give a house's risk. Links:
 `#lens=sismo`, `#lens=viviendas_antes&sismo_corte=1961`. Nothing feeds the daily game, the Unciv mod or the advisors
 (E575). DECISIONS A272-A274, E572-E575, F236-F237.
+
+## Radon at home
+
+The lens «Radón en casa» / "Radon at home" (`radon`, hazards group, after «Delito que más destaca»;
+`pipeline/build/spain_radon.py`) paints each land hex with one of the CSN's five classes of radon potential: under 100,
+101-200, 201-300, 301-400 and over 400 Bq/m³, the level that one building in ten exceeds on the ground or first floor.
+The CSN's 2017 map is an estimate by zones, made from measurements in homes, the MARNA gamma map and the
+lithostratigraphic map; the note says so in one line and the description quotes the CSN's own warning that it never
+replaces measuring a home, with an ISO 17025 accredited laboratory. A hex takes the class that covers most of its land
+(km² on the map; on a tie the higher). The tooltip gives the classes present, rounded to tens of percent (under 5 %
+left out), then the hex's municipalities that the building code (CTE DB HS 6, RD 732/2019) lists in zone I or II, by
+residents on the hex; zone II is what the CSN's IS-47 (2025) calls priority action. The two measures stay side by side:
+the CTE looks at the built-up area over 300 Bq/m³, the lens at the land, so a hex's colour can differ from its
+municipality's zone. The Canaries come in the CSN file as an inset beside the peninsula; `csn_radon` moves them back
+by a measured shift (E696). Link: `#lens=radon`. Nothing feeds the daily game, the Unciv mod or the advisors (E695).
+DECISIONS A385-A387, E695-E697, F295.
+
 ## Planted per 100 ha burnt
 
 The lens «Repoblado por cada 100 ha quemadas» / "Planted per 100 ha burnt" (`repoblacion`, hazards group, right after
