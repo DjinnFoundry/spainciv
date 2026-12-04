@@ -216,7 +216,7 @@ BIAS_TERRAINS = ("Coast", "Hill", "Mountain", "Forest", "Marsh", "Grassland", "P
 UNIQUE_MIN_TILES = 2
 # Resources the unique never goes to: the deer, one tile in each province past a convention's cut-off (E448), would
 # turn that convention into a community's mark (Castilla-La Mancha holds 3 of the 5 and would trade its wine for them).
-# The wind, the sun and the spa waters (A314, A315) are placed last on whatever is left, and would be a convention's
+# The wind, the sun and the spa waters (A314) are placed last on whatever is left, and would be a convention's
 # mark too.
 NOT_UNIQUE = {caza.RESOURCE, renovables.WIND, renovables.SUN, balnearios.SPA_WATERS}
 # Editorial picks over the rule (E90): what anyone expects of these communities, each on tiles the community holds
@@ -657,7 +657,7 @@ def build() -> None:
     deer_placed, deer_unplaced = place_census_areas({caza.RESOURCE: deer}, grid, tiles)
     placed.update(deer_placed)
     unplaced.update(deer_unplaced)
-    # The spa waters, then the wind and the sun, on the tiles still free (A314, A315).
+    # The spa waters, then the wind and the sun, on the tiles still free (A314).
     spa_doc = load_web("balnearios.json")
     spa_placed, spa_unplaced = place_points(balnearios.SPA_WATERS, balnearios.points(spa_doc, fine), grid, tiles)
     placed[balnearios.SPA_WATERS] += spa_placed

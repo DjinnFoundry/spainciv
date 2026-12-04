@@ -1,5 +1,5 @@
 """The wind, the sun and the spa waters on the Unciv map (build/spain_unciv_renovables.py, A314;
-build/spain_unciv_balnearios.py, A315): where they go, the zoning rule, the resources and improvements as Unciv reads
+build/spain_unciv_balnearios.py, A314): where they go, the zoning rule, the resources and improvements as Unciv reads
 them, their names, texts and icons, check(), and the built map."""
 
 import json

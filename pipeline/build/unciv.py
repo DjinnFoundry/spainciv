@@ -129,7 +129,7 @@ MOD_RESOURCES = {
     },
 }
 # Spain's olives and olive oil (spain_unciv_almazara, A157, E428), the wind and the sun (spain_unciv_renovables, A314)
-# and the spa waters (spain_unciv_balnearios, A315) are mod resources too. A resource without terrain (made only by a
+# and the spa waters (spain_unciv_balnearios, A314) are mod resources too. A resource without terrain (made only by a
 # building) gets an empty set. They are merged here, at import, so every module that reads MOD_RESOURCES or RESOURCES
 # (spain_unciv, play.py, without_mod) sees the same mod whatever it imported first.
 MOD_RESOURCES |= OLIVE_RESOURCES | RENEWABLE_RESOURCES | SPA_RESOURCES

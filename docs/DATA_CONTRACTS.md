@@ -3778,7 +3778,7 @@ the chance `clip(round(base × ratio), min, max)` worked out from it; a communit
 `{"wind" | "sun": {"times": 1.25 | 1.1, "spain_mean", "cutoff", "above" (tiles at or over the cut-off),
 "dropped_by_zoning" (of those, half or more of their zoned points in «máxima»), "tiles" (placed), "max_zoned": 0.5,
 "tech", "zoning_spain_pct", "resource": Text, "improvement": Text, "pedia": [Text]}}`. `summary.spas`
-(`spain_unciv_balnearios`, A315), from `balnearios.json`: `{"boe", "published", "spas": 76, "placed", "joined" (next to
+(`spain_unciv_balnearios`, A314), from `balnearios.json`: `{"boe", "published", "spas": 76, "placed", "joined" (next to
 one already placed), "unplaced", "tech": "Construction", "resource": Text, "improvement": Text, "pedia": [Text]}`.
 
 `summary.great_people` (`spain_unciv_personajes.summary`, A315), from the interim `wikidata_personajes`,

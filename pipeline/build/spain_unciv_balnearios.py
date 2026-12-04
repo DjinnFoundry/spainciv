@@ -1,4 +1,4 @@
-"""Spa waters on the Unciv map (DECISIONS A315): a mod luxury, «Aguas de balneario» / "Spa Waters", where the spas of
+"""Spa waters on the Unciv map (DECISIONS A314): a mod luxury, «Aguas de balneario» / "Spa Waters", where the spas of
 the Imserso Thermal Programme are, and the improvement that works it, «Balneario» / "Thermal Spa". unciv.py merges
 MOD_RESOURCES into its own; spain_unciv.py places it (`points`, then spain_unciv.place_points) and writes
 summary.spas; pipeline/play.py writes the improvement, the icons and the translations (MOD_FEATURES). No build(): a
