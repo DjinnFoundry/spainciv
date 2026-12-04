@@ -3145,6 +3145,16 @@ the Civilopedia lines as Text.
 "tech": "Scientific Theory", "cost_standard": 300, "growth_pct": 10, "year": "2025-26", "avance": bool, "nation_0_2",
 "age_lt1", "age_2" (Spain's rates, %), "top": {"code", "value"} (the community with the highest 0-2 rate), "pedia":
 [Text…]}`, from the `educabase_escolarizacion` interim.
+`summary.laws` (`pipeline/build/spain_unciv_leyes.py`, A358-A360, E668-E670) = `{"branch": "Gaceta de Madrid", "era":
+"Industrial era", "priorities": {victory: 5}, "opener": [unique], "complete": [unique], "branch_pedia": [Text…],
+"retrieved": "YYYY-MM-DD", "laws": [{"id", "name": Text, "boe", "title" (Spanish, verbatim, stored once), "number",
+"published", "signed" | null, "in_force": bool, "updated" | null, "doc_url", "consolidated_url" | null, "era",
+"uniques": [unique], "row", "column", "effect": Text, "pedia": [Text…]}]}`, from the `boe_leyes` interim
+(`pipeline/sources/es/boe_leyes.py`): `{"retrieved", "cutoff": "1978-12-29", "laws": [{"id", "boe", "name": {es, en},
+"title", "gazette": "Gaceta de Madrid", "number", "published", "pages": [first, last], "department" | null, "doc_url",
+"pdf_url", "consolidated": null | {"signed", "in_force", "updated", "url", "eli"}}]}`. `in_force` is true when the
+API's `estatus_derogacion`, `estatus_anulacion` and `vigencia_agotada` are all "N"; `consolidated` is null when the
+API answers 404, which makes no claim either way.
 
 ### incendios_dia.json (lazy, Spain)
 
