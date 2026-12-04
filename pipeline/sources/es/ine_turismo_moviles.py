@@ -172,5 +172,5 @@ class IneTurismoMoviles(Source):
             months[comp][m - 1] = parse(json.loads((self.raw_dir / name).read_text(encoding="utf-8")), YEAR, m)
             names.append(name)
         body = assemble(months, padron_codes(YEAR), YEAR)
-        return {"vintage": f"INE, medición del turismo a partir de teléfonos móviles, {YEAR}", "_files": names,
+        return {"vintage": f"INE, turismo medido con teléfonos móviles, {YEAR}", "_files": names,
                 "tables": {comp: PAGE.format(table=t) for comp, (t, _) in TABLES.items()}, **body}

@@ -527,6 +527,21 @@ of its raids and then its towers, null at sea. A raid is in `labels` only, never
 |---|---|---|---|---|
 | `torres` | `category` | watchtowers | `linear` | each tower at its point nearest the sea, on that hex or the land hex beside it (`shore_cell`); a coastal tower without a land hex (Formentera, Cádiz) is counted in the interim's figures and left off the map |
 
+**Spain's tourists per resident lens** (`turistas`, group `life`, right after `tourist_homes`;
+`pipeline/build/spain_turistas.py`, DECISIONS E689, E691; source `ine_turismo_moviles`, F293, with `ine_padron`).
+`values`: the tourist trips of 2025 (residents of Spain from another province plus foreign visitors, both by municipality
+of main destination) per Padrón resident, on each hex the twelve months of `turistas.json` over its residents (the
+population-weighted mean of its municipalities, the rule of `tourist_homes`), two decimals; null where a hex has no
+residents. `national`: INE's national totals of the year ÷ Spain's Padrón (`national_basis: "source"`). `units`:
+municipality (each municipality's trips of the year ÷ its residents), so expeditions rank municipalities. `format:
+"float"`, `decimals: 1`, `scale: "log"` (percentile domain), `higher_is: "neutral"`, icon `l-tourist-homes`, emoji 🧭, a
+`description` and `note` that say a trip is not a person and that trips inside one province are not counted. The browser
+adds `turistas_mes` after it (`web/js/ext/turistas`, turistas.json).
+
+| id | format | unit | scale | notes |
+|---|---|---|---|---|
+| `turistas` | `float` | tourist trips a year per resident | `log` | a hidden cell (under 30) counts 0; the lens equals Σ12 of turistas.json ÷ its residents (`check` fails beyond 0.006) |
+
 **Spain's land classification lenses** (group `land`; `pipeline/build/spain_zoning.py`, DECISIONS E275–E276; source
 `siu_clases_suelo`, F114). The SIU polygons are shared among the hexes by area (`geo.polygon_cells`, A94, step
 0.25 km); a hex's share is Σ km² of the class ÷ Σ km² classified, and it has one only when the SIU classifies at least
@@ -3649,6 +3664,46 @@ Interim. `ine_matrimonios.json` keeps, beside the annual `nation`, `provinces`, 
 year in which no geography or form lacks a month, the twelve months add up to the year's `Total` row and civil plus
 religious is the total in every month. A year that fails is skipped and named in `process()`'s output; with none,
 `months` is null and `bodas.json` is not written. The annual figures never depend on it (F226).
+
+### turistas.json (lazy, Spain)
+
+Built inside `pipeline/build/spain.py` by its helper `pipeline/build/spain_turistas.py` (`COUNTRIES = ("es",)`) from
+`ine_turismo_moviles` (tables 53464 and 52048, F293). Read by «Turistas del mes» and its panel «Turistas de cada mes»
+(`web/js/ext/turistas`) the first time the panel opens; a map without the file (the US) never asks for it, and a map
+without the lens `turistas` does not install the extension. About 730 kB (budget 1 MB), plus `turistas.en.json` with
+the English vintage and notes. Counts and residents only: the ratio a month and tab paints is computed in
+`web/js/ext/turistas/model.js` alone (A379).
+
+```jsonc
+{
+  "version": 1, "source": "ine_turismo_moviles", "vintage": Text, "year": 2025, "padron_year": 2025,
+  "tables": {"domestic": "https://www.ine.es/jaxiT3/Tabla.htm?t=53464", "foreign": "https://www.ine.es/jaxiT3/Tabla.htm?t=52048"},
+  "days": [31, 28, …],                    // the year's months
+  "easter_month": 4,                      // fiesta_days.easter(year)
+  "cells": [int],                         // land hexes with Padrón residents, ascending (5,843)
+  "residents": [float × cells],           // hex_totals' residents, one decimal
+  "domestic": [[number × cells] × 12],    // trips of residents from another province: one decimal under 100, whole above
+  "foreign": [[number × cells] × 12],     // trips of foreign visitors, the same rounding
+  "nation": {"domestic": [int × 12], "foreign": [int × 12]},   // INE's national figures
+  "hidden": {"domestic": [int × 12], "foreign": [int × 12]},   // nation − Σ municipalities (cells INE hides)
+  "floor": 1000,                          // spain_expediciones.FLOOR: residents a municipality needs for `top`
+  "domain": [lo, hi],                     // log scale for every month and tab: 1st-99th percentile, 1-2-5 steps (E690)
+  "top": {"all" | "domestic" | "foreign": [[{"code", "name", "province", "residents", "domestic", "foreign",
+          "cells": [int]} × ≤5] × 12]},  // most trips per resident of the month and tab, ties by name
+  "notes": {"interprovincial", "main_destination", "month_end", "phones", "hidden", "weights", "domain", "border": Text}
+}
+```
+
+`check()` fails on: cells that are not ascending land hexes; `residents` that are not one positive figure per cell;
+`days` that are not the year's; a component that is not twelve months of every cell; the hexes of a month that differ
+from its municipalities (`nation − hidden`) by more than 0.5 %; a `domain` that is not 0 < lo < hi; a top list longer
+than five, unsorted or under the floor; the lens `turistas` off the file's twelve months by more than 0.006 on a hex;
+a file over 1 MB.
+
+Interim. `ine_turismo_moviles.json` = `{"year": 2025, "stage": {"domestic"|"foreign": [stage × 12]}, "nation": {…: [int
+× 12]}, "hidden": {…: [int × 12]}, "municipalities": {code: {"domestic": [int × 12], "foreign": [int × 12]}},
+"tables": {…: url}}`, from 24 raw files `{table}_{YYYYMM}.json` (one Tempus request each). A municipality with no figure
+in a month has 0; one that never appears is left out (and counts 0 on the map).
 
 ## unciv.json (Spain)
 
