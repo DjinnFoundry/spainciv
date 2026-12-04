@@ -186,12 +186,17 @@ def ordinal(n: int) -> str:
     return f"{n}{suffix}"
 
 
+def century_text(year: int) -> Text:
+    """The century of a year as each language writes it: «siglo XIV» / "14th century"."""
+    c = century(year)
+    return tr(f"siglo {roman(c)}", f"{ordinal(c)} century")
+
+
 def date_text(inception: dict) -> Text:
     """A Wikidata date as each language writes it: a century ("siglo II" / "2nd century") or a year ("1882")."""
     years_of(inception)  # a precision we write
     if inception["precision"] == CENTURY:
-        c = century(inception["year"])
-        return tr(f"siglo {roman(c)}", f"{ordinal(c)} century")
+        return century_text(inception["year"])
     return tr(str(inception["year"]), str(inception["year"]))
 
 

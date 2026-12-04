@@ -32,6 +32,8 @@ td.n { white-space: nowrap; }
 main code { overflow-wrap: anywhere; }
 .scroll { overflow-x: auto; }
 caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink-dim); padding-bottom: 6px; }
+details { margin: 12px 0; }
+summary { cursor: pointer; color: var(--gold); }
 @media (max-width: 480px) { th, td { padding: 6px 4px; } }
   </style>
 </head>
@@ -404,6 +406,12 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       guardada aguanta.</li>
     <li><b>$btn_drought_plant</b>: desde la Era Industrial y con alguna ciudad en la costa; cuesta $drought_plant_cost
       de oro y cubre esta sequía y la siguiente.</li>
+    <li><b>$btn_drought_rogation</b>: pagas cultura, $drought_rogation_cost_1 antes de la Edad Media,
+      $drought_rogation_cost_2 desde la Edad Media hasta la Era Industrial y $drought_rogation_cost_3 desde la Era
+      Industrial, multiplicado según la velocidad de la partida. Sale de la cultura que llevas guardada para la próxima
+      política. Solo aparece si tienes más cultura que eso y no te queda una desaladora. Cuando llega la sequía, llueve
+      a tiempo un $drought_rain % de las veces y tus ciudades comen como siempre; si no llueve, es como haber
+      esperado.</li>
     <li><b>$btn_drought_wait</b>: gratis. Si llega la sequía sin nada preparado, −$drought_penalty % de comida en todas
       tus ciudades durante $drought_penalty_turns turnos.</li>
   </ul>
@@ -418,6 +426,22 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
     <tr><th>Terreno</th><th class=n>Casillas españolas</th><th class=n>Años con alerta (por mil)</th></tr>
     $drought_rows
   </table></div>
+  <p>La rogativa: cuando no llovía, las ciudades sacaban en procesión a su patrón, a su Virgen o una
+  reliquia para pedir lluvia (rogativa <i>pro pluvia</i>). La base de datos INPRO (Domínguez-Castro y otros, de la
+  Universidad de Zaragoza, el CSIC y otros centros, <a href="https://doi.org/10.1038/s41597-021-00952-5"><i>Scientific Data</i>, 2021</a>;
+  <a href="https://doi.org/10.6084/m9.figshare.14054246.v1">datos con licencia CC0</a>) reúne las rogativas
+  por lluvia que los historiadores han encontrado en archivos. En España tiene $rogation_records registros
+  de $rogation_places lugares, de $rogation_from a $rogation_to. Cuántos tiene cada lugar depende de qué archivos se
+  han estudiado, no de dónde hubo más sequía. Los climatólogos usan esas fechas para saber cuándo hubo sequía antes
+  de los pluviómetros, como en Extremadura (<a href="https://doi.org/10.3390/atmos11030282">Bravo-Paredes y otros,
+  2020</a>) o en Orihuela (<a href="https://doi.org/10.14198/ingeo2000.23.09">Zamora Pastor, 2000</a>).</p>
+  <details>
+    <summary>Los $rogation_top lugares de España con más rogativas en INPRO</summary>
+    <div class="scroll"><table>
+      <tr><th>Lugar</th><th>Provincia</th><th class=n>Registros</th></tr>
+      $rogation_rows
+    </table></div>
+  </details>
   <p>Lo que es del juego:</p>
   <ul>
     <li>Convención: la probabilidad de aviso de cada turno es la proporción de años con alerta, pero un turno no es un
@@ -430,15 +454,28 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       españolas de ese terreno, y la probabilidad de aviso de cada turno es la media de tus casillas de tierra. Unciv
       solo admite porcentajes enteros: va en $drought_bands tramos de un 1&nbsp;%.</li>
     <li>Convención: la sequía llega $drought_turns turnos después del aviso, el castigo y los precios. Mientras una
-      sequía está avisada o en curso no llega otro aviso. Si puede pagar, la IA paga $fire_ai de cada $fire_ai_of
-      veces.</li>
+      sequía está avisada o en curso no llega otro aviso.</li>
+    <li>Convención: el precio en cultura de la rogativa y su probabilidad de lluvia, un $drought_rain %, son del juego.
+      INPRO dice cuándo se hicieron las rogativas, no si llovió después. La rogativa no cambia cada cuánto llegan las
+      sequías: si llueve, cuenta como una sequía preparada; si no, como una sin preparar.</li>
+    <li>Convención: la IA elige al azar entre lo que puede pagar, y el embalse y la desaladora pesan un
+      $drought_ai_extra % más que la rogativa o esperar. Con la rogativa a su alcance paga el embalse menos a
+      menudo, y la sequía la encuentra preparada un $drought_ai_prepared_rogation de las veces en vez de un
+      $drought_ai_prepared.</li>
   </ul>
+  <div class="scroll"><table>
+    <caption>Cuántas veces elige la IA cada opción del aviso según lo que puede pagar, sin desaladora en reserva, y
+      cuántas sequías la encuentran preparada.</caption>
+    <tr><th>Puede pagar</th><th class=n>Embalse</th><th class=n>Desaladora</th><th class=n>Rogativa</th>
+      <th class=n>Esperar</th><th class=n>Preparada</th></tr>
+    $drought_ai_rows
+  </table></div>
 
   <h2>Créditos</h2>
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, el IGME, el INE y el Ministerio de Agricultura; Estatutos de Autonomía en el BOE; los incendios, del
   EFFIS (Copernicus); las repoblaciones, las vías pecuarias y los escenarios de sequía, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
-  Estado de Turismo y de las comunidades autónomas. El mod se publica con licencia CC BY 4.0.
+  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0). El mod se publica con licencia CC BY 4.0.
   Unciv es de Yair Morgenstern y sus colaboradores (MPL 2.0).</p>
 </main>
 </body>

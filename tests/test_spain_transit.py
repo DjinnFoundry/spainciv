@@ -183,6 +183,14 @@ class StationsTest(unittest.TestCase):
         self.assertFalse(st.in_spain(spain, 100.8, 50))
         self.assertFalse(st.in_spain(spain, 300, 50))
 
+    def test_the_holder_is_the_municipality_or_the_nearest_within_the_tolerance(self):
+        # two municipalities 0.6 km apart: a point between them belongs to the nearer one
+        spain = ShapeIndex([Shape([[(0, 0), (10, 0), (10, 10), (0, 10)]]), Shape([[(10.6, 0), (20, 0), (20, 10), (10.6, 10)]])])
+        self.assertEqual(st.spain_holder(spain, 5, 5), 0)
+        self.assertEqual(st.spain_holder(spain, 10.2, 5), 0)
+        self.assertEqual(st.spain_holder(spain, 10.4, 5), 1)
+        self.assertEqual(st.spain_holder(spain, -0.6, 5), -1)
+
     def test_cut_lines(self):
         stops = {"G": ["La Garriga", 2.28, 41.68], "V": ["Vic", 2.25, 41.93], "T": ["La Tor de Querol-Enveig", 1.88, 42.46],
                  "B": ["Barcelona-Sants", 2.14, 41.38]}

@@ -55,6 +55,14 @@ class HelpersTest(unittest.TestCase):
                          "rápidas).")
         self.assertEqual(copy.gain_text(60)["en"],
                          "You get 60 gold, once (at Standard speed; more in slower games, less in faster ones).")
+        self.assertEqual(copy.pay_text(30, "Gold"), copy.pay_text(30))
+
+    def test_the_culture_line(self):
+        self.assertEqual(copy.pay_text(60, "Culture")["es"],
+                         "Pagas 60 de cultura, una sola vez (a velocidad Normal; más en las partidas lentas y menos en "
+                         "las rápidas).")
+        self.assertEqual(copy.pay_text(60, "Culture")["en"],
+                         "You pay 60 culture, once (at Standard speed; more in slower games, less in faster ones).")
 
 
 class PopupCheckTest(unittest.TestCase):
@@ -129,6 +137,7 @@ class BuiltModTest(unittest.TestCase):
 
     def test_every_choice_says_its_cost_and_hides_the_engines_lines(self):
         weight = re.compile(r"^\[\+\d+\]% weight to this choice for AI decisions$")
+        seen_culture = 0
         for e in self.events:
             for c in e["choices"]:
                 lines = [p["text"] for p in c.get("civilopediaText", [])]
@@ -137,10 +146,14 @@ class BuiltModTest(unittest.TestCase):
                     self.assertTrue(u.endswith(ev.HIDDEN) or weight.match(u), (e["name"], c["text"], u))
                 for gold in (int(g) for u in c["uniques"] for g in re.findall(r"^Gain \[-(\d+)\] \[Gold\]", u)):
                     self.assertEqual(lines[0], copy.pay_text(gold)["en"], (e["name"], c["text"]))
+                for culture in (int(n) for u in c["uniques"] for n in re.findall(r"^Gain \[-(\d+)\] \[Culture\]", u)):
+                    self.assertEqual(lines[0], copy.pay_text(culture, "Culture")["en"], (e["name"], c["text"]))
+                    seen_culture += 1
                 for gold in (int(g) for u in c["uniques"] for g in re.findall(r"^Gain \[(\d+)\] \[Gold\]", u)):
                     self.assertEqual(lines[0], copy.gain_text(gold)["en"], (e["name"], c["text"]))
                 for line in lines:
                     self.assertIn(line, self.spanish)
+        self.assertGreater(seen_culture, 0)  # the drought's rogation
 
 
 if __name__ == "__main__":

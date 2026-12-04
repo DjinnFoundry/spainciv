@@ -149,19 +149,26 @@ def in_spain(spain: ShapeIndex, x: float, y: float) -> bool:
     """Inside a SIANE municipality, or at most ABROAD_KM outside one. The outline is generalised and leaves a few
     Spanish stations on the coast and on the Miño a few metres outside (Santa Susanna 20 m, Pousa-Crecente 10 m); the
     nearest stations abroad lie 0.8 km or more beyond it (Cerbère 0.8, La Tor de Querol 1.2, Valença 1.5)."""
-    if spain.locate(x, y) >= 0:
-        return True
+    return spain_holder(spain, x, y) >= 0
+
+
+def spain_holder(spain: ShapeIndex, x: float, y: float) -> int:
+    """The index of the SIANE municipality that holds the point by in_spain's rule: the one it falls in, else the
+    nearest one at most ABROAD_KM away; -1 when it is abroad."""
+    if (k := spain.locate(x, y)) >= 0:
+        return k
     gx, gy = int(x // spain.cell), int(y // spain.cell)
     near = {k for dx in (-1, 0, 1) for dy in (-1, 0, 1) for k in spain.buckets.get((gx + dx, gy + dy), ())}
-    for k in near:
+    best, best_km = -1, ABROAD_KM
+    for k in sorted(near):
         sh = spain.shapes[k]
         x0, y0, x1, y1 = sh.bbox
-        if not (x0 - ABROAD_KM <= x <= x1 + ABROAD_KM and y0 - ABROAD_KM <= y <= y1 + ABROAD_KM):
+        if not (x0 - best_km <= x <= x1 + best_km and y0 - best_km <= y <= y1 + best_km):
             continue
-        for r in sh.rings:
-            if any(_seg_dist((x, y), a, b) <= ABROAD_KM for a, b in zip(r, r[1:] + r[:1])):
-                return True
-    return False
+        d = min((_seg_dist((x, y), a, b) for r in sh.rings for a, b in zip(r, r[1:] + r[:1])), default=math.inf)
+        if d <= best_km:
+            best, best_km = k, d
+    return best
 
 
 def boardings(trips: list) -> dict[str, dict[str, set]]:

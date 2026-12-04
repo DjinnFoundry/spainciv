@@ -64,6 +64,27 @@ def fire_summary() -> dict:
 
 
 class EventHelpersTest(unittest.TestCase):
+    def test_pay_choices_in_gold_are_as_before_the_stat(self):
+        """pay_choices' output with the default stat, byte for byte as main built it before `stat` (A228): the fire,
+        fiestas and drought choices that pay gold cannot move."""
+        golden = json.loads((Path(__file__).parent / "fixtures/pay_choices_golden.json").read_text())
+        fire_costs = ((None, "Medieval era", 60), ("Medieval era", "Industrial era", 150), ("Industrial era", None, 400))
+        cases = {
+            "plain": ev.pay_choices("Pay", fire_costs),
+            "full": ev.pay_choices("Pay", fire_costs, extra_uniques=("Set [X] to [1] <hidden from users>",),
+                                   ai_weight=100, conditions=("<when number of [Y] is equal to [0]>",),
+                                   effects=("It works.", "Twice.")),
+            "first_era": ev.pay_choices("Plant", (("Industrial era", None, 800),), first_era="Industrial era",
+                                        conditions=("<a>", "<b>")),
+        }
+        self.assertEqual(json.dumps(cases, ensure_ascii=False, indent=1, sort_keys=True),
+                         json.dumps(golden, ensure_ascii=False, indent=1, sort_keys=True))
+        self.assertEqual(ev.pay_choices("Pay", fire_costs, stat="Gold"), cases["plain"])
+        culture = ev.pay_choices("Pray", fire_costs, stat="Culture")
+        self.assertEqual(culture[0]["uniques"][:2], ["Gain [-60] [Culture] <(modified by game speed)> <hidden from users>",
+                                                     "Only available <when above [60] [Culture]> <before the [Medieval era]> "
+                                                     "<(modified by game speed)> <hidden from users>"])
+
     def test_weights_reproduce_the_probabilities(self):
         p = {"natural": 0.878, "timber": 0.075, "protective": 0.047}
         w = ev.weights_for(p)
@@ -342,7 +363,7 @@ class EventGraphTest(unittest.TestCase):
         self.assertEqual(triggered, set(self.events))  # and every event has a way in
 
     def test_every_state_is_a_declared_hidden_stockpile(self):
-        self.assertEqual(len(self.stockpiles), 10)  # the fire's 3, the fiestas' 3, the drought's 4
+        self.assertEqual(len(self.stockpiles), 11)  # the fire's 3, the fiestas' 3, the drought's 5
         used = set()
         for line in self.globals + self.choice_lines:
             if m := SET.match(line):
@@ -460,8 +481,65 @@ class PageAndReadmeTest(unittest.TestCase):
         self.assertIn("175.74 ha", self.pages["en"])
 
     def test_the_licence_credits_the_new_sources(self):
-        for name in ("Estadística anual de proyectos y actuaciones forestales", "Secretaría", "autonomous communities"):
+        for name in ("Estadística anual de proyectos y actuaciones forestales", "Secretaría", "autonomous communities",
+                     "INPRO"):
             self.assertIn(name, play.LICENSE)
+
+    def test_the_rogation_on_the_page_and_the_readme(self):
+        r = self.summary["drought"]["rogation"]
+        top = r["top"][0]
+        words = {"es": ("Sacar el santo en rogativa", "33 %", "pagas cultura, 10 antes de la Edad Media",
+                        f"{r['places']} lugares, de {r['first_year']} a {r['last_year']}", "2824 registros",
+                        "no si llovió después", f"<td>{top['place']}</td><td>{top['province']}</td>",
+                        "10.1038/s41597-021-00952-5", "<details>", "el CSIC y otros centros",
+                        "las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0)"),
+                 "en": ("Carry the saint out to pray for rain", "33%", "you pay culture, 10 before the Medieval era",
+                        f"{r['places']} places, from {r['first_year']} to {r['last_year']}", "2,824 records",
+                        "not whether it rained after them", f"<td>{top['place']}</td><td>{top['province']}</td>",
+                        "10.1038/s41597-021-00952-5", "<details>", "the CSIC and other centres",
+                        "the rogations from INPRO (Domínguez-Castro and others, 2021, CC0)")}
+        for lang, page in self.pages.items():
+            page = " ".join(page.split())
+            for needle in words[lang]:
+                self.assertIn(needle, page, (lang, needle))
+        readme = " ".join(self.readme.split())
+        for needle in ("sacar el santo en rogativa", "carrying the saint out to pray for rain", "2824 registros",
+                       "2,824 records", "| Lugar | Provincia | Registros |", "| Place | Province | Records |",
+                       f"| {top['place']} | {top['province']} | {top['records']} |",
+                       "Domínguez-Castro y otros, de la Universidad de Zaragoza, el CSIC y otros centros",
+                       "Domínguez-Castro and others, of the University of Zaragoza, the CSIC and other centres",
+                       "INPRO dice cuándo se hicieron las rogativas", "INPRO records when the rogations were held"):
+            self.assertIn(needle, readme)
+
+    def test_the_droughts_ai_odds_on_the_page(self):
+        """The AI's odds at a drought warning come from its weights (A228, E528): no "2 in 3" for the dam once the
+        rogation is on offer, and the page says the drought then finds it prepared less often."""
+        rows = {"es": ("<td>Embalse</td><td class=n>67 %</td><td class=n>—</td><td class=n>—</td>"
+                       "<td class=n>33 %</td><td class=n>67 %</td>",
+                       "<td>Embalse y rogativa</td><td class=n>50 %</td><td class=n>—</td><td class=n>25 %</td>"
+                       "<td class=n>25 %</td><td class=n>58 %</td>",
+                       "<td>Embalse, desaladora y rogativa</td><td class=n>33 %</td><td class=n>33 %</td>"
+                       "<td class=n>17 %</td><td class=n>17 %</td><td class=n>72 %</td>",
+                       "preparada un 58 % de las veces en vez de un 67 %", "pesan un 100 % más"),
+                "en": ("<td>Dam and rogation</td><td class=n>50%</td><td class=n>—</td><td class=n>25%</td>"
+                       "<td class=n>25%</td><td class=n>58%</td>",
+                       "<td>Dam and desalination plant</td><td class=n>40%</td><td class=n>40%</td>"
+                       "<td class=n>—</td><td class=n>20%</td><td class=n>80%</td>",
+                       "prepared 58% of the time instead of 67%", "weigh 100% more")}
+        for lang, page in self.pages.items():
+            page = " ".join(page.split())
+            for needle in rows[lang]:
+                self.assertIn(needle, page, (lang, needle))
+            self.assertNotIn("Si puede pagar, la IA paga", page)  # the dam's old 2 in 3, false with the rogation
+            self.assertNotIn("When it can pay, the AI pays", page)
+        self.assertNotIn("drought_ai", self.readme)
+
+    def test_no_percentage_wraps_on_the_spanish_page(self):
+        """A no-break space joins every Spanish number to its % (on a phone «35,9 %» split across two lines)."""
+        page = self.pages["es"]
+        self.assertNotRegex(page, r"\d[ \n]+%")
+        self.assertIn(f"un 35,9{play.NBSP_PCT} de sus años", " ".join(page.replace(play.NBSP_PCT, "<nbsp>").split())
+                      .replace("<nbsp>", play.NBSP_PCT))
 
 
 class RepoblacionesTest(unittest.TestCase):
