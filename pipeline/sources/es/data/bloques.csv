@@ -9,125 +9,107 @@
 #   3. a coalition of a statewide party with others goes by the statewide party's family;
 #   4. none of these (independents, single-issue lists) → ninguno: it counts as «Otros».
 # criterio: why, in a few words (the family or the territory). The rows the rule leaves open are in DECISIONS E593.
-# familia, criterio_familia, fuente_familia (DECISIONS E611, only on territorial rows): the bloc of the party in the
-# second view, «por familia europea», where the territorial parties go by their European family, in this order:
-#   1. the group of the European Parliament its MEPs sat in, those elected under its national party's name (the
-#      `partido` labels of eurodiputados_pe.csv, from the EP's MEP records): the group they were in at the latest date
-#      any of them sat. Greens/EFA (Verts/ALE), PES/S&D, GUE/NGL/The Left → izquierda; EPP/EPP-ED/ED, ECR, ID/PfE →
-#      derecha; LDR/ELDR/ALDE/Renew → centro; non-attached, TDI, ARC and ARE give none, and so do MEPs of one label in
-#      groups of different families on that date (a tie). Membership of a European party is not a family: the European
-#      Free Alliance (EFA) has members in more than one group, so it is cited but decides nothing;
-#   2. when 1 gives none (no MEP, or MEPs whose group gives no family), a coalition goes by the party that heads it, and
-#      a party by the one it was renamed into or succeeded by, documented (as AP by the PP in E592);
-#   3. its party family in ParlGov 2024 (doi:10.7910/DVN/2VZ5ZC): communist/socialist, social democracy, green →
-#      izquierda; Christian democracy, conservative, right-wing → derecha; liberal → centro; agrarian, special issue
-#      or none → none;
-#   4. none of these → sin, «sin familia europea».
-# The other rows leave these columns empty and keep their bloc in both views. fuente_familia: the sources, separated
-# by ';': EP MEP records (the list of Spain's MEPs for «ningún eurodiputado con sus siglas», checked against
-# eurodiputados_pe.csv), the EFA members list, ParlGov 2024, and es.wikipedia.org only for a party's history (a
-# rename, a joint list). DECISIONS.md's annex to E611 is this table's territorial rows, and a test keeps both equal.
-clave,bloque,criterio,familia,criterio_familia,fuente_familia
-UCD,centro,"Unión de Centro Democrático: centro por su nombre y su programa; se disolvió en 1983, antes de que España entrara en el Parlamento Europeo",,,
-PSOE,izquierda,"Partido Socialista Europeo; grupo S&D",,,
-PCE,izquierda,"Partido de la Izquierda Europea",,,
-AP,derecha,"Alianza Popular: conservadora; su sucesor, el PP, en el Partido Popular Europeo",,,
-PSP-US,izquierda,"Partido Socialista Popular: socialista",,,
-FDI,izquierda,"Frente Democrático de Izquierdas: comunistas y socialistas",,,
-CD,derecha,"Coalición Democrática: la candidatura de Alianza Popular en 1979",,,
-UN,derecha,"Unión Nacional: extrema derecha",,,
-PTE,izquierda,"Partido del Trabajo de España: comunista",,,
-MC-OIC,izquierda,"Movimiento Comunista y Organización de Izquierda Comunista: comunistas",,,
-PCT,izquierda,"Partido Comunista de los Trabajadores: comunista",,,
-PCARL,izquierda,"Partido Carlista: socialismo autogestionario",,,
-ARDE,izquierda,"Acción Republicana Democrática Española: republicanos de izquierda",,,
-AP-PDP,derecha,"Coalición de Alianza Popular y el Partido Demócrata Popular (democristiano)",,,
-PS,izquierda,"Partido Socialista: socialista",,,
-AEBA,derecha,"Bloque Agrario: agrarios conservadores",,,
-BNPG,territorial,"Bloque Nacional Popular Gallego: nacionalista gallego",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-CDS,centro,"Centro Democrático y Social: Internacional Liberal; grupo liberal (ELDR)",,,
-AP-PDP-PL,derecha,"Coalición Popular: Alianza Popular, democristianos (PDP) y liberales (PL)",,,
-PST,izquierda,"Partido Socialista de los Trabajadores: trotskista",,,
-PP,derecha,"Partido Popular Europeo",,,
-IU,izquierda,"Izquierda Unida: Partido de la Izquierda Europea; grupo GUE/NGL",,,
-PSOE-PROGR.,izquierda,"PSOE con Nueva Izquierda: Partido Socialista Europeo",,,
-IU-LV,izquierda,"Izquierda Plural: Izquierda Unida e Iniciativa per Catalunya Verds",,,
-PODEMOS,izquierda,"Podemos: grupo GUE/NGL",,,
-PODEMOS-IU-EQUO,izquierda,"Unidos Podemos: Podemos, Izquierda Unida y Equo",,,
-PODEMOS-IU,izquierda,"Unidas Podemos: Podemos e Izquierda Unida",,,
-Cs,centro,"Ciudadanos: Renew Europe; antes, ALDE",,,
-VOX,derecha,"Vox: grupo ECR, desde 2024 Patriotas por Europa",,,
-SUMAR,izquierda,"Sumar: grupos Verdes/ALE y GUE/NGL",,,
-PDPC,territorial,"Pacte Democràtic per Catalunya: nacionalistas catalanes",centro,"coalición encabezada por CDC, que estuvo en LDR, ELDR y ALDE",https://data.europarl.europa.eu/api/v2/meps/97203?format=application%2Fld%2Bjson;https://data.europarl.europa.eu/api/v2/meps/1344?format=application%2Fld%2Bjson
-EC-FED,territorial,"Esquerra de Catalunya: ERC y otros, nacionalistas catalanes",izquierda,"coalición encabezada por ERC: Verdes/ALE",https://data.europarl.europa.eu/api/v2/meps/197832?format=application%2Fld%2Bjson
-UDC-IDCC,territorial,"Unió del Centre i la Democràcia Cristiana de Catalunya: nacionalistas catalanes",derecha,"encabezada por Unió, en el PPE; ParlGov 62, democristiana",https://data.europarl.europa.eu/api/v2/meps/1744?format=application%2Fld%2Bjson;https://data.europarl.europa.eu/api/v2/meps/111018?format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-CiU,territorial,"Convergència i Unió: nacionalistas catalanes",centro,"empate en el último grupo: hasta julio de 1994, un eurodiputado con sus siglas en LDR y otra en el PPE; va por CDC, que encabezaba la coalición: LDR, ELDR y ALDE; ParlGov 894 la da conservadora",https://data.europarl.europa.eu/api/v2/meps/1344?format=application%2Fld%2Bjson;https://data.europarl.europa.eu/api/v2/meps/1304?format=application%2Fld%2Bjson;https://data.europarl.europa.eu/api/v2/meps/97203?format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-ERC,territorial,"Esquerra Republicana de Catalunya: independentista catalana",izquierda,"Verdes/ALE",https://data.europarl.europa.eu/api/v2/meps/197832?format=application%2Fld%2Bjson
-DL,territorial,"Democràcia i Llibertat: nacionalistas catalanes",centro,"coalición encabezada por CDC, que estuvo en LDR, ELDR y ALDE",https://data.europarl.europa.eu/api/v2/meps/97203?format=application%2Fld%2Bjson;https://data.europarl.europa.eu/api/v2/meps/1344?format=application%2Fld%2Bjson
-ERC-CATSI,territorial,"ERC-Catalunya Sí: independentista catalana",izquierda,"ERC: Verdes/ALE",https://data.europarl.europa.eu/api/v2/meps/197832?format=application%2Fld%2Bjson
-EN COMÚ,izquierda,"En Comú Podem: confluencia de Podemos en Cataluña",,,
-CDC,territorial,"Convergència Democràtica de Catalunya: nacionalistas catalanes",centro,"LDR, ELDR y ALDE",https://data.europarl.europa.eu/api/v2/meps/97203?format=application%2Fld%2Bjson;https://data.europarl.europa.eu/api/v2/meps/1344?format=application%2Fld%2Bjson
-ECP,izquierda,"En Comú Podem: confluencia de Podemos en Cataluña",,,
-ERC-SOBIRANISTES,territorial,"ERC-Sobiranistes: independentista catalana",izquierda,"ERC: Verdes/ALE",https://data.europarl.europa.eu/api/v2/meps/197832?format=application%2Fld%2Bjson
-JxCAT-JUNTS,territorial,"Junts per Catalunya: independentista catalana",derecha,"no inscritos en el PE; ParlGov 2605, que la une con Convergència, la da conservadora",https://data.europarl.europa.eu/api/v2/meps/202351?format=application%2Fld%2Bjson;https://data.europarl.europa.eu/api/v2/meps/202352?format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-PNV,territorial,"Partido Nacionalista Vasco",centro,"Renew; ParlGov 1361 la da democristiana",https://data.europarl.europa.eu/api/v2/meps/256987?format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-UAN,territorial,"Unión Autonomista de Navarra: autonomista navarra",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-MFA,izquierda,"Montejurra-Federalismo-Autogestión: carlistas del Partido Carlista en Navarra",,,
-HB,territorial,"Herri Batasuna: independentista vasca",sin,"no inscritos en el PE; ParlGov 1317, special issue",https://data.europarl.europa.eu/api/v2/meps/1338?format=application%2Fld%2Bjson;https://data.europarl.europa.eu/api/v2/meps/237?format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-EAJ-PNV,territorial,"Partido Nacionalista Vasco",centro,"PNV: Renew; ParlGov 1361 la da democristiana",https://data.europarl.europa.eu/api/v2/meps/256987?format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-EA,territorial,"Eusko Alkartasuna: nacionalista vasca",izquierda,"Verdes/ALE",https://data.europarl.europa.eu/api/v2/meps/38733?format=application%2Fld%2Bjson
-EA-EUE,territorial,"Eusko Alkartasuna y Euskal Ezkerra: nacionalistas vascos",izquierda,"encabezada por EA: Verdes/ALE",https://data.europarl.europa.eu/api/v2/meps/38733?format=application%2Fld%2Bjson
-NA-BAI,territorial,"Nafarroa Bai: nacionalistas vascos en Navarra",sin,"coalición sin un partido que la encabece, ningún eurodiputado con sus siglas; ParlGov 385, special issue",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-AMAIUR,territorial,"Amaiur: independentista vasca",izquierda,"predecesora de EH Bildu, que tomó su relevo en 2012: GUE/NGL y La Izquierda",https://data.europarl.europa.eu/api/v2/meps/197684?format=application%2Fld%2Bjson;https://data.europarl.europa.eu/api/v2/meps/125051?format=application%2Fld%2Bjson;https://es.wikipedia.org/wiki/Amaiur
-GBAI,territorial,"Geroa Bai: nacionalistas vascos en Navarra",sin,"coalición sin un partido que la encabece, ningún eurodiputado con sus siglas; no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-EH Bildu,territorial,"EH Bildu: independentista vasca",izquierda,"GUE/NGL y La Izquierda",https://data.europarl.europa.eu/api/v2/meps/197684?format=application%2Fld%2Bjson;https://data.europarl.europa.eu/api/v2/meps/125051?format=application%2Fld%2Bjson
-NA+,territorial,"Navarra Suma: coalición encabezada por Unión del Pueblo Navarro, regionalista navarra",derecha,"coalición encabezada por UPN, en el PPE-DE; ParlGov 2723, conservadora",https://data.europarl.europa.eu/api/v2/meps/1882?format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-U.P.N.,territorial,"Unión del Pueblo Navarro: regionalista navarra",derecha,"PPE-DE",https://data.europarl.europa.eu/api/v2/meps/1882?format=application%2Fld%2Bjson
-AIC,territorial,"Agrupaciones Independientes de Canarias: canarias",sin,"ningún eurodiputado con sus siglas; ParlGov 411, special issue",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-CC,territorial,"Coalición Canaria: nacionalista canaria",centro,"ELDR, su último grupo (antes, como CN-CC, ARC y ARE)",https://data.europarl.europa.eu/api/v2/meps/1868?format=application%2Fld%2Bjson
-PIL,territorial,"Partido de Independientes de Lanzarote: insular",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-CC-PNC,territorial,"Coalición Canaria y Partido Nacionalista Canario",centro,"coalición encabezada por CC: ELDR",https://data.europarl.europa.eu/api/v2/meps/1868?format=application%2Fld%2Bjson
-CCa-PNC,territorial,"Coalición Canaria y Partido Nacionalista Canario",centro,"coalición encabezada por CC: ELDR",https://data.europarl.europa.eu/api/v2/meps/1868?format=application%2Fld%2Bjson
-CCa-PNC-NC,territorial,"Coalición Canaria y Nueva Canarias: nacionalistas canarios",centro,"coalición encabezada por CC: ELDR",https://data.europarl.europa.eu/api/v2/meps/1868?format=application%2Fld%2Bjson
-CCa,territorial,"Coalición Canaria: nacionalista canaria",centro,"CC: ELDR, su último grupo (antes, como CN-CC, ARC y ARE)",https://data.europarl.europa.eu/api/v2/meps/1868?format=application%2Fld%2Bjson
-NC-bc,territorial,"Nueva Canarias: nacionalista canaria",sin,"miembro de EFA, que no da familia; ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://efaparty.eu/who-we-are/members;https://doi.org/10.7910/DVN/2VZ5ZC
-CAIC,territorial,"Candidatura Aragonesa Independiente de Centro: aragonesa",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-PAR,territorial,"Partido Aragonés: regionalista aragonés",izquierda,"su único eurodiputado, en Verdes/ALE de 2003 a 2004, ocupó el turno del PAR en un escaño de la lista Coalición Europea de 1999 que antes tuvo el PA, en el mismo grupo; ParlGov 1221, special issue",https://data.europarl.europa.eu/api/v2/meps/25341?format=application%2Fld%2Bjson;https://es.wikipedia.org/wiki/Coalici%C3%B3n_Europea_(1999);https://doi.org/10.7910/DVN/2VZ5ZC
-CHA,territorial,"Chunta Aragonesista: nacionalista aragonesa",sin,"miembro de EFA, que no da familia; ningún eurodiputado con sus siglas; ParlGov 1367, special issue",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://efaparty.eu/who-we-are/members;https://doi.org/10.7910/DVN/2VZ5ZC
-¡TERUEL EXI,territorial,"Teruel Existe: provincial",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-EXISTE,territorial,"Aragón Existe: de la España Vaciada, provincial",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-CG,territorial,"Coalición Galega: galleguista",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-BNG,territorial,"Bloque Nacionalista Galego",izquierda,"Verdes/ALE",https://data.europarl.europa.eu/api/v2/meps/24942?format=application%2Fld%2Bjson
-PODEMOS-En,izquierda,"En Marea: confluencia de Podemos en Galicia",,,
-PODEMOS-EN MAREA-ANOVA-EU,izquierda,"En Marea: confluencia de Podemos en Galicia",,,
-UPCA,territorial,"Unión para el Progreso de Cantabria: cántabra",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-PRC,territorial,"Partido Regionalista de Cantabria",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-FAC,territorial,"Foro Asturias: asturiana",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-PODEMOS-COM-2015,izquierda,"Compromís-Podemos: confluencia de Podemos en la Comunitat Valenciana",,,
-PODEMOS-COM,izquierda,"Compromís-Podemos-EUPV: confluencia de Podemos en la Comunitat Valenciana",,,
-PSA-PA,territorial,"Partido Socialista de Andalucía: andalucista",izquierda,"el PA con el nombre que llevó de 1979 a 1984: Verdes/ALE; ParlGov 370, socialdemócrata",https://data.europarl.europa.eu/api/v2/meps/4376?format=application%2Fld%2Bjson;https://es.wikipedia.org/wiki/Partido_Andalucista;https://doi.org/10.7910/DVN/2VZ5ZC
-INDEP,ninguno,"Candidaturas independientes de 1977, cada una la suya",,,
-FDC-EDC,derecha,"Equipo de la Democracia Cristiana: Unión Europea Demócrata Cristiana",,,
-C-UPC,territorial,"Unión del Pueblo Canario: nacionalista canaria",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-EE,territorial,"Euskadiko Ezkerra: nacionalista vasca",izquierda,"ningún eurodiputado con sus siglas; ParlGov 1026, comunista y socialista",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-CIME,ninguno,"Candidatos Independientes",,,
-MUC,izquierda,"Mesa para la Unidad de los Comunistas: comunista",,,
-RUIZ-MATEOS,ninguno,"Agrupación Ruiz-Mateos: candidatura personal, sin familia europea",,,
-PA,territorial,"Partido Andalucista",izquierda,"Verdes/ALE; ParlGov 370, socialdemócrata",https://data.europarl.europa.eu/api/v2/meps/4376?format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-UV,territorial,"Unió Valenciana: regionalista valenciana",centro,"ELDR",https://data.europarl.europa.eu/api/v2/meps/23735?format=application%2Fld%2Bjson
-CEU,territorial,"Partido Ceuta Unida: ceutí",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-UA,territorial,"Unidad Alavesa: alavesa",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-GIL,ninguno,"Grupo Independiente Liberal: candidatura personal, sin familia europea",,,
-UPL,territorial,"Unión del Pueblo Leonés: leonesista",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-BLM,territorial,"Bloque Localista de Melilla",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-UPyD,centro,"Unión Progreso y Democracia: grupo ALDE",,,
-ESQUERRA,territorial,"Esquerra Republicana de Catalunya: independentista catalana",izquierda,"ERC: Verdes/ALE",https://data.europarl.europa.eu/api/v2/meps/197832?format=application%2Fld%2Bjson
-CC-NC-PNC,territorial,"Coalición Canaria y Nueva Canarias: nacionalistas canarios",centro,"coalición encabezada por CC: ELDR",https://data.europarl.europa.eu/api/v2/meps/1868?format=application%2Fld%2Bjson
-IU-UPeC,izquierda,"Unidad Popular: Izquierda Unida",,,
-PACMA,ninguno,"Partido Animalista: de una sola causa, sin grupo europeo",,,
-ECP-GUANYEM,izquierda,"En Comú Podem: confluencia de Podemos en Cataluña",,,
-PODEMOS-EU,izquierda,"En Común-Unidas Podemos: confluencia de Podemos en Galicia",,,
-CpM,territorial,"Coalición por Melilla: melillense",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-MÁS PAÍS-EQ,izquierda,"Más País-Equo: grupo Verdes/ALE",,,
-CUP-PR,territorial,"CUP-Per la Ruptura: independentista catalana",izquierda,"ningún eurodiputado con sus siglas; ParlGov 2792, comunista y socialista",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
-SY,territorial,"Soria ¡Ya!: provincial",sin,"ningún eurodiputado con sus siglas, y no está en ParlGov",https://data.europarl.europa.eu/api/v2/meps?country-of-representation=ES&format=application%2Fld%2Bjson;https://doi.org/10.7910/DVN/2VZ5ZC
+clave,bloque,criterio
+UCD,centro,"Unión de Centro Democrático: centro por su nombre y su programa; se disolvió en 1983, antes de que España entrara en el Parlamento Europeo"
+PSOE,izquierda,"Partido Socialista Europeo; grupo S&D"
+PCE,izquierda,"Partido de la Izquierda Europea"
+AP,derecha,"Alianza Popular: conservadora; su sucesor, el PP, en el Partido Popular Europeo"
+PSP-US,izquierda,"Partido Socialista Popular: socialista"
+FDI,izquierda,"Frente Democrático de Izquierdas: comunistas y socialistas"
+CD,derecha,"Coalición Democrática: la candidatura de Alianza Popular en 1979"
+UN,derecha,"Unión Nacional: extrema derecha"
+PTE,izquierda,"Partido del Trabajo de España: comunista"
+MC-OIC,izquierda,"Movimiento Comunista y Organización de Izquierda Comunista: comunistas"
+PCT,izquierda,"Partido Comunista de los Trabajadores: comunista"
+PCARL,izquierda,"Partido Carlista: socialismo autogestionario"
+ARDE,izquierda,"Acción Republicana Democrática Española: republicanos de izquierda"
+AP-PDP,derecha,"Coalición de Alianza Popular y el Partido Demócrata Popular (democristiano)"
+PS,izquierda,"Partido Socialista: socialista"
+AEBA,derecha,"Bloque Agrario: agrarios conservadores"
+BNPG,territorial,"Bloque Nacional Popular Gallego: nacionalista gallego"
+CDS,centro,"Centro Democrático y Social: Internacional Liberal; grupo liberal (ELDR)"
+AP-PDP-PL,derecha,"Coalición Popular: Alianza Popular, democristianos (PDP) y liberales (PL)"
+PST,izquierda,"Partido Socialista de los Trabajadores: trotskista"
+PP,derecha,"Partido Popular Europeo"
+IU,izquierda,"Izquierda Unida: Partido de la Izquierda Europea; grupo GUE/NGL"
+PSOE-PROGR.,izquierda,"PSOE con Nueva Izquierda: Partido Socialista Europeo"
+IU-LV,izquierda,"Izquierda Plural: Izquierda Unida e Iniciativa per Catalunya Verds"
+PODEMOS,izquierda,"Podemos: grupo GUE/NGL"
+PODEMOS-IU-EQUO,izquierda,"Unidos Podemos: Podemos, Izquierda Unida y Equo"
+PODEMOS-IU,izquierda,"Unidas Podemos: Podemos e Izquierda Unida"
+Cs,centro,"Ciudadanos: Renew Europe; antes, ALDE"
+VOX,derecha,"Vox: grupo ECR, desde 2024 Patriotas por Europa"
+SUMAR,izquierda,"Sumar: grupos Verdes/ALE y GUE/NGL"
+PDPC,territorial,"Pacte Democràtic per Catalunya: nacionalistas catalanes"
+EC-FED,territorial,"Esquerra de Catalunya: ERC y otros, nacionalistas catalanes"
+UDC-IDCC,territorial,"Unió del Centre i la Democràcia Cristiana de Catalunya: nacionalistas catalanes"
+CiU,territorial,"Convergència i Unió: nacionalistas catalanes"
+ERC,territorial,"Esquerra Republicana de Catalunya: independentista catalana"
+DL,territorial,"Democràcia i Llibertat: nacionalistas catalanes"
+ERC-CATSI,territorial,"ERC-Catalunya Sí: independentista catalana"
+EN COMÚ,izquierda,"En Comú Podem: confluencia de Podemos en Cataluña"
+CDC,territorial,"Convergència Democràtica de Catalunya: nacionalistas catalanes"
+ECP,izquierda,"En Comú Podem: confluencia de Podemos en Cataluña"
+ERC-SOBIRANISTES,territorial,"ERC-Sobiranistes: independentista catalana"
+JxCAT-JUNTS,territorial,"Junts per Catalunya: independentista catalana"
+PNV,territorial,"Partido Nacionalista Vasco"
+UAN,territorial,"Unión Autonomista de Navarra: autonomista navarra"
+MFA,izquierda,"Montejurra-Federalismo-Autogestión: carlistas del Partido Carlista en Navarra"
+HB,territorial,"Herri Batasuna: independentista vasca"
+EAJ-PNV,territorial,"Partido Nacionalista Vasco"
+EA,territorial,"Eusko Alkartasuna: nacionalista vasca"
+EA-EUE,territorial,"Eusko Alkartasuna y Euskal Ezkerra: nacionalistas vascos"
+NA-BAI,territorial,"Nafarroa Bai: nacionalistas vascos en Navarra"
+AMAIUR,territorial,"Amaiur: independentista vasca"
+GBAI,territorial,"Geroa Bai: nacionalistas vascos en Navarra"
+EH Bildu,territorial,"EH Bildu: independentista vasca"
+NA+,territorial,"Navarra Suma: coalición encabezada por Unión del Pueblo Navarro, regionalista navarra"
+U.P.N.,territorial,"Unión del Pueblo Navarro: regionalista navarra"
+AIC,territorial,"Agrupaciones Independientes de Canarias: canarias"
+CC,territorial,"Coalición Canaria: nacionalista canaria"
+PIL,territorial,"Partido de Independientes de Lanzarote: insular"
+CC-PNC,territorial,"Coalición Canaria y Partido Nacionalista Canario"
+CCa-PNC,territorial,"Coalición Canaria y Partido Nacionalista Canario"
+CCa-PNC-NC,territorial,"Coalición Canaria y Nueva Canarias: nacionalistas canarios"
+CCa,territorial,"Coalición Canaria: nacionalista canaria"
+NC-bc,territorial,"Nueva Canarias: nacionalista canaria"
+CAIC,territorial,"Candidatura Aragonesa Independiente de Centro: aragonesa"
+PAR,territorial,"Partido Aragonés: regionalista aragonés"
+CHA,territorial,"Chunta Aragonesista: nacionalista aragonesa"
+¡TERUEL EXI,territorial,"Teruel Existe: provincial"
+EXISTE,territorial,"Aragón Existe: de la España Vaciada, provincial"
+CG,territorial,"Coalición Galega: galleguista"
+BNG,territorial,"Bloque Nacionalista Galego"
+PODEMOS-En,izquierda,"En Marea: confluencia de Podemos en Galicia"
+PODEMOS-EN MAREA-ANOVA-EU,izquierda,"En Marea: confluencia de Podemos en Galicia"
+UPCA,territorial,"Unión para el Progreso de Cantabria: cántabra"
+PRC,territorial,"Partido Regionalista de Cantabria"
+FAC,territorial,"Foro Asturias: asturiana"
+PODEMOS-COM-2015,izquierda,"Compromís-Podemos: confluencia de Podemos en la Comunitat Valenciana"
+PODEMOS-COM,izquierda,"Compromís-Podemos-EUPV: confluencia de Podemos en la Comunitat Valenciana"
+PSA-PA,territorial,"Partido Socialista de Andalucía: andalucista"
+INDEP,ninguno,"Candidaturas independientes de 1977, cada una la suya"
+FDC-EDC,derecha,"Equipo de la Democracia Cristiana: Unión Europea Demócrata Cristiana"
+C-UPC,territorial,"Unión del Pueblo Canario: nacionalista canaria"
+EE,territorial,"Euskadiko Ezkerra: nacionalista vasca"
+CIME,ninguno,"Candidatos Independientes"
+MUC,izquierda,"Mesa para la Unidad de los Comunistas: comunista"
+RUIZ-MATEOS,ninguno,"Agrupación Ruiz-Mateos: candidatura personal, sin familia europea"
+PA,territorial,"Partido Andalucista"
+UV,territorial,"Unió Valenciana: regionalista valenciana"
+CEU,territorial,"Partido Ceuta Unida: ceutí"
+UA,territorial,"Unidad Alavesa: alavesa"
+GIL,ninguno,"Grupo Independiente Liberal: candidatura personal, sin familia europea"
+UPL,territorial,"Unión del Pueblo Leonés: leonesista"
+BLM,territorial,"Bloque Localista de Melilla"
+UPyD,centro,"Unión Progreso y Democracia: grupo ALDE"
+ESQUERRA,territorial,"Esquerra Republicana de Catalunya: independentista catalana"
+CC-NC-PNC,territorial,"Coalición Canaria y Nueva Canarias: nacionalistas canarios"
+IU-UPeC,izquierda,"Unidad Popular: Izquierda Unida"
+PACMA,ninguno,"Partido Animalista: de una sola causa, sin grupo europeo"
+ECP-GUANYEM,izquierda,"En Comú Podem: confluencia de Podemos en Cataluña"
+PODEMOS-EU,izquierda,"En Común-Unidas Podemos: confluencia de Podemos en Galicia"
+CpM,territorial,"Coalición por Melilla: melillense"
+MÁS PAÍS-EQ,izquierda,"Más País-Equo: grupo Verdes/ALE"
+CUP-PR,territorial,"CUP-Per la Ruptura: independentista catalana"
+SY,territorial,"Soria ¡Ya!: provincial"
