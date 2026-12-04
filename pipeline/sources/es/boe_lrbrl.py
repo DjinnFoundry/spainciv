@@ -77,8 +77,8 @@ def parse(body: bytes) -> dict:
 class BoeLrbrl(Source):
     info = SourceInfo(
         id="boe_lrbrl",
-        title="Ley 7/1985, Reguladora de las Bases del Régimen Local, art. 26.1: minimum municipal services by "
-        "population (BOE consolidated text, open-data API)",
+        title="Ley 7/1985 on the bases of local government, art. 26.1: minimum municipal services by population "
+        "(BOE consolidated text, open-data API)",
         publisher="Agencia Estatal Boletín Oficial del Estado",
         homepage=PAGE,
         license="Legal texts: no copyright (art. 13 TRLPI); BOE reuse with attribution",
