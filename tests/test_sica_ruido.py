@@ -10,7 +10,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from make_noise_gpkg_fixture import agg_rows, exposure_rows, make, square
+from make_noise_gpkg_fixture import ORIGIN, agg_rows, exposure_rows, make, square
 from pipeline.core.geo import LambertAzimuthalEllipsoid
 from pipeline.core.gpkg import connect
 from pipeline.sources.es import sica_ruido as R
@@ -183,6 +183,61 @@ class GeoPackageTest(unittest.TestCase):
         kept = self.d / "f2.gpkg"
         self.assertEqual(len(R.trim(path, kept)), 3)
         self.assertEqual(R.read_gpkg(kept, "agglomeration", "Ag_MAD_38")["units"]["Ag_MAD_38"]["people_55"], 3)
+
+    def test_agglomeration_in_hundreds_and_reported(self):
+        # Getafe's file: every band in hundreds of people, below 55 dB too (PEOPLE_IN_HUNDREDS)
+        contours = {"roadsInAgglomeration": [("Lnight5559", "Ag_MAD_39", [square(0, 0, 100)])]}
+        rows = agg_rows("AG_ES_30_28065", "agglomerationAllSources", {"LnightLowerThan40": 1215, "Lnight4044": 261,
+                                                                      "Lnight4549": 217, "Lnight5054": 143,
+                                                                      "Lnight5559": 65, "Lnight6064": 21,
+                                                                      "Lnight6569": 2, "LnightGreaterThan70": 1})
+        path = make(self.d / "getafe.gpkg", kind="agglomeration", contours=contours, exposure=rows)
+        raw = R.read_gpkg(path, "agglomeration", "Ag_MAD_39")["units"]["Ag_MAD_39"]
+        self.assertEqual((raw["people_55"], raw["reported"]), (89, 1925))
+        u = R.read_gpkg(path, "agglomeration", "Ag_MAD_39", hundreds=True)["units"]["Ag_MAD_39"]
+        self.assertEqual(u["people"], {"5559": 6500, "6064": 2100, "6569": 200, "70": 100})
+        self.assertEqual((u["people_55"], u["reported"]), (8900, 192_500))
+        self.assertEqual(R.PEOPLE_IN_HUNDREDS, {"ag_getafe", "ag_torrejon_de_ardoz"})
+
+    def test_unit_key(self):
+        same = [("C_NAV_31_AP-15_001", "C_NAV_AP-15_001"), ("C_NAV_31_NA-150_2", "C_NAV_NA-150_002"),
+                ("F_MAD_28_Línea_5", "RL_ES_30_Línea_5"), ("C_CAT_07_GI-682", "C_CAT_17_GI-682"),
+                ("C_GAL_15_AC_164", "C_GAL_15_AC-164"), ("C_CAT_BP-5002_001", "C_CAT_08_BP-5002_001")]
+        for a, b in same:
+            self.assertEqual(R.unit_key(a), R.unit_key(b), (a, b))
+        for a, b in (("F_EUS_48_MB-1_2", "F_EUS_48_MB-1"), ("C_VAL_12_CV-10", "C_VAL_12_CV-149"),
+                     ("C_NAV_31_NA-240-A", "C_NAV_N-240-A")):
+            self.assertNotEqual(R.unit_key(a), R.unit_key(b), (a, b))
+
+    def test_contours_and_figures_named_two_ways(self):
+        contours = {"majorRoadsIncludingAgglomeration": [
+            ("Lnight5559", "C_NAV_31_AP-15_001", [square(0, 0, 100)]),
+            ("Lnight5054", "C_NAV_31_AP-15_001", [square(0, 0, 300)]),
+            ("Lnight5559", "C_NAV_31_NA-150_2", [square(1000, 0, 100)]),
+            ("Lnight5559", "C_NAV_31_NA-240-A", [square(2000, 0, 100)]),
+            ("Lnight5559", "C_NAV_31_NA-9", [square(3000, 0, 100)])]}
+        rows = exposure_rows("C_NAV_AP-15_001", {"Lnight5559": 100}) + exposure_rows("C_NAV_NA-150_002", {"Lnight5559": 7}) \
+            + exposure_rows("C_NAV_N-240-A", {"Lnight5559": 5})
+        path = make(self.d / "nav.gpkg", contours=contours, exposure=rows)
+        g = R.read_gpkg(path, "road", aliases={"C_NAV_31_NA-240-A": "C_NAV_N-240-A"})
+        self.assertEqual(sorted(g["units"]), ["C_NAV_31_NA-9", "C_NAV_AP-15_001", "C_NAV_N-240-A", "C_NAV_NA-150_002"])
+        ap15 = g["units"]["C_NAV_AP-15_001"]
+        self.assertEqual((ap15["people_55"], ap15["aliases"]), (100, ["C_NAV_31_AP-15_001"]))
+        self.assertTrue(ap15["loud"]["road"])
+        x0, y0 = ORIGIN
+        self.assertEqual(ap15["at"], [x0 + 150, y0 + 150])  # the centre of its contours' box, any band
+        self.assertEqual(g["units"]["C_NAV_N-240-A"]["aliases"], ["C_NAV_31_NA-240-A"])
+        self.assertIsNone(g["units"]["C_NAV_31_NA-9"]["people_55"])  # no figures under any name: stays apart
+        without = R.read_gpkg(path, "road")
+        self.assertIsNone(without["units"]["C_NAV_31_NA-240-A"]["people_55"])
+        self.assertEqual(R.UNIT_ALIASES["ca_navarra"], {"C_NAV_31_NA-240-A": "C_NAV_N-240-A"})
+        with self.assertRaisesRegex(RuntimeError, "UNIT_ALIASES"):
+            R.read_gpkg(path, "road", aliases={"C_NAV_31_NA-9": "C_NAV_NA-9"})
+        two = make(self.d / "two.gpkg", contours={"majorRoadsIncludingAgglomeration": [
+            ("Lnight5559", "C_CAT_A-1", [square(0, 0, 100)])]},
+            exposure=exposure_rows("C_CAT_08_A-1", {"Lnight5559": 1}) + exposure_rows("C_CAT_17_A-1", {"Lnight5559": 2}))
+        with self.assertRaisesRegex(RuntimeError, "match the figures of"):
+            R.read_gpkg(two, "road")
 
     def test_mapped_unit_without_figures(self):
         contours = {"majorRailwaysIncludingAgglomeration": [("Lnight5559", "F_EUS_48_MB-1_2", [square(0, 0, 100)])]}

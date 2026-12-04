@@ -33,11 +33,16 @@ process(), standard library only, reads each kept GeoPackage:
 * **Units**: an agglomeration file is one unit, named by the pinned list's code (authors write the code, the INE code
   or the EEA id in their own tables); a road or rail file has
   one unit per `umeCod` (a stretch or line); an airport file one per ICAOCode. A contour feature belongs to the unit its
-  `umeCod` or ICAOCode names.
+  `umeCod` or ICAOCode names. Some authors name one unit differently in their contours and their figures (Navarra's
+  'C_NAV_31_AP-15_001' and 'C_NAV_AP-15_001', Metro de Madrid's 'F_MAD_28_Línea_5' and 'RL_ES_30_Línea_5'): a contour
+  id without figures joins the figures of the same `unit_key` in its file, or the one UNIT_ALIASES names, and two
+  candidates fail. Each unit keeps the centre of its contours' box (`at`), for one too narrow for the lattice.
 * **Exposure**: the people per Lnight band of each unit, from `ExposureValue` (summed over the municipalities and road
   or rail ids of a unit, which split it without overlap) or `ExposureValueInAgglomeration` (one row per source; the
   unit's figure is all sources together when reported, else the road map's). `mostExposedFacade` rows are preferred
-  to any other exposure type. Bands of 70 dB and more are put together (`level`).
+  to any other exposure type. Bands of 70 dB and more are put together (`level`). An agglomeration also keeps the
+  sum of every band of its figure's map, below 55 dB too (`reported`), so the build can hold it to the Padrón. Two
+  files count people in hundreds (PEOPLE_IN_HUNDREDS) and are multiplied by 100.
 * **Fails** on an unknown table source, band, exposure schema or level, a gpkg without an Lnight table, geometry not in
   EPSG:3035 or ETRS89 UTM, or an agglomeration file with two different figures for one source: a file is never half
   read.
@@ -71,7 +76,11 @@ from ...core.store import atomic_write_text
 from .tls import FNMT_COMPONENTES
 
 PHASE = 4
-YEAR = 2022  # the round's reference year (the END's 4th round maps the situation of 2021-2022)
+# The year the round's maps were due (Directive 2002/49/EC art. 7: by 30 June 2022, showing the situation in the
+# preceding calendar year, 2021). Many authorities delivered later (Getafe in 2024, SFM in 2026): it is not the year
+# any map measures, and no map is "of 2022".
+DUE_YEAR = 2022
+REFERENCE_YEAR = DUE_YEAR - 1
 PAGE_URL = "https://sicaweb.miteco.gob.es/datos-geoespaciales/4a-fase/"
 PAGE_FILE = "fase4.html"
 BAD_HOST, HOST = "sicaweb.cedex.es", "sicaweb.miteco.gob.es"
@@ -404,8 +413,9 @@ def _columns(con: sqlite3.Connection, table: str) -> list[str]:
 
 
 def exposure(con: sqlite3.Connection, where: str) -> dict[str, dict]:
-    """{unit id: {"by": {source: {band: people}}, "municipalities": set}} of a kept GeoPackage's exposure table, with
-    the preferred exposure type only; unit ids are umeCod, else ICAOCode (airports), else agglomerationIdIdentifier."""
+    """{unit id: {"by": {source: {band: people}}, "reported": {source: people in every Lnight band, below
+    THRESHOLD_DB too}, "municipalities": set}} of a kept GeoPackage's exposure table, with the preferred exposure type
+    only; unit ids are umeCod, else ICAOCode (airports), else agglomerationIdIdentifier."""
     tables = {layer(t).lower(): t for (t,) in con.execute("select name from sqlite_master where type = 'table'")}
     present = [t for t in EXPOSURE_SCHEMAS if t.lower() in tables]
     if len(present) != 1:
@@ -442,16 +452,19 @@ def exposure(con: sqlite3.Connection, where: str) -> dict[str, dict]:
         else:
             src = "unit"
         key = level(lvl)
-        entry = out.setdefault(unit, {"by": {}, "municipalities": set()})
+        entry = out.setdefault(unit, {"by": {}, "reported": {}, "municipalities": set()})
         if r.get("ESTATUnitCode"):
             entry["municipalities"].add(r["ESTATUnitCode"])
         people = entry["by"].setdefault(src, {b: 0.0 for b in BANDS})
+        n = _people(r["exposedPeople"], where)
+        entry["reported"][src] = entry["reported"].get(src, 0.0) + n
         if key is not None:
-            people[key] += _people(r["exposedPeople"], where)
+            people[key] += n
     for entry in out.values():  # some authors give modelled fractions of a person; the bands are rounded once, here
         for people in entry["by"].values():
             for b in people:
                 people[b] = round(people[b])
+        entry["reported"] = {src: round(n) for src, n in entry["reported"].items()}
     return out
 
 
@@ -482,10 +495,41 @@ def _reprojection(srs_id: int):
     return lambda e, n: _LAEA(*utm_to_lonlat(e, n, zone))
 
 
-def read_gpkg(path: Path, kind: str, agg_code: str = "", step: float = STEP_M, srs_override: int | None = None) -> dict:
+# Files that count people in hundreds, as the END asks member states to report them (Directive 2002/49/EC, annex VI,
+# 1.5 and 1.6: «the estimated number of people (in hundreds)»), where the DF4_8 schema asks for people. Every Lnight
+# band of their all-sources map, below 55 dB too, adds up to about a hundredth of the Padrón of 2021: Getafe 1,925
+# against 183,095, Torrejón de Ardoz 1,315 against 132,771 (Fuenlabrada, next door, 193,700 against 192,233). Their
+# figures are multiplied by 100. spain_ruido.check() holds every agglomeration's bands to its Padrón, so another file in
+# hundreds fails there (F299).
+PEOPLE_IN_HUNDREDS = {"ag_getafe", "ag_torrejon_de_ardoz"}
+# Contour ids that name a figure's unit in a way `unit_key` cannot see, each checked in its file: {pinned key: {contour
+# umeCod: the figures' umeCod}}. Navarra's contours write NA-240-A, its figures and its ExposureMajorRoad N-240-A (road
+# RD_ES_22_N-240-A); the Diputació de Barcelona's contours and ExposureMajorRoad write BV-1462_001 in Barcelona (LAU
+# 08019), its figures BP-1462_001 in 08019. Each is the only contour id without figures in its file.
+UNIT_ALIASES = {"ca_navarra": {"C_NAV_31_NA-240-A": "C_NAV_N-240-A"},
+                "ca_diputacion_de_barcelona": {"C_CAT_08_BV-1462_001": "C_CAT_08_BP-1462_001"}}
+
+
+def unit_key(uid: str) -> str:
+    """A unit id without the parts authors write differently in one file: the C_/F_/RL_ prefix, ES_nn, the community
+    and a two-digit province, '-' read as '_', numbers without leading zeros. 'C_NAV_31_NA-150_2' and
+    'C_NAV_NA-150_002' are one key; so are 'F_MAD_28_Línea_5' and 'RL_ES_30_Línea_5'."""
+    s = re.sub(r"^(?:C|F|RL)_", "", uid.strip())
+    s = re.sub(r"^ES_\d\d_", "", s)
+    s = re.sub(r"^[A-Z]{3}_", "", s)
+    s = re.sub(r"^\d\d_", "", s)
+    return "_".join((p.lstrip("0") or "0") if p.isdigit() else p for p in re.split(r"[-_]", s.casefold()))
+
+
+def read_gpkg(path: Path, kind: str, agg_code: str = "", step: float = STEP_M, srs_override: int | None = None,
+              aliases: dict[str, str] | None = None, hundreds: bool = False) -> dict:
     """One kept GeoPackage → {"units": {id: {"people": {...}, "source": ..., "municipalities": n, "loud": {category:
-    spans}}}, "mapped": spans, "tables": [...]} (spans as `flat`)."""
+    spans}, "at": [x, y], "aliases": [...]}}, "mapped": spans, "tables": [...]} (spans as `flat`). A contour whose
+    umeCod has no figures joins the figures' unit of the same `unit_key` in the file, or the one `aliases` names; two
+    candidates fail. `at` is the centre of the box of the unit's contours (any band), EPSG:3035 metres. `hundreds`:
+    the file counts people in hundreds (PEOPLE_IN_HUNDREDS)."""
     where = path.name
+    aliases = aliases or {}
     with connect(path) as con:
         tables = lnight_tables(con)
         if not tables:
@@ -505,9 +549,38 @@ def read_gpkg(path: Path, kind: str, agg_code: str = "", step: float = STEP_M, s
     else:
         figures = {u: {"people": v["by"]["unit"], "source": kind, "municipalities": len(v["municipalities"])}
                    for u, v in figures.items()}
+    scale = 100 if hundreds else 1
     for u, f in figures.items():
-        units[u] = {**f, "people_55": sum(f["people"].values())}
+        f["people"] = {b: n * scale for b, n in f["people"].items()}
+        if "reported" in f:
+            f["reported"] *= scale
+        units[u] = {**f, "people_55": sum(f["people"].values()), "aliases": []}
+    if stale := sorted(set(aliases.values()) - set(figures)):
+        raise RuntimeError(f"{where}: UNIT_ALIASES names units without figures: {stale}")
+    by_key: dict[str, list[str]] = {}
+    for u in figures:
+        by_key.setdefault(unit_key(u), []).append(u)
+
+    def resolve(cid: str) -> str:
+        if kind == "agglomeration":
+            return agg_code
+        if cid in figures or not cid:
+            return cid
+        if cid in aliases:
+            hit = aliases[cid]
+        else:
+            hits = by_key.get(unit_key(cid), [])
+            if len(hits) > 1:
+                raise RuntimeError(f"{where}: contours {cid!r} match the figures of {hits}")
+            if not hits:
+                return cid
+            hit = hits[0]
+        if cid not in units[hit]["aliases"]:
+            units[hit]["aliases"].append(cid)
+        return hit
+
     loud: dict[str, dict[str, dict]] = {u: {} for u in units}
+    boxes: dict[str, list[float]] = {}
     mapped: dict[int, list[tuple[int, int]]] = {}
     stray = 0
     for table in tables:
@@ -530,33 +603,40 @@ def read_gpkg(path: Path, kind: str, agg_code: str = "", step: float = STEP_M, s
                                    f"({srs[table]}) the one its coordinates are in? (SRS_OVERRIDES)")
             s = spans(rings, step)
             add(mapped, s)
+            # A contour that names no unit (some of Barcelona's metro) belongs to the file's own unnamed one, "".
+            unit = resolve(str(next((props[c] for c in ("umeCod", "ICAOCode") if props.get(c)), "")).strip())
+            xs, ys = [x for r in rings for x, _ in r], [y for r in rings for _, y in r]
+            box = boxes.setdefault(unit, [min(xs), min(ys), max(xs), max(ys)])
+            box[:] = [min(box[0], *xs), min(box[1], *ys), max(box[2], *xs), max(box[3], *ys)]
             if lo < THRESHOLD_DB or src not in CATEGORIES:
                 continue
-            # A contour that names no unit (some of Barcelona's metro) belongs to the file's own unnamed one, "".
-            unit = agg_code if kind == "agglomeration" else next(
-                (props[c] for c in ("umeCod", "ICAOCode") if props.get(c)), "")
             if unit not in units:  # mapped, but the exposure table has no Lnight figures for it
-                units[unit] = {"people": None, "source": kind, "municipalities": 0, "people_55": None}
+                units[unit] = {"people": None, "source": kind, "municipalities": 0, "people_55": None, "aliases": []}
                 loud[unit] = {}
             add(loud[unit].setdefault(src, {}), s)
     for u in units:
         units[u]["loud"] = {c: flat(s) for c, s in sorted(loud[u].items())}
+        if u in boxes:
+            b = boxes[u]
+            units[u]["at"] = [round((b[0] + b[2]) / 2), round((b[1] + b[3]) / 2)]
+        units[u]["aliases"].sort()
     return {"units": units, "mapped": flat(mapped), "tables": tables, "srs": sorted(set(srs.values())),
             "stray_features": stray}
 
 
 def _agg_figure(entries: list[dict], where: str) -> dict:
     by: dict[str, dict] = {}
+    reported: dict[str, int] = {}
     for e in entries:
         for src, people in e["by"].items():
             if src in by and by[src] != people:
                 raise RuntimeError(f"{where}: two different {src} figures for the agglomeration")
-            by[src] = people
+            by[src], reported[src] = people, e["reported"][src]
     src = next((s for s in FIGURE_ORDER if s in by and any(by[s].values())), None) or \
         next((s for s in FIGURE_ORDER if s in by), None)
     if src is None:
         raise RuntimeError(f"{where}: no all-sources or road figures for the agglomeration ({sorted(by)})")
-    return {"people": by[src], "source": src, "municipalities": 0, "sources": sorted(by)}
+    return {"people": by[src], "reported": reported[src], "source": src, "municipalities": 0, "sources": sorted(by)}
 
 
 # --- the source -------------------------------------------------------------------------------------------------------
@@ -602,6 +682,10 @@ class SicaRuido(Source):
                 except (RuntimeError, OSError, sqlite3.Error, zipfile.BadZipFile) as exc:  # the others still come
                     print(f"      FAILED {row['key']}: {exc}")
                     failed.append(f"{row['key']}: {exc}")
+        try:
+            (self.raw_dir / WORK).rmdir()  # each archive's own folder is gone already
+        except OSError:
+            pass
         if failed:
             raise RuntimeError(f"{self.id}: {len(failed)} files failed: " + "; ".join(failed))
 
@@ -707,7 +791,8 @@ class SicaRuido(Source):
                 raise RuntimeError(f"{self.id}: {row['key']} not fetched (run: fetch {self.id} --country es)")
             for rel in kept:
                 print(f"    {rel}")
-                got = read_gpkg(self.raw_dir / rel, row["kind"], row["ume"], srs_override=SRS_OVERRIDES.get(row["key"]))
+                got = read_gpkg(self.raw_dir / rel, row["kind"], row["ume"], srs_override=SRS_OVERRIDES.get(row["key"]),
+                                aliases=UNIT_ALIASES.get(row["key"]), hundreds=row["key"] in PEOPLE_IN_HUNDREDS)
                 files.append({"key": row["key"], "file": rel, "kind": row["kind"], "author": row["author"],
                               "name": row["name"], "label": row["label"], "units": got["units"], "mapped": got["mapped"],
                               "tables": got["tables"], "srs": got["srs"], "stray_features": got["stray_features"]})
@@ -718,7 +803,7 @@ class SicaRuido(Source):
             insts = json.loads((self.raw_dir / INSTITUTIONS_FILE.format(kind=kind)).read_text(encoding="utf-8"))
             api[kind] = {"units": units, "institutions": insts}
             used += [UNITS_FILE.format(kind=kind), INSTITUTIONS_FILE.format(kind=kind)]
-        return {"vintage": f"{PUBLISHER}, {PHASE}.ª fase", "phase": PHASE, "year": YEAR, "step_m": STEP_M,
+        return {"vintage": f"{PUBLISHER}, {PHASE}.ª fase", "phase": PHASE, "due_year": DUE_YEAR, "step_m": STEP_M,
                 "threshold_db": THRESHOLD_DB, "files": files, "api": api, "pin_diff": pin_diff(offered, pinned),
                 "pinned": [{k: r[k] for k in ("key", "kind", "name", "label", "author", "institution", "ume", "file",
                                               "use", "reason")} for r in pinned],

@@ -308,15 +308,13 @@ def _number_runs(text: str, lang: str) -> list[str]:
 
 # Phrases that name a unit or a definition, not a figure: they do not count as a text's number. A decade is a time, as
 # a year is («los años setenta», «the 1970s»).
-# A road's reference is its name, not a figure: A-2, AP-7, N-340, CV-731 (the night noise lens's stretches, E708).
-ROAD_REF = r"\b[A-Z]{1,3}-\d{1,4}\b"
 UNIT_PHRASES = {"es": (r"\bpor cada mil\b", r"\b100 Mbps\b", r"\ba 100 m\b", r"\ba los 65\b",
                        r"\bde quince años o más\b", r"\bpor cada 100 km²",
                        r"\blos años (?:veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|20[0-9]0)\b",
-                       r"\bde 0 a 2 años\b", r"\bpor cada 100\.000 habitantes\b", r"\b55 dB o más\b", ROAD_REF),
+                       r"\bde 0 a 2 años\b", r"\bpor cada 100\.000 habitantes\b"),
                 "en": (r"\b(?:per|for every|in every) thousand\b", r"\b100 Mbps\b", r"\bat 100 m\b", r"\b(?:at|reach) 65\b",
                        r"\baged fifteen or over\b", r"\bper 100 km²", r"\bthe (?:1[5-9]|20)[0-9]0s\b", r"\baged 0 to 2\b",
-                       r"\bper 100,000 residents\b", r"\b55 dB or more\b", ROAD_REF)}
+                       r"\bper 100,000 residents\b")}
 YEAR_WORDS = {"es": ("en", "año", "desde", "hasta", "de", "del", "entre", "y", "a"),
               "en": ("in", "year", "since", "until", "of", "between", "and", "to", "from", "before", "after", "january",
                      "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
