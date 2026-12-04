@@ -1922,10 +1922,12 @@ class ReplantTest(unittest.TestCase):
 
     def test_the_uniques_are_unciv_5_0_1s(self):
         # UniqueType.OneTimeChangeTerrain "Turn this tile into a [terrainName] tile" (triggered when the improvement is
-        # built) and UniqueType.CannotBuildOnTile "Cannot be built on [tileFilter] tiles".
+        # built) and UniqueType.CannotBuildOnTile "Cannot be built on [tileFilter] tiles": the removable features, then
+        # the desert and snow hills Forest does not grow on.
         self.assertEqual(self.improvement["uniques"],
                          ["Turn this tile into a [Forest] tile", "Cannot be built on [Forest] tiles",
-                          "Cannot be built on [Jungle] tiles", "Cannot be built on [Marsh] tiles"])
+                          "Cannot be built on [Jungle] tiles", "Cannot be built on [Marsh] tiles",
+                          "Cannot be built on [Desert] tiles", "Cannot be built on [Snow] tiles"])
 
     def test_tile_improvements_json_is_valid_for_unciv(self):
         schema = json.loads((SCHEMAS / "TileImprovements.schema.json").read_text())
@@ -1935,9 +1937,14 @@ class ReplantTest(unittest.TestCase):
         r = self.replant
         self.assertEqual(r["years"], [2016, 2024])
         texts = [line["text"] for line in self.improvement["civilopediaText"]]
-        self.assertEqual(texts[1], "In Spain, over 60% of the planting goes where there was forest before, after a "
-                                   "fire, a felling or a storm.")
-        self.assertIn("just over half of the area planted", texts[2])
+        self.assertEqual(texts[1], "In Spain, over 60% of the planting split by type goes where there was forest, even "
+                                   "if a fire, a felling or a storm had left it bare; several communities report all "
+                                   "of theirs as one type.")
+        # Marras on protective and productive planting only, a year: not a share of the same years' planting.
+        self.assertEqual(texts[2], "Each year, plants that did not take, that year or earlier, are also replaced on "
+                                   "over 1,300 ha of protective or productive forest.")
+        self.assertNotIn("half", " ".join(texts))
+        self.assertEqual((r["planted_ha"], r["replacement_ha"]), (101670, 12054))  # protective plus productive
         self.assertIn("game convention", texts[3])
         self.assertGreater(r["second_ha"], r["first_ha"])
         for line in self.replant["pedia"]:

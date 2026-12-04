@@ -7,13 +7,17 @@ the summary back (pipeline check).
 What is data and what is convention:
 * Data (miteco_repoblaciones, Anuario de Estadística Forestal, over the years EFFIS also covers, as the lens
   `repoblacion`): the share of the planting split by type that went where there was already forest (segunda
-  repoblación), and the area where dead plants were replaced (reposición de marras) against all the area planted,
-  each said rounded in its own Civilopedia line (A128).
+  repoblación; several communities report all of theirs under one type, and the line says so), and the yearly area
+  where dead plants were replaced on protective and productive planting (reposición de marras, of that year's planting
+  or an earlier one; not a survival rate), each said rounded in its own Civilopedia line (A128). Planted is protective
+  plus productive, the lens's and the aftermath's base; the afforestation of farmland and its marras are left out.
 * Conventions: the TURNS a worker spends (the Remove Forest it undoes takes 4 with Mining, so replanting is slower
   than felling), the technology (Mining, the one that fells), the tiles (Forest's `occursOn` in Unciv's Gods & Kings
-  Terrains.json: plains, grassland, tundra and hills) and that the tile is forest as soon as the work ends.
+  Terrains.json: plains, grassland, tundra and hills; desert and snow hills refused) and that the tile is forest as
+  soon as the work ends. Felling it again gives the city production like any forest: replanting and felling can be
+  repeated, 14 worker turns a round, an accepted loop (E577).
 
-Unciv 5.0.1, read in its source (core/src/com/unciv): TileImprovementFunctions.changeImprovement runs an improvement's
+Unciv 5.0.1, read in its source (core/src/com/unciv): TileImprovementFunctions.setImprovement runs an improvement's
 triggerable uniques on its tile when it is built (triggerImprovementUniques; UniqueTarget.Improvement inherits
 Triggerable); UniqueType.OneTimeChangeTerrain, "Turn this tile into a [terrainName] tile", adds a terrain feature when
 the tile's last terrain is in its occursOn, and TileNormalizer.normalizeToRuleset then clears an improvement that can
@@ -35,7 +39,8 @@ TURNS = 10
 TECH = "Mining"  # Techs.json: the technology of Remove Forest (4 turns)
 FOREST_OCCURS_ON = ("Tundra", "Plains", "Grassland", "Hill")  # Terrains.json, Forest
 TERRAINS = ["Plains", "Grassland", "Tundra", "Hill"]
-REFUSED = ("Forest", "Jungle", "Marsh")  # removable features: a worker would remove them first
+# Removable features (a worker would remove them first), then the hills Forest does not grow on in the base game.
+REFUSED = ("Forest", "Jungle", "Marsh", "Desert", "Snow")
 CHANGE = "Turn this tile into a [Forest] tile"  # UniqueType.OneTimeChangeTerrain
 UNIQUES = [CHANGE, *(f"Cannot be built on [{f}] tiles" for f in REFUSED)]  # UniqueType.CannotBuildOnTile
 # Unciv 5.0.1's Gods & Kings improvements (TileImprovements.json): the mod's must not take one of these names.
@@ -56,27 +61,31 @@ def summary(rep: dict, years: list[int]) -> dict:
     those EFFIS also covers): MITECO's sums, the conventions and the Civilopedia lines in each language."""
     y = [rep["years"][str(k)] for k in years]
     second, first = sum(v["second_ha"] for v in y), sum(v["first_ha"] for v in y)
-    planted, replaced = sum(v["total_ha"] for v in y), sum(v["replacement_ha"] for v in y)
+    planted = sum(v["protective_ha"] + v["productive_ha"] for v in y)
+    replaced = sum(v["replacement_forest_ha"] for v in y)
     return {"name": NAME, "years": [years[0], years[-1]], "second_ha": round(second), "first_ha": round(first),
             "planted_ha": round(planted), "replacement_ha": round(replaced), "turns": TURNS, "tech": TECH,
-            "terrains": TERRAINS, "pedia": pedia(second / (second + first), replaced / planted, years)}
+            "terrains": TERRAINS, "pedia": pedia(second / (second + first), replaced / len(years))}
 
 
-def pedia(second_share: float, replaced_share: float, years: list[int]) -> list[Text]:
-    """The Civilopedia lines, one rounded figure each (A128): what it does, where Spain replants, how much has to be
-    planted again, what is convention, and the source."""
+def pedia(second_share: float, replaced_a_year: float) -> list[Text]:
+    """The Civilopedia lines, one rounded figure each (A128): what it does, where Spain replants, how much is planted
+    again each year, what is convention, and the source."""
     return [
-        tr("Planta árboles en sabana, pradera, tundra o colinas sin bosque; al acabar, la casilla vuelve a ser bosque.",
-           "Plants trees on plains, grassland, tundra or hills with no forest; when the work ends, the tile is forest "
-           "again."),
-        Text(es=f"En España, {game_copy.rounded_pct(second_share, 'es')} de lo repoblado se planta donde ya hubo "
-                "bosque, tras un incendio, una corta o un temporal.",
-             en=f"In Spain, {game_copy.rounded_pct(second_share, 'en')} of the planting goes where there was forest "
-                "before, after a fire, a felling or a storm."),
-        Text(es=f"En esos mismos años hubo que reponer las plantas secas en {game_copy.share_words(replaced_share, 'es')} "
-                "de la superficie repoblada.",
-             en=f"In the same years, dead plants had to be replaced on {game_copy.share_words(replaced_share, 'en')} "
-                "of the area planted."),
+        tr("Planta árboles en sabana, pradera, tundra o colinas sin bosque (no de desierto ni de nieve); al acabar, la "
+           "casilla vuelve a ser bosque.",
+           "Plants trees on plains, grassland, tundra or hills with no forest (not desert or snow hills); when the "
+           "work ends, the tile is forest again."),
+        Text(es=f"En España, {game_copy.rounded_pct(second_share, 'es')} de lo repoblado con desglose se planta donde "
+                "ya había bosque, aunque estuviera sin árboles tras un incendio, una corta o un temporal; varias "
+                "comunidades lo declaran todo de un solo tipo.",
+             en=f"In Spain, {game_copy.rounded_pct(second_share, 'en')} of the planting split by type goes where there "
+                "was forest, even if a fire, a felling or a storm had left it bare; several communities report all of "
+                "theirs as one type."),
+        Text(es=f"Cada año se reponen además las plantas que no arraigaron, de ese año o de otros, en "
+                f"{game_copy.rounded(replaced_a_year, 'es', True)} ha de monte protector o productor.",
+             en=f"Each year, plants that did not take, that year or earlier, are also replaced on "
+                f"{game_copy.rounded(replaced_a_year, 'en')} ha of protective or productive forest."),
         tr("Los turnos, la tecnología y que el bosque esté al terminar son una convención del juego: en el monte, un "
            "árbol plantado tarda años en ser bosque y no siempre arraiga.",
            "The turns, the technology and the forest being there when the work ends are a game convention: on a real "
@@ -123,7 +132,7 @@ def check(web_dir) -> list[tuple[str, str]]:
         fails.append(f"terrains {s['terrains']} outside Forest's occursOn {FOREST_OCCURS_ON}")
     if s["tech"] not in ANCIENT_TECHS:
         fails.append(f"technology {s['tech']} is not a Gods & Kings one")
-    if not 0 < s["replacement_ha"] < s["planted_ha"] or not 0 < s["second_ha"]:
+    if not 0 < s["replacement_ha"] < s["planted_ha"] or not 0 < s["second_ha"]:  # marras on forest planting only
         fails.append("its figures are not MITECO's sums")
     if fails:
         return [("FAIL", f"unciv.json replant forest: {'; '.join(fails)}")]
