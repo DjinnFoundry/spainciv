@@ -272,7 +272,8 @@ mismo mapa se juega en Unciv, la versión libre de Civilization V:
 que se pueden construir como maravillas
 ([jugar.html#wonders](https://spainciv.djinnfoundry.com/jugar.html#wonders)). Cada día hay un juego en el
 propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles
-que se desbloquean ganando («Sin relieve» y «Una pista»), el resultado para compartir en texto o en imagen y un
+que se desbloquean ganando («Sin relieve» y «Una pista»), un nivel 2 para quien lleva tres aciertos seguidos (un
+intento menos y sin el relieve en la segunda pista), el resultado para compartir en texto o en imagen y un
 diario de a bordo que apunta, solo en tu navegador, lo que jugaste cada día:
 [spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego). En el mismo panel, la pestaña
 «Camino» recorre el Camino Francés: cada acierto anda una de sus 33 etapas, las de la FEAACS, y sella la credencial

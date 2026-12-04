@@ -3855,11 +3855,13 @@ also reads `personajes`, `wonders`, `resources` and `infrastructure` through `ap
 its second tab is the province album, `ext/game/album.js` and `albumPanel.js`, shown when `states.json` lists the same provinces as `world.json` in the same order (same `fips` at each
 index) and every one has `community`.
 The game keeps its state in one `localStorage` object (its logbook in another, `<product>.diario`, described with the
-expeditions' hooks below), `<product>.game`: `{today: {day, cell, mode, guesses, clues}, mode, stats:
+expeditions' hooks below), `<product>.game`: `{today: {day, cell, mode, level, guesses, clues}, mode, stats:
 {played, won, streak, best, lastDay, lastWin}, album: {"18": [1], "15": [3, 1127]}}`, where `album` maps an INE province
 code to the sorted puzzle days won for a hex of that province, `today.mode` is the mode of today's game (`normal`,
 `flat` or `one`, `ext/game/modes.js`, fixed at the first guess or clue bought) and the top-level `mode` the one last chosen, the
-default while `stats.won` still unlocks it; it is cleaned on every read and written over a fresh read (DECISIONS E82,
+default while `stats.won` still unlocks it, `today.level` the level of today's game (1 or 2, `ext/game/levels.js`, fixed
+when today's game is created from the streak it starts with; a saved game without it is level 1; DECISIONS A340,
+E650); it is cleaned on every read and written over a fresh read (DECISIONS E82,
 E245)). Where the site has `camino.json`, the same object keeps `camino: {start: day | null, stamps: [day…], end: day
 | null, trips: [{start, end}]}`, the Camino tab's pilgrimage (`ext/game/camino.js`, hash value `#juego=camino`;
 DECISIONS A146, E407): the puzzle days won since `start`, one a stage, at most 33, `end` the 33rd, and `trips` the
@@ -4022,7 +4024,8 @@ with what another tab stored and kept in memory when storage refuses). Three hoo
 changes; and `ext/game` sets `app.game = {spoils(cells), log(entry)}`; `log` is the game's logbook hook (below).
 The game's «Diario» / "Logbook" tab keeps a second `localStorage` object, `<product>.diario` = `{v: 1, entries: [...]}`
 (`ext/game/diary.js`, DECISIONS A140), ids and numbers only: `{k: "hex", day, cell, fips, muni, won, tries, best
-(whole km), points, clues, mode}` when the hex of the day is over, `{k: "req", day, id, conds: [condition ids], asker
+(whole km), points, clues, mode, level}` when the hex of the day is over (`level` is absent in entries written before
+the levels and then means 1; `tries` is checked against that level's tries), `{k: "req", day, id, conds: [condition ids], asker
 (advisor id), won, tries, cell (the winning try, or -1), fips, muni}` when the request is over, and `{k: "xp", day, n,
 from, kind (lens, wonder or novedad), id (the card's), line (a novedad's line, or null), fp}` for each expedition sent,
 where `fp` is `ext/expedicion/model.js` `cardPrint(card)`, the card's `cell|value|units[0]`: the tab shows a finding
