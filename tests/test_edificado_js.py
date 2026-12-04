@@ -138,7 +138,7 @@ class ExtensionTest(unittest.TestCase):
         """)
         self.assertEqual((got["linked"]["mode"], got["linked"]["year"], got["linked"]["lens"]), ("edificado", "1965", "Edificado en 1965"))
         self.assertEqual(got["linked"]["hash"], "#lens=built_by&edificado=1965")
-        self.assertRegex(got["sum"], r"^En 1965 ya estaba en pie (casi |más )?(el|del) \d+ % de lo que hoy hay edificado\.$")
+        self.assertRegex(got["sum"], r"^En 1965 ya estaba en pie (casi |más |cerca )?(el|del) \d+ % de lo que hoy hay edificado\.$")
         self.assertEqual(got["scale"], "log")
         self.assertTrue(0 < got["domain"][0] < got["domain"][1])
 
@@ -164,6 +164,20 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual((got["after"]["year"], got["after"]["hash"]), ("1966", "#lens=built_by&edificado=1966"))
         self.assertTrue(got["grew"])
         self.assertEqual(got["top"], "Dónde más se edificó en 1966")
+
+    def test_play_runs_to_the_last_year_and_writes_it_once(self):
+        doc = json.loads(DOC.read_text(encoding="utf-8"))
+        got = drive(f"""
+            await go('#lens=built_by&edificado={doc["to"] - 3}');
+            const before = stack.length;
+            dock.querySelector('[data-play]').onclick();
+            for (let i = 0; i < 40 && dock.querySelector('[data-play]').attrs['aria-pressed'] !== 'false'; i++) await new Promise((r) => setTimeout(r, 300));
+            await settle();
+            out({{ ...shown(), entries: stack.length, before, playing: dock.querySelector('[data-play]').attrs['aria-pressed'] }});
+        """)
+        self.assertEqual((got["year"], got["playing"]), (str(doc["to"]), "false"))
+        self.assertEqual(got["hash"], f"#lens=built_by&edificado={doc['to']}")
+        self.assertEqual(got["entries"], got["before"] + 1)
 
     def test_the_half_view_and_its_values(self):
         got = drive("""
