@@ -124,6 +124,18 @@ class RulesTest(unittest.TestCase):
         """)
         self.assertEqual(got, {"hex": "Vegas del Genil", "city": "Granada"})
 
+    def test_cities_on_hexes_of_one_name_take_an_ordinal(self):
+        # The free game founds three cities on hexes named Zaragoza (the municipality reaches far from the city):
+        # the log, the advisors' lines and the share card name them by name alone, so each one is told apart.
+        got = run("""
+            const g = P.newGame(d, 'free');
+            for (const c of d.part.cells.filter((c) => d.cityNameOf(c) === 'Zaragoza')) {
+              if (g.cities.length < P.CITIES && !P.foundError(g, c)) P.found(g, c);
+            }
+            out(g.cities.map((c) => c.name));
+        """)
+        self.assertEqual(got, ["Zaragoza", "Zaragoza II", "Zaragoza III"])
+
     def test_founding(self):
         got = run("""
             const g = P.newGame(d, 'daily', ARAGON_DAY);
@@ -1288,7 +1300,7 @@ class DelegationTest(unittest.TestCase):
         self.assertEqual(games["economy"]["cities"], ["Sos del Rey Católico", "Pina de Ebro", "Gurrea de Gállego"])
         self.assertEqual(games["knowledge"]["cities"], ["Cuarte de Huerva", "Zuera", "Puebla de Albortón"])
         self.assertEqual(games["culture"]["cities"], ["Zaragoza", "Aínsa-Sobrarbe", "Paracuellos de Jiloca"])
-        self.assertEqual(games["people"]["cities"], ["Zaragoza"] * 3)
+        self.assertEqual(games["people"]["cities"], ["Zaragoza", "Zaragoza II", "Zaragoza III"])
         self.assertEqual(len(got["madrid"]), 5)
         for regions in got["madrid"]:
             self.assertEqual(regions, ["13"] * 3)
@@ -1461,8 +1473,8 @@ class DelegationTest(unittest.TestCase):
             self.assertEqual(len(pairs), len(set(pairs)))  # no advisor repeats a line
         self.assertEqual(sorted(set(got["ks"][0])), [0, 1, 2])  # day 14: every city has its own voices
         self.assertEqual(got["first"], got["firstAgain"])  # an earlier city's voices do not depend on later ones
-        # Day 1: two cities called Murcia; voices carry the city's index, so the panel heads them apart.
-        self.assertEqual(got["names"][1].count("Murcia"), 2)
+        # Day 1: two cities founded in Murcia, the second with its ordinal; voices carry the city's index.
+        self.assertEqual([n for n in got["names"][1] if n.startswith("Murcia")], ["Murcia", "Murcia II"])
         self.assertEqual(got["ks"][1], sorted(got["ks"][1]))
         self.assertTrue(set(got["ks"][1]) <= {0, 1, 2})
         self.assertEqual(got["none"], [])

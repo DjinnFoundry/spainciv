@@ -791,13 +791,6 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
         <span>${esc(P.styleSentence(key))}</span></li>`).join("")}</ul></details>`;
   }
 
-  // A city list with repeated names collapsed: «Zaragoza ×3».
-  function cityNames(cities) {
-    const n = new Map();
-    for (const c of cities) n.set(c.name, (n.get(c.name) || 0) + 1);
-    return [...n].map(([name, k]) => (k > 1 ? `${name} ×${k}` : name)).join(" · ");
-  }
-
   // The advisors' own games beside a finished one (E513): a list that fits a phone, then one sentence per advisor.
   function advisorsHtml(g) {
     const games = advisorGames(g);
@@ -808,7 +801,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
       <p><b>${esc(summary)}</b></p>
       <ul>${games.map((a, i) => `<li><p><b>${esc(t(`adv.${a.key}.name`))}</b> · ${int(a.score.total)} ${esc(t("game.pt.points"))}
           ${a.victory ? `<span class="pt-victory">${esc(t("game.pt.victory"))}</span>` : ""}</p>
-        <p class="muted">${esc(cityNames(a.game.cities))}</p><p>${esc(lines[i])}</p>
+        <p class="muted">${esc(a.game.cities.map((c) => c.name).join(" · "))}</p><p>${esc(lines[i])}</p>
         <button type="button" class="adv-mini pt-ghost" data-advisor="${a.key}" aria-pressed="${a.key === ghostKey}">${esc(t(a.key === ghostKey ? "game.pt.adv.hide" : "game.pt.adv.show"))}</button></li>`).join("")}</ul>
       ${on ? `<p class="pt-rival">${esc(t("game.pt.adv.ghost", { name: t(`adv.${on.key}.name`) }))}</p>` : ""}
       <p class="muted">${esc(t("game.pt.adv.rule"))}</p></section>`;
