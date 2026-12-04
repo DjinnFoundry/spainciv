@@ -1021,13 +1021,13 @@ class DelegationTest(unittest.TestCase):
                   madrid: P.advisorGames(madrid).map((a) => a.game.cities.map((c) => d.regionOf(c.cell))),
                   ceuta: P.advisorGames(ceuta).map((a) => a.game.cities.length), empty: P.advisorGames(empty).length });
         """)
-        self.assertEqual(got["mine"], 2726)
+        self.assertEqual(got["mine"], 2969)
         self.assertTrue(got["again"])  # memoised per game
         self.assertEqual(got["going"], [])  # only once the game is over
         games = {a["key"]: a for a in got["games"]}
         self.assertEqual(list(games), ["land", "economy", "knowledge", "culture", "people"])
         self.assertEqual({k: a["total"] for k, a in games.items()},
-                         {"land": 938, "economy": 1040, "knowledge": 7916, "culture": 4990, "people": 8644})
+                         {"land": 957, "economy": 1092, "knowledge": 8786, "culture": 5673, "people": 9595})
         for a in games.values():
             self.assertEqual(a["founded"], [0, 0, 0])
             self.assertEqual(a["regions"], ["02"] * 3)
@@ -1043,6 +1043,19 @@ class DelegationTest(unittest.TestCase):
             self.assertEqual(regions, ["13"] * 3)
         self.assertEqual(got["ceuta"], [1] * 5)  # one land hex: one city
         self.assertEqual(got["empty"], 0)  # a free game with no city has no community to play in
+
+    def test_no_hand_over_in_a_turn_the_explorer_spent(self):
+        # A200 and A212 together: a scout uses up the turn, so nobody (the advisor neither) founds or picks in it.
+        got = run("""
+            const g = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(g, inAragon('Zaragoza'));
+            P.endTurn(g);
+            P.explore(g, P.reach(g)[0]);
+            const err = P.govern(g, 'land');
+            P.endTurn(g);
+            out({ err, next: P.governError(g) });
+        """)
+        self.assertEqual(got, {"err": "explored", "next": None})
 
     def test_handing_over(self):
         got = run("""
@@ -1064,11 +1077,12 @@ class DelegationTest(unittest.TestCase):
             const pickLog = h.log.find((e) => e.cell === picked);
             const id = d.id, c3 = P.cellCode, alc = c3(inAragon('Alcañiz')), jaca = c3(inAragon('Jaca'));
             const tries = {
-              afterG: `P1-${id}-d3-f${alc}g004f${jaca}`,
-              laterTurn: `P1-${id}-d3-f${alc}g004.f${jaca}`,
-              twice: `P1-${id}-d3-f${alc}g004g001`,
-              noCity: `P1-${id}-d3-g000`,
-              style: `P1-${id}-d3-f${alc}g005`,
+              afterG: `P2-${id}-d3-f${alc}g004f${jaca}`,
+              laterTurn: `P2-${id}-d3-f${alc}g004.f${jaca}`,
+              twice: `P2-${id}-d3-f${alc}g004g001`,
+              noCity: `P2-${id}-d3-g000`,
+              style: `P2-${id}-d3-f${alc}g005`,
+              p1Govern: `P1-${id}-d3-f${alc}g004`, // P1 had no governor: the move is not of its format
             };
             out({ errors: [P.governError(fresh), P.governError(over), P.governError(g), P.govern(g, 'land'), P.govern(fresh, 'land')],
                   err, over: g.over, cities: g.cities.length, code, score: P.score(g).total, by: g.governor, at: g.governedAt,
@@ -1083,12 +1097,13 @@ class DelegationTest(unittest.TestCase):
         self.assertIsNone(got["err"])
         self.assertTrue(got["over"])
         self.assertEqual(got["cities"], 3)
-        self.assertRegex(got["code"], r"^P1-[0-9a-z]{6}-d3-f[0-9a-z]{3}g004$")
-        self.assertEqual((got["score"], got["by"], got["at"]), (8256, "people", 0))  # E515
-        self.assertEqual(got["back"], [None, 8256, True, True])
-        self.assertEqual(got["saved"], [True, 8256, "people"])
+        self.assertRegex(got["code"], r"^P2-[0-9a-z]{6}-d3-f[0-9a-z]{3}g004$")
+        self.assertEqual((got["score"], got["by"], got["at"]), (9156, "people", 0))  # E515
+        self.assertEqual(got["back"], [None, 9156, True, True])
+        self.assertEqual(got["saved"], [True, 9156, "people"])
         self.assertEqual(got["h"], [2, True, True, None, True, True])
-        self.assertEqual(got["rejected"], {k: "illegal" for k in ("afterG", "laterTurn", "twice", "noCity", "style")})
+        self.assertEqual(got["rejected"], {**{k: "illegal" for k in ("afterG", "laterTurn", "twice", "noCity", "style")},
+                                           "p1Govern": "format"})
         self.assertIsNone(got["plain"])  # a P1 code without g decodes as before
 
     def test_the_log_names_the_advisor(self):
