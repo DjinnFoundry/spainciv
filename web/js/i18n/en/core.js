@@ -199,6 +199,7 @@ export default {
   "core.pedia.lenses.scaleOnly": "Scale: {scale}",
   "core.pedia.scale.log": "log",
   "core.pedia.scale.linear": "linear",
+  "core.pedia.scale.sqrt": "square root",
   "core.pedia.lenses.better": " · higher is better",
   "core.pedia.lenses.worse": " · higher is worse",
   "core.pedia.resources": "Resources",

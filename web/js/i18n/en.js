@@ -53,10 +53,11 @@ import welcome from "./en/welcome.js";
 import partida from "./en/partida.js";
 import vuelta from "./en/vuelta.js";
 import huelgas from "./en/huelgas.js";
+import sismo from "./en/sismo.js";
 import empleoPublico from "./en/empleoPublico.js";
 import bodas from "./en/bodas.js";
 import camino from "./en/camino.js";
 import recetario from "./en/recetario.js";
 import agosto from "./en/agosto.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...ahora, ...clima, ...embalses, ...escasez, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...unDia, ...avisos, ...mudarte, ...apellidos, ...nombres, ...chimeneas, ...tuberias, ...canadas, ...play, ...railHistory, ...batallas, ...titulos, ...incendios, ...rutas, ...trenCoche, ...idaVuelta, ...playa, ...rci, ...cien, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas, ...vuelta, ...huelgas, ...empleoPublico, ...camino, ...bodas, ...recetario, ...agosto, ...parque };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...ahora, ...clima, ...embalses, ...escasez, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...unDia, ...avisos, ...mudarte, ...apellidos, ...nombres, ...chimeneas, ...tuberias, ...canadas, ...play, ...railHistory, ...batallas, ...titulos, ...incendios, ...rutas, ...trenCoche, ...idaVuelta, ...playa, ...rci, ...cien, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas, ...vuelta, ...huelgas, ...sismo, ...empleoPublico, ...camino, ...bodas, ...recetario, ...agosto, ...parque };

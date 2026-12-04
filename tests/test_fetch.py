@@ -96,10 +96,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if self.command == "HEAD":
                 return self._send(503)
             return self._send(206 if "Range" in self.headers else 200, BODY[:1])
+        if path == "/form" and self.command == "POST":  # like the IGN's catalogue: answers only a multipart POST
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            ok = self.headers["Content-Type"].startswith("multipart/form-data") and b'name="a"' in body
+            return self._send(200 if ok else 400, BODY)
         self._send(404)
 
     do_GET = _route
     do_HEAD = _route
+    do_POST = _route
 
 
 def setUpModule():
@@ -148,6 +153,12 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(m["bytes"], len(BODY))
         self.assertEqual(m["url"], self.base + "/ok")
         self.assertEqual(self._leftovers(), [])
+
+    def test_a_form_download_posts_and_records_its_fields(self):
+        self._dl("/form", form={"a": "1", "b": ""})
+        self.assertEqual(fetch.read_manifest("src")["f.csv"]["form"], {"a": "1", "b": ""})
+        self._dl("/ok", rel="g.csv")
+        self.assertNotIn("form", fetch.read_manifest("src")["g.csv"])  # a GET has no form
 
     def test_manifest_keeps_last_modified(self):
         self._dl("/dated")

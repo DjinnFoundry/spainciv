@@ -179,6 +179,10 @@ export function lensScale(lens) {
     const l0 = Math.log(d0), l1 = Math.log(d1);
     return (v) => (Math.log(Math.max(v, 1e-9)) - l0) / (l1 - l0);
   }
+  if (lens.scale === "sqrt") { // spreads a lens whose values crowd the low end (ext/sismo's ground acceleration)
+    const r0 = Math.sqrt(Math.max(d0, 0)), r1 = Math.sqrt(d1);
+    return (v) => (Math.sqrt(Math.max(v, 0)) - r0) / (r1 - r0);
+  }
   return (v) => (v - d0) / (d1 - d0);
 }
 

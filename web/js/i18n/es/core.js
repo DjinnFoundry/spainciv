@@ -210,6 +210,7 @@ export default {
   "core.pedia.lenses.scaleOnly": "Escala: {scale}",
   "core.pedia.scale.log": "logarítmica",
   "core.pedia.scale.linear": "lineal",
+  "core.pedia.scale.sqrt": "raíz cuadrada",
   "core.pedia.lenses.better": " · más es mejor",
   "core.pedia.lenses.worse": " · más es peor",
   "core.pedia.resources": "Recursos",

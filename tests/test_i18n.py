@@ -569,6 +569,8 @@ class EnglishDataTest(unittest.TestCase):
         ("tren_historia.json", ".corrections[].name"),  # our label of a corrected section: place names ("Sanabria-A Gudiña")
         # battles and wars as Wikidata labels them, and the municipality a battle is in (SIANE's name)
         ("batallas.json", ".battles[].name"), ("batallas.json", ".conflicts[].name"), ("batallas.json", ".battles[].place"),
+        # «¿Aguanta tu casa?»: an earthquake's place as the IGN's catalogue writes it («NE LORCA.MU»)
+        ("sismo.json", ".quakes[].place"),
         # «Cazador y presa»: the hunting sheets' headers and the definition of a capture, the strategies' titles and the
         # lines the panel quotes, verbatim from MITECO's files (spain_cazador, miteco_caza.CITATIONS)
         *(("cazador_presa.json", k) for k in (".harvest.header", ".harvest.released_header", ".harvest.method.quote",
