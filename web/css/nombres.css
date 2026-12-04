@@ -12,3 +12,8 @@
 .nb-exact tr[aria-current="true"] th { color: var(--gold-bright); }
 .nb-follow { margin-top: 14px; }
 @media (max-width: 700px) { .nb-periods .wk-btn, .nb-tabs .wk-btn { min-height: 40px; } }
+.nb-scroll { max-width: 100%; overflow-x: auto; }
+.nb-exact th[scope="col"] { overflow-wrap: normal; word-break: keep-all; font-size: 12px; }
+.nb-exact th[scope="row"] { white-space: nowrap; }
+.nb-leads { margin: 4px 0 8px; padding-left: 18px; font-size: 13px; }
+.nb-leads summary { cursor: pointer; }

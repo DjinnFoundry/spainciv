@@ -6,6 +6,7 @@ swapped and the default put back on close. Run with node; skipped without it."""
 
 import json
 import unittest
+from functools import lru_cache
 
 from pipeline.build import game_copy as copy
 from pipeline.core.paths import ROOT
@@ -33,7 +34,7 @@ const BABIES = {
   categories: { m: [{ name: 'MATEO' }, { name: 'HUGO' }, { name: 'Empate' }, { name: 'Solo' }], f: [{ name: 'SOFIA' }] },
   views: { '2024-m': { '02': 0, '18': 2 }, '2025-m': { '02': 1, '18': null }, '2024-f': { '02': 0, '18': 0 }, '2025-f': { '02': 0, '18': 0 } },
 };
-const P = (id, from, to) => (from == null ? { id, to } : { id, from, to });
+const P = (id, from, to) => ({ ...(from == null ? { id, to } : { id, from, to }), label: `L${id}`, when: `W${id}`, short: `S${id}` });
 const PERIODS = [P('pre1930', null, 1929), P('1930', 1930, 1939), P('1940', 1940, 1949), P('1950', 1950, 1959)];
 const list = (ids, cohort = 1000) => ({ cohort, top: ids.map((i, k) => [i, 100 - k, Math.round((100 - k) * 10000 / cohort)]) });
 const names = Array.from({ length: 20 }, (_, k) => `N${k}`).concat(['MARIA CARMEN']);
@@ -84,16 +85,35 @@ class ModelTest(unittest.TestCase):
         self.assertEqual((got[1]["tie"], got[1]["leader"], got[1]["oneIn"]), (True, ["MATEO", "LEO"], None))
         self.assertEqual(got[2], {"listMissing": True})
         self.assertEqual((got[3]["leader"], got[3]["totalMissing"]), (["SOFIA"], True))  # no counts: INE's order leads
-        self.assertEqual(got[4], [{"code": "02", "name": "Aragón", "leader": ["HUGO"], "share": 0.125},
-                                  {"code": "18", "name": "Ceuta", "leader": None, "share": None}])
+        self.assertEqual(got[4], [{"code": "02", "name": "Aragón", "leader": ["HUGO"], "share": 0.125, "small": True},
+                                  {"code": "18", "name": "Ceuta", "leader": None, "share": None, "small": False}])
 
     def test_the_sentences_carry_one_rounded_figure(self):
         for lang in ("es", "en"):
-            got = toy(f"""out([M.babySentence(BABIES, '2025-m', BABIES.community_names, '{lang}'),
-                              M.decadeSentence(DECADES, '1930-m', {{ '44': 'Teruel', '22': 'Huesca' }}, '{lang}')]);""")
+            got = toy(f"""BABIES.communities[2025]['02'].m.total = 1000; BABIES.communities[2025]['02'].m.top = [[1, 125], [0, 50]];
+                out([M.babySentence(BABIES, '2025-m', BABIES.community_names, '{lang}'),
+                     M.decadeSentence(DECADES, '1930-m', {{ '44': 'Teruel', '22': 'Huesca' }}, '{lang}')]);""")
             self.assertEqual(got[0], {"name": "HUGO", "pct": {"es": "casi el 13 %", "en": "almost 13%"}[lang],
                                       "community": "Aragón", "year": "2025", "sex": "m"})
-            self.assertEqual((got[1]["name"], got[1]["province"], got[1]["period"]), ("N1", "Teruel", "1930"))
+            self.assertEqual((got[1]["name"], got[1]["province"], got[1]["period"], got[1]["when"]),
+                             ("N1", "Teruel", "1930", "W1930"))
+
+    def test_the_sentences_leave_out_small_places_and_the_rankings_mark_them(self):
+        got = toy("""
+            // Aragón: 200 births, a 12.5 % first name; Ceuta: 1 200 births, 5 %: only Ceuta is big enough
+            BABIES.communities[2025]['18'].f = { total: 1200, top: [[3, 60], [2, 30]] };
+            const rows = M.communityRanking(BABIES, '2025-f', BABIES.community_names);
+            const small = { ...DECADES, provinces: { ...DECADES.provinces, '22': { ...DECADES.provinces['22'], m: Object.fromEntries(
+              Object.entries(DECADES.provinces['22'].m).map(([k, v]) => [k, { ...v, cohort: 500 }])) } } };
+            out([M.MIN_BIRTHS, M.MIN_COHORT, rows.map((r) => [r.code, r.small]), M.babySentence(BABIES, '2025-f', BABIES.community_names, 'es').community,
+                 M.babySentence(BABIES, '2025-m', BABIES.community_names, 'es'),
+                 M.provinceRanking(small, '1930-m', {}).map((r) => [r.code, r.small]), M.decadeSentence(small, '1930-m', { '44': 'Teruel', '22': 'Huesca' }, 'es').province]);""")
+        self.assertEqual(got[:2], [1000, 1000])
+        self.assertEqual(sorted(got[2]), [["02", True], ["18", False]])
+        self.assertEqual(got[3], "Ceuta")
+        self.assertIsNone(got[4])  # Aragón's 200 boys are too few and Ceuta has no list
+        self.assertIn(["22", True], got[5])
+        self.assertEqual(got[6], "Teruel")
 
     def test_the_trajectory_of_a_name(self):
         got = toy("""out([M.trajectory(BABIES, DECADES, 'HUGO'), M.trajectory(BABIES, DECADES, 'MARIA CARMEN').f,
@@ -127,29 +147,51 @@ class QuizTest(unittest.TestCase):
 
     def test_feedback_win_loss_and_share(self):
         got = toy("""const r = { ...Q.makeRound(DECADES, '1930-f', 1), day: 12 };
-            const won = ['1950', 'pre1930', '1930'], lost = ['1950', '1940', 'pre1930', '1950', 'pre1930'];
+            const won = ['1950', 'pre1930', '1930'], lost = ['1950', '1950', 'pre1930', '1940', 'pre1930'];
             let g = [];
             for (const x of lost) g = Q.guess(DECADES, r, g, x);
             out([Q.feedback(DECADES, r, '1950'), Q.feedback(DECADES, r, 'pre1930'), Q.feedback(DECADES, r, '1930'),
-                 Q.standing(DECADES, r, won), Q.standing(DECADES, r, ['1950']), g, Q.standing(DECADES, r, g),
-                 Q.shareText(DECADES, r, won, 'spainciv · ¿De qué década? n.º 12'), Q.shareText(DECADES, r, ['1950', '1940', 'pre1930', 'x'].filter((x) => x !== 'x'), 'T'),
+                 Q.standing(DECADES, r, won), Q.standing(DECADES, r, []), Q.standing(DECADES, r, ['1950']), g, Q.standing(DECADES, r, g),
+                 Q.shareText(DECADES, r, won, 'spainciv · ¿De qué década? n.º 12'), Q.shareText(DECADES, r, g, 'T'),
                  Q.guess(DECADES, r, won, '1940') === won]);""")
-        self.assertEqual(got[:3], ["older", "newer", "right"])
-        self.assertEqual(got[3], {"won": True, "over": True, "shown": 5, "last": "right"})
-        self.assertEqual(got[4], {"won": False, "over": False, "shown": 2, "last": "older"})
-        self.assertEqual(got[5], ["1950", "1940", "pre1930"])  # a period twice or after the end is not a guess
-        self.assertFalse(got[6]["over"])
-        self.assertEqual(got[7], "spainciv · ¿De qué década? n.º 12 · 🟥🟨🟩 3/5")
-        self.assertEqual(got[8], "T · 🟥🟨🟨 X/5")
-        self.assertTrue(got[9])
+        self.assertEqual(got[:3], ["far", "near", "right"])  # no direction: «further back» or «later» never shows
+        self.assertEqual(got[3], {"won": True, "over": True, "shown": 5, "left": 0, "last": "right"})
+        self.assertEqual(got[4], {"won": False, "over": False, "shown": 3, "left": 3, "last": None})
+        self.assertEqual(got[5], {"won": False, "over": False, "shown": 4, "left": 2, "last": "far"})
+        self.assertEqual(got[6], ["1950", "pre1930", "1940"])  # a period twice or after the end is not a guess
+        self.assertEqual((got[7]["over"], got[7]["won"], got[7]["shown"]), (True, False, 5))
+        self.assertEqual(got[8], "spainciv · ¿De qué década? n.º 12 · 🟥🟨🟩 3/3")
+        self.assertEqual(got[9], "T · 🟥🟨🟨 X/3")
+        self.assertTrue(got[10])
 
-    def test_five_misses_lose(self):
-        got = toy("""const r = { ...Q.makeRound(DECADES, 'pre1930-m', 1), day: 3 };
-            const all = DECADES.periods.map((p) => p.id).filter((p) => p !== 'pre1930');
-            let g = []; for (const x of all) g = Q.guess(DECADES, r, g, x);
-            out([g.length, Q.standing(DECADES, r, g)]);""")
-        self.assertEqual(got[0], 3)  # four periods in the toy: three wrong ones
-        self.assertFalse(got[1]["over"])
+    def test_no_strategy_wins_every_round_without_reading_a_name(self):
+        """The best player who never reads a name, on INE's eleven periods with quiz.js's own feedback and guesses,
+        over the 22 (period, sex) pairs: it must lose some (E550). With «older / newer» bisection never lost."""
+        got = run("""
+            const Q = await import('./web/js/ext/nombres/quiz.js');
+            const ids = ['pre1930', '1930', '1940', '1950', '1960', '1970', '1980', '1990', '2000', '2010', '2020'];
+            const doc = { periods: ids.map((id) => ({ id })) };
+            console.log(JSON.stringify({ guesses: Q.GUESSES, ids,
+              fb: ids.map((a) => ids.map((g) => Q.feedback(doc, { period: a }, g))) }));""", "")
+        ids, fb, k = got["ids"], got["fb"], got["guesses"]
+        self.assertEqual(len(ids), 11)
+        self.assertTrue({f for row in fb for f in row} <= {"right", "near", "far"})
+
+        @lru_cache(None)
+        def best(cands: tuple, left: int) -> int:  # the most answers of `cands` a blind strategy is sure to find
+            if not left or not cands:
+                return 0
+            out = 0
+            for g in range(len(ids)):
+                parts = {}
+                for a in cands:
+                    parts.setdefault(fb[a][g], []).append(a)
+                out = max(out, sum(len(p) if f == "right" else best(tuple(p), left - 1) for f, p in parts.items()))
+            return out
+
+        wins = 2 * best(tuple(range(len(ids))), k)  # the sex changes nothing for a blind player
+        self.assertLess(wins, 22)
+        self.assertEqual(wins, 12)  # six periods of eleven, each sex
 
     def test_what_is_kept_survives_tampering_and_storage_that_throws(self):
         got = toy("""
@@ -220,7 +262,7 @@ class PanelTest(unittest.TestCase):
         got = panel("#lens=nombre_decada&nombres=1970-f", then="""
             app.keys.get('nombres').set('decada'); s.push(snap());""")
         self.assertEqual((got["s"][0]["lens"], got["s"][0]["key"]), ("nombre_decada", "1970-f"))
-        self.assertIn("mujeres nacidas en los años 70", got["s"][0]["heading"])
+        self.assertIn("mujeres nacidas en los años setenta", got["s"][0]["heading"])
         self.assertEqual(got["s"][1]["key"], "decada")
         self.assertIn("data-guess", got["s"][1]["quiz"])
 
@@ -246,13 +288,28 @@ class PanelTest(unittest.TestCase):
                 }}
                 for (const key of Object.keys(d.views)) {{
                   const s = M.decadeSentence(d, key, prov, LANG);
-                  if (s) out.push(t(`nombres.sentence.decade.${{s.sex}}`, {{ ...s, period: 'X' }}));
+                  if (s) out.push(t(`nombres.sentence.decade.${{s.sex}}`, s));
                 }}
-                console.log(JSON.stringify(out));""", "")
+                // every template that names a period, with every period (antes de 1930, the decades, 2020-2024)
+                const lines = [];
+                for (const p of d.periods) {{
+                  for (const sex of M.SEXES) {{
+                    const v = {{ when: p.when, name: 'X', names: 'X', pct: '1 %', province: 'Soria', permille: '1', share: '1 %', n: '1' }};
+                    lines.push(t(`nombres.sentence.decade.${{sex}}`, v), t(`nombres.spain.decade.${{sex}}`, v), t(`nombres.abroad.${{sex}}`, v),
+                               t('nombres.exactPeriod', v), d.views[`${{p.id}}-${{sex}}`].heading);
+                  }}
+                }}
+                console.log(JSON.stringify([out, lines]));""", "")
+            texts, lines = texts
             self.assertGreater(len(texts), 60)
-            for text in texts:
+            for text in texts:  # the sentence: one rounded figure (the web's game-text rules)
                 self.assertNotIn("{", text)
                 self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
+            for text in texts + lines:
+                self.assertNotIn("{", text)
+                self.assertNotRegex(text, r"\b(en antes|in before|en entre|in between|en en|in in)\b", text)
+            self.assertTrue(any("nacidas antes de 1930" in x or "born before 1930" in x for x in lines))
+            self.assertTrue(any("entre 2020 y 2024" in x or "between 2020 and 2024" in x for x in lines))
 
 
 if __name__ == "__main__":

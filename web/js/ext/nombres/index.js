@@ -13,12 +13,15 @@
 //     default views are left out
 // Both files load the first time the panel opens. A view replaces the lens's values, categories, ramp, domain and
 // heading and repaints with refreshLens() only, so A18 and A26 stay intact; closing the panel puts lenses.json's
-// default views back, which is what the lens picker shows. The rules live in model.js and quiz.js.
+// default views back, which is what the lens picker shows. While the game is open the lens on screen goes blank, so the
+// map gives no clue and its key does not speak of another view. The period texts and the decade headings come from
+// nombres_decadas.json, written by the same code as the lens. The rules live in model.js and quiz.js.
 import { country } from "../../app/country.js";
 import { flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { copyText } from "../../app/share.js";
 import { dayNumber } from "../../day.js";
+import { approx } from "../../approx.js";
 import { esc, fixed, int, pct } from "../../format.js";
 import { loadSaved, save } from "../../gameStore.js";
 import { lang, t } from "../../i18n.js";
@@ -54,7 +57,7 @@ export function install(app) {
   const ownerOf = Object.fromEntries(states.map((s, o) => [s.fips, o]));
   const cellsOf = states.map(() => []);
   owner.forEach((o, c) => o >= 0 && cellsOf[o]?.push(c));
-  const FIELDS = ["values", "categories", "ramp", "domain", "heading"];
+  const FIELDS = ["values", "categories", "ramp", "domain", "heading", "description", "null_label"];
   const base = new Map([lensB, lensD].map((l) => [l, Object.fromEntries(FIELDS.map((k) => [k, l[k]]))]));
 
   let babies = null, decades = null, commOf = {}, commName = {};
@@ -69,11 +72,11 @@ export function install(app) {
 
   // --- the lenses ----------------------------------------------------------------------------------------------------
   const listText = (top, permille = false) => top.map(([n, c, p]) =>
-    permille ? `${n} ${fixed(p, 1)} ‰` : c == null ? n : `${n} ${int(c)}`).join(", ");
+    permille ? `${n} ${fixed(p, 1)}\u00a0‰` : c == null ? n : `${n} ${int(c)}`).join(", ");
 
   lensB.tip = (i) => {
     const code = provOf[i];
-    if (!babies || !code) return null;
+    if (!babies || !code || tab === "quiz") return null;
     const comm = commOf[code], tip = M.babyTip(babies, keyB, comm);
     if (tip.listMissing) return null;
     const { unit, sex } = M.splitView(keyB);
@@ -85,21 +88,21 @@ export function install(app) {
   };
   lensD.tip = (i) => {
     const code = provOf[i];
-    const list = decades && code ? M.provinceList(decades, keyD, code) : null;
-    return list ? t("nombres.tip.decade", { place: provName[code], list: listText(list.top.slice(0, 3), true) }) : null;
+    const list = decades && code && tab !== "quiz" ? M.provinceList(decades, keyD, code) : null;
+    return list ? t(`nombres.tip.decade.${M.splitView(keyD).sex}`, { place: provName[code], list: listText(list.top.slice(0, 3), true) }) : null;
   };
 
   const sexWord = (sex) => t(`nombres.sex.baby.${sex}`);
-  const periodLabel = (id) => {
-    const p = M.period(decades, id);
-    return !p ? id : p.from == null ? t("nombres.period.before", { year: String(p.to + 1) })
-      : p.to - p.from === 9 ? t("nombres.period.decade", { year: String(lang() === "es" && p.from < 2000 ? p.from % 100 : p.from) })
-      : t("nombres.period.range", { from: String(p.from), to: String(p.to) });
-  };
+  const periodLabel = (id, which = "label") => M.period(decades, id)?.[which] ?? id;
+  // the blank view while the game is open: no value, no swatch, a key that names the game
+  const QUIZ_CATS = [{ name: "", color: "#000000" }, { name: "", color: "#000000" }];
 
   function paint(l) {
     const b = base.get(l);
-    if (l === lensB) {
+    if (tab === "quiz" && app.state.lens === l) {
+      Object.assign(l, { values: provOf.map(() => null), categories: QUIZ_CATS, ramp: QUIZ_CATS.map((c) => c.color), domain: [0, 1],
+        heading: t("nombres.quiz.mapHeading"), description: t("nombres.quiz.mapDescription"), null_label: t("nombres.quiz.mapHeading") });
+    } else if (l === lensB) {
       if (!babies || isDefault(l)) Object.assign(l, b);
       else {
         const v = M.babyView(babies, keyB, provOf, commOf), { unit, sex } = M.splitView(keyB);
@@ -108,9 +111,9 @@ export function install(app) {
       }
     } else if (!decades || isDefault(l)) Object.assign(l, b);
     else {
-      const v = M.decadeView(decades, keyD, provOf), { unit, sex } = M.splitView(keyD);
+      const v = M.decadeView(decades, keyD, provOf);
       Object.assign(l, { values: v.values, categories: v.categories, ramp: v.categories.map((c) => c.color),
-        domain: [0, v.categories.length - 1], heading: t(`nombres.heading.decade.${sex}`, { period: periodLabel(unit) }) });
+        domain: [0, v.categories.length - 1], heading: v.heading });
     }
     if (app.state.lens === l) app.refreshLens();
   }
@@ -120,9 +123,11 @@ export function install(app) {
     if (!keepPlay) stop();
     if (l === lensB) keyB = key;
     else keyD = key;
+    const fromQuiz = tab === "quiz";
     tab = "map";
     picked = null;
     unmark();
+    if (fromQuiz) paint(l === lensB ? lensD : lensB); // the game had blanked the lens on screen
     paint(l);
     if (app.state.lens !== l) app.setLens(l);
     render();
@@ -155,7 +160,12 @@ export function install(app) {
       }
     },
   });
-  app.on("lens", (l) => { if (ours(l) && panel.dock) { picked = null; render(); } });
+  app.on("lens", (l) => {
+    if (!ours(l) || !panel.dock) return;
+    picked = null;
+    if (tab === "quiz") { paint(lensB); paint(lensD); } // the game keeps whichever of the two is on screen blank
+    render();
+  });
 
   async function load(my) {
     const [b, d, vb, vd] = await Promise.all([babies || app.loadData(FILES.baby).catch(() => null),
@@ -203,7 +213,7 @@ export function install(app) {
       if (l != null && l !== M.BABY && l !== M.DECADE) return;
       if (v == null) { // Back to a link without the key: the default view of the lens on screen
         if (!babies || !panel.dock) return;
-        if (tab === "quiz") { tab = "map"; render(); }
+        if (tab === "quiz") { tab = "map"; paint(lensB); paint(lensD); render(); }
         const on = app.state.lens;
         if (ours(on) && !isDefault(on)) show(on, on === lensB ? M.babyDefault(babies) : M.decadeDefault(), { hash: false });
         return;
@@ -285,6 +295,7 @@ export function install(app) {
         <div data-list></div>
         <h3 class="wk-h3" data-rank-h></h3>
         <ol class="wk-list" data-rank></ol>
+        <p class="muted wk-note" data-small></p>
         <details class="mu-details"><summary>${esc(t("nombres.exact"))}</summary><div data-exact></div></details>
         <form class="ap-search nb-follow" role="search">
           <label for="nb-input">${esc(t("nombres.follow"))}</label>
@@ -303,7 +314,7 @@ export function install(app) {
       decadeCtl: q("[data-decade-ctl]"), sexesB: q("[data-sexes-b]"), sexesD: q("[data-sexes-d]"), year: q("[data-year]"),
       period: q("[data-period]"), prev: q('[data-step="-1"]'), next: q('[data-step="1"]'), prose: q("[data-prose]"),
       spain: q("[data-spain]"), abroad: q("[data-abroad]"), list: q("[data-list]"), rankH: q("[data-rank-h]"),
-      rank: q("[data-rank]"), exact: q("[data-exact]"), form: q(".nb-follow"), input: q("#nb-input"),
+      rank: q("[data-rank]"), small: q("[data-small]"), exact: q("[data-exact]"), form: q(".nb-follow"), input: q("#nb-input"),
       follow: q("[data-follow]"), note: q("[data-note]"), source: q("[data-source]") };
     el.tabs.onclick = (e) => {
       const b = e.target.closest?.("[data-tab]");
@@ -369,7 +380,9 @@ export function install(app) {
   const longDay = (iso) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(iso + "T00:00:00Z"));
   const listItems = (top, permille) => `<ol class="nb-names">${top.map(([n, c, p]) =>
-    `<li><b>${esc(n)}</b> <span class="muted">${esc(permille ? `${fixed(p, 1)} ‰` : c == null ? t("nombres.noCount") : int(c))}</span></li>`).join("")}</ol>`;
+    `<li><b>${esc(n)}</b> <span class="muted">${esc(permille ? `${fixed(p, 1)}\u00a0‰` : c == null ? t("nombres.noCount") : int(c))}</span></li>`).join("")}</ol>`;
+
+  const smallMark = (r) => (r.small ? ` <span class="muted" aria-label="${esc(t("nombres.smallLabel"))}">*</span>` : "");
 
   function renderBaby(year, sex) {
     const provisional = babies.status[year] === "provisional";
@@ -382,7 +395,8 @@ export function install(app) {
     const rows = M.communityRanking(babies, keyB, commName);
     el.rankH.textContent = t("nombres.rank.baby");
     el.rank.innerHTML = rows.map((r) => `<li><button type="button" class="wk-row" data-code="${r.code}" data-comm="1" aria-pressed="${r.code === picked}">
-      <span class="wk-name">${esc(r.name)}</span><span class="wk-val">${esc(r.leader ? r.leader.join(", ") : t("nombres.noList"))}${r.share == null ? "" : ` · ${esc(pct(r.share, 1))}`}</span></button></li>`).join("");
+      <span class="wk-name">${esc(r.name)}${smallMark(r)}</span><span class="wk-val">${esc(r.leader ? r.leader.join(", ") : t("nombres.noList"))}${r.share == null ? "" : ` · ${esc(pct(r.share, 1))}`}</span></button></li>`).join("");
+    el.small.textContent = rows.some((r) => r.small) ? t("nombres.small.baby", { n: int(M.MIN_BIRTHS) }) : "";
     const pickedList = picked && M.communityList(babies, keyB, picked);
     el.list.innerHTML = picked ? `<h3 class="wk-h3">${esc(t("nombres.listOf", { place: commName[picked], period: year }))}</h3>${
       pickedList ? listItems(pickedList.top) : `<p>${esc(t("nombres.noList"))}</p>`}` : "";
@@ -395,20 +409,21 @@ export function install(app) {
 
   function renderDecade(pid, sex) {
     const s = M.decadeSentence(decades, keyD, provName, lang());
-    el.prose.textContent = s ? t(`nombres.sentence.decade.${sex}`, { ...s, period: periodLabel(pid) }) : "";
-    const spain = M.spainPeriod(decades, keyD), abroad = M.abroadPeriod(decades, keyD);
-    el.spain.textContent = t(`nombres.spain.decade.${sex}`, { period: periodLabel(pid), names: M.provinceLeader(spain).join(", "),
+    el.prose.textContent = s ? t(`nombres.sentence.decade.${sex}`, s) : "";
+    const spain = M.spainPeriod(decades, keyD), abroad = M.abroadPeriod(decades, keyD), when = periodLabel(pid, "when");
+    el.spain.textContent = t(`nombres.spain.decade.${sex}`, { when, names: M.provinceLeader(spain).join(", "),
       permille: fixed(spain.top[0][2], 1) });
     el.abroad.hidden = false;
     el.abroad.textContent = t(`nombres.abroad.${sex}`, { names: M.provinceLeader(abroad).join(", "), permille: fixed(abroad.top[0][2], 1),
-      share: pct(abroad.cohort / spain.cohort, 0) });
+      share: pct(abroad.cohort / spain.cohort, 0), when });
     const rows = M.provinceRanking(decades, keyD, provName);
     el.rankH.textContent = t("nombres.rank.decade");
     el.rank.innerHTML = rows.map((r) => `<li><button type="button" class="wk-row" data-code="${r.code}" aria-pressed="${r.code === picked}">
-      <span class="wk-name">${esc(r.name)}</span><span class="wk-val">${esc(r.leader.join(", "))} · ${esc(fixed(r.permille, 1))} ‰</span></button></li>`).join("");
+      <span class="wk-name">${esc(r.name)}${smallMark(r)}</span><span class="wk-val">${esc(r.leader.join(", "))} · ${esc(fixed(r.permille, 1))}\u00a0‰</span></button></li>`).join("");
+    el.small.textContent = rows.some((r) => r.small) ? t("nombres.small.decade", { n: int(M.MIN_COHORT) }) : "";
     const list = picked && M.provinceList(decades, keyD, picked);
     el.list.innerHTML = list ? `<h3 class="wk-h3">${esc(t("nombres.listOf", { place: provName[picked], period: periodLabel(pid) }))}</h3>${listItems(list.top, true)}` : "";
-    el.exact.innerHTML = `<p class="muted wk-note">${esc(t("nombres.exactPeriod", { period: periodLabel(pid), n: int(spain.cohort) }))}</p>
+    el.exact.innerHTML = `<p class="muted wk-note">${esc(t("nombres.exactPeriod", { when, n: approx(spain.cohort, lang(), { feminine: true }) }))}</p>
       ${listItems(spain.top.slice(0, 20), true)}`;
     el.note.textContent = t("nombres.note.decade");
   }
@@ -428,17 +443,24 @@ export function install(app) {
       const years = x.years.length ? `<p>${esc(t(`nombres.followYears.${sex}`, { n: x.years.length }))}</p><ol class="nb-years">${x.years.map((r) =>
         `<li>${r.year}: ${esc(t("nombres.followRank", { rank: r.rank, count: int(r.count) }))}</li>`).join("")}</ol>` : "";
       const periods = x.periods.length ? `<p>${esc(t(`nombres.followPeriods.${sex}`))}</p><ol class="nb-years">${x.periods.map((r) =>
-        `<li>${esc(periodLabel(r.period))}: ${esc(fixed(r.permille, 1))} ‰</li>`).join("")}</ol>` : "";
-      const comms = x.communities.length ? `<p class="muted">${esc(t("nombres.followComms", { list: groupBy(x.communities, "year", (r) => commName[r.code]) }))}</p>` : "";
-      const provs = x.provinces.length ? `<p class="muted">${esc(t("nombres.followProvs", { list: groupBy(x.provinces, "period", (r) => provName[r.code], periodLabel) }))}</p>` : "";
+        `<li>${esc(periodLabel(r.period))}: ${esc(fixed(r.permille, 1))}\u00a0‰</li>`).join("")}</ol>` : "";
+      const comms = leads(x.communities, "year", (r) => commName[r.code], String, "comm");
+      const provs = leads(x.provinces, "period", (r) => provName[r.code], periodLabel, "prov");
       return years + periods + comms + provs;
     }).join("")}<p class="ap-link">${ine}</p>`;
   }
-  // "2025: Cataluña, Illes Balears; 2024: …", newest first
-  const groupBy = (rows, key, name, label = (x) => x) => {
+  // Where a name leads, newest first: one line per year or period, the places in alphabetical order, folded when more
+  // than one ("2022: 10 comunidades" opens to the list).
+  const leads = (rows, key, name, label, what) => {
+    if (!rows.length) return "";
     const by = new Map();
     for (const r of rows) by.set(r[key], [...(by.get(r[key]) ?? []), name(r)]);
-    return [...by].reverse().map(([k, ns]) => `${label(k)}: ${ns.join(", ")}`).join("; ");
+    const items = [...by].reverse().map(([k, ns]) => {
+      const sorted = ns.sort((a, b) => a.localeCompare(b, "es"));
+      return `<li>${sorted.length === 1 ? `${esc(label(k))}: ${esc(sorted[0])}`
+        : `<details><summary>${esc(label(k))}: ${esc(t(`nombres.followCount.${what}`, { n: sorted.length }))}</summary>${esc(sorted.join(", "))}</details>`}</li>`;
+    }).join("");
+    return `<p class="muted">${esc(t(`nombres.followLeads.${what}`, { n: by.size }))}</p><ul class="nb-leads muted">${items}</ul>`;
   };
 
   // --- «¿De qué década?» -------------------------------------------------------------------------------------------
@@ -448,6 +470,7 @@ export function install(app) {
     if (!decades) return void (wanted = M.QUIZ);
     tab = "quiz";
     unmark();
+    paint(currentLens());
     if (!round || round.day != null) {
       round = Q.daily(decades, dayNumber());
       guesses = Q.todaysGuesses(record, round);
@@ -473,20 +496,20 @@ export function install(app) {
     const sexLine = t(`nombres.quiz.ask.${round.sex}`);
     const answer = periodLabel(round.period);
     const last = s.won ? t("nombres.quiz.right", { period: answer }) : s.over ? t("nombres.quiz.lost", { period: answer })
-      : s.last ? t(`nombres.quiz.${s.last}`) : "";
+      : [s.last ? t(`nombres.quiz.${s.last}`) : "", t("nombres.quiz.left", { n: s.left })].filter(Boolean).join(" ");
     const tried = new Map(guesses.map((g) => [g, Q.square(decades, round, g)]));
     const buttons = decades.periods.map((p) => `<button type="button" class="wk-btn" data-guess="${p.id}"${s.over || tried.has(p.id) ? " disabled" : ""}>${
       tried.has(p.id) ? `${tried.get(p.id)} ` : ""}${esc(periodLabel(p.id))}</button>`).join("");
     const stats = record?.stats;
     const exact = s.over ? `<details class="mu-details"><summary>${esc(t("nombres.quiz.exact"))}</summary>
-      <table class="ap-table nb-exact"><thead><tr><th scope="col">${esc(t("nombres.quiz.period"))}</th>${round.names.map((n) => `<th scope="col">${esc(n)}</th>`).join("")}</tr></thead>
+      <div class="nb-scroll"><table class="ap-table nb-exact"><thead><tr><th scope="col">${esc(t("nombres.quiz.period"))}</th>${round.names.map((n) => `<th scope="col">${esc(n)}</th>`).join("")}</tr></thead>
       <tbody>${decades.periods.map((p) => {
         const top = M.spainPeriod(decades, M.viewKey(p.id, round.sex)).top;
-        return `<tr${p.id === round.period ? ' aria-current="true"' : ""}><th scope="row">${esc(periodLabel(p.id))}</th>${round.names.map((n) => {
+        return `<tr${p.id === round.period ? ' aria-current="true"' : ""}><th scope="row">${esc(periodLabel(p.id, "short"))}</th>${round.names.map((n) => {
           const r = top.find((x) => x[0] === n);
           return `<td class="ap-num">${r ? esc(fixed(r[2], 1)) : "–"}</td>`;
         }).join("")}</tr>`;
-      }).join("")}</tbody></table><p class="muted wk-note">${esc(t("nombres.quiz.exactNote"))}</p></details>` : "";
+      }).join("")}</tbody></table></div><p class="muted wk-note">${esc(t("nombres.quiz.exactNote"))}</p></details>` : "";
     el.quiz.innerHTML = `
       <h3 class="wk-h3">${esc(daily ? t("nombres.quiz.title", { n: round.day }) : t("nombres.quiz.free"))}</h3>
       <p>${esc(sexLine)}</p>

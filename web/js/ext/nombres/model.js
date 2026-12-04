@@ -5,8 +5,8 @@
 // nombres_bebes.json (pipeline/build/spain_nombres.py): {years, status, names, spain: {year: {sex: {total, top: [[i,
 // count]]}}}, communities: {year: {code: {sex: {total|null, top: [[i, count|null]]|null}}}}, errata, community_names,
 // community_provinces, categories: {sex: [...]}, views: {"2025-m": {community: category|null}}};
-// nombres_decadas.json: {date, periods, names, spain: {sex: {period: {cohort, top: [[i, count, ‰×10]]}}}, provinces:
-// {code: {sex: {period: …}}}, abroad: {sex: {period: …}}, views: {"1970-f": {categories, by_province}}, quiz}.
+// nombres_decadas.json: {date, periods: [{id, from?, to, label, when, short}], names, spain: {sex: {period: {cohort, top: [[i, count, ‰×10]]}}}, provinces:
+// {code: {sex: {period: …}}}, abroad: {sex: {period: …}}, views: {"1970-f": {heading, categories, by_province}}, quiz}.
 import { normalize as surname } from "../apellidos/model.js";
 import { approxPct } from "../../approx.js";
 
@@ -18,6 +18,10 @@ export const DEFAULT_PERIOD = "2010"; // the latest complete decade (spain_nombr
 export const QUIZ = "decada"; // the hash value that opens «¿De qué década?»
 export const MAX_LENGTH = 40; // characters a visitor or a link may type
 export const PERMILLE_SCALE = 10; // nombres_decadas.json stores ‰ as whole tenths
+// The panel's sentence leaves out places this small, whose first name's share swings from year to year (Ceuta and
+// Melilla have 300 to 900 births of each sex a year); the rankings keep them, marked. Our convention (DECISIONS E552).
+export const MIN_BIRTHS = 1000; // births of the sex in the community and year
+export const MIN_COHORT = 1000; // people of the sex born in the province in the period (the cohort, approximate)
 export const INE_APP = "https://www.ine.es/tnombres/inicio.do"; // INE's search of any name (a form: no deep link)
 const PARTICLES = /(^| )(?:DE LAS|DE LOS|DE LA|DEL|DE)(?= )/g;
 
@@ -66,8 +70,8 @@ export function communityOf(doc) {
   return out;
 }
 
-/** The categories, values and heading parts of a view, for the lens: {categories, values}. A fresh array of values
- *  per call, so a switch replaces the lens's own. */
+/** The categories and values of a view, for the lens: {categories, values}, and for a period view its heading too. A
+ *  fresh array of values per call, so a switch replaces the lens's own. */
 export function babyView(doc, key, provOf, commOf) {
   const { sex } = splitView(key);
   const by = doc.views[key];
@@ -76,7 +80,7 @@ export function babyView(doc, key, provOf, commOf) {
 
 export function decadeView(doc, key, provOf) {
   const v = doc.views[key];
-  return { categories: v.categories, values: provOf.map((p) => (p == null ? null : v.by_province[p] ?? null)) };
+  return { heading: v.heading, categories: v.categories, values: provOf.map((p) => (p == null ? null : v.by_province[p] ?? null)) };
 }
 
 // --- the newborns ----------------------------------------------------------------------------------------------------
@@ -105,18 +109,19 @@ export function leaderOf(list) {
 }
 
 /** The communities of a view by their leader's share, highest first (those without one last, by name):
- *  [{code, name, leader, share}]. `names` maps a community code to its name. */
+ *  [{code, name, leader, share, small}], small under MIN_BIRTHS births. `names` maps a community code to its name. */
 export function communityRanking(doc, key, names) {
   return Object.keys(doc.views[key]).map((code) => {
-    const l = leaderOf(communityList(doc, key, code));
-    return { code, name: names[code] ?? code, leader: l?.names ?? null, share: l?.share ?? null };
+    const list = communityList(doc, key, code), l = leaderOf(list);
+    return { code, name: names[code] ?? code, leader: l?.names ?? null, share: l?.share ?? null,
+             small: list?.total != null && list.total < MIN_BIRTHS };
   }).sort((a, b) => (b.share ?? -1) - (a.share ?? -1) || a.name.localeCompare(b.name, "es"));
 }
 
-/** The panel's sentence for a newborn view: the community where the first name carries the largest share, with one
- *  rounded figure (approxPct, DECISIONS A129). null when no community has a share. */
+/** The panel's sentence for a newborn view: the community of MIN_BIRTHS births or more where the first name carries the
+ *  largest share, with one rounded figure (approxPct, DECISIONS A129). null when no such community has a share. */
 export function babySentence(doc, key, names, lang) {
-  const top = communityRanking(doc, key, names).find((r) => r.share != null && r.leader.length === 1);
+  const top = communityRanking(doc, key, names).find((r) => r.share != null && !r.small && r.leader.length === 1);
   if (!top) return null;
   const { unit, sex } = splitView(key);
   return { name: top.leader[0], pct: approxPct(top.share, lang), community: top.name, year: unit, sex };
@@ -156,24 +161,27 @@ export const abroadPeriod = (doc, key) => {
 /** The names sharing a period list's first count (one unless they tie). */
 export const provinceLeader = (list) => (list?.top.length ? list.top.filter((r) => r[1] === list.top[0][1]).map((r) => r[0]) : []);
 
-/** The provinces of a period view by their first name's ‰, highest first: [{code, name, leader, permille}]. */
+/** The provinces of a period view by their first name's ‰, highest first: [{code, name, leader, permille, small}],
+ *  small under MIN_COHORT people. */
 export function provinceRanking(doc, key, names) {
   return Object.keys(doc.provinces).map((code) => {
     const l = provinceList(doc, key, code);
-    return { code, name: names[code] ?? code, leader: provinceLeader(l), permille: l.top[0][2] };
+    return { code, name: names[code] ?? code, leader: provinceLeader(l), permille: l.top[0][2], small: l.cohort < MIN_COHORT };
   }).sort((a, b) => b.permille - a.permille || a.name.localeCompare(b.name, "es"));
 }
 
-/** The panel's sentence for a period view: the province where the first name is most frequent, with one rounded
- *  figure (its share, approxPct). */
+/** The panel's sentence for a period view: the province of MIN_COHORT people or more where the first name is most
+ *  frequent, with one rounded figure (its share, approxPct) and the period's `when` («antes de 1930», «en los años
+ *  70»). */
 export function decadeSentence(doc, key, names, lang) {
-  const top = provinceRanking(doc, key, names).find((r) => r.leader.length === 1);
+  const top = provinceRanking(doc, key, names).find((r) => !r.small && r.leader.length === 1);
   if (!top) return null;
   const { unit, sex } = splitView(key);
-  return { name: top.leader[0], pct: approxPct(top.permille / 1000, lang), province: top.name, period: unit, sex };
+  return { name: top.leader[0], pct: approxPct(top.permille / 1000, lang), province: top.name, period: unit,
+           when: period(doc, unit)?.when ?? unit, sex };
 }
 
-/** A period by its id: {id, from?, to}. */
+/** A period by its id: {id, from?, to, label, when, short}. */
 export const period = (doc, id) => doc.periods.find((p) => p.id === id) ?? null;
 
 // --- one name ----------------------------------------------------------------------------------------------------------

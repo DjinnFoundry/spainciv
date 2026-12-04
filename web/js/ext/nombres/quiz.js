@@ -1,6 +1,7 @@
 // «¿De qué década?», without the DOM (ext/nombres/index.js draws it; tests/test_nombres_js.py runs it in node;
-// DECISIONS A249, E550): five names of one sex, shown one at a time, and the period of birth they share among the
-// eleven of INE's table. A miss shows the next name and says whether the answer is older or newer; five guesses.
+// DECISIONS A249, E550): five names of one sex and the period of birth they share among the eleven of INE's table. Three
+// names show at the start and each miss shows one more; three guesses. A miss says only how far it is (one period off or
+// further), never which way: with the direction, three guesses find any period by bisection without reading a name.
 //
 // Everyone gets the same round on the same (local) day: the day number (day.js) walks a shuffled order of the 22
 // (period, sex) pairs, a new order every 22 days, and takes five of the pair's fifteen candidates (nombres_decadas.json
@@ -9,7 +10,9 @@
 // counts are kept in localStorage under `<product>.decada` (gameStore.js), and nothing breaks without storage.
 import { shuffled, recordResult, NO_STATS, currentStreak } from "../game/puzzle.js";
 
-export const NAMES = 5; // names a round shows, one guess each
+export const NAMES = 5; // names a round has
+export const START = 3; // names on screen before the first guess
+export const GUESSES = 3; // guesses a round allows
 export const SEED = 1930; // the order of the pairs and of the names: a fixed seed, the same in every browser
 export const SQUARES = Object.freeze({ right: "🟩", near: "🟨", far: "🟥" }); // our convention: a period off is near
 export const STORE = "decada";
@@ -42,23 +45,21 @@ export function free(doc, seed) {
 
 const indexOf = (doc, id) => doc.periods.findIndex((p) => p.id === id);
 
-/** What a guess says: "right", "older" (the answer is further back) or "newer". */
+/** What a guess says: "right", "near" (one period off) or "far" (further), with no direction. */
 export function feedback(doc, round, guess) {
-  const d = indexOf(doc, round.period) - indexOf(doc, guess);
-  return d === 0 ? "right" : d < 0 ? "older" : "newer";
-}
-
-/** A guess's square: right, one period off (near) or further (far). */
-export function square(doc, round, guess) {
   const d = Math.abs(indexOf(doc, round.period) - indexOf(doc, guess));
-  return d === 0 ? SQUARES.right : d === 1 ? SQUARES.near : SQUARES.far;
+  return d === 0 ? "right" : d === 1 ? "near" : "far";
 }
 
-/** Where a round stands after `guesses` (period ids): {won, over, shown (names on screen), last (the last feedback)}. */
+/** A guess's square: its feedback as the share text draws it. */
+export const square = (doc, round, guess) => SQUARES[feedback(doc, round, guess)];
+
+/** Where a round stands after `guesses` (period ids): {won, over, shown (names on screen), left (guesses left), last
+ *  (the last feedback)}. */
 export function standing(doc, round, guesses) {
   const won = guesses.some((g) => g === round.period);
-  const over = won || guesses.length >= NAMES;
-  return { won, over, shown: Math.min(NAMES, over ? NAMES : guesses.length + 1),
+  const over = won || guesses.length >= GUESSES;
+  return { won, over, shown: over ? NAMES : Math.min(NAMES, START + guesses.length), left: over ? 0 : GUESSES - guesses.length,
            last: guesses.length ? feedback(doc, round, guesses.at(-1)) : null };
 }
 
@@ -68,11 +69,11 @@ export function guess(doc, round, guesses, id) {
   return [...guesses, id];
 }
 
-/** The share text: "{title} · 🟥🟨🟩 3/5" with the title given in the page's language ("spainciv · ¿De qué década? n.º
- *  12"); a lost round reads X/5. */
+/** The share text: "{title} · 🟥🟨🟩 3/3" with the title given in the page's language ("spainciv · ¿De qué década? n.º
+ *  12"); a lost round reads X/3. */
 export function shareText(doc, round, guesses, title) {
   const s = standing(doc, round, guesses);
-  return `${title} · ${guesses.map((g) => square(doc, round, g)).join("")} ${s.won ? guesses.length : "X"}/${NAMES}`;
+  return `${title} · ${guesses.map((g) => square(doc, round, g)).join("")} ${s.won ? guesses.length : "X"}/${GUESSES}`;
 }
 
 // --- what is kept --------------------------------------------------------------------------------------------------
@@ -84,7 +85,7 @@ export function normalize(saved, doc) {
   const ok = t && Number.isInteger(t.day) && typeof t.key === "string" && doc.quiz[t.key] && Array.isArray(t.guesses);
   const ids = new Set(doc.periods.map((p) => p.id));
   return {
-    today: ok ? { day: t.day, key: t.key, guesses: [...new Set(t.guesses.filter((g) => ids.has(g)))].slice(0, NAMES) } : null,
+    today: ok ? { day: t.day, key: t.key, guesses: [...new Set(t.guesses.filter((g) => ids.has(g)))].slice(0, GUESSES) } : null,
     stats: { ...NO_STATS, ...(s.stats && typeof s.stats === "object" ? s.stats : {}) },
   };
 }
