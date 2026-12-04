@@ -14,3 +14,4 @@ spainciv.zip
 # MoMo data, held until its licence is decided (DECISIONS F298, A400): a MOMO_PREVIEW=1 build writes it locally
 sites/es/data/calor.json
 sites/es/data/calor.en.json
+tests/.times.json
