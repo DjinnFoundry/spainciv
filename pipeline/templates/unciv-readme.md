@@ -62,6 +62,16 @@ efecto (la ciudad guarda el $silo_pct_es % de la comida al crecer), la tecnolog�
 tolva unían unos silos con otros) y el coste ($silo_cost_es a velocidad estándar). El mapa no pone silos en las
 casillas: caerían en cientos de ellas y cada uno impediría una granja.
 
+### Escuela infantil
+
+Una ciudad con $nursery_tech_es puede construir una $nursery_name_es. Dato (Ministerio de Educación, Formación
+Profesional y Deportes): en España va a una escuela infantil $nursery_share_es de los niños de 0 a 2 años (curso
+$nursery_year_es); solo cuentan los centros que autoriza la administración educativa, y un niño en una guardería
+sin esa autorización o cuidado en casa cuenta como no escolarizado. Convención: el efecto (la ciudad
+crece un $nursery_pct_es % más deprisa, como con el panteón Ritos de Fertilidad), la tecnología (la de la
+$nursery_like_es) y el coste ($nursery_cost_es a velocidad estándar). Los datos no dicen nada de escuelas infantiles y
+nacimientos.
+
 ### Temporada de incendios
 
 Cada $fire_check_es turnos, cada civilización mayor puede sufrir un gran incendio en su territorio. Puede enviar
@@ -230,6 +240,15 @@ $silo_units_en silos and granaries to store its wheat, with room for $silo_tonne
 (the city keeps $silo_pct_en% of its food when it grows), the technology (from 1953 hopper wagon trains linked one
 silo to another) and the cost ($silo_cost_en at Standard speed). The map puts no silos on its tiles: they would fall
 on hundreds of them and each would bar a farm.
+
+### Nursery school
+
+A city with $nursery_tech_en can build a $nursery_name_en. Data (Ministry of Education, Vocational Training and
+Sports): in Spain $nursery_share_en of children aged 0 to 2 attend a nursery school (school year $nursery_year_en);
+only the centres the education administration authorises count, and a child in an unauthorised nursery or cared for
+at home counts as not enrolled. Convention: the effect (the city grows
+$nursery_pct_en% faster, as with the Fertility Rites pantheon), the technology (the $nursery_like_en's) and the cost
+($nursery_cost_en at Standard speed). The data say nothing about nursery schools and births.
 
 ### Fire season
 

@@ -647,7 +647,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Indicadores Demográficos Básicos|Movimiento Natural de la Población|Censo anual de población|"
                    r"Proyecciones de Población|Estadística continua de población|Apellidos y nombres más frecuentes|"
                    r"Estadística de nacimientos|Nacimientos según el nombre del nacido|Nombres más frecuentes por fecha de nacimiento|"
-                   r"Encuesta de Condiciones de Vida|"
+                   r"Encuesta de Condiciones de Vida|Estadística de las Enseñanzas no universitarias|"
                    r"Encuesta de Empleo del Tiempo|"
                    r"Revista de Historia Económica|"
                    r"Censos de Población y Viviendas|calidad_diferenciada_zonas|vino de pago|Vinos? de la Tierra|"

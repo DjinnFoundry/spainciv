@@ -769,6 +769,29 @@ header lines): `{"cuts": ["2019-12-31", …], "latest", "latest_published" (the 
 "patients", "days"}]}}}}}}`. `share` is a fraction; `rate` per 1,000 as published; the consultations' `patients` come
 from the TOTAL column of the specialty table. `process` fails when a cached PDF's SHA256 is not the CSV's.
 
+**Spain's nursery school lens** (group `knowledge`, right after `bachelors`; `pipeline/build/spain_escuela_infantil.py`,
+DECISIONS E568–E570, F234–F235): `escuela_infantil`, the net enrolment rate of children aged 0 to 2 in the latest school
+year, by autonomous community, as a share. `format` `pct`, `unit` «niños de 0 a 2 años en escuela infantil» / "children
+aged 0–2 in nursery school", `higher_is` `neutral`, `ramp` its own (`RAMP`), `domain` `[0.2, 0.7]` (fixed, a convention; values beyond take the end colour), `decimals` 1, `source`
+`educabase_escolarizacion`, `heading` the name and the school year («curso 2025-26 (avance)»), `touch_details`, `note`,
+`description`, `national` the TOTAL row as a share (three decimals) with `national_basis` `source`, `units` at the
+`community` level. `values` = one per province (`values_by: "state"`), its community's share (Ceuta and Melilla their
+own). `places_from` names `escuela_infantil.json`, `{"names": [19 Text lines in INE order], "labels": [[k] | null per
+hex]}`; a line gives the rates under one, at one and at two, and the 0-2 rate ten school years earlier (the latest 0-2 rate
+is the lens value, not repeated).
+`escolarizacion` = `{"year": "2025-26", "avance": bool, "nation": %, "communities": {code: %}}`, the rates as published,
+for `check`, which fails a missing lens, block or side file, a side file without 19 lines, a hex whose value is not its
+community's share, a `national` that is not the TOTAL row (and, for the country's own web data, a block that differs
+from the interim).
+
+Its interim, `educabase_escolarizacion.json` (vintage «curso 2025-26 (avance)»): `{"latest": "2025-26", "avance": bool,
+"years": ["1991-92", …], "ages": {"0_2" | "lt1" | "1" | "2": {"nation": {year: % | null}, "communities": {code: {year:
+% | null}}}}, "notes": {"1" | "2" | "3" | "*": the PX notes word for word}, "tables": {age: {"table": "escolar_05",
+"csv", "px"}}}`. Rates are percentages as published, one decimal, AMBOS SEXOS only; `null` is the Ministry's `..`.
+A `0.0` is kept as published, but in the older years it often marks a year a community did not report (Galicia's 0-2
+rate is 0.0 until 2001-02, Navarra's until 1999-00), not zero enrolment: no reader may show those years as data, and
+the lens's build fails on a 0.0 in a year it shows. `process` fails on the checks of F235.
+
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),
 "timeline": {"until": 2026, "max_life": 122, "approximate": 113, "longer": 31, "left_out": {"no_birth", "no_death",
@@ -2971,6 +2994,10 @@ The interims: `wikidata_silos.json` (`pipeline/sources/es/silos.py`) `{"retrieve
 "rows": [{"locality", "province", "deed_year", "qids"}], "url"}}`, vintage `FEGA, YYYY-MM-DD`. `unciv.json`'s
 `summary.grain_silo` (`pipeline/build/spain_unciv_silos.py`) holds FEGA's figures, the technology, the carry-over and
 the Civilopedia lines as Text.
+`summary.nursery_school` (`pipeline/build/spain_unciv_escuela_infantil.py`, A268-A269, E571) = `{"name": Text,
+"tech": "Scientific Theory", "cost_standard": 300, "growth_pct": 10, "year": "2025-26", "avance": bool, "nation_0_2",
+"age_lt1", "age_2" (Spain's rates, %), "top": {"code", "value"} (the community with the highest 0-2 rate), "pedia":
+[Text…]}`, from the `educabase_escolarizacion` interim.
 
 ### incendios_dia.json (lazy, Spain)
 

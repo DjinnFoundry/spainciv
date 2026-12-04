@@ -30,6 +30,7 @@ BASIS = {
     "surgery_wait": "source", "specialist_wait": "source",  # SISLE's SNS row
     "despensa": "source",  # the household panel's T.ESPAÑA column (MAPA)
     "un_dia": "source",  # the time-use survey's Spain row, INE's estimator on the microdata
+    "escuela_infantil": "source",  # the Ministry's TOTAL row of the 0-2 net enrolment rate
     # the SIU's published row for Spain, over the municipalities with a map
     "suelo_urbano": "source", "suelo_urbanizable": "source",
     "wind_speed": "hexes", "solar_ghi": "hexes",

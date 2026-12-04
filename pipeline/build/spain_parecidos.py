@@ -94,7 +94,7 @@ LENSES = {
         "life_expectancy", "life_expectancy_65", "crime", "municipal_spending", "municipal_taxes", "municipal_debt",
         "payment_period", "registered_unemployment", "affiliates", "land_value", "ponencia_age", "plan_age",
         "participacion", "fragmentacion", "apellidos_diez", "irpf", "irpf_share", "wage", "wage_share",
-        "despensa", "un_dia"), "residents"),  # despensa, un_dia: one figure per community, left out by the "community" rule
+        "despensa", "un_dia", "escuela_infantil"), "residents"),  # one figure per community, left out by the "community" rule
     **dict.fromkeys(("oldest_old", "centenarians"), "published"),
     **dict.fromkeys((
         "forest", "farmland", "developed", "wind_speed", "solar_ghi", "irrigable", "livestock", "suelo_urbano",

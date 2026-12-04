@@ -24,6 +24,7 @@ from pipeline.build import spain_unciv_fire as fire
 from pipeline.build import spain_unciv_silos as silos
 from pipeline.build import spain_unciv_wonders as wonders
 from pipeline.build import spain_unciv_almazara as almazara
+from pipeline.build import spain_unciv_escuela_infantil as nursery
 from pipeline.build.game_copy import popup_problems
 from pipeline.core.paths import ROOT
 from pipeline.build.world import COAST, LAKE, LAND, OCEAN
@@ -981,7 +982,8 @@ class ModAndPageTest(unittest.TestCase):
                                    if not n["city_state"]),
                                  *(f"Images/BuildingIcons/{pick(w['name'], 'en')}.png"
                                    for w in self.doc["summary"]["buildable_wonders"] if not w["base"]),
-                                 f"Images/BuildingIcons/{pick(self.doc['summary']['grain_silo']['name'], 'en')}.png"})
+                                 f"Images/BuildingIcons/{pick(self.doc['summary']['grain_silo']['name'], 'en')}.png",
+                                 f"Images/BuildingIcons/{pick(self.doc['summary']['nursery_school']['name'], 'en')}.png"})
         read = lambda p: z.read(f"{self.folder}/{p}")
         options = json.loads(read("jsons/ModOptions.json"))
         self.assertEqual((options["isBaseRuleset"], options["topics"]), (False, ["unciv-mod-maps"]))
@@ -991,10 +993,12 @@ class ModAndPageTest(unittest.TestCase):
         self.assertEqual(json.loads(read("jsons/Buildings.json")), unciv.kept_numbers_json(play.buildings_json(self.doc["summary"])))
         self.assertEqual(json.loads(read("jsons/TileImprovements.json")),
                          unciv.kept_numbers_json(play.tile_improvements_json(self.doc["summary"])))
-        self.assertEqual(json.loads(read("jsons/Buildings.json"))[:-2], unciv.kept_numbers_json(
-                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"])))  # the wonders, the silo, the mill
-        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-2],
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[:-3], unciv.kept_numbers_json(
+                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"])))  # the wonders, the silo, the mill, the school
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-3],
                          unciv.kept_numbers_json(silos.building_json(self.doc["summary"]["grain_silo"])))
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-1],
+                         unciv.kept_numbers_json(nursery.building_json(self.doc["summary"]["nursery_school"])))
         self.assertEqual(read("jsons/translations/Spanish.properties").decode("utf-8"),
                          unciv.properties(play.translations(self.doc["summary"], "es")))
         self.assertEqual(read("Atlases.json").strip(), b"[game]")
@@ -1901,6 +1905,90 @@ class GrainSiloTest(unittest.TestCase):
     def test_check(self):
         got = silos.check(ROOT / "sites" / "es" / "data")
         self.assertEqual(got[0][0], "PASS", got)
+
+
+class NurserySchoolTest(unittest.TestCase):
+    """The nursery school of the mod (pipeline/build/spain_unciv_escuela_infantil.py), as built into unciv.json and the
+    zip."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.files = play.files(ES)
+        cls.summary = built()["summary"]
+        cls.school = cls.summary["nursery_school"]
+        cls.building = nursery.building_json(cls.school)
+        z = zipfile.ZipFile(io.BytesIO(cls.files[play.MOD_ZIP]()))
+        folder = cls.summary["mod"]["name"]
+        cls.read = staticmethod(lambda p: z.read(f"{folder}/{p}"))
+        cls.names = z.namelist()
+
+    def test_a_new_name_and_the_public_schools_technology(self):
+        self.assertEqual(self.building["name"], "Nursery school")
+        self.assertNotIn(self.building["name"], silos.BASE_BUILDINGS | wonders.BASE_WONDERS)
+        self.assertEqual(self.building["requiredTech"], "Scientific Theory")  # Techs.json 5.0.1, column 9
+        self.assertNotIn("cost", self.building)  # its technology column's buildingCost
+        self.assertNotIn("requiredBuilding", self.building)
+        self.assertEqual((self.building["maintenance"], self.building["hurryCostModifier"]), (1, 25))
+
+    def test_the_unique_is_unciv_5_0_1s_growth_percent_bonus(self):
+        # UniqueType.GrowthPercentBonus in Unciv 5.0.1: "[relativeAmount]% growth [cityFilter]", the Fertility Rites
+        # pantheon's "[+10]% growth [in this city]"
+        (unique,) = self.building["uniques"]
+        self.assertEqual(unique, "[+10]% growth [in this city]")
+        self.assertEqual(self.school["growth_pct"], nursery.GROWTH_PCT)
+
+    def test_buildings_json_is_valid_for_unciv(self):
+        schema = json.loads((SCHEMAS / "Buildings.schema.json").read_text())
+        self.assertEqual(schema_errors([self.building], schema, SCHEMAS), [])
+        on_zip = json.loads(self.read("jsons/Buildings.json"))
+        self.assertIn("Nursery school", [b["name"] for b in on_zip])
+
+    def test_the_civilopedia_keeps_its_ages_and_links_the_indicator(self):
+        texts = [line["text"] for line in self.building["civilopediaText"]]
+        self.assertEqual(texts[0], "In Spain just over half of children aged 0 to 2 attend a nursery school.")
+        self.assertIn("game convention", texts[4])
+        self.assertEqual(self.building["civilopediaText"][nursery.SOURCE_LINE]["link"],
+                         "https://www.educacionfpydeportes.gob.es/inee/indicadores/sistema-estatal/"
+                         "indicadores-dinamicos/indicador-e2-1-tasa-escolaridad.html")
+        # 0 and 2 are not numbers Unciv rewrites; the school year's 2025 is kept outside the braces (A185)
+        self.assertEqual(unciv.kept_numbers(texts[0]), texts[0])
+        self.assertEqual(unciv.kept_numbers("Con 2 años va casi el 80 %."), "Con 2 años va casi el 80 %.")
+        self.assertIn("} 2025{-26", unciv.kept_numbers(texts[nursery.SOURCE_LINE]))
+
+    def test_the_spanish_translation(self):
+        lines = self.read("jsons/translations/Spanish.properties").decode("utf-8").splitlines()
+        self.assertIn("Nursery school = Escuela infantil", lines)
+        for text in self.school["pedia"]:
+            for line in property_lines(pick(text, "en"), pick(text, "es")):
+                self.assertEqual(lines.count(line), 1, line)
+        self.assertIn("In Spain just over half of children aged 0 to 2 attend a nursery school. = En España va a una "
+                      "escuela infantil algo más de la mitad de los niños de 0 a 2 años.", lines)
+
+    def test_its_icon_in_the_zip_and_the_atlas(self):
+        icon = "BuildingIcons/Nursery school"
+        self.assertIn(f"{self.summary['mod']['name']}/Images/{icon}.png", self.names)
+        self.assertIn(icon, self.read("game.atlas").decode("utf-8").splitlines())
+        alpha = play.building_icon(*nursery.icon_shapes())[3::4]
+        self.assertEqual(alpha[0], 0)  # transparent around it
+        self.assertGreater(sum(a == 255 for a in alpha), 1500)  # a solid silhouette
+        self.assertNotEqual(alpha, play.building_icon(*silos.icon_shapes())[3::4])
+
+    def test_pages_and_readme_say_what_is_data_and_what_is_convention(self):
+        z = zipfile.ZipFile(io.BytesIO(self.files[play.MOD_ZIP]()))
+        readme = " ".join(z.read(f"{self.summary['mod']['name']}/README.md").decode("utf-8").split())
+        for lang, page, words in (("es", "jugar.html", ("Escuela infantil", "Teoría científica", "Convención",
+                                                        "algo más de la mitad", "Ritos de Fertilidad")),
+                                  ("en", "play.html", ("Nursery school", "Scientific Theory", "Convention",
+                                                       "just over half", "Fertility Rites"))):
+            html = " ".join(self.files[page]().decode("utf-8").split())  # a phrase may wrap
+            for w in words:
+                self.assertIn(w, html, (lang, w))
+                self.assertIn(w, readme, (lang, w))
+
+    def test_check(self):
+        got = nursery.check(ROOT / "sites" / "es" / "data")
+        self.assertEqual(got[0][0], "PASS", got)
+        self.assertEqual(nursery.check(Path("/nonexistent")), [])
 
 
 if __name__ == "__main__":

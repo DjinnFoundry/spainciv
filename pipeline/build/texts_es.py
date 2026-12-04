@@ -17,6 +17,7 @@ from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.caza import DETAIL_PAGE as CAZA_DETAIL_PAGE, YEAR as CAZA_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
 from ..sources.es.conprel import YEAR as CONPREL_YEAR
+from ..sources.es.educabase_escolarizacion import LICENSE_PAGE as EDUCACION_LICENSE_PAGE
 from ..sources.es.especies import ART12_PAGE
 from ..sources.es import imserso_termalismo as IMSERSO
 from ..sources.es.sisle import EARLIER as SISLE_EARLIER
@@ -225,7 +226,8 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("descargado el ", "downloaded on "), ("temporada ", "season "), (", cerrado el ", ", closed on "),
                      ("Panel de consumo alimentario en hogares", "household food consumption panel"),
                      ("(base Censo 2021)", "(Censo 2021 base)"), ("microdatos del ", "microdata of "),
-                     ("PDF del ", "PDF of "), (", modelo 2024 (ficheros del ", ", model 2024 (files of ")]
+                     ("PDF del ", "PDF of "), (", modelo 2024 (ficheros del ", ", model 2024 (files of "),
+                     ("curso ", "school year "), ("(avance)", "(provisional)")]
 _ES_CAMPAIGN_REPORT = re.compile(r"\bInforme final de la campaña (\d{4}/\d{2})")  # SIMO's olive oil campaign
 
 
@@ -1794,6 +1796,25 @@ SOURCES = {
         "como lo escribe cada comunidad. La mayoría abre solo por la tarde, de noche y en fin de semana. Sin "
         "coordenadas.",
         "used_for": ["Lente de urgencias: los puntos de atención urgente"],
+    },
+    "educabase_escolarizacion": {
+        "title": "Tasa neta de escolaridad de menos de un año, de un año, a los 2 años y de 0 a 2 años, por sexo, "
+        "comunidad autónoma y curso (Estadística de las Enseñanzas no universitarias)",
+        "publisher": "Ministerio de Educación, Formación Profesional y Deportes, Subdirección General de Estadística y "
+        "Estudios (EducaJaxiPx; indicador E2.1 del Sistema estatal de indicadores de la educación del INEE)",
+        "license": "Sin licencia propia; datos.gob.es remite al aviso legal del Ministerio "
+        f"({EDUCACION_LICENSE_PAGE}), que autoriza reproducir los textos del portal citando al Ministerio y manteniendo "
+        "su integridad, y limita el resto de contenidos a la descarga y el uso privado salvo autorización expresa. Se "
+        "reutilizan como información del sector público con las condiciones generales de la Ley 37/2007 y del Real "
+        "Decreto 1495/2011, arts. 7 y 8 (citar la fuente, no alterar el sentido, dar la fecha), leyendo las tablas como "
+        "textos; sin confirmación del Ministerio",
+        "description": "Alumnado de cada edad escolarizado en Educación Infantil o Educación Especial en centros "
+        "autorizados por las Administraciones Educativas, dividido por la población del INE de esa edad, tal como lo "
+        "publica el Ministerio, para España, las 17 comunidades, Ceuta y Melilla, cada curso desde 1991-92; el último "
+        "es un avance y se revisará. Un niño en una guardería sin esa autorización o cuidado en casa cuenta como no escolarizado. "
+        "Desde 2012-13 la población es la serie intercensal del INE; Navarra cambió en 2009-10 cómo cuenta los centros "
+        "de 0 a 3 años que no dependen de la administración educativa.",
+        "used_for": ["Lente de escuela infantil (0 a 2 años)", "Expediciones", "Unciv: la escuela infantil"],
     },
     "sisle_listas_espera": {
         "title": "Sistema de Información sobre Listas de Espera del SNS (SISLE-SNS): Indicadores Resumen, cortes de "

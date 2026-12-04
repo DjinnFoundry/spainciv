@@ -188,6 +188,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `cnh_hospitales` | Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025 (hospitals operating on 31-12-2024), Excel: directory and functional structure (concierto) | Ministerio de Sanidad legal notice: reuse, commercial too, citing the source and the date of its last update. Cite «Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025, actualizado a 31-12-2024». Only the Excel is used: the PDF edition says non-commercial (F96) | Hospital and Urgent care lenses: the public general hospitals |
 | `sanidad_urgencias` | Ministerio de Sanidad, Catálogo de Centros de Atención Urgente Extrahospitalaria 2026, microdata zip (CatDUE); its addresses carry an abbreviation expansion run inside words ("BUENAVENIDAISTA"), undone by `sanidad.repair_address` (F97) | Same legal notice; cite «Ministerio de Sanidad, Catálogo de Centros de Atención Urgente Extrahospitalaria 2026, actualizado 05-02-2026» (the file's Last-Modified, in the vintage) | Urgent care lens: the out-of-hours urgent care points |
 | `sisle_listas_espera` | Ministerio de Sanidad, Sistema de Información sobre Listas de Espera del SNS (SISLE-SNS, RD 605/2003): the «Indicadores Resumen» PDF of each December cut 2019-2025 (the 2025 one rectified on 24-09-2026 for Castilla-La Mancha, with its clarifying note) and the per-community report of 2025 as a cross-check. No machine-readable national edition exists: `tools/sisle_pdf.py`, run by hand with poppler, reads them into `data/sisle_listas_espera.csv` with arithmetic checks, and `process` refuses a PDF whose SHA256 changed (F120-F122) | Same legal notice; cite «Ministerio de Sanidad, SISLE-SNS, situación a 31-12-2025 (rectificado; actualizado 24-09-2026)» (the report's Last-Modified; the vintage is «situación a …» after the publisher, in English «situation on …») | Surgery wait and Specialist wait lenses; What's new: the surgical waiting list |
+| `educabase_escolarizacion` | Ministerio de Educación, Formación Profesional y Deportes, Estadística de las Enseñanzas no universitarias: the EducaJaxiPx tables «Tasa neta de escolaridad» under one year (`escolar_03`), one year (`escolar_04`), 0-2 years (`escolar_05`) and two years (`escolar_06`), by sex, autonomous community and school year from 1991-92, as keyless `csv_bdsc` exports plus the PC-Axis files for their notes. The INEE's page of indicator E2.1 links them («Acceso a los datos del indicador») and datos.gob.es lists each one (publisher E05230301). Only AMBOS SEXOS is read; the latest year is an avance, `2025-26 (*)`. `process` checks the places, the shared latest year, the 0-110 % range, each 0-2 rate against its three ages and Spain against its communities (F234, F235) | No licence of its own: datos.gob.es gives the Ministry's legal notice, which allows reproducing the portal's texts citing the Ministry and limits the rest of its contents to private use without express authorisation. Reused as public-sector information under Ley 37/2007 and RD 1495/2011, arts. 7-8, reading the tables as texts; not confirmed with the Ministry (F234) | Nursery school lens (ages 0-2); Expeditions; Unciv: the nursery school |
 | `sanidad_aguas_bano` | Ministerio de Sanidad, Náyade: the bathing-water samples workbooks of 2025 and 2024 (point, code, ETRS89 position, date, enterococci and E. coli; the 2022 and 2023 ones answer 404) and the Informe Nacional de Calidad de Aguas de Baño 2025 and 2024, whose per-point tables give each point's class. `tools/aguas_bano_pdf.py`, run by hand with poppler, reads the reports into `data/aguas_bano.csv` and `data/aguas_bano_totales.csv`, checked against their Tablas 37-39, and `process` refuses a PDF whose SHA256 changed (A172, F169). Fetch: `fetch sanidad_aguas_bano --country es`; after a new report, `pdftotext -layout` both PDFs and run the tool as its docstring says, then `process` and `build` | Ministerio de Sanidad legal notice (reuse, commercial too, citing the source and the date of its last update); the report «puede reproducirse sin permiso adicional, siempre que se mencione la fuente» | Bathing water lens; How far to the beach?: the nearest excellent sea water; What's new: bathing water |
 | `osm_hospitales` | OpenStreetMap amenity=hospital, one cached Overpass query (`out center`), ten name keys | ODbL 1.0 (© colaboradores de OpenStreetMap) | Hospital lens: a catalogue hospital's position, when its name matches inside its municipality |
 | `cartociudad_salud` | IGN/CNIG CartoCiudad geocoder (`find`, `candidates`) and car router, 2,920 geocoder answers and 68,928 routes kept as trimmed JSON lines, the 52 route files one row in the Almanac (A74); its `fetch` reads the interims of `siane`, `cnh_hospitales`, `sanidad_urgencias` and `osm_hospitales` (A73). A first fetch takes about 45 minutes at 20 to 30 routes a second and resumes where it stopped | Free use for any legitimate purpose, commercial too; credit «CC BY 4.0 www.scne.es/productos.html#CartoCiudad» | Hospital and Urgent care lenses: minutes by car from each municipality's capital |
@@ -347,6 +348,21 @@ ruling or within a year of an order that cancelled a carta of the title; only ti
 a gap, so long gaps are under-represented. The lens opens at [#lens=titulos](https://spainciv.djinnfoundry.com/#lens=titulos); `#lens=titulos_ultima`
 shows the year of the latest carta, and `titulo=<slug>` opens the panel on one title
 ([#lens=titulos&titulo=condado-de-cheste](https://spainciv.djinnfoundry.com/#lens=titulos&titulo=condado-de-cheste)).
+### Nursery school, ages 0-2
+
+`educabase_escolarizacion` downloads four CSV tables and their PC-Axis files from the Ministry of Education's
+EducaJaxiPx (no key, no Last-Modified). The lens `escuela_infantil` (group Knowledge, after Higher education) gives each
+hex its community's net enrolment rate of children aged 0 to 2 in the latest school year: pupils of those ages in
+Educación Infantil or Especial ÷ INE's population of the same age, as the Ministry publishes it. The Ministry
+publishes nothing finer than the community. Its note says the rate «se refiere al alumnado escolarizado en centros
+autorizados por las Administraciones Educativas»: a child in an unauthorised nursery or cared for at home counts as
+not enrolled, and the lens's note says so. 2025-26 is an avance and the heading says it. Colours run from 20 to 70 %,
+a convention of ours, and the lens is neutral. Each community's tooltip line gives its rates under one, at one
+and at two and its 0-2 rate ten school years earlier (`escuela_infantil.json`, `places_from`). On the download of
+3 December 2026: Spain 50.2 % (under one 17.4 %, one year 56.1 %, two years 76.4 %), from Ceuta's 28.4 % and
+Asturias' 29.6 % to Galicia's 63.9 %. The lens gives one expedition card (the highest community) and a building in
+Unciv, the nursery school, whose effect is a game convention (E568-E571, A268-A269;
+[#lens=escuela_infantil](https://spainciv.djinnfoundry.com/#lens=escuela_infantil)).
 
 ## Drove roads
 
@@ -647,6 +663,9 @@ por descubrir» on, the fog clears where the expedition lands. The cards come fr
 (`pipeline/build/spain_expediciones.py`): the highest or lowest value of 29 lenses in Spain and in each autonomous
 community with 20 land hexes or more (416 today), every wonder (164) and every What's new item with a place on the map
 (13). A lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by
+(`pipeline/build/spain_expediciones.py`): the highest or lowest value of 30 lenses in Spain and in each autonomous
+community with 20 land hexes or more (417 today), every wonder (164) and every What's new item with a place on the map
+(12). A lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by
 their source's figure and the card names the unit and quotes that figure (`pipeline/build/spain_lens_units.py`): the
 highest income is Pozuelo de Alarcón's, 32,612 €, not a hex that mixes several municipalities. Lenses measured on the
 hexes themselves (land cover, wind, sun, density, planning classes) name the hex by the municipality covering most of
@@ -656,6 +675,7 @@ Chequilla, 13 residents, 76.9). Lenses that would point at a group by origin or 
 worst end of public debt, and lenses an extension rewrites at runtime give no card; a `good` lens gives only its
 highest value and a `bad` one only its lowest. Ties of more than three places give no card. The cards are dealt in a
 fixed order, the same for everyone: 593 distinct findings in a cycle of 727 expeditions (a wonder comes up once or
+fixed order, the same for everyone: 593 distinct findings in a cycle of 729 expeditions (a wonder comes up once or
 twice, a What's new item four or five times), never two running in one province; `#expedicion=12` links card 12. A
 card that would pass within 25 km of today's hex of the daily game, while that game is on, is skipped; the open
 request is not protected. The counter is kept in the browser. Expeditions do not score and do not feed the game's

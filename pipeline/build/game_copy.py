@@ -131,16 +131,17 @@ def de_millions(text: str) -> str:
     return re.sub(r"\b(millón y medio|millones y medio|millón|millones) (?!de\b|y\b)(?=[a-záéíóúñ])", r"\1 de ", text)
 
 
-def rounded_pct(share: float, lang: str) -> str:
+def rounded_pct(share: float, lang: str, tolerance: float = WEB_TOLERANCE) -> str:
     """A share (0.234) as a percentage the web's game texts say: "más del 23 %", "casi el 100 %", "cerca del 49 %",
     "el 15 %" in Spanish (with the article, so a template writes "{valor} de los ocupados"); "over 23%", "about 49%" in
-    English. Below one per cent, with its first decimal ("el 0,8 %")."""
+    English. Below one per cent, with its first decimal ("el 0,8 %"). `tolerance`: how far the round figure may be
+    from the share, relative to it (about)."""
     x = 100 * share
     if x == 0:
         return PCT_WORDS[lang][""].format(n=0)
     if 0 < x < ONE_DECIMAL_BELOW:
         return PCT_WORDS[lang][""].format(n=num(round(x, 1), 1, lang))
-    v = about(x, WEB_TOLERANCE)
+    v = about(x, tolerance)
     return PCT_WORDS[lang][approx_word(v, x, lang, NEAR).replace("unas ", "unos ")].format(n=num(v, None, lang))
 
 
@@ -309,9 +310,10 @@ def _number_runs(text: str, lang: str) -> list[str]:
 # a year is («los años setenta», «the 1970s»).
 UNIT_PHRASES = {"es": (r"\bpor cada mil\b", r"\b100 Mbps\b", r"\ba 100 m\b", r"\ba los 65\b",
                        r"\bde quince años o más\b", r"\bpor cada 100 km²",
-                       r"\blos años (?:veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|20[0-9]0)\b"),
+                       r"\blos años (?:veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|20[0-9]0)\b",
+                       r"\bde 0 a 2 años\b"),
                 "en": (r"\b(?:per|for every|in every) thousand\b", r"\b100 Mbps\b", r"\bat 100 m\b", r"\b(?:at|reach) 65\b",
-                       r"\baged fifteen or over\b", r"\bper 100 km²", r"\bthe (?:1[5-9]|20)[0-9]0s\b")}
+                       r"\baged fifteen or over\b", r"\bper 100 km²", r"\bthe (?:1[5-9]|20)[0-9]0s\b", r"\baged 0 to 2\b")}
 YEAR_WORDS = {"es": ("en", "año", "desde", "hasta", "de", "del", "entre", "y", "a"),
               "en": ("in", "year", "since", "until", "of", "between", "and", "to", "from", "before", "after", "january",
                      "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",

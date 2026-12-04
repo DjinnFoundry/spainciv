@@ -7,7 +7,8 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   pipeline/build/spain_unciv_fire.py, the fiestas ladder, pipeline/build/spain_unciv_fiestas.py, the drought,
   pipeline/build/spain_unciv_drought.py, and the rules of the royal drove roads, pipeline/build/spain_unciv_canadas.py),
   jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py, the grain silo,
-  pipeline/build/spain_unciv_silos.py, and the olive mill, pipeline/build/spain_unciv_almazara.py),
+  pipeline/build/spain_unciv_silos.py, the olive mill, pipeline/build/spain_unciv_almazara.py, and the nursery school,
+  pipeline/build/spain_unciv_escuela_infantil.py),
   jsons/TileImprovements.json (the coastal watchtower of the raids on the coast, pipeline/build/spain_unciv_raids.py,
   which also adds an event and tags the Mediterranean nations),
   jsons/translations/Spanish.properties (the Spanish of all of them),
@@ -48,6 +49,7 @@ from .build import spain_unciv_silos as silos
 from .build import spain_unciv_wonders as wonders
 from .build import spain_unciv_almazara as almazara
 from .build import spain_unciv_raids as raids
+from .build import spain_unciv_escuela_infantil as nursery
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
@@ -148,6 +150,8 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         if not w["base"]:
             images[BUILDING_ICON.format(name=pick(w["name"], TEXT_LANG))] = building_icon(*wonders.ICONS[w["qid"]])
     images[BUILDING_ICON.format(name=pick(summary["grain_silo"]["name"], TEXT_LANG))] = building_icon(*silos.icon_shapes())
+    images[BUILDING_ICON.format(name=pick(summary["nursery_school"]["name"], TEXT_LANG))] = building_icon(
+        *nursery.icon_shapes())
     images[BUILDING_ICON.format(name=almazara.MILL)] = mill_icon()
     images[IMPROVEMENT_ICON.format(name=raids.IMPROVEMENT)] = improvement_icon(*raids.icon_shapes())
     return {
@@ -170,9 +174,10 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
 
 
 def buildings_json(summary: dict) -> list[dict]:
-    """jsons/Buildings.json: the buildable Spanish wonders, the grain silo (A177) and the olive mill (A157)."""
+    """jsons/Buildings.json: the buildable Spanish wonders, the grain silo (A177), the olive mill (A157) and the
+    nursery school (A268)."""
     return (wonders.buildings_json(summary["buildable_wonders"]) + [silos.building_json(summary["grain_silo"])]
-            + [almazara.building_json(summary["olive_mill"])])
+            + [almazara.building_json(summary["olive_mill"])] + [nursery.building_json(summary["nursery_school"])])
 
 
 def tile_improvements_json(summary: dict) -> list[dict]:
@@ -471,6 +476,7 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
     pairs += silos.translations(summary["grain_silo"], lang)
     pairs += almazara.translations(summary["olive_mill"], lang)  # the olives, the oil and the mill
     pairs += raids.translations(summary["coast_raids"], lang)  # the coastal watchtower
+    pairs += nursery.translations(summary["nursery_school"], lang)
     for source, target in pairs:
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")
@@ -827,6 +833,15 @@ def raids_fields(summary: dict, lang: str) -> dict:
     }
 
 
+def nursery_fields(summary: dict, lang: str) -> dict:
+    """The nursery school's name, rules and the Ministry's rounded figures for the page and the README in `lang`."""
+    s = summary["nursery_school"]
+    year = s["year"] + (f", {pick(tr('avance', 'provisional'), lang)}" if s["avance"] else "")  # sits in parentheses
+    return {"nursery_name": pick(s["name"], lang), "nursery_tech": pick(nursery.TECH_NAME, lang),
+            "nursery_like": pick(nursery.LIKE, lang), "nursery_pct": s["growth_pct"], "nursery_cost": s["cost_standard"],
+            "nursery_share": game_copy.share_words(s["nation_0_2"] / 100, lang), "nursery_year": year}
+
+
 def markdown_rows(rows: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(row) + " |" for row in rows)
 
@@ -855,7 +870,7 @@ def readme(country: Country, summary: dict) -> str:
         return {f"{k}_{lang}": v for k, v in f.items()}
 
     def wonder_texts(lang: str) -> dict:
-        f = wonder_fields(summary, lang) | silo_fields(summary, lang)
+        f = wonder_fields(summary, lang) | silo_fields(summary, lang) | nursery_fields(summary, lang)
         f["wonder_rows"] = markdown_rows(f["wonder_rows"])
         return {f"{k}_{lang}": v for k, v in f.items()}
 
@@ -903,8 +918,8 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
                                for o in country.langs if o != lang),
     }
     fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
-             | silo_fields(s, lang) | drought_fields(s, lang) | canadas_fields(s, lang) | raids_fields(s, lang)
-             | choice_labels(s, lang))
+             | silo_fields(s, lang) | nursery_fields(s, lang) | drought_fields(s, lang) | canadas_fields(s, lang)
+             | raids_fields(s, lang) | choice_labels(s, lang))
     text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6)),  # the counts' sources; all but the cost
                     "rogation_rows": (0, 1)}
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))

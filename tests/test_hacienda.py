@@ -442,6 +442,18 @@ class Check(unittest.TestCase):
         self.assertIn("not indices", self.run_check({"names": ["A"], "labels": [[0], None, [3]]})[0][1])
         self.assertIn("no line", self.run_check({"names": ["A"], "labels": [[0], None, None]})[0][1])
 
+    def test_a_lens_with_values_by_state_is_read_per_hex(self):
+        # owner [0, -1, 0]: one state, whose value both of its hexes carry; the sea hex has none.
+        with tempfile.TemporaryDirectory() as d:
+            web = Path(d)
+            (web / "world.json").write_text(json.dumps({"owner": [0, -1, 0]}))
+            lens = {"id": "escuela_infantil", "places_from": "escuela_infantil", "values": [0.5], "values_by": "state"}
+            (web / "lenses.json").write_text(json.dumps({"lenses": [lens]}))
+            (web / "escuela_infantil.json").write_text(json.dumps({"names": ["A"], "labels": [[0], None, [0]]}))
+            self.assertEqual(self.levels(H.check(web)), ["PASS"])
+            (web / "escuela_infantil.json").write_text(json.dumps({"names": ["A"], "labels": [[0], None, None]}))
+            self.assertIn("no line", H.check(web)[0][1])
+
     def test_a_partial_file_may_leave_hexes_with_a_value_without_a_line_but_not_the_other_way_round(self):
         with unittest.mock.patch.object(H, "PARTIAL_PLACES", {H.PLACES["irpf"]}):
             ok = self.run_check({"names": ["A"], "labels": [[0], None, None]})
