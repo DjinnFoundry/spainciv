@@ -98,6 +98,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `calidad_diferenciada` | eAmbrosia EU register (every Spanish name) + MAPA "Calidad diferenciada" areas (OGC API, 2017) + the areas of the names MAPA has not mapped, read from their EU single documents (EUR-Lex) and specifications into `data/calidad_diferenciada_zonas.csv` as communities, provinces, islands or municipalities | CC BY 4.0; specifications: official texts | Food & drink lens; Unciv resources |
 | `pleiades_iberia` | Pleiades: peoples of ancient Iberia (points) and the regions named after peoples | CC BY 3.0 | Ancient peoples lens |
 | `lenguas_es` | Navarre language zones (IDENA WFS) + Llei 4/1983 art. 36 (BOE API) | CC BY 4.0; legal text | Languages lens |
+| `boe_lrbrl` | Ley 7/1985 de Bases del Régimen Local, art. 26.1, the wording in force (BOE-A-2016-6839), from the BOE's consolidated-text API (XML) | Legal text, no copyright (art. 13 TRLPI); BOE reuse citing it | «Tres ciudades»: the ranks of a city and the services each opens (DECISIONS F282) |
 | `bandera_azul` | ADEAC Blue Flag 2026-27 list (PDF read into a CSV in the repo by `tools/bandera_azul_pdf.py`) | © ADEAC, cited | Blue Flag beaches lens: which beaches, in which municipality |
 | `imserso_termalismo` | Imserso, in the BOE: annex III of the call of the Thermal Programme for 2027 (BOE-A-2026-23163, 4 November 2026), read from the BOE's XML: 87 rows (spas, some with several lodgings), treatment codes and their legend, the price of a ten-day stay in each month from February to December, months scheduled, free shuttle; and from the articles the 199,000 places, the length of a stay and the Imserso's amount per place. `process` fails on any other shape | BOE reuse conditions (standard licence of 27 June 2024): reuse citing the source, no endorsement | Imserso spas lens: the spas of the programme, at their municipality's capital |
 | `boletin_hidrologico` | MITECO Boletín Hidrológico: BD-Embalses (Access database in a zip, weekly since 1988, provisional), read by `pipeline/core/mdb.py`, and the Boletín map's two ArcGIS layers, `Embalses_Mapa` (reservoir points) and `DDHH` (the 16 basins) | Public-sector information, reuse citing the source and keeping its update date (Ley 37/2007; MITECO legal notice) | Reservoirs lens: water held by basin and reservoir, week by week (E91, F37) |
@@ -588,6 +589,20 @@ Spanish Wikipedia lists it under and a link to its Wikidata item; «Fuera del re
 ingredients the book can match to a product. Recipes score no points and travel in no game code: the turn each one was
 found follows from the moves. The share text adds «🥘 n recetas» when the game found any (DECISIONS A220-A223, A296,
 E520-E523, F210, F211).
+
+**Rango.** Each city is an aldea, a villa, a ciudad or an urbe (village, town, city, large city) by the Padrón
+residents of its territory that year, with the cuts of art. 26.1 of Ley 7/1985 de Bases del Régimen Local: more than
+5000, 20,000 and 50,000 inhabitants, read from the BOE's consolidated text. Each rank opens the services that paragraph
+of the law requires of a municipality that size (a park, a library and waste treatment at villa; civil protection,
+social care, a fire service and sports facilities at ciudad; urban transport and the urban environment at urbe). The
+territory counts as one municipality, a game rule, and the names are population bands, not the historic titles some
+towns hold. The city card gives the rank, its services and how many residents are missing for the next one, with one
+rounded figure; its «Cifras exactas y fuentes» fold gives the rank's cut, the next one and the law's paragraph
+verbatim. A border hex that would take the selected city over a cut gets a «▲» on its map label and says so in the
+preview; a known site says the rank a city founded there would start with. The log has a line for each promotion,
+naming what the law now asks for, and for each demotion when the Padrón falls. Ranks score no points (the residents
+already score), travel in no game code and feed neither the hex game's clues, Unciv nor the advisors. The share text
+adds «🏘️ n ascensos» when there was any (DECISIONS A346-A348, E656-E658, F282).
 
 ## Daily game: the Camino de Santiago
 
