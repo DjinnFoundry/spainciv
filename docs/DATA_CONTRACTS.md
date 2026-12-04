@@ -312,9 +312,10 @@ taken as they are when the lens first opens, shared by every lens citing it, and
 lenses, `cultivos_comarcas`, `regadio_comarcas`, `ganaderia_comarcas` and `ganado_principal_comarcas`, one line per
 agricultural comarca; the hospital and urgent care lenses, `hospital_destinos` and `urgencias_destinos`; the renewable capacity lens,
 `centrales_renovables`; the centenarians lens, `centenarios_municipios`; the categorical groundwater lens, `acuiferos`, whose
-file also feeds the Land advisor; the Imserso spas lens, `balnearios`). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
-carries only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
-`crime_type` from `crime`). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
+file also feeds the Land advisor; the Imserso spas lens, `balnearios`; the two crime lenses, `crimen_lugares` and
+`crimen_tipo_lugares`, DECISIONS E614). A lens that lists the same places per hex as another lens says
+`"labels_from": "<lens id>"` and carries only its own `names`, in that lens's order; the map copies the other lens's
+`labels` when it loads (no lens of Spain's map since E614, when `crime_type` moved to its own `places_from` file). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
 follows world.json's `states` and the map gives each land hex its province's line when it loads (Spain's surname
 lenses and «Del olivo a la botella», `aceite_cadena`). `null_label` (optional) is what the tooltip says for a null value instead of "No data"
 (Spain's main-category lens: "Nadie", nobody born there); `no_data` (optional, a list of cells) are the hexes whose null
@@ -328,8 +329,7 @@ the ramp (world.js `applyLens`); none in a data file has it (the RCI lens's «Me
 (otherwise 1 under 10 %, 0 above), a `float` value and a `years` value (otherwise 1), and `decimals: 0` writes a
 `usd` or `eur` value in whole units, never abbreviated ("1049 €", not "1 mil €"); a `years` lens whose `unit` is
 focused. A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and carries
-only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
-`crime_type` from `crime`). `sited` (optional, a list of indices into `names`): the names that a resource site of the
+only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads. `sited` (optional, a list of indices into `names`): the names that a resource site of the
 same hex already shows on its own line; the tooltip leaves them out of the lens's list while it shows the resources
 (Spain's `renewables_mw`, so a 957 MW dam is not named twice). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
 lens: "Nadie", nobody born there). `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no

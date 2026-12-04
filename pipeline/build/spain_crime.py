@@ -9,7 +9,10 @@
 * **Standout offence**: per listed municipality or rest, the offence type whose rate is the most times Spain's, among
   the types common enough to compare (`COMPARED`), where it is MIN_RATIO times Spain's or more and the unit has
   MIN_RESIDENTS residents or more. A hex takes the colour of the unit with most of its residents; its tooltip lists
-  the crime lens's units (`labels_from`), each with its standout type, rate and ratio.
+  the crime lens's units, each with its standout type, rate and ratio.
+
+The tooltip lines of each lens ({names, labels}) go to a file of its own that the map loads when the lens first opens
+(`places_from`, FILES; DECISIONS E614): they were a fifth of lenses.json's English layer.
 """
 
 from __future__ import annotations
@@ -19,12 +22,13 @@ from ..sources.es.criminalidad import TOTAL
 from ..sources.es.food import ISLANDS
 from ..sources.es.ine_daily import province_of, rest_of_provinces
 from ..sources.es.provinces import PROVINCES, display_name
-from .lenses import DISASTERS_RAMP, _spread
+from .lenses import DISASTERS_RAMP, _spread, places_file
 from .spain_daily import SPREAD, by_municipality, listed_or_rest
 from .spain_national import national
 from .spain_food import island
 
 SOURCES = ["balance_criminalidad"]
+FILES = {"crime": "crimen_lugares", "crime_type": "crimen_tipo_lugares"}  # each lens's places_from file
 PER = 1000  # per 1,000 inhabitants
 POP = "pop"  # the residents, carried with the counts so the rest of a unit subtracts them too
 # The balance's types, as the tooltip and the legend name them. Its catch-all ("resto de criminalidad convencional")
@@ -176,8 +180,9 @@ def above_spain(counts: list[dict], spain: dict[str, float], labels: list) -> li
     return [index[held[0]] if held else None for held in labels]
 
 
-def lenses(crime: dict, padron: dict, municipalities: list[dict], geoids: list[str], weights: list) -> list[dict]:
-    """The crime lens and the standout offence lens."""
+def lenses(crime: dict, padron: dict, municipalities: list[dict], geoids: list[str], weights: list) -> tuple[list[dict], dict]:
+    """([the crime lens, the standout offence lens], {file name: its places_from file}): each lens's tooltip lines are
+    in FILES[its id]; both list the same units per hex."""
     year = crime["year"]
     pops = {code: m["pop"][str(year)] for code, m in padron["municipalities"].items() if m["pop"].get(str(year))}
     units = crime_units(crime, pops, island_of(municipalities))
@@ -220,6 +225,7 @@ def lenses(crime: dict, padron: dict, municipalities: list[dict], geoids: list[s
         units=join(small)) if small else ""
     left_out = join(TYPE_NAMES[k].map(lambda s, lang, k=k: f"{s} ({num(in_spain[k], None, lang)})")
                     for k in ("homicide", "attempted_homicide", "kidnapping"))
+    lines = {"crime": [breakdown(n, c) for n, c in named], "crime_type": [standout_name(n, c, spain) for n, c in named]}
     return [
         {"id": "crime", "group": "hazards", "name": tr("Criminalidad", "Crime"), "icon": "l-crime", "emoji": "🚨",
          "unit": tr("infracciones penales conocidas por 1.000 habitantes",
@@ -237,8 +243,7 @@ def lenses(crime: dict, padron: dict, municipalities: list[dict], geoids: list[s
              "conventional crime, which is not a type. {spread}",
          ).format(source=source, year=str(year), spain=Num(spain[TOTAL], 1), abroad=crime["abroad"][TOTAL], how=how,
                   spread=SPREAD),
-         "values": spread(TOTAL, 1), "names": [breakdown(n, c) for n, c in named], "labels": hexes["labels"],
-         **national(spain[TOTAL], "source", 2)},
+         "values": spread(TOTAL, 1), "places_from": FILES["crime"], **national(spain[TOTAL], "source", 2)},
         {"id": "crime_type", "group": "hazards", "name": tr("Delito que más destaca", "Standout offence"),
          "icon": "l-crime-type", "emoji": "🔎",
          "unit": tr("tipo de delito más por encima de la tasa de España", "offence type furthest above Spain's rate"),
@@ -266,9 +271,8 @@ def lenses(crime: dict, padron: dict, municipalities: list[dict], geoids: list[s
              "there is: a quiet place can stand out in cybercrime or burglary with a low total rate. {source}. {how}",
          ).format(types=join(TYPE_NAMES[k] for k in COMPARED), ratio=Num(MIN_RATIO, 2), min=MIN_RESIDENTS,
                   small=small, left_out=left_out, year=str(year), source=source, how=how),
-         "values": above_spain([c for _, c in named], spain, hexes["labels"]),
-         "names": [standout_name(n, c, spain) for n, c in named], "labels_from": "crime"},
-    ]
+         "values": above_spain([c for _, c in named], spain, hexes["labels"]), "places_from": FILES["crime_type"]},
+    ], {FILES[lid]: places_file(names, hexes["labels"]) for lid, names in lines.items()}
 
 
 def join(texts) -> Text:
