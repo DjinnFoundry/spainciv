@@ -75,8 +75,9 @@
 //   have one.
 // cazador/: the panel «Cazador y presa» (lynx and wolf beside the rabbit, roe deer and wild boar hunted and where they
 //   lived), for a country whose data has cazador_presa.json.
-// choques/: the lens and panel «Choques con animales», the DGT's crashes with animals at their road and km, for a country
-//   whose data has choques_animales.json (after cazador/, whose panel it links to; its lens follows caza_jabali).
+// choques/: the lens and panel «Accidentes con animales», the DGT's accidents with an animal involved at their road and
+//   km, for a country whose data has choques_animales.json (after cazador/, whose panel it links to; its lens follows
+//   caza_jabali).
 // credits/: the phone's fold of the map's credit line, for a country whose page settings have `credits_fold`.
 // vuelta/: «Desde tu última visita», what moved since the data the visitor last saw, for a country whose data has vuelta.json.
 // welcome/: «Por dónde empezar», doors to the game, a lens and the advisors, for a country whose page settings have

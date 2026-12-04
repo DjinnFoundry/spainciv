@@ -7,7 +7,8 @@ browser history that Back walks. In the script, `go(hash)` loads the page at a l
 `go(hash, {writeFirst: true})` also writes the hash before
 the extension installs, as lang/'s app.hash.soon() can on a slow load (DECISIONS A61); `paste(hash)` puts another link
 in the address bar; `back()` is the Back button; `settle()` lets the microtasks, the
-timers and the URL write run. `app.loadData(name)` reads sites/es/data/<name>.json."""
+timers and the URL write run. `app.loadData(name)` reads sites/es/data/<name>.json. RICH_DOCK, added after the
+script, gives `richDock()`, a dock whose buttons a test can click."""
 
 import json
 import shutil
@@ -84,6 +85,33 @@ const go = async (hash, { writeFirst = false } = {}) => {
 const paste = async (hash) => { stack.splice(++at, Infinity, hash); location.hash = hash; listeners.hashchange.forEach((f) => f()); await settle(); };
 const back = async () => { location.hash = stack[--at]; listeners.popstate.forEach((f) => f()); await settle(); };
 const out = (x) => console.log(JSON.stringify(x));
+"""
+
+
+# A dock whose querySelector(All)('[data-x]') gives one element per data-x in its HTML (the same ones until the HTML
+# changes), each with its dataset and the click handler the panel gives it (onclick or addEventListener).
+RICH_DOCK = r"""
+const richDock = () => {
+  const d = node(), lists = new Map(), plain = d.querySelector;
+  const found = (sel) => {
+    const name = /^\[data-([\w-]+)\]$/.exec(sel)?.[1];
+    if (!name) return null;
+    if (lists.get(sel)?.html !== d.innerHTML) {
+      const key = name.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+      const els = [...d.innerHTML.matchAll(new RegExp(`data-${name}(?:="([^"]*)")?(?=[\\s>])`, 'g'))].map(([, v]) => {
+        const e = node();
+        e.dataset = { [key]: v ?? '' };
+        e.addEventListener = (type, f) => (e.onclick = f);
+        return e;
+      });
+      lists.set(sel, { html: d.innerHTML, els });
+    }
+    return lists.get(sel).els;
+  };
+  d.querySelectorAll = (sel) => found(sel) ?? [];
+  d.querySelector = (sel) => (found(sel) ? found(sel)[0] ?? null : plain(sel));
+  return d;
+};
 """
 
 

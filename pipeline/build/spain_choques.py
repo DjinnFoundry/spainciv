@@ -1,5 +1,5 @@
-"""choques_animales.json: the road crashes with animals of 2025, each placed at its road and km, for the lens and panel
-of web/js/ext/choques (DECISIONS A391-A393, E701-E703, F297; docs/DATA_CONTRACTS.md).
+"""choques_animales.json: the DGT's road accidents with an animal involved in 2025 (crashes in the code), each placed at
+its road and km, for the lens and panel of web/js/ext/choques (DECISIONS A391-A393, E701-E703, F297; docs/DATA_CONTRACTS.md).
 
 * **Crashes**: every row of the DGT's microdata (dgt_animales): province, road, km, month, hour, the animal and the
   victims. The DGT publishes no crash in Cataluña or the País Vasco; their land hexes are `out_cells`.
@@ -143,7 +143,7 @@ class Posts:
         return None, "ambiguous" if ambiguous else "nopost"
 
 
-def to_cell(grid: HexGrid, proj, owner: list[int], allowed: list[int], lonlat, prefer: int) -> int:
+def to_cell(grid: HexGrid, proj, allowed: list[int], lonlat, prefer: int) -> int:
     """The hex of a point: its own when it is land of a published province, else the nearest such hex within
     COAST_RINGS (preferring `prefer`, the crash's province); -1 when there is none or the inset hides the point.
     `allowed` is the owner list with the unpublished provinces' hexes as -1."""
@@ -163,18 +163,18 @@ def lens_texts(updated: str, retrieved: str) -> dict:
     jabali = HUNTED["jabali"]["name"]
     return {
         "description": tr(
-            "Choques de vehículos con animales que la DGT registró en 2025 en vías interurbanas, cada uno en su "
-            "carretera y kilómetro. Cuenta los choques del hexágono con el animal, el mes y la hora que elijas en el "
-            "panel.",
-            "Vehicle crashes with animals the DGT recorded on interurban roads in 2025, each at its road and km. It "
-            "counts the hex's crashes for the animal, month and hour picked in the panel."),
+            "Accidentes de tráfico con un animal implicado, según la DGT, en vías interurbanas en 2025, cada uno en su "
+            "carretera y kilómetro. Cuenta los accidentes del hexágono con el animal, el mes y la hora que elijas en "
+            "el panel.",
+            "Traffic accidents involving an animal, per the DGT, on interurban roads in 2025, each at its road and km. "
+            "It counts the hex's accidents for the animal, month and hour picked in the panel."),
         "note": tr(
-            "Más choques no quiere decir más animales: también pesa el tráfico de la carretera. La DGT no publica "
-            "Cataluña ni el País Vasco, ni las calles y travesías. Cada choque se sitúa entre los hitos kilométricos "
+            "Más accidentes no quiere decir más animales: también pesa el tráfico de la carretera. La DGT no publica "
+            "Cataluña ni el País Vasco, ni las calles y travesías. Cada accidente se sitúa entre los hitos kilométricos "
             "del IGN de su carretera; los que no se pueden situar se cuentan en el panel. Lo que se caza en cada "
             "provincia está en el panel «Cazador y presa», que abre la lente «{lens}» del grupo Fauna.",
-            "More crashes does not mean more animals: the road's traffic weighs too. The DGT publishes neither "
-            "Catalonia nor the Basque Country, nor streets and town crossings. Each crash is placed between the "
+            "More accidents does not mean more animals: the road's traffic weighs too. The DGT publishes neither "
+            "Catalonia nor the Basque Country, nor streets and town crossings. Each accident is placed between the "
             "IGN's kilometre posts of its road; those that cannot be placed are counted in the panel. What is hunted "
             "in each province is in the “Hunter and prey” panel, which the “{lens}” lens in the Wildlife group "
             "opens.").format(lens=jabali),
@@ -184,14 +184,16 @@ def lens_texts(updated: str, retrieved: str) -> dict:
             "Fuentes: DGT, microdatos de accidentes con animales 2025, actualizados el {dgt}; hitos kilométricos de la "
             "Red de Transporte del IGN ({ign}), descargados el {got}; nombres de carretera de CartoCiudad ({cc}). "
             "Elaboración propia.",
-            "Sources: DGT, microdata of crashes with animals 2025, updated {dgt}; kilometre posts of the IGN's "
+            "Sources: DGT, microdata of accidents with animals 2025, updated {dgt}; kilometre posts of the IGN's "
             "transport network ({ign}), downloaded {got}; road names from CartoCiudad ({cc}). Our own work.").format(
             dgt=date_text(date.fromisoformat(updated)), got=date_text(date.fromisoformat(retrieved)), ign=IGN_CREDIT, cc=CARTOCIUDAD_CREDIT),
         "scope": tr(
-            "Según la DGT, la serie recoge los accidentes con animales en vías interurbanas, sin calles ni travesías, "
-            "y no incluye Cataluña ni el País Vasco. La hora es la que consta en el parte.",
-            "In the DGT's words, the series covers crashes with animals on interurban roads, without streets or town "
-            "crossings, and leaves out Catalonia and the Basque Country. The hour is the one written in the report."),
+            "Según la DGT, cada registro es «un accidente de tráfico en el que ha estado implicado un animal», con daños "
+            "materiales o con alguna persona lesionada, en vías interurbanas: sin calles ni travesías, y sin Cataluña "
+            "ni el País Vasco. La hora es la que consta en el parte.",
+            "According to the DGT, each record is a traffic accident in which an animal was involved, with material "
+            "damage or someone injured, on interurban roads: no streets or town crossings, and no Catalonia or Basque "
+            "Country. The hour is the one written in the report."),
         "ramp": RAMP,
     }
 
@@ -227,7 +229,7 @@ def doc_of(dgt: dict, hitos: dict, world: dict, munis: hp.Municipalities, proj) 
         point, why = posts.place(road, prov, km)
         cell = -1
         if point is not None:
-            cell = to_cell(grid, proj, owner, allowed, point, k)
+            cell = to_cell(grid, proj, allowed, point, k)
             if cell < 0:
                 why = "offland"
         if cell < 0:

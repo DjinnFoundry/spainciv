@@ -1,5 +1,5 @@
-// The rules of the lens and panel «Choques con animales» (web/js/ext/choques/index.js) on choques_animales.json
-// (pipeline/build/spain_choques.py, docs/DATA_CONTRACTS.md): one entry per DGT crash, in columns. A filter is
+// The rules of the lens and panel «Accidentes con animales» (web/js/ext/choques/index.js) on choques_animales.json
+// (pipeline/build/spain_choques.py, docs/DATA_CONTRACTS.md): one entry per DGT accident («crash» in the code), in columns. A filter is
 // {sp, month, hour}, each null for all (sp: an index of doc.species; month 1-12; hour 0-23). Pure functions, tested in
 // node (tests/test_choques_js.py).
 import { t } from "../../i18n.js";
@@ -25,11 +25,12 @@ export function cellValues(doc, owner, f) {
   return out;
 }
 
-/** The lens's scale: [1, the DOMAIN_PCT percentile of the hexes above 0], at least [1, 2]. */
+/** The lens's scale (square root): [0, the DOMAIN_PCT percentile of the hexes above 0], at least [0, 2]. It starts at
+ *  0, so a hex with none keeps the bottom colour to itself and a hex with one already rises off it. */
 export function domain(values) {
   const v = values.filter((x) => x > 0).sort((a, b) => a - b);
-  if (!v.length) return [1, 2];
-  return [1, Math.max(2, v[Math.min(v.length - 1, Math.floor(DOMAIN_PCT * (v.length - 1)))])];
+  if (!v.length) return [0, 2];
+  return [0, Math.max(2, v[Math.min(v.length - 1, Math.floor(DOMAIN_PCT * (v.length - 1)))])];
 }
 
 /** Every crash of the filter, placed or not, by month (12) and by hour (24), for Spain or province `prov` (an owner
@@ -59,7 +60,8 @@ export function totals(doc, f, prov = null) {
 }
 
 /** The roads with the most crashes of the filter, [{road, prov, n, cell}] (a road counts once per province; `cell` is
- *  its hex with the most), most first, then by name. */
+ *  its hex with the most), most first, then by name. Only roads with a crash on the map: the list flies to a place, and
+ *  a road none of whose crashes could be placed is often a DGT code with no posts (OU-P-0000, C.S.D.). */
 export function topRoads(doc, f, prov = null, n = TOP_ROADS) {
   const c = doc.crashes, by = new Map();
   for (let k = 0; k < c.cell.length; k++) {
@@ -71,7 +73,7 @@ export function topRoads(doc, f, prov = null, n = TOP_ROADS) {
     if (c.cell[k] >= 0) e.cells.set(c.cell[k], (e.cells.get(c.cell[k]) || 0) + 1);
   }
   const best = (m) => [...m].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? -1;
-  return [...by.values()].sort((a, b) => b.n - a.n || doc.roads[a.road].localeCompare(doc.roads[b.road]) || a.prov - b.prov)
+  return [...by.values()].filter((e) => e.cells.size).sort((a, b) => b.n - a.n || doc.roads[a.road].localeCompare(doc.roads[b.road]) || a.prov - b.prov)
     .slice(0, n).map((e) => ({ road: doc.roads[e.road], prov: e.prov, n: e.n, cell: best(e.cells) }));
 }
 
@@ -141,17 +143,28 @@ export function tipLines(doc, cell, f, prov) {
   return out;
 }
 
+/** " de noviembre a esa hora": the month and hour of the filter for a share line, so a share of November's crashes
+ *  never reads as one of the year's; "" without them. */
+function scope(f) {
+  const parts = [];
+  if (f.month != null) parts.push(t("choques.scope.month", { month: t(`choques.monthMid.${f.month}`) }));
+  if (f.hour != null) parts.push(t("choques.scope.hour"));
+  return parts.length ? ` ${parts.join(" ")}` : "";
+}
+
 /** The panel's lines for the filter in Spain or province `prov`, one rounded figure each (A128, A129): the animal with
- *  the most crashes (or the picked animal's share), the month and the hour with the most. Patterns only, never why. */
+ *  the most crashes (never the unidentified ones, which are no animal) or the picked animal's share, each naming the
+ *  filter's month and hour; the month and the hour with the most. Patterns only, never why. */
 export function lines(doc, f, prov, lang) {
   const all = totals(doc, { ...f, sp: null }, prov), sel = totals(doc, f, prov);
   if (!sel.total) return [t("choques.line.none")];
-  const out = [];
+  const out = [], within = scope(f);
   if (f.sp == null) {
-    const k = all.bySp.indexOf(Math.max(...all.bySp));
-    out.push(t("choques.line.top", { animal: speciesWord(doc, k), pct: approxPct(all.bySp[k] / all.total, lang) }));
+    const named = doc.species.map((s, k) => k).filter((k) => doc.species[k].kind !== "unknown");
+    const k = named.reduce((a, b) => (all.bySp[b] > all.bySp[a] ? b : a));
+    if (all.bySp[k]) out.push(t("choques.line.top", { scope: within, animal: speciesWord(doc, k), pct: approxPct(all.bySp[k] / all.total, lang) }));
   } else {
-    out.push(t("choques.line.share", { animal: speciesWord(doc, f.sp), pct: approxPct(sel.total / all.total, lang) }));
+    out.push(t("choques.line.share", { scope: within, animal: speciesWord(doc, f.sp), pct: approxPct(sel.total / all.total, lang) }));
   }
   const { months, hours } = strips(doc, f, prov);
   if (f.month == null) {

@@ -1,4 +1,5 @@
-"""Road crashes with animals in 2025: the DGT's microdata, one row per crash (DECISIONS F297, A391).
+"""Road accidents with animals in 2025: the DGT's microdata, one row per «accidente de tráfico en el que ha estado
+implicado un animal» (the page's words), called a crash in the code (DECISIONS F297, A391).
 
 * **Files**: the data workbook (ACC_ANIM_2025.xlsx, one sheet, one row per crash), its dictionary
   (Diccionario_Tabla_Acc_Animales-2025.xlsx, one sheet per coded column) and the page that publishes them, whose «Fecha
@@ -134,14 +135,14 @@ def decode(data: list[list], dictionary: dict[str, list[list]], year: int = YEAR
 class DgtAnimales(Source):
     info = SourceInfo(
         id="dgt_animales",
-        title=f"Road crashes with animals, {YEAR} (microdata)",
+        title=f"Road accidents with animals, {YEAR} (microdata)",
         publisher="Dirección General de Tráfico (DGT)",
         homepage=PAGE_URL,
         license=f"General terms of reuse of datos.gob.es ({LICENSE}); cite the DGT and the date of the last update",
-        description=f"Every crash with an animal the DGT recorded on interurban roads in {YEAR}: date and hour of the "
+        description=f"Every traffic accident with an animal involved that the DGT recorded on interurban roads in {YEAR}: date and hour of the "
         "report, province, municipality (only those of 5,000 residents or more), road and km, the animal and whether "
         "it was wild or domestic, and the victims at 30 days. No Cataluña or País Vasco, no streets or town crossings.",
-        used_for=["«Choques con animales» lens and panel"],
+        used_for=["«Accidentes con animales» lens and panel"],
     )
 
     def fetch(self, force=False):

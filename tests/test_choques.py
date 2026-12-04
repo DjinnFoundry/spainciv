@@ -98,23 +98,23 @@ class CellTest(unittest.TestCase):
         self.owner[self.land] = 0
 
     def test_own_hex(self):
-        self.assertEqual(sc.to_cell(self.grid, Proj(), self.owner, self.owner, (10.0, 40.0), 0), self.land)
+        self.assertEqual(sc.to_cell(self.grid, Proj(), self.owner, (10.0, 40.0), 0), self.land)
 
     def test_canary_inset(self):
         g, owner = self.grid, self.owner
         inset = g.cell_at(110.0, 20.0)
         owner[inset] = 1
-        self.assertEqual(sc.to_cell(g, Proj(), owner, owner, (10.0, 20.0), 1), inset)  # drawn in the inset
+        self.assertEqual(sc.to_cell(g, Proj(), owner, (10.0, 20.0), 1), inset)  # drawn in the inset
         self.assertEqual(owner[g.cell_at(10.0, 20.0)], -1)  # not where its lon/lat would fall
 
     def test_sea_to_land_within_one_ring(self):
         g, owner = self.grid, self.owner
         sea = g.neighbours(self.land)[0]
         x, y = g.center(*g.col_row(sea))
-        self.assertEqual(sc.to_cell(g, Proj(), owner, owner, (x, y), 0), self.land)
+        self.assertEqual(sc.to_cell(g, Proj(), owner, (x, y), 0), self.land)
         far = g.cell_at(x + 6, y)
         fx, fy = g.center(*g.col_row(far))
-        self.assertEqual(sc.to_cell(g, Proj(), owner, owner, (fx, fy), 0), -1)
+        self.assertEqual(sc.to_cell(g, Proj(), owner, (fx, fy), 0), -1)
 
     def test_unpublished_province_moves_to_its_neighbour(self):
         g, owner = self.grid, list(self.owner)
@@ -122,10 +122,10 @@ class CellTest(unittest.TestCase):
         owner[out] = 5  # Cataluña, say
         allowed = [-1 if o == 5 else o for o in owner]
         x, y = g.center(*g.col_row(out))
-        self.assertEqual(sc.to_cell(g, Proj(), owner, allowed, (x, y), 0), self.land)
+        self.assertEqual(sc.to_cell(g, Proj(), allowed, (x, y), 0), self.land)
 
     def test_hidden_under_the_inset_box(self):
-        self.assertEqual(sc.to_cell(self.grid, Proj(hidden=[(10.0, 40.0)]), self.owner, self.owner, (10.0, 40.0), 0), -1)
+        self.assertEqual(sc.to_cell(self.grid, Proj(hidden=[(10.0, 40.0)]), self.owner, (10.0, 40.0), 0), -1)
 
 
 class GroupsTest(unittest.TestCase):

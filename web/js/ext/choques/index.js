@@ -1,9 +1,9 @@
-// «Choques con animales» / "Animal crashes", on a map whose data has choques_animales.json (Spain; DECISIONS
-// A391-A393, E701-E703).
+// «Accidentes con animales» / "Accidents with animals", on a map whose data has choques_animales.json (Spain; DECISIONS
+// A391-A393, E701-E703). The DGT's rows are traffic accidents with an animal involved; the code calls them crashes.
 //
-//   lens "choques_animales" in the Fauna group, after «Jabalíes cazados» (caza_jabali): the DGT's 2025 crashes placed
-//     in each hex for the panel's filter (animal, month, hour), on a log scale from 1 to the 98th percentile of the
-//     hexes with a crash (model.domain), recomputed for each filter. Land hexes of Cataluña and the País Vasco are null
+//   lens "choques_animales" in the Fauna group, after «Jabalíes cazados» (caza_jabali): the DGT's 2025 accidents placed
+//     in each hex for the panel's filter (animal, month, hour), on a square-root scale from 0 to the 98th percentile of
+//     the hexes with one (model.domain), recomputed for each filter, so 0 alone has the bottom colour. Land hexes of Cataluña and the País Vasco are null
 //     (the DGT publishes neither); every other land hex has a count, 0 included. Its tooltip names the animal and the
 //     road with the most crashes, with their km; on a hex with none, the crashes of its province left unplaced.
 //   mode "choques" (app/lensPanel.js): the animal buttons, the month and hour strips (every crash of the filter,
@@ -12,6 +12,8 @@
 //     a button to «Jabalíes cazados» and the «Cazador y presa» panel, and the fold with the exact figures and sources.
 //     A click on a land hex picks its province for the strips and lines; a second click goes back to Spain.
 //   URL hash: #lens=choques_animales&choque_animal=jabali&choque_mes=11&choque_hora=20 (each left out when it is all).
+//     Until the panel shows the file, a key's value waits in `wanted` and the panel opens on it; a link that names the
+//     lens opens the panel through lensPanel, and only a link without a lens key opens it from here.
 // choques_animales.json loads the first time the lens opens. A filter change replaces the lens's `values` and repaints
 // once with refreshLens(): no overlay, so A18 / A26 stay intact.
 import { country } from "../../app/country.js";
@@ -36,7 +38,8 @@ export function install(app) {
   const names = app.w.raw.states.map((s) => s.name);
   const lens = {
     id: LENS_ID, group: anchor?.group ?? "fauna", name: t("choques.lens"), emoji: "🦌", source: "dgt_animales",
-    also_sources: ["ign_hitos"], format: "int", unit: t("choques.unit"), scale: "log", domain: [1, 2],
+    also_sources: ["ign_hitos"], format: "int", unit: t("choques.unit"), unit_one: t("choques.unitOne"), scale: "sqrt",
+    domain: [0, 2],
     higher_is: "neutral", touch_details: true, ramp: anchor?.ramp ?? ["#222", "#ddd"],
     description: t("choques.loading"), null_label: t("choques.loading"), values: new Array(owner.length).fill(null),
   };
@@ -45,7 +48,8 @@ export function install(app) {
 
   let doc = null, loading = null, token = 0;
   let filter = M.ALL, place = null; // the panel's filter, and the province (owner index) of its strips, or null
-  let wanted = {}; // what a link named before the data arrived
+  let ready = false; // the panel is open and shows the file
+  let wanted = {}; // what a link named before the panel was ready
 
   const load = () => (loading ??= app.loadData(FILE).catch(() => null).then((d) => {
     if (!d?.crashes?.cell || d.provinces?.length !== names.length) {
@@ -68,11 +72,11 @@ export function install(app) {
     else app.requestDraw();
   }
 
-  // The lens's name with the filter: «Choques con animales · jabalí · noviembre · 20:00».
+  // The lens's name with the filter: «Accidentes con animales · jabalí · noviembre · 20:00».
   function heading() {
     const parts = [lens.name];
     if (filter.sp != null) parts.push(t(`choques.sp.${doc.species[filter.sp].id}`).toLowerCase());
-    if (filter.month != null) parts.push(t(`choques.month.${filter.month}`).toLowerCase());
+    if (filter.month != null) parts.push(t(`choques.monthMid.${filter.month}`));
     if (filter.hour != null) parts.push(`${filter.hour}:00`);
     return parts.join(" · ");
   }
@@ -91,6 +95,7 @@ export function install(app) {
         const linked = M.parseFilter(doc, wanted);
         wanted = {};
         filter = linked ?? M.ALL;
+        ready = true;
         paint();
         render();
         app.hash.update();
@@ -99,6 +104,7 @@ export function install(app) {
     },
     close() {
       token++;
+      ready = false;
       place = null;
       wanted = {};
       offHint?.();
@@ -113,26 +119,27 @@ export function install(app) {
     if (hash) app.hash.update();
   }
 
-  // A key of a link opens the panel unless the link names another lens; a value the file does not have is dropped and
-  // the link says so.
+  // A key of a link is ours unless the link names another lens. A link without a lens key opens the panel here; one
+  // that names the lens has lensPanel open it (opening it here too could run before the core lens key is applied).
+  // A value the file does not have is dropped and the link says so.
   const fromLink = () => {
     const l = app.hash.value("lens");
     if (l != null && l !== LENS_ID) return false;
-    if (app.mode !== MODE) app.setMode(MODE);
+    if (l == null && app.mode !== MODE) app.setMode(MODE);
     return true;
   };
   for (const [key, name] of Object.entries(KEYS)) {
     app.hash.register(name, {
-      get: () => (!panel.dock ? null : doc ? M.hashOf(doc, filter)[key] : wanted[key] ?? null),
+      get: () => (!panel.dock ? null : ready ? M.hashOf(doc, filter)[key] : wanted[key] ?? null),
       set(v) {
-        if (!doc) {
-          if (v != null && fromLink()) wanted[key] = v;
+        if (v != null && !fromLink()) return;
+        if (!ready) { // the panel opens on it (open() reads `wanted`)
+          wanted[key] = v;
           return;
         }
-        if (v != null && !fromLink()) return;
         const x = v == null ? null : M.parseFilter(doc, { [key]: v })?.[key];
         if (v != null && x == null) return app.hash.update();
-        if (panel.dock && filter[key] !== x) set({ [key]: x }, { hash: false });
+        if (filter[key] !== x) set({ [key]: x }, { hash: false });
       },
     });
   }
