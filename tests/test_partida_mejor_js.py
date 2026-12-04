@@ -84,17 +84,19 @@ class SearchTest(unittest.TestCase):
             out(res);
         """)
         self.assertEqual(len(got), 6)
+        # The entorno (E504) couples cities that touch: a wonder of one counts beside the other's hexes, and no hex takes
+        # more than its cap, so the three solo games add up to the game played together within a hair, not exactly.
         for reg, name, alone, together in got:
-            self.assertAlmostEqual(alone, together, places=6, msg=(reg, name))
+            self.assertAlmostEqual(alone, together, delta=alone / 1000, msg=(reg, name))
 
     def test_a_city_picks_its_border_and_ties_go_to_the_lower_cell(self):
         got = run("""
             const g = P.newGame(d, 'free');
             P.found(g, inAragon('Zaragoza'));
             const year = P.playYear(g), border = P.frontier(g, 0);
-            const best = Math.max(...border.map((c) => P.hexPoints(d, c, year)));
+            const best = Math.max(...border.map((c) => P.hexGain(g, c)));
             const c = M.mostPoints(g, 0, new Set(), year), skip = M.mostPoints(g, 0, new Set([c]), year);
-            out({ c, top: border.filter((x) => P.hexPoints(d, x, year) === best)[0], skip, inBorder: border.includes(skip),
+            out({ c, top: border.filter((x) => P.hexGain(g, x) === best)[0], skip, inBorder: border.includes(skip),
                   look: border.includes(M.lookahead(g, 0, new Set(), year)) });
         """)
         self.assertEqual(got["c"], got["top"])
@@ -102,17 +104,17 @@ class SearchTest(unittest.TestCase):
         self.assertTrue(got["inBorder"] and got["look"])
 
     def test_aragon_beats_the_measures_of_e373_and_e379(self):
-        # E373: Zaragoza, Huesca and Teruel in turn 1, every border the one with the most points: 6,079. E379: the best
-        # single city of Aragón, La Joyosa, 4,642 (tests/test_partida_js.py BiasTest).
+        # E373 with the entorno (E505): Zaragoza, Huesca and Teruel in turn 1, every border the one with the most points
+        # (hexGain): 6,740. E379 with the entorno: the best single city of Aragón, Zaragoza on the Ebro, 5,216.
         got = run("""
             const g = P.newGame(d, 'free');
             for (const n of ['Zaragoza', 'Huesca', 'Teruel']) P.found(g, inAragon(n));
             M.autoplay(g, M.mostPoints);
             out(P.score(g).total);
         """)
-        self.assertEqual(got, 6079)
-        self.assertGreater(BEST["best"]["02"]["total"], 6079)
-        self.assertGreater(BEST["best"]["02"]["total"], 4642)
+        self.assertEqual(got, 6740)
+        self.assertGreater(BEST["best"]["02"]["total"], 6740)
+        self.assertGreater(BEST["best"]["02"]["total"], 5216)
 
 
 @unittest.skipUnless(T.G.NODE, "node is not installed")
@@ -159,9 +161,9 @@ class NotaTest(unittest.TestCase):
             out({ key: N.referenceKey(g), total: P.score(g).total, bench: b.total, r: N.rating(P.score(g).total, b),
                   s: N.notaSentence(g, b, 'es'), same: N.benchmark(d, g) === b });
         """)
-        self.assertEqual((got["key"], got["total"], got["bench"]), ("02", 2726, BEST["best"]["02"]["total"]))
-        self.assertAlmostEqual(got["r"], 2726 / BEST["best"]["02"]["total"])
-        self.assertEqual(got["s"], "Tu partida suma casi el 18 % de los puntos de la mejor que encontró el juego.")
+        self.assertEqual((got["key"], got["total"], got["bench"]), ("02", 2969, BEST["best"]["02"]["total"]))
+        self.assertAlmostEqual(got["r"], 2969 / BEST["best"]["02"]["total"])
+        self.assertEqual(got["s"], "Tu partida suma más del 17 % de los puntos de la mejor que encontró el juego.")
         self.assertTrue(got["same"])  # played once per data and key
 
     def test_a_free_game_is_compared_with_all_of_spain(self):
@@ -181,7 +183,7 @@ class NotaTest(unittest.TestCase):
             const g = scripted(), code = BEST.best['02'].code;
             const at = (best) => N.benchmark({ ...d, best }, g);
             out({ other: at({ '02': { code: code.replace(`-${d.id}-`, '-zzzzzz-') } }),
-                  rules: at({ '02': { code: code.replace('P1-', 'P9-') } }),
+                  rules: at({ '02': { code: code.replace(/^P\\d-/, 'P9-') } }),
                   broken: at({ '02': { code: code + 'x' } }),
                   daily: at({ '02': { code: code.replace('-l-', '-d3-') } }),
                   missing: at({}), none: at(null),
@@ -200,7 +202,7 @@ class NotaTest(unittest.TestCase):
             self.assertIn({"es": "que encontró el juego", "en": "the search found"}[lang], got["line"])
             self.assertIn(got["line"], got["text"])
             self.assertEqual(got["text"].split("\n")[-2], got["line"])  # before the link
-            self.assertEqual(len(got["plain"].split("\n")), 4)
+            self.assertEqual(len(got["plain"].split("\n")), 5)  # title, score, parts, the advisors beaten, link
             self.assertNotRegex(got["text"], r"Zaragoza|Jaca|Alcañiz|Arag")
 
 
@@ -266,7 +268,9 @@ class PanelTest(unittest.TestCase):
         # Day 20 falls on Aragón, like day 3 (17 days earlier): a challenge of day 3 ends before today's game is played.
         got = self.panel("""
             const day = T_DAY + 17, ref = N.benchmark(d, scripted()), code = P.encode(scripted());
-            const names = ref.game.cities.map((c) => c.name), tab = tabOn(day);
+            // The reference's cities the challenge does not have too (both found in Zaragoza): those are the places it hides.
+            const own = new Set(scripted().cities.map((c) => c.name));
+            const names = ref.game.cities.map((c) => c.name).filter((n) => !own.has(n)), tab = tabOn(day);
             tab.open(code);
             finish();
             const before = { title: text().slice(0, 80), fold: /pt-nota-fold/.test(el.innerHTML), bench: !!el.find('.pt-bench'),
@@ -295,6 +299,7 @@ class PanelTest(unittest.TestCase):
         self.assertIn("Reto del día 3", b["title"])
         self.assertTrue(b["fold"] and b["later"] and b["exact"])
         self.assertFalse(b["bench"])
+        self.assertTrue(got["names"])  # the reference has cities of its own to hide
         self.assertEqual(b["names"], [])  # none of the reference's cities
         self.assertEqual(b["draw"]["rings"], 0)
         self.assertEqual(got["after"], {"names": got["names"], "bench": True})

@@ -46,7 +46,7 @@ class CheckTest(unittest.TestCase):
 
     def test_another_id_or_rules(self):
         self.assertFails(lambda d: d.update(id="zzzzzz"), "is not partida.json's")
-        self.assertFails(lambda d: d.update(rules="P2"), "are not partida.js's")
+        self.assertFails(lambda d: d.update(rules="P9"), "are not partida.js's")
         self.assertEqual(M.rules_version('export const VERSION = "P7"; // x'), "P7")
 
     def test_missing_or_extra_keys(self):
@@ -57,7 +57,7 @@ class CheckTest(unittest.TestCase):
     def test_a_code_out_of_grammar_or_of_another_game(self):
         self.assertFails(lambda d: d["best"]["13"].update(code="not a code"), "13: not a game code")
         swap = lambda part: (lambda d: d["best"]["13"].update(code=d["best"]["13"]["code"].replace(*part, 1)))
-        self.assertFails(swap(("P1-", "P2-")), "a code of rules P2")
+        self.assertFails(swap(("P2-", "P9-")), "a code of rules P9")
         self.assertFails(swap((f"-{self.id}-", "-abcdef-")), "id abcdef")
         self.assertFails(swap(("-l-", "-d14-")), "mode d14")
         self.assertFails(swap((".", ".x000")), "a move that is not one")

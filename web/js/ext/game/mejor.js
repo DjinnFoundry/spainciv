@@ -35,19 +35,21 @@ function bestBy(game, k, taken, value) {
   return best;
 }
 
-/** Chooser: the border hex with the most points this turn (the figure the map writes on the border, P.hexPoints). */
-export const mostPoints = (game, k, taken, year) => bestBy(game, k, taken, (c) => P.hexPoints(game.data, c, year));
+/** Chooser: the border hex with the most points this turn, entorno included (the figure the map writes on the border,
+ *  P.hexGain). `year` is the turn's, which hexGain reads from the game. */
+export const mostPoints = (game, k, taken) => bestBy(game, k, taken, (c) => P.hexGain(game, c));
 
-/** Chooser: the border hex c with the most L·hp(c) + (L−1)·max hp(j), L the turns left and j a land neighbour of c that
- *  is not held, not on the border and not taken this turn: what c scores until the end, plus the best hex it opens. */
-export function lookahead(game, k, taken, year) {
+/** Chooser: the border hex c with the most L·hp(c) + (L−1)·max hp(j), L the turns left, hp the points with entorno
+ *  (P.hexGain) and j a land neighbour of c that is not held, not on the border and not taken this turn: what c scores
+ *  until the end, plus the best hex it opens. */
+export function lookahead(game, k, taken) {
   const { data } = game, left = P.TURNS - game.turn, border = new Set(P.frontier(game, k));
   return bestBy(game, k, taken, (c) => {
     let open = 0;
     for (const j of landNeighbours(data, c)) {
-      if (!game.held.has(j) && !border.has(j) && !taken.has(j)) open = Math.max(open, P.hexPoints(data, j, year));
+      if (!game.held.has(j) && !border.has(j) && !taken.has(j)) open = Math.max(open, P.hexGain(game, j));
     }
-    return left * P.hexPoints(data, c, year) + (left - 1) * open;
+    return left * P.hexGain(game, c) + (left - 1) * open;
   });
 }
 

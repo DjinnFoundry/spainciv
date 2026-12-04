@@ -863,7 +863,7 @@ class EndVoiceTest(unittest.TestCase):
                 h.click(load('consejeros_people').lines.find((l) => l.id === 'rosalia-de-castro-1').place.cell); // a province line
                 for (let k = 0; k < 50 && !gmPanel().includes('pt-voices'); k++) await tick();
                 const html = gmPanel(), byName = new Map(docs.flatMap((doc) => doc.characters.map((c) => [c.name, c])));
-                const shown = [...html.matchAll(/<div class="pt-voice"><p><b>([^<]*)<\/b> <span class="muted">([^<]*)<\/span>/g)]
+                const shown = [...html.matchAll(/<div class="pt-voice"><p><b>([^<]*)<\\/b> <span class="muted">([^<]*)<\\/span>/g)]
                   .map((m) => [m[1], m[2]]);
                 out(shown.map(([name, tag]) => {
                   const c = [...byName.values()].find((x) => esc(x.name) === name);
