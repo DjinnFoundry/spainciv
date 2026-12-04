@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-exported for the builders: Spanish by default)
+from ..core.lang import EN_MONTHS, Text, num, pct, tr  # noqa: F401  (re-exported; num and pct: Spanish by default)
 from ..sources.es.caminos_santiago import ATTRIBUTION as CAMINO_ATTRIBUTION
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.caza import DETAIL_PAGE as CAZA_DETAIL_PAGE, YEAR as CAZA_YEAR
@@ -178,8 +178,6 @@ BADGE_TEXT = {"es": {"capital": "Capital", "seat": "Sede de gobierno",
 
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
           "diciembre"]
-EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-              "November", "December"]
 
 
 def date_text(d) -> Text:
@@ -201,6 +199,7 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva"),
                   ("Air quality evaluation of Spain ", "Evaluación de la calidad del aire en España "),
                   (", version ", ", versión "), (", consolidated ", ", consolidados a "), (", retrieved ", ", descargado el "),
+                  (", wording of Ley ", ", redacción de la Ley "), ("; in force since ", "; vigente desde el "),
                   (", names of the newborns ", ", nombres de los nacidos "),
                   ("BOE daily summaries, ", "Sumarios diarios del BOE, ")]
 
@@ -949,6 +948,17 @@ SOURCES = {
         "número del registro de la UE de las denominaciones (P9854) y la clase de alimento de cada uno. Lo editan "
         "voluntarios: muchos platos no registran ningún ingrediente y otros solo una parte.",
         "used_for": ["Juego «Tres ciudades»: recetario"],
+    },
+    "boe_lrbrl": {
+        "title": "Ley 7/1985, Reguladora de las Bases del Régimen Local, art. 26.1: servicios mínimos de los "
+        "municipios según su población (texto consolidado del BOE, API de datos abiertos)",
+        "license": "Leyes: sin derechos de autor (art. 13 de la Ley de Propiedad Intelectual); reutilización del BOE "
+        "citando la fuente",
+        "description": "Los servicios que todo municipio debe prestar (art. 26.1 a) y los que añade por encima de 5000, "
+        "20.000 y 50.000 habitantes (b a d), en la redacción vigente, leídos del texto consolidado del BOE. El juego "
+        "«Tres ciudades» toma los tres cortes como rangos de una ciudad y los servicios de cada párrafo como lo que "
+        "suma cada rango.",
+        "used_for": ["Juego «Tres ciudades»: rangos"],
     },
     "bandera_azul": {
         "title": "Playas con Bandera Azul 2026-2027 (ADEAC)",

@@ -880,6 +880,19 @@ world.json's land cells, a mask list of another length, a bit beyond the product
 coast's or missing from one of them, a recipe with neither products nor zone, an unknown product and a zone in no cell
 of the food lens; a missing file is a NOTE. The US has no such file.
 
+**`rangos.json`** + `rangos.en.json` (Spain, `pipeline/build/spain_rangos.py`; loaded by «Tres ciudades» the first time
+the tab opens, only when the page lists it; DECISIONS A346-A348, E656-E658, F282): about 4 kB.
+`{"version": 1, "source": "boe_lrbrl", "law": {"id": "BOE-A-1985-5392", "article": "26.1", "url":
+"https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392#a26", "consolidated": the BOE id of the consolidated text read
+(today "BOE-A-2016-6839"), "wording": {"id": "BOE-A-2013-13756", "law": "Ley 27/2013", "in_force": "2013-12-31"}, the
+law 26.1's words come from}, "vintage": Text, "ranks": [{"id": "aldea"|"villa"|"ciudad"|"urbe", "name": Text, "over":
+int, "paragraph": "a".."d", "law_text": the paragraph verbatim (Spanish in both files), "services": [{"legal": the law's
+phrase, "name": Text}]}], "notes": {"rule", "titles": Text}}`. A territory is of rank k when its residents are more than
+`ranks[k].over` (0, then the law's cuts); each rank's services are those its paragraph adds. `check` fails when there
+are not four ranks in a–d order, `over` is not 0 and then strictly ascending whole numbers, a rank has no services, a
+`legal` phrase is not in its `law_text`, or the English overlay is missing; that the overlay holds only texts is
+`tests/test_i18n.py`'s check of every data file. A missing file is a NOTE. The US has no such file.
+
 **`fiestas.json`** (Spain, `pipeline/build/spain_fiesta.py`; read by the fiesta calendar, `web/js/ext/fiestas`, when it first
 opens, and by «España ahora», `web/js/ext/ahora`): `{"vintage", "days_years": [2026, 2027, 2028],
 "fiestas": [{"name", "category": "internacional|nacional|autonomica", "declaration": "Festa de Interese Turístico de

@@ -1441,6 +1441,8 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .rc-found summary, .rc-outside summary { cursor: pointer; margin: 10px 0 2px; color: var(--gold-bright); }
 .rc-outside ul { margin: 4px 0; padding-left: 16px; font-size: 12px; }
 .rc-outside a { color: var(--gold-bright); }
+/* The ranks of «Tres ciudades» (rangoPanel.js): the law's link in the city's fold. */
+.rg-law a { color: var(--gold-bright); }
 @media (max-width: 700px) {
   .pt-turn { top: -18px; }
   .pt-turn .btn, .pt-select, .pt-lens, .pt-modes label, .pt-gov .btn, .pt-ghost, .rc-toggle { min-height: 40px; }
