@@ -18,6 +18,7 @@ BASIS = {
     "bachelors": "source", "homeownership": "residents", "home": "source", "broadband": "source",
     "commuters": "source", "religious_weddings": "source", "life_expectancy": "source", "life_expectancy_65": "source",
     "oldest_old": "source", "centenarians": "source", "crime": "source", "tourist_homes": "source", "bars": "source",
+    "turistas": "source",  # INE's national trips of 2025 ÷ Spain's Padrón (spain_turistas, E689)
     "municipal_spending": "source", "municipal_taxes": "source", "municipal_debt": "source",
     "registered_unemployment": "source", "affiliates": "source", "wage_share": "source",
     # the residents in Spain of the latest general election: the sum of the municipal rows (CERA left out)
