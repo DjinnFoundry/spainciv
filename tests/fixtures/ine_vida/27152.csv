@@ -1,0 +1,1441 @@
+﻿Provincias;Sexo;Edad;Funciones;Periodo;Total
+02 Albacete;Ambos sexos;0 años;Tasa de mortalidad;1987;9,424874
+02 Albacete;Ambos sexos;0 años;Tasa de mortalidad;1986;7,598399
+02 Albacete;Ambos sexos;0 años;Tasa de mortalidad;1985;7,701312
+02 Albacete;Ambos sexos;0 años;Riesgo de muerte;1987;9,351012
+02 Albacete;Ambos sexos;0 años;Riesgo de muerte;1986;7,545743
+02 Albacete;Ambos sexos;0 años;Riesgo de muerte;1985;7,645085
+02 Albacete;Ambos sexos;0 años;Supervivientes;1987;100.000
+02 Albacete;Ambos sexos;0 años;Supervivientes;1986;100.000
+02 Albacete;Ambos sexos;0 años;Supervivientes;1985;100.000
+02 Albacete;Ambos sexos;0 años;Esperanza de vida;1987;77,225269
+02 Albacete;Ambos sexos;0 años;Esperanza de vida;1986;76,836668
+02 Albacete;Ambos sexos;0 años;Esperanza de vida;1985;76,459329
+02 Albacete;Ambos sexos;De 1 a 4 años;Tasa de mortalidad;1987;0,11611
+02 Albacete;Ambos sexos;De 1 a 4 años;Tasa de mortalidad;1986;0,582225
+02 Albacete;Ambos sexos;De 1 a 4 años;Tasa de mortalidad;1985;0,509428
+02 Albacete;Ambos sexos;De 1 a 4 años;Riesgo de muerte;1987;0,464235
+02 Albacete;Ambos sexos;De 1 a 4 años;Riesgo de muerte;1986;2,325749
+02 Albacete;Ambos sexos;De 1 a 4 años;Riesgo de muerte;1985;2,035372
+02 Albacete;Ambos sexos;De 1 a 4 años;Supervivientes;1987;99.064,898818
+02 Albacete;Ambos sexos;De 1 a 4 años;Supervivientes;1986;99.245,425705
+02 Albacete;Ambos sexos;De 1 a 4 años;Supervivientes;1985;99.235,491547
+02 Albacete;Ambos sexos;De 1 a 4 años;Esperanza de vida;1987;76,952692
+02 Albacete;Ambos sexos;De 1 a 4 años;Esperanza de vida;1986;76,420245
+02 Albacete;Ambos sexos;De 1 a 4 años;Esperanza de vida;1985;76,048023
+02 Albacete;Ambos sexos;De 5 a 9 años;Tasa de mortalidad;1987;0,305781
+02 Albacete;Ambos sexos;De 5 a 9 años;Tasa de mortalidad;1986;0,290155
+02 Albacete;Ambos sexos;De 5 a 9 años;Tasa de mortalidad;1985;0,280303
+02 Albacete;Ambos sexos;De 5 a 9 años;Riesgo de muerte;1987;1,527586
+02 Albacete;Ambos sexos;De 5 a 9 años;Riesgo de muerte;1986;1,449979
+02 Albacete;Ambos sexos;De 5 a 9 años;Riesgo de muerte;1985;1,400861
+02 Albacete;Ambos sexos;De 5 a 9 años;Supervivientes;1987;99.018,909384
+02 Albacete;Ambos sexos;De 5 a 9 años;Supervivientes;1986;99.014,605728
+02 Albacete;Ambos sexos;De 5 a 9 años;Supervivientes;1985;99.033,510424
+02 Albacete;Ambos sexos;De 5 a 9 años;Esperanza de vida;1987;72,988332
+02 Albacete;Ambos sexos;De 5 a 9 años;Esperanza de vida;1986;72,594493
+02 Albacete;Ambos sexos;De 5 a 9 años;Esperanza de vida;1985;72,199566
+02 Albacete;Ambos sexos;De 10 a 14 años;Tasa de mortalidad;1987;0,240753
+02 Albacete;Ambos sexos;De 10 a 14 años;Tasa de mortalidad;1986;0,203643
+02 Albacete;Ambos sexos;De 10 a 14 años;Tasa de mortalidad;1985;0,235984
+02 Albacete;Ambos sexos;De 10 a 14 años;Riesgo de muerte;1987;1,202827
+02 Albacete;Ambos sexos;De 10 a 14 años;Riesgo de muerte;1986;1,017634
+02 Albacete;Ambos sexos;De 10 a 14 años;Riesgo de muerte;1985;1,179254
+02 Albacete;Ambos sexos;De 10 a 14 años;Supervivientes;1987;98.867,649498
+02 Albacete;Ambos sexos;De 10 a 14 años;Supervivientes;1986;98.871,036623
+02 Albacete;Ambos sexos;De 10 a 14 años;Supervivientes;1985;98.894,778262
+02 Albacete;Ambos sexos;De 10 a 14 años;Esperanza de vida;1987;68,096674
+02 Albacete;Ambos sexos;De 10 a 14 años;Esperanza de vida;1986;67,6954
+02 Albacete;Ambos sexos;De 10 a 14 años;Esperanza de vida;1985;67,296164
+02 Albacete;Ambos sexos;De 15 a 19 años;Tasa de mortalidad;1987;0,357935
+02 Albacete;Ambos sexos;De 15 a 19 años;Tasa de mortalidad;1986;0,899948
+02 Albacete;Ambos sexos;De 15 a 19 años;Tasa de mortalidad;1985;0,5095
+02 Albacete;Ambos sexos;De 15 a 19 años;Riesgo de muerte;1987;1,788654
+02 Albacete;Ambos sexos;De 15 a 19 años;Riesgo de muerte;1986;4,492962
+02 Albacete;Ambos sexos;De 15 a 19 años;Riesgo de muerte;1985;2,544659
+02 Albacete;Ambos sexos;De 15 a 19 años;Supervivientes;1987;98.748,72884
+02 Albacete;Ambos sexos;De 15 a 19 años;Supervivientes;1986;98.770,422075
+02 Albacete;Ambos sexos;De 15 a 19 años;Supervivientes;1985;98.778,15618
+02 Albacete;Ambos sexos;De 15 a 19 años;Esperanza de vida;1987;63,176568
+02 Albacete;Ambos sexos;De 15 a 19 años;Esperanza de vida;1986;62,762116
+02 Albacete;Ambos sexos;De 15 a 19 años;Esperanza de vida;1985;62,372533
+02 Albacete;Ambos sexos;De 20 a 24 años;Tasa de mortalidad;1987;0,523825
+02 Albacete;Ambos sexos;De 20 a 24 años;Tasa de mortalidad;1986;0,815659
+02 Albacete;Ambos sexos;De 20 a 24 años;Tasa de mortalidad;1985;0,685958
+02 Albacete;Ambos sexos;De 20 a 24 años;Riesgo de muerte;1987;2,616083
+02 Albacete;Ambos sexos;De 20 a 24 años;Riesgo de muerte;1986;4,069491
+02 Albacete;Ambos sexos;De 20 a 24 años;Riesgo de muerte;1985;3,422873
+02 Albacete;Ambos sexos;De 20 a 24 años;Supervivientes;1987;98.572,101534
+02 Albacete;Ambos sexos;De 20 a 24 años;Supervivientes;1986;98.326,650362
+02 Albacete;Ambos sexos;De 20 a 24 años;Supervivientes;1985;98.526,799489
+02 Albacete;Ambos sexos;De 20 a 24 años;Esperanza de vida;1987;58,283668
+02 Albacete;Ambos sexos;De 20 a 24 años;Esperanza de vida;1986;58,030378
+02 Albacete;Ambos sexos;De 20 a 24 años;Esperanza de vida;1985;57,524494
+02 Albacete;Ambos sexos;De 25 a 29 años;Tasa de mortalidad;1987;0,66267
+02 Albacete;Ambos sexos;De 25 a 29 años;Tasa de mortalidad;1986;0,575048
+02 Albacete;Ambos sexos;De 25 a 29 años;Tasa de mortalidad;1985;0,897352
+02 Albacete;Ambos sexos;De 25 a 29 años;Riesgo de muerte;1987;3,306434
+02 Albacete;Ambos sexos;De 25 a 29 años;Riesgo de muerte;1986;2,871134
+02 Albacete;Ambos sexos;De 25 a 29 años;Riesgo de muerte;1985;4,476426
+02 Albacete;Ambos sexos;De 25 a 29 años;Supervivientes;1987;98.314,228715
+02 Albacete;Ambos sexos;De 25 a 29 años;Supervivientes;1986;97.926,510967
+02 Albacete;Ambos sexos;De 25 a 29 años;Supervivientes;1985;98.189,554756
+02 Albacete;Ambos sexos;De 25 a 29 años;Esperanza de vida;1987;53,42925
+02 Albacete;Ambos sexos;De 25 a 29 años;Esperanza de vida;1986;53,257905
+02 Albacete;Ambos sexos;De 25 a 29 años;Esperanza de vida;1985;52,715013
+02 Albacete;Ambos sexos;De 30 a 34 años;Tasa de mortalidad;1987;0,896993
+02 Albacete;Ambos sexos;De 30 a 34 años;Tasa de mortalidad;1986;0,522621
+02 Albacete;Ambos sexos;De 30 a 34 años;Tasa de mortalidad;1985;0,533232
+02 Albacete;Ambos sexos;De 30 a 34 años;Riesgo de muerte;1987;4,475625
+02 Albacete;Ambos sexos;De 30 a 34 años;Riesgo de muerte;1986;2,611154
+02 Albacete;Ambos sexos;De 30 a 34 años;Riesgo de muerte;1985;2,663861
+02 Albacete;Ambos sexos;De 30 a 34 años;Supervivientes;1987;97.989,159165
+02 Albacete;Ambos sexos;De 30 a 34 años;Supervivientes;1986;97.645,350787
+02 Albacete;Ambos sexos;De 30 a 34 años;Supervivientes;1985;97.750,01652
+02 Albacete;Ambos sexos;De 30 a 34 años;Esperanza de vida;1987;48,600378
+02 Albacete;Ambos sexos;De 30 a 34 años;Esperanza de vida;1986;48,404023
+02 Albacete;Ambos sexos;De 30 a 34 años;Esperanza de vida;1985;47,941136
+02 Albacete;Ambos sexos;De 35 a 39 años;Tasa de mortalidad;1987;0,752987
+02 Albacete;Ambos sexos;De 35 a 39 años;Tasa de mortalidad;1986;1,046842
+02 Albacete;Ambos sexos;De 35 a 39 años;Tasa de mortalidad;1985;1,504418
+02 Albacete;Ambos sexos;De 35 a 39 años;Riesgo de muerte;1987;3,757609
+02 Albacete;Ambos sexos;De 35 a 39 años;Riesgo de muerte;1986;5,22067
+02 Albacete;Ambos sexos;De 35 a 39 años;Riesgo de muerte;1985;7,49446
+02 Albacete;Ambos sexos;De 35 a 39 años;Supervivientes;1987;97.550,59642
+02 Albacete;Ambos sexos;De 35 a 39 años;Supervivientes;1986;97.390,383747
+02 Albacete;Ambos sexos;De 35 a 39 años;Supervivientes;1985;97.489,624081
+02 Albacete;Ambos sexos;De 35 a 39 años;Esperanza de vida;1987;43,806853
+02 Albacete;Ambos sexos;De 35 a 39 años;Esperanza de vida;1986;43,521395
+02 Albacete;Ambos sexos;De 35 a 39 años;Esperanza de vida;1985;43,060155
+02 Albacete;Ambos sexos;De 40 a 44 años;Tasa de mortalidad;1987;1,811671
+02 Albacete;Ambos sexos;De 40 a 44 años;Tasa de mortalidad;1986;1,634852
+02 Albacete;Ambos sexos;De 40 a 44 años;Tasa de mortalidad;1985;1,919731
+02 Albacete;Ambos sexos;De 40 a 44 años;Riesgo de muerte;1987;9,011487
+02 Albacete;Ambos sexos;De 40 a 44 años;Riesgo de muerte;1986;8,141356
+02 Albacete;Ambos sexos;De 40 a 44 años;Riesgo de muerte;1985;9,555386
+02 Albacete;Ambos sexos;De 40 a 44 años;Supervivientes;1987;97.184,039373
+02 Albacete;Ambos sexos;De 40 a 44 años;Supervivientes;1986;96.881,940725
+02 Albacete;Ambos sexos;De 40 a 44 años;Supervivientes;1985;96.758,991996
+02 Albacete;Ambos sexos;De 40 a 44 años;Esperanza de vida;1987;38,96299
+02 Albacete;Ambos sexos;De 40 a 44 años;Esperanza de vida;1986;38,736561
+02 Albacete;Ambos sexos;De 40 a 44 años;Esperanza de vida;1985;38,366053
+02 Albacete;Ambos sexos;De 45 a 49 años;Tasa de mortalidad;1987;3,524314
+02 Albacete;Ambos sexos;De 45 a 49 años;Tasa de mortalidad;1986;2,423068
+02 Albacete;Ambos sexos;De 45 a 49 años;Tasa de mortalidad;1985;2,708887
+02 Albacete;Ambos sexos;De 45 a 49 años;Riesgo de muerte;1987;17,488499
+02 Albacete;Ambos sexos;De 45 a 49 años;Riesgo de muerte;1986;12,043962
+02 Albacete;Ambos sexos;De 45 a 49 años;Riesgo de muerte;1985;13,460057
+02 Albacete;Ambos sexos;De 45 a 49 años;Supervivientes;1987;96.308,266683
+02 Albacete;Ambos sexos;De 45 a 49 años;Supervivientes;1986;96.093,190329
+02 Albacete;Ambos sexos;De 45 a 49 años;Supervivientes;1985;95.834,422444
+02 Albacete;Ambos sexos;De 45 a 49 años;Esperanza de vida;1987;34,297937
+02 Albacete;Ambos sexos;De 45 a 49 años;Esperanza de vida;1986;34,033768
+02 Albacete;Ambos sexos;De 45 a 49 años;Esperanza de vida;1985;33,710712
+02 Albacete;Ambos sexos;De 50 a 54 años;Tasa de mortalidad;1987;3,745869
+02 Albacete;Ambos sexos;De 50 a 54 años;Tasa de mortalidad;1986;3,631451
+02 Albacete;Ambos sexos;De 50 a 54 años;Tasa de mortalidad;1985;3,81559
+02 Albacete;Ambos sexos;De 50 a 54 años;Riesgo de muerte;1987;18,564796
+02 Albacete;Ambos sexos;De 50 a 54 años;Riesgo de muerte;1986;18,000071
+02 Albacete;Ambos sexos;De 50 a 54 años;Riesgo de muerte;1985;18,916707
+02 Albacete;Ambos sexos;De 50 a 54 años;Supervivientes;1987;94.623,979699
+02 Albacete;Ambos sexos;De 50 a 54 años;Supervivientes;1986;94.935,847637
+02 Albacete;Ambos sexos;De 50 a 54 años;Supervivientes;1985;94.544,48568
+02 Albacete;Ambos sexos;De 50 a 54 años;Esperanza de vida;1987;29,857864
+02 Albacete;Ambos sexos;De 50 a 54 años;Esperanza de vida;1986;29,417529
+02 Albacete;Ambos sexos;De 50 a 54 años;Esperanza de vida;1985;29,134007
+02 Albacete;Ambos sexos;De 55 a 59 años;Tasa de mortalidad;1987;5,475903
+02 Albacete;Ambos sexos;De 55 a 59 años;Tasa de mortalidad;1986;6,314598
+02 Albacete;Ambos sexos;De 55 a 59 años;Tasa de mortalidad;1985;6,603601
+02 Albacete;Ambos sexos;De 55 a 59 años;Riesgo de muerte;1987;27,05972
+02 Albacete;Ambos sexos;De 55 a 59 años;Riesgo de muerte;1986;31,126887
+02 Albacete;Ambos sexos;De 55 a 59 años;Riesgo de muerte;1985;32,540733
+02 Albacete;Ambos sexos;De 55 a 59 años;Supervivientes;1987;92.867,304825
+02 Albacete;Ambos sexos;De 55 a 59 años;Supervivientes;1986;93.226,995598
+02 Albacete;Ambos sexos;De 55 a 59 años;Supervivientes;1985;92.756,015387
+02 Albacete;Ambos sexos;De 55 a 59 años;Esperanza de vida;1987;25,372834
+02 Albacete;Ambos sexos;De 55 a 59 años;Esperanza de vida;1986;24,909181
+02 Albacete;Ambos sexos;De 55 a 59 años;Esperanza de vida;1985;24,642419
+02 Albacete;Ambos sexos;De 60 a 64 años;Tasa de mortalidad;1987;10,275141
+02 Albacete;Ambos sexos;De 60 a 64 años;Tasa de mortalidad;1986;10,772452
+02 Albacete;Ambos sexos;De 60 a 64 años;Tasa de mortalidad;1985;11,215321
+02 Albacete;Ambos sexos;De 60 a 64 años;Riesgo de muerte;1987;50,235244
+02 Albacete;Ambos sexos;De 60 a 64 años;Riesgo de muerte;1986;52,572415
+02 Albacete;Ambos sexos;De 60 a 64 años;Riesgo de muerte;1985;54,677704
+02 Albacete;Ambos sexos;De 60 a 64 años;Supervivientes;1987;90.354,341556
+02 Albacete;Ambos sexos;De 60 a 64 años;Supervivientes;1986;90.325,129469
+02 Albacete;Ambos sexos;De 60 a 64 años;Supervivientes;1985;89.737,6667
+02 Albacete;Ambos sexos;De 60 a 64 años;Esperanza de vida;1987;20,999474
+02 Albacete;Ambos sexos;De 60 a 64 años;Esperanza de vida;1986;20,621717
+02 Albacete;Ambos sexos;De 60 a 64 años;Esperanza de vida;1985;20,377803
+02 Albacete;Ambos sexos;De 65 a 69 años;Tasa de mortalidad;1987;16,78409
+02 Albacete;Ambos sexos;De 65 a 69 años;Tasa de mortalidad;1986;17,869201
+02 Albacete;Ambos sexos;De 65 a 69 años;Tasa de mortalidad;1985;17,935486
+02 Albacete;Ambos sexos;De 65 a 69 años;Riesgo de muerte;1987;80,607157
+02 Albacete;Ambos sexos;De 65 a 69 años;Riesgo de muerte;1986;85,827867
+02 Albacete;Ambos sexos;De 65 a 69 años;Riesgo de muerte;1985;85,827599
+02 Albacete;Ambos sexos;De 65 a 69 años;Supervivientes;1987;85.815,369119
+02 Albacete;Ambos sexos;De 65 a 69 años;Supervivientes;1986;85.576,519286
+02 Albacete;Ambos sexos;De 65 a 69 años;Supervivientes;1985;84.831,017154
+02 Albacete;Ambos sexos;De 65 a 69 años;Esperanza de vida;1987;16,962586
+02 Albacete;Ambos sexos;De 65 a 69 años;Esperanza de vida;1986;16,61494
+02 Albacete;Ambos sexos;De 65 a 69 años;Esperanza de vida;1985;16,399205
+02 Albacete;Ambos sexos;De 70 a 74 años;Tasa de mortalidad;1987;28,444174
+02 Albacete;Ambos sexos;De 70 a 74 años;Tasa de mortalidad;1986;26,949419
+02 Albacete;Ambos sexos;De 70 a 74 años;Tasa de mortalidad;1985;29,922265
+02 Albacete;Ambos sexos;De 70 a 74 años;Riesgo de muerte;1987;133,534036
+02 Albacete;Ambos sexos;De 70 a 74 años;Riesgo de muerte;1986;127,085402
+02 Albacete;Ambos sexos;De 70 a 74 años;Riesgo de muerte;1985;140,188523
+02 Albacete;Ambos sexos;De 70 a 74 años;Supervivientes;1987;78.898,03616
+02 Albacete;Ambos sexos;De 70 a 74 años;Supervivientes;1986;78.231,669187
+02 Albacete;Ambos sexos;De 70 a 74 años;Supervivientes;1985;77.550,174616
+02 Albacete;Ambos sexos;De 70 a 74 años;Esperanza de vida;1987;13,226112
+02 Albacete;Ambos sexos;De 70 a 74 años;Esperanza de vida;1986;12,920786
+02 Albacete;Ambos sexos;De 70 a 74 años;Esperanza de vida;1985;12,704227
+02 Albacete;Ambos sexos;De 75 a 79 años;Tasa de mortalidad;1987;47,898655
+02 Albacete;Ambos sexos;De 75 a 79 años;Tasa de mortalidad;1986;53,357287
+02 Albacete;Ambos sexos;De 75 a 79 años;Tasa de mortalidad;1985;60,598836
+02 Albacete;Ambos sexos;De 75 a 79 años;Riesgo de muerte;1987;214,965871
+02 Albacete;Ambos sexos;De 75 a 79 años;Riesgo de muerte;1986;236,046083
+02 Albacete;Ambos sexos;De 75 a 79 años;Riesgo de muerte;1985;263,520199
+02 Albacete;Ambos sexos;De 75 a 79 años;Supervivientes;1987;68.362,462972
+02 Albacete;Ambos sexos;De 75 a 79 años;Supervivientes;1986;68.289,56604
+02 Albacete;Ambos sexos;De 75 a 79 años;Supervivientes;1985;66.678,530208
+02 Albacete;Ambos sexos;De 75 a 79 años;Esperanza de vida;1987;9,846332
+02 Albacete;Ambos sexos;De 75 a 79 años;Esperanza de vida;1986;9,399643
+02 Albacete;Ambos sexos;De 75 a 79 años;Esperanza de vida;1985;9,326621
+02 Albacete;Ambos sexos;80 y más años;Tasa de mortalidad;1987;""
+02 Albacete;Ambos sexos;80 y más años;Tasa de mortalidad;1986;""
+02 Albacete;Ambos sexos;80 y más años;Tasa de mortalidad;1985;""
+02 Albacete;Ambos sexos;80 y más años;Riesgo de muerte;1987;""
+02 Albacete;Ambos sexos;80 y más años;Riesgo de muerte;1986;""
+02 Albacete;Ambos sexos;80 y más años;Riesgo de muerte;1985;""
+02 Albacete;Ambos sexos;80 y más años;Supervivientes;1987;""
+02 Albacete;Ambos sexos;80 y más años;Supervivientes;1986;""
+02 Albacete;Ambos sexos;80 y más años;Supervivientes;1985;""
+02 Albacete;Ambos sexos;80 y más años;Esperanza de vida;1987;""
+02 Albacete;Ambos sexos;80 y más años;Esperanza de vida;1986;""
+02 Albacete;Ambos sexos;80 y más años;Esperanza de vida;1985;""
+02 Albacete;Ambos sexos;De 80 a 84 años;Tasa de mortalidad;1987;95,496438
+02 Albacete;Ambos sexos;De 80 a 84 años;Tasa de mortalidad;1986;104,374002
+02 Albacete;Ambos sexos;De 80 a 84 años;Tasa de mortalidad;1985;102,206359
+02 Albacete;Ambos sexos;De 80 a 84 años;Riesgo de muerte;1987;382,120086
+02 Albacete;Ambos sexos;De 80 a 84 años;Riesgo de muerte;1986;415,242207
+02 Albacete;Ambos sexos;De 80 a 84 años;Riesgo de muerte;1985;405,86272
+02 Albacete;Ambos sexos;De 80 a 84 años;Supervivientes;1987;53.666,866592
+02 Albacete;Ambos sexos;De 80 a 84 años;Supervivientes;1986;52.170,081446
+02 Albacete;Ambos sexos;De 80 a 84 años;Supervivientes;1985;49.107,390657
+02 Albacete;Ambos sexos;De 80 a 84 años;Esperanza de vida;1987;6,825691
+02 Albacete;Ambos sexos;De 80 a 84 años;Esperanza de vida;1986;6,513175
+02 Albacete;Ambos sexos;De 80 a 84 años;Esperanza de vida;1985;6,759207
+02 Albacete;Ambos sexos;85 y más años;Tasa de mortalidad;1987;202,580719
+02 Albacete;Ambos sexos;85 y más años;Tasa de mortalidad;1986;208,099796
+02 Albacete;Ambos sexos;85 y más años;Tasa de mortalidad;1985;227,964004
+02 Albacete;Ambos sexos;85 y más años;Riesgo de muerte;1987;1.000
+02 Albacete;Ambos sexos;85 y más años;Riesgo de muerte;1986;1.000
+02 Albacete;Ambos sexos;85 y más años;Riesgo de muerte;1985;1.000
+02 Albacete;Ambos sexos;85 y más años;Supervivientes;1987;33.159,678939
+02 Albacete;Ambos sexos;85 y más años;Supervivientes;1986;30.506,861662
+02 Albacete;Ambos sexos;85 y más años;Supervivientes;1985;29.176,531511
+02 Albacete;Ambos sexos;85 y más años;Esperanza de vida;1987;4,570928
+02 Albacete;Ambos sexos;85 y más años;Esperanza de vida;1986;4,334732
+02 Albacete;Ambos sexos;85 y más años;Esperanza de vida;1985;4,692846
+02 Albacete;Hombres;0 años;Tasa de mortalidad;1987;8,957217
+02 Albacete;Hombres;0 años;Tasa de mortalidad;1986;8,884377
+02 Albacete;Hombres;0 años;Tasa de mortalidad;1985;10,160532
+02 Albacete;Hombres;0 años;Riesgo de muerte;1987;8,891961
+02 Albacete;Hombres;0 años;Riesgo de muerte;1986;8,811455
+02 Albacete;Hombres;0 años;Riesgo de muerte;1985;10,064886
+02 Albacete;Hombres;0 años;Supervivientes;1987;100.000
+02 Albacete;Hombres;0 años;Supervivientes;1986;100.000
+02 Albacete;Hombres;0 años;Supervivientes;1985;100.000
+02 Albacete;Hombres;0 años;Esperanza de vida;1987;75,027079
+02 Albacete;Hombres;0 años;Esperanza de vida;1986;74,52598
+02 Albacete;Hombres;0 años;Esperanza de vida;1985;73,841632
+02 Albacete;Hombres;De 1 a 4 años;Tasa de mortalidad;1987;0,112154
+02 Albacete;Hombres;De 1 a 4 años;Tasa de mortalidad;1986;0,406297
+02 Albacete;Hombres;De 1 a 4 años;Tasa de mortalidad;1985;0,779254
+02 Albacete;Hombres;De 1 a 4 años;Riesgo de muerte;1987;0,44842
+02 Albacete;Hombres;De 1 a 4 años;Riesgo de muerte;1986;1,623573
+02 Albacete;Hombres;De 1 a 4 años;Riesgo de muerte;1985;3,111749
+02 Albacete;Hombres;De 1 a 4 años;Supervivientes;1987;99.110,803911
+02 Albacete;Hombres;De 1 a 4 años;Supervivientes;1986;99.118,854524
+02 Albacete;Hombres;De 1 a 4 años;Supervivientes;1985;98.993,51139
+02 Albacete;Hombres;De 1 a 4 años;Esperanza de vida;1987;74,698581
+02 Albacete;Hombres;De 1 a 4 años;Esperanza de vida;1986;74,187891
+02 Albacete;Hombres;De 1 a 4 años;Esperanza de vida;1985;73,591738
+02 Albacete;Hombres;De 5 a 9 años;Tasa de mortalidad;1987;0,372332
+02 Albacete;Hombres;De 5 a 9 años;Tasa de mortalidad;1986;0,205815
+02 Albacete;Hombres;De 5 a 9 años;Tasa de mortalidad;1985;0,270492
+02 Albacete;Hombres;De 5 a 9 años;Riesgo de muerte;1987;1,859734
+02 Albacete;Hombres;De 5 a 9 años;Riesgo de muerte;1986;1,028932
+02 Albacete;Hombres;De 5 a 9 años;Riesgo de muerte;1985;1,351893
+02 Albacete;Hombres;De 5 a 9 años;Supervivientes;1987;99.066,360621
+02 Albacete;Hombres;De 5 a 9 años;Supervivientes;1986;98.957,927793
+02 Albacete;Hombres;De 5 a 9 años;Supervivientes;1985;98.685,468387
+02 Albacete;Hombres;De 5 a 9 años;Esperanza de vida;1987;70,732042
+02 Albacete;Hombres;De 5 a 9 años;Esperanza de vida;1986;70,306014
+02 Albacete;Hombres;De 5 a 9 años;Esperanza de vida;1985;69,815748
+02 Albacete;Hombres;De 10 a 14 años;Tasa de mortalidad;1987;0,332419
+02 Albacete;Hombres;De 10 a 14 años;Tasa de mortalidad;1986;0,329085
+02 Albacete;Hombres;De 10 a 14 años;Tasa de mortalidad;1985;0,32644
+02 Albacete;Hombres;De 10 a 14 años;Riesgo de muerte;1987;1,660599
+02 Albacete;Hombres;De 10 a 14 años;Riesgo de muerte;1986;1,644098
+02 Albacete;Hombres;De 10 a 14 años;Riesgo de muerte;1985;1,631024
+02 Albacete;Hombres;De 10 a 14 años;Supervivientes;1987;98.882,123565
+02 Albacete;Hombres;De 10 a 14 años;Supervivientes;1986;98.856,106861
+02 Albacete;Hombres;De 10 a 14 años;Supervivientes;1985;98.552,056167
+02 Albacete;Hombres;De 10 a 14 años;Esperanza de vida;1987;65,859697
+02 Albacete;Hombres;De 10 a 14 años;Esperanza de vida;1986;65,373977
+02 Albacete;Hombres;De 10 a 14 años;Esperanza de vida;1985;64,90559
+02 Albacete;Hombres;De 15 a 19 años;Tasa de mortalidad;1987;0,382691
+02 Albacete;Hombres;De 15 a 19 años;Tasa de mortalidad;1986;1,512248
+02 Albacete;Hombres;De 15 a 19 años;Tasa de mortalidad;1985;0,682919
+02 Albacete;Hombres;De 15 a 19 años;Riesgo de muerte;1987;1,912395
+02 Albacete;Hombres;De 15 a 19 años;Riesgo de muerte;1986;7,544307
+02 Albacete;Hombres;De 15 a 19 años;Riesgo de muerte;1985;3,409928
+02 Albacete;Hombres;De 15 a 19 años;Supervivientes;1987;98.717,920019
+02 Albacete;Hombres;De 15 a 19 años;Supervivientes;1986;98.693,577731
+02 Albacete;Hombres;De 15 a 19 años;Supervivientes;1985;98.391,315386
+02 Albacete;Hombres;De 15 a 19 años;Esperanza de vida;1987;60,965436
+02 Albacete;Hombres;De 15 a 19 años;Esperanza de vida;1986;60,477442
+02 Albacete;Hombres;De 15 a 19 años;Esperanza de vida;1985;60,007069
+02 Albacete;Hombres;De 20 a 24 años;Tasa de mortalidad;1987;0,771051
+02 Albacete;Hombres;De 20 a 24 años;Tasa de mortalidad;1986;1,26735
+02 Albacete;Hombres;De 20 a 24 años;Tasa de mortalidad;1985;1,022803
+02 Albacete;Hombres;De 20 a 24 años;Riesgo de muerte;1987;3,848962
+02 Albacete;Hombres;De 20 a 24 años;Riesgo de muerte;1986;6,315767
+02 Albacete;Hombres;De 20 a 24 años;Riesgo de muerte;1985;5,099223
+02 Albacete;Hombres;De 20 a 24 años;Supervivientes;1987;98.529,132375
+02 Albacete;Hombres;De 20 a 24 años;Supervivientes;1986;97.949,003067
+02 Albacete;Hombres;De 20 a 24 años;Supervivientes;1985;98.055,80804
+02 Albacete;Hombres;De 20 a 24 años;Esperanza de vida;1987;56,075443
+02 Albacete;Hombres;De 20 a 24 años;Esperanza de vida;1986;55,910446
+02 Albacete;Hombres;De 20 a 24 años;Esperanza de vida;1985;55,202137
+02 Albacete;Hombres;De 25 a 29 años;Tasa de mortalidad;1987;1,075709
+02 Albacete;Hombres;De 25 a 29 años;Tasa de mortalidad;1986;0,881175
+02 Albacete;Hombres;De 25 a 29 años;Tasa de mortalidad;1985;1,270959
+02 Albacete;Hombres;De 25 a 29 años;Riesgo de muerte;1987;5,361098
+02 Albacete;Hombres;De 25 a 29 años;Riesgo de muerte;1986;4,395319
+02 Albacete;Hombres;De 25 a 29 años;Riesgo de muerte;1985;6,333851
+02 Albacete;Hombres;De 25 a 29 años;Supervivientes;1987;98.149,897482
+02 Albacete;Hombres;De 25 a 29 años;Supervivientes;1986;97.330,379947
+02 Albacete;Hombres;De 25 a 29 años;Supervivientes;1985;97.555,79964
+02 Albacete;Hombres;De 25 a 29 años;Esperanza de vida;1987;51,28098
+02 Albacete;Hombres;De 25 a 29 años;Esperanza de vida;1986;51,250688
+02 Albacete;Hombres;De 25 a 29 años;Esperanza de vida;1985;50,47398
+02 Albacete;Hombres;De 30 a 34 años;Tasa de mortalidad;1987;0,968089
+02 Albacete;Hombres;De 30 a 34 años;Tasa de mortalidad;1986;0,607413
+02 Albacete;Hombres;De 30 a 34 años;Tasa de mortalidad;1985;0,835816
+02 Albacete;Hombres;De 30 a 34 años;Riesgo de muerte;1987;4,828945
+02 Albacete;Hombres;De 30 a 34 años;Riesgo de muerte;1986;3,034204
+02 Albacete;Hombres;De 30 a 34 años;Riesgo de muerte;1985;4,172945
+02 Albacete;Hombres;De 30 a 34 años;Supervivientes;1987;97.623,706244
+02 Albacete;Hombres;De 30 a 34 años;Supervivientes;1986;96.902,581872
+02 Albacete;Hombres;De 30 a 34 años;Supervivientes;1985;96.937,895749
+02 Albacete;Hombres;De 30 a 34 años;Esperanza de vida;1987;46,546742
+02 Albacete;Hombres;De 30 a 34 años;Esperanza de vida;1986;46,466904
+02 Albacete;Hombres;De 30 a 34 años;Esperanza de vida;1985;45,780423
+02 Albacete;Hombres;De 35 a 39 años;Tasa de mortalidad;1987;0,959626
+02 Albacete;Hombres;De 35 a 39 años;Tasa de mortalidad;1986;1,200348
+02 Albacete;Hombres;De 35 a 39 años;Tasa de mortalidad;1985;1,694681
+02 Albacete;Hombres;De 35 a 39 años;Riesgo de muerte;1987;4,785183
+02 Albacete;Hombres;De 35 a 39 años;Riesgo de muerte;1986;5,986076
+02 Albacete;Hombres;De 35 a 39 años;Riesgo de muerte;1985;8,444704
+02 Albacete;Hombres;De 35 a 39 años;Supervivientes;1987;97.152,286775
+02 Albacete;Hombres;De 35 a 39 años;Supervivientes;1986;96.608,559716
+02 Albacete;Hombres;De 35 a 39 años;Supervivientes;1985;96.533,379231
+02 Albacete;Hombres;De 35 a 39 años;Esperanza de vida;1987;41,760279
+02 Albacete;Hombres;De 35 a 39 años;Esperanza de vida;1986;41,597835
+02 Albacete;Hombres;De 35 a 39 años;Esperanza de vida;1985;40,958684
+02 Albacete;Hombres;De 40 a 44 años;Tasa de mortalidad;1987;2,241796
+02 Albacete;Hombres;De 40 a 44 años;Tasa de mortalidad;1986;2,034678
+02 Albacete;Hombres;De 40 a 44 años;Tasa de mortalidad;1985;3,414002
+02 Albacete;Hombres;De 40 a 44 años;Riesgo de muerte;1987;11,133629
+02 Albacete;Hombres;De 40 a 44 años;Riesgo de muerte;1986;10,123413
+02 Albacete;Hombres;De 40 a 44 años;Riesgo de muerte;1985;16,936236
+02 Albacete;Hombres;De 40 a 44 años;Supervivientes;1987;96.687,395303
+02 Albacete;Hombres;De 40 a 44 años;Supervivientes;1986;96.030,253565
+02 Albacete;Hombres;De 40 a 44 años;Supervivientes;1985;95.718,183398
+02 Albacete;Hombres;De 40 a 44 años;Esperanza de vida;1987;36,950584
+02 Albacete;Hombres;De 40 a 44 años;Esperanza de vida;1986;36,831362
+02 Albacete;Hombres;De 40 a 44 años;Esperanza de vida;1985;36,282011
+02 Albacete;Hombres;De 45 a 49 años;Tasa de mortalidad;1987;4,026001
+02 Albacete;Hombres;De 45 a 49 años;Tasa de mortalidad;1986;2,576887
+02 Albacete;Hombres;De 45 a 49 años;Tasa de mortalidad;1985;3,160208
+02 Albacete;Hombres;De 45 a 49 años;Riesgo de muerte;1987;19,970567
+02 Albacete;Hombres;De 45 a 49 años;Riesgo de muerte;1986;12,818861
+02 Albacete;Hombres;De 45 a 49 años;Riesgo de muerte;1985;15,690379
+02 Albacete;Hombres;De 45 a 49 años;Supervivientes;1987;95.610,913678
+02 Albacete;Hombres;De 45 a 49 años;Supervivientes;1986;95.058,099682
+02 Albacete;Hombres;De 45 a 49 años;Supervivientes;1985;94.097,07761
+02 Albacete;Hombres;De 45 a 49 años;Esperanza de vida;1987;32,344305
+02 Albacete;Hombres;De 45 a 49 años;Esperanza de vida;1986;32,181714
+02 Albacete;Hombres;De 45 a 49 años;Esperanza de vida;1985;31,860797
+02 Albacete;Hombres;De 50 a 54 años;Tasa de mortalidad;1987;5,236224
+02 Albacete;Hombres;De 50 a 54 años;Tasa de mortalidad;1986;4,222135
+02 Albacete;Hombres;De 50 a 54 años;Tasa de mortalidad;1985;4,318444
+02 Albacete;Hombres;De 50 a 54 años;Riesgo de muerte;1987;25,869182
+02 Albacete;Hombres;De 50 a 54 años;Riesgo de muerte;1986;20,905145
+02 Albacete;Hombres;De 50 a 54 años;Riesgo de muerte;1985;21,374474
+02 Albacete;Hombres;De 50 a 54 años;Supervivientes;1987;93.701,509487
+02 Albacete;Hombres;De 50 a 54 años;Supervivientes;1986;93.839,563084
+02 Albacete;Hombres;De 50 a 54 años;Supervivientes;1985;92.620,658766
+02 Albacete;Hombres;De 50 a 54 años;Esperanza de vida;1987;27,941923
+02 Albacete;Hombres;De 50 a 54 años;Esperanza de vida;1986;27,560454
+02 Albacete;Hombres;De 50 a 54 años;Esperanza de vida;1985;27,324546
+02 Albacete;Hombres;De 55 a 59 años;Tasa de mortalidad;1987;7,742237
+02 Albacete;Hombres;De 55 a 59 años;Tasa de mortalidad;1986;8,517383
+02 Albacete;Hombres;De 55 a 59 años;Tasa de mortalidad;1985;8,867908
+02 Albacete;Hombres;De 55 a 59 años;Riesgo de muerte;1987;38,115638
+02 Albacete;Hombres;De 55 a 59 años;Riesgo de muerte;1986;41,719726
+02 Albacete;Hombres;De 55 a 59 años;Riesgo de muerte;1985;43,479436
+02 Albacete;Hombres;De 55 a 59 años;Supervivientes;1987;91.277,528053
+02 Albacete;Hombres;De 55 a 59 años;Supervivientes;1986;91.877,83337
+02 Albacete;Hombres;De 55 a 59 años;Supervivientes;1985;90.640,940945
+02 Albacete;Hombres;De 55 a 59 años;Esperanza de vida;1987;23,612327
+02 Albacete;Hombres;De 55 a 59 años;Esperanza de vida;1986;23,091872
+02 Albacete;Hombres;De 55 a 59 años;Esperanza de vida;1985;22,863667
+02 Albacete;Hombres;De 60 a 64 años;Tasa de mortalidad;1987;13,88035
+02 Albacete;Hombres;De 60 a 64 años;Tasa de mortalidad;1986;15,231068
+02 Albacete;Hombres;De 60 a 64 años;Tasa de mortalidad;1985;16,443108
+02 Albacete;Hombres;De 60 a 64 años;Riesgo de muerte;1987;67,358335
+02 Albacete;Hombres;De 60 a 64 años;Riesgo de muerte;1986;73,624801
+02 Albacete;Hombres;De 60 a 64 años;Riesgo de muerte;1985;79,237903
+02 Albacete;Hombres;De 60 a 64 años;Supervivientes;1987;87.798,42685
+02 Albacete;Hombres;De 60 a 64 años;Supervivientes;1986;88.044,715304
+02 Albacete;Hombres;De 60 a 64 años;Supervivientes;1985;86.699,923956
+02 Albacete;Hombres;De 60 a 64 años;Esperanza de vida;1987;19,429829
+02 Albacete;Hombres;De 60 a 64 años;Esperanza de vida;1986;18,985767
+02 Albacete;Hombres;De 60 a 64 años;Esperanza de vida;1985;18,777074
+02 Albacete;Hombres;De 65 a 69 años;Tasa de mortalidad;1987;22,129476
+02 Albacete;Hombres;De 65 a 69 años;Tasa de mortalidad;1986;24,880944
+02 Albacete;Hombres;De 65 a 69 años;Tasa de mortalidad;1985;22,523613
+02 Albacete;Hombres;De 65 a 69 años;Riesgo de muerte;1987;104,962542
+02 Albacete;Hombres;De 65 a 69 años;Riesgo de muerte;1986;117,607199
+02 Albacete;Hombres;De 65 a 69 años;Riesgo de muerte;1985;106,488668
+02 Albacete;Hombres;De 65 a 69 años;Supervivientes;1987;81.884,470997
+02 Albacete;Hombres;De 65 a 69 años;Supervivientes;1986;81.562,440635
+02 Albacete;Hombres;De 65 a 69 años;Supervivientes;1985;79.830,003784
+02 Albacete;Hombres;De 65 a 69 años;Esperanza de vida;1987;15,629846
+02 Albacete;Hombres;De 65 a 69 años;Esperanza de vida;1986;15,276651
+02 Albacete;Hombres;De 65 a 69 años;Esperanza de vida;1985;15,159357
+02 Albacete;Hombres;De 70 a 74 años;Tasa de mortalidad;1987;35,352549
+02 Albacete;Hombres;De 70 a 74 años;Tasa de mortalidad;1986;34,621393
+02 Albacete;Hombres;De 70 a 74 años;Tasa de mortalidad;1985;36,971317
+02 Albacete;Hombres;De 70 a 74 años;Riesgo de muerte;1987;163,414632
+02 Albacete;Hombres;De 70 a 74 años;Riesgo de muerte;1986;160,842676
+02 Albacete;Hombres;De 70 a 74 años;Riesgo de muerte;1985;170,530853
+02 Albacete;Hombres;De 70 a 74 años;Supervivientes;1987;73.289,668789
+02 Albacete;Hombres;De 70 a 74 años;Supervivientes;1986;71.970,110467
+02 Albacete;Hombres;De 70 a 74 años;Supervivientes;1985;71.329,013015
+02 Albacete;Hombres;De 70 a 74 años;Esperanza de vida;1987;12,163442
+02 Albacete;Hombres;De 70 a 74 años;Esperanza de vida;1986;11,95596
+02 Albacete;Hombres;De 70 a 74 años;Esperanza de vida;1985;11,674714
+02 Albacete;Hombres;De 75 a 79 años;Tasa de mortalidad;1987;51,265791
+02 Albacete;Hombres;De 75 a 79 años;Tasa de mortalidad;1986;66,381951
+02 Albacete;Hombres;De 75 a 79 años;Tasa de mortalidad;1985;71,210514
+02 Albacete;Hombres;De 75 a 79 años;Riesgo de muerte;1987;227,882267
+02 Albacete;Hombres;De 75 a 79 años;Riesgo de muerte;1986;283,951912
+02 Albacete;Hombres;De 75 a 79 años;Riesgo de muerte;1985;300,681235
+02 Albacete;Hombres;De 75 a 79 años;Supervivientes;1987;61.313,064543
+02 Albacete;Hombres;De 75 a 79 años;Supervivientes;1986;60.394,245341
+02 Albacete;Hombres;De 75 a 79 años;Supervivientes;1985;59.165,21555
+02 Albacete;Hombres;De 75 a 79 años;Esperanza de vida;1987;9,01404
+02 Albacete;Hombres;De 75 a 79 años;Esperanza de vida;1986;8,711359
+02 Albacete;Hombres;De 75 a 79 años;Esperanza de vida;1985;8,514116
+02 Albacete;Hombres;80 y más años;Tasa de mortalidad;1987;""
+02 Albacete;Hombres;80 y más años;Tasa de mortalidad;1986;""
+02 Albacete;Hombres;80 y más años;Tasa de mortalidad;1985;""
+02 Albacete;Hombres;80 y más años;Riesgo de muerte;1987;""
+02 Albacete;Hombres;80 y más años;Riesgo de muerte;1986;""
+02 Albacete;Hombres;80 y más años;Riesgo de muerte;1985;""
+02 Albacete;Hombres;80 y más años;Supervivientes;1987;""
+02 Albacete;Hombres;80 y más años;Supervivientes;1986;""
+02 Albacete;Hombres;80 y más años;Supervivientes;1985;""
+02 Albacete;Hombres;80 y más años;Esperanza de vida;1987;""
+02 Albacete;Hombres;80 y más años;Esperanza de vida;1986;""
+02 Albacete;Hombres;80 y más años;Esperanza de vida;1985;""
+02 Albacete;Hombres;De 80 a 84 años;Tasa de mortalidad;1987;113,806183
+02 Albacete;Hombres;De 80 a 84 años;Tasa de mortalidad;1986;119,781629
+02 Albacete;Hombres;De 80 a 84 años;Tasa de mortalidad;1985;115,452035
+02 Albacete;Hombres;De 80 a 84 años;Riesgo de muerte;1987;434,747366
+02 Albacete;Hombres;De 80 a 84 años;Riesgo de muerte;1986;458,832598
+02 Albacete;Hombres;De 80 a 84 años;Riesgo de muerte;1985;444,124681
+02 Albacete;Hombres;De 80 a 84 años;Supervivientes;1987;47.340,904379
+02 Albacete;Hombres;De 80 a 84 años;Supervivientes;1986;43.245,183887
+02 Albacete;Hombres;De 80 a 84 años;Supervivientes;1985;41.375,345479
+02 Albacete;Hombres;De 80 a 84 años;Esperanza de vida;1987;5,917395
+02 Albacete;Hombres;De 80 a 84 años;Esperanza de vida;1986;6,192059
+02 Albacete;Hombres;De 80 a 84 años;Esperanza de vida;1985;6,136956
+02 Albacete;Hombres;85 y más años;Tasa de mortalidad;1987;204,609523
+02 Albacete;Hombres;85 y más años;Tasa de mortalidad;1986;217,417388
+02 Albacete;Hombres;85 y más años;Tasa de mortalidad;1985;233,926422
+02 Albacete;Hombres;85 y más años;Riesgo de muerte;1987;1.000
+02 Albacete;Hombres;85 y más años;Riesgo de muerte;1986;1.000
+02 Albacete;Hombres;85 y más años;Riesgo de muerte;1985;1.000
+02 Albacete;Hombres;85 y más años;Supervivientes;1987;26.759,570902
+02 Albacete;Hombres;85 y más años;Supervivientes;1986;23.402,883827
+02 Albacete;Hombres;85 y más años;Supervivientes;1985;22.999,533351
+02 Albacete;Hombres;85 y más años;Esperanza de vida;1987;3,710425
+02 Albacete;Hombres;85 y más años;Esperanza de vida;1986;4,363683
+02 Albacete;Hombres;85 y más años;Esperanza de vida;1985;4,11985
+02 Albacete;Mujeres;0 años;Tasa de mortalidad;1987;9,918038
+02 Albacete;Mujeres;0 años;Tasa de mortalidad;1986;6,214514
+02 Albacete;Mujeres;0 años;Tasa de mortalidad;1985;5,039862
+02 Albacete;Mujeres;0 años;Riesgo de muerte;1987;9,834547
+02 Albacete;Mujeres;0 años;Riesgo de muerte;1986;6,180017
+02 Albacete;Mujeres;0 años;Riesgo de muerte;1985;5,01464
+02 Albacete;Mujeres;0 años;Supervivientes;1987;100.000
+02 Albacete;Mujeres;0 años;Supervivientes;1986;100.000
+02 Albacete;Mujeres;0 años;Supervivientes;1985;100.000
+02 Albacete;Mujeres;0 años;Esperanza de vida;1987;79,379919
+02 Albacete;Mujeres;0 años;Esperanza de vida;1986;79,139623
+02 Albacete;Mujeres;0 años;Esperanza de vida;1985;79,119056
+02 Albacete;Mujeres;De 1 a 4 años;Tasa de mortalidad;1987;0,120355
+02 Albacete;Mujeres;De 1 a 4 años;Tasa de mortalidad;1986;0,770242
+02 Albacete;Mujeres;De 1 a 4 años;Tasa de mortalidad;1985;0,214302
+02 Albacete;Mujeres;De 1 a 4 años;Riesgo de muerte;1987;0,481207
+02 Albacete;Mujeres;De 1 a 4 años;Riesgo de muerte;1986;3,075611
+02 Albacete;Mujeres;De 1 a 4 años;Riesgo de muerte;1985;0,856736
+02 Albacete;Mujeres;De 1 a 4 años;Supervivientes;1987;99.016,545263
+02 Albacete;Mujeres;De 1 a 4 años;Supervivientes;1986;99.381,998291
+02 Albacete;Mujeres;De 1 a 4 años;Supervivientes;1985;99.498,536024
+02 Albacete;Mujeres;De 1 a 4 años;Esperanza de vida;1987;79,166908
+02 Albacete;Mujeres;De 1 a 4 años;Esperanza de vida;1986;78,631116
+02 Albacete;Mujeres;De 1 a 4 años;Esperanza de vida;1985;78,517799
+02 Albacete;Mujeres;De 5 a 9 años;Tasa de mortalidad;1987;0,235034
+02 Albacete;Mujeres;De 5 a 9 años;Tasa de mortalidad;1986;0,380054
+02 Albacete;Mujeres;De 5 a 9 años;Tasa de mortalidad;1985;0,290818
+02 Albacete;Mujeres;De 5 a 9 años;Riesgo de muerte;1987;1,174371
+02 Albacete;Mujeres;De 5 a 9 años;Riesgo de muerte;1986;1,898399
+02 Albacete;Mujeres;De 5 a 9 años;Riesgo de muerte;1985;1,453346
+02 Albacete;Mujeres;De 5 a 9 años;Supervivientes;1987;98.968,897816
+02 Albacete;Mujeres;De 5 a 9 años;Supervivientes;1986;99.076,337957
+02 Albacete;Mujeres;De 5 a 9 años;Supervivientes;1985;99.413,292007
+02 Albacete;Mujeres;De 5 a 9 años;Esperanza de vida;1987;75,204868
+02 Albacete;Mujeres;De 5 a 9 años;Esperanza de vida;1986;74,868339
+02 Albacete;Mujeres;De 5 a 9 años;Esperanza de vida;1985;74,583903
+02 Albacete;Mujeres;De 10 a 14 años;Tasa de mortalidad;1987;0,143404
+02 Albacete;Mujeres;De 10 a 14 años;Tasa de mortalidad;1986;0,069569
+02 Albacete;Mujeres;De 10 a 14 años;Tasa de mortalidad;1985;0,138977
+02 Albacete;Mujeres;De 10 a 14 años;Riesgo de muerte;1987;0,716551
+02 Albacete;Mujeres;De 10 a 14 años;Riesgo de muerte;1986;0,347737
+02 Albacete;Mujeres;De 10 a 14 años;Riesgo de muerte;1985;0,694614
+02 Albacete;Mujeres;De 10 a 14 años;Supervivientes;1987;98.852,671626
+02 Albacete;Mujeres;De 10 a 14 años;Supervivientes;1986;98.888,251577
+02 Albacete;Mujeres;De 10 a 14 años;Supervivientes;1985;99.268,810123
+02 Albacete;Mujeres;De 10 a 14 años;Esperanza de vida;1987;70,290825
+02 Albacete;Mujeres;De 10 a 14 años;Esperanza de vida;1986;70,006166
+02 Albacete;Mujeres;De 10 a 14 años;Esperanza de vida;1985;69,68775
+02 Albacete;Mujeres;De 15 a 19 años;Tasa de mortalidad;1987;0,333874
+02 Albacete;Mujeres;De 15 a 19 años;Tasa de mortalidad;1986;0,263577
+02 Albacete;Mujeres;De 15 a 19 años;Tasa de mortalidad;1985;0,329459
+02 Albacete;Mujeres;De 15 a 19 años;Riesgo de muerte;1987;1,668385
+02 Albacete;Mujeres;De 15 a 19 años;Riesgo de muerte;1986;1,316902
+02 Albacete;Mujeres;De 15 a 19 años;Riesgo de muerte;1985;1,645878
+02 Albacete;Mujeres;De 15 a 19 años;Supervivientes;1987;98.781,838683
+02 Albacete;Mujeres;De 15 a 19 años;Supervivientes;1986;98.853,864488
+02 Albacete;Mujeres;De 15 a 19 años;Supervivientes;1985;99.199,856575
+02 Albacete;Mujeres;De 15 a 19 años;Esperanza de vida;1987;65,340916
+02 Albacete;Mujeres;De 15 a 19 años;Esperanza de vida;1986;65,03036
+02 Albacete;Mujeres;De 15 a 19 años;Esperanza de vida;1985;64,73468
+02 Albacete;Mujeres;De 20 a 24 años;Tasa de mortalidad;1987;0,26702
+02 Albacete;Mujeres;De 20 a 24 años;Tasa de mortalidad;1986;0,335777
+02 Albacete;Mujeres;De 20 a 24 años;Tasa de mortalidad;1985;0,331597
+02 Albacete;Mujeres;De 20 a 24 años;Riesgo de muerte;1987;1,334209
+02 Albacete;Mujeres;De 20 a 24 años;Riesgo de muerte;1986;1,677331
+02 Albacete;Mujeres;De 20 a 24 años;Riesgo de muerte;1985;1,65618
+02 Albacete;Mujeres;De 20 a 24 años;Supervivientes;1987;98.617,032547
+02 Albacete;Mujeres;De 20 a 24 años;Supervivientes;1986;98.723,683621
+02 Albacete;Mujeres;De 20 a 24 años;Supervivientes;1985;99.036,585672
+02 Albacete;Mujeres;De 20 a 24 años;Esperanza de vida;1987;60,444714
+02 Albacete;Mujeres;De 20 a 24 años;Esperanza de vida;1986;60,113255
+02 Albacete;Mujeres;De 20 a 24 años;Esperanza de vida;1985;59,837468
+02 Albacete;Mujeres;De 25 a 29 años;Tasa de mortalidad;1987;0,222611
+02 Albacete;Mujeres;De 25 a 29 años;Tasa de mortalidad;1986;0,24879
+02 Albacete;Mujeres;De 25 a 29 años;Tasa de mortalidad;1985;0,50493
+02 Albacete;Mujeres;De 25 a 29 años;Riesgo de muerte;1987;1,112105
+02 Albacete;Mujeres;De 25 a 29 años;Riesgo de muerte;1986;1,243454
+02 Albacete;Mujeres;De 25 a 29 años;Riesgo de muerte;1985;2,521483
+02 Albacete;Mujeres;De 25 a 29 años;Supervivientes;1987;98.485,456809
+02 Albacete;Mujeres;De 25 a 29 años;Supervivientes;1986;98.558,091319
+02 Albacete;Mujeres;De 25 a 29 años;Supervivientes;1985;98.872,563271
+02 Albacete;Mujeres;De 25 a 29 años;Esperanza de vida;1987;55,522138
+02 Albacete;Mujeres;De 25 a 29 años;Esperanza de vida;1986;55,210485
+02 Albacete;Mujeres;De 25 a 29 años;Esperanza de vida;1985;54,933897
+02 Albacete;Mujeres;De 30 a 34 años;Tasa de mortalidad;1987;0,822017
+02 Albacete;Mujeres;De 30 a 34 años;Tasa de mortalidad;1986;0,430619
+02 Albacete;Mujeres;De 30 a 34 años;Tasa de mortalidad;1985;0,222201
+02 Albacete;Mujeres;De 30 a 34 años;Riesgo de muerte;1987;4,102786
+02 Albacete;Mujeres;De 30 a 34 años;Riesgo de muerte;1986;2,151944
+02 Albacete;Mujeres;De 30 a 34 años;Riesgo de muerte;1985;1,110744
+02 Albacete;Mujeres;De 30 a 34 años;Supervivientes;1987;98.375,930652
+02 Albacete;Mujeres;De 30 a 34 años;Supervivientes;1986;98.435,538825
+02 Albacete;Mujeres;De 30 a 34 años;Supervivientes;1985;98.623,257752
+02 Albacete;Mujeres;De 30 a 34 años;Esperanza de vida;1987;50,582658
+02 Albacete;Mujeres;De 30 a 34 años;Esperanza de vida;1986;50,274993
+02 Albacete;Mujeres;De 30 a 34 años;Esperanza de vida;1985;50,066413
+02 Albacete;Mujeres;De 35 a 39 años;Tasa de mortalidad;1987;0,538806
+02 Albacete;Mujeres;De 35 a 39 años;Tasa de mortalidad;1986;0,892714
+02 Albacete;Mujeres;De 35 a 39 años;Tasa de mortalidad;1985;1,309248
+02 Albacete;Mujeres;De 35 a 39 años;Riesgo de muerte;1987;2,690913
+02 Albacete;Mujeres;De 35 a 39 años;Riesgo de muerte;1986;4,4521
+02 Albacete;Mujeres;De 35 a 39 años;Riesgo de muerte;1985;6,520343
+02 Albacete;Mujeres;De 35 a 39 años;Supervivientes;1987;97.972,315214
+02 Albacete;Mujeres;De 35 a 39 años;Supervivientes;1986;98.223,711092
+02 Albacete;Mujeres;De 35 a 39 años;Supervivientes;1985;98.513,712541
+02 Albacete;Mujeres;De 35 a 39 años;Esperanza de vida;1987;45,779358
+02 Albacete;Mujeres;De 35 a 39 años;Esperanza de vida;1986;45,375306
+02 Albacete;Mujeres;De 35 a 39 años;Esperanza de vida;1985;45,117711
+02 Albacete;Mujeres;De 40 a 44 años;Tasa de mortalidad;1987;1,382651
+02 Albacete;Mujeres;De 40 a 44 años;Tasa de mortalidad;1986;1,24556
+02 Albacete;Mujeres;De 40 a 44 años;Tasa de mortalidad;1985;0,472593
+02 Albacete;Mujeres;De 40 a 44 años;Riesgo de muerte;1987;6,888121
+02 Albacete;Mujeres;De 40 a 44 años;Riesgo de muerte;1986;6,208107
+02 Albacete;Mujeres;De 40 a 44 años;Riesgo de muerte;1985;2,359851
+02 Albacete;Mujeres;De 40 a 44 años;Supervivientes;1987;97.708,680274
+02 Albacete;Mujeres;De 40 a 44 años;Supervivientes;1986;97.786,409298
+02 Albacete;Mujeres;De 40 a 44 años;Supervivientes;1985;97.871,369321
+02 Albacete;Mujeres;De 40 a 44 años;Esperanza de vida;1987;40,89519
+02 Albacete;Mujeres;De 40 a 44 años;Esperanza de vida;1986;40,56877
+02 Albacete;Mujeres;De 40 a 44 años;Esperanza de vida;1985;40,400917
+02 Albacete;Mujeres;De 45 a 49 años;Tasa de mortalidad;1987;3,033236
+02 Albacete;Mujeres;De 45 a 49 años;Tasa de mortalidad;1986;2,277521
+02 Albacete;Mujeres;De 45 a 49 años;Tasa de mortalidad;1985;2,257771
+02 Albacete;Mujeres;De 45 a 49 años;Riesgo de muerte;1987;15,057075
+02 Albacete;Mujeres;De 45 a 49 años;Riesgo de muerte;1986;11,311413
+02 Albacete;Mujeres;De 45 a 49 años;Riesgo de muerte;1985;11,22725
+02 Albacete;Mujeres;De 45 a 49 años;Supervivientes;1987;97.035,651062
+02 Albacete;Mujeres;De 45 a 49 años;Supervivientes;1986;97.179,34082
+02 Albacete;Mujeres;De 45 a 49 años;Supervivientes;1985;97.640,407464
+02 Albacete;Mujeres;De 45 a 49 años;Esperanza de vida;1987;36,162458
+02 Albacete;Mujeres;De 45 a 49 años;Esperanza de vida;1986;35,806872
+02 Albacete;Mujeres;De 45 a 49 años;Esperanza de vida;1985;35,491257
+02 Albacete;Mujeres;De 50 a 54 años;Tasa de mortalidad;1987;2,28861
+02 Albacete;Mujeres;De 50 a 54 años;Tasa de mortalidad;1986;3,048026
+02 Albacete;Mujeres;De 50 a 54 años;Tasa de mortalidad;1985;3,322023
+02 Albacete;Mujeres;De 50 a 54 años;Riesgo de muerte;1987;11,377797
+02 Albacete;Mujeres;De 50 a 54 años;Riesgo de muerte;1986;15,124418
+02 Albacete;Mujeres;De 50 a 54 años;Riesgo de muerte;1985;16,49627
+02 Albacete;Mujeres;De 50 a 54 años;Supervivientes;1987;95.574,578005
+02 Albacete;Mujeres;De 50 a 54 años;Supervivientes;1986;96.080,105196
+02 Albacete;Mujeres;De 50 a 54 años;Supervivientes;1985;96.544,174195
+02 Albacete;Mujeres;De 50 a 54 años;Esperanza de vida;1987;31,675367
+02 Albacete;Mujeres;De 50 a 54 años;Esperanza de vida;1986;31,193165
+02 Albacete;Mujeres;De 50 a 54 años;Esperanza de vida;1985;30,865073
+02 Albacete;Mujeres;De 55 a 59 años;Tasa de mortalidad;1987;3,304063
+02 Albacete;Mujeres;De 55 a 59 años;Tasa de mortalidad;1986;4,225889
+02 Albacete;Mujeres;De 55 a 59 años;Tasa de mortalidad;1985;4,3841
+02 Albacete;Mujeres;De 55 a 59 años;Riesgo de muerte;1987;16,386239
+02 Albacete;Mujeres;De 55 a 59 años;Riesgo de muerte;1986;20,957596
+02 Albacete;Mujeres;De 55 a 59 años;Riesgo de muerte;1985;21,708661
+02 Albacete;Mujeres;De 55 a 59 años;Supervivientes;1987;94.487,149902
+02 Albacete;Mujeres;De 55 a 59 años;Supervivientes;1986;94.626,94948
+02 Albacete;Mujeres;De 55 a 59 años;Supervivientes;1985;94.951,555382
+02 Albacete;Mujeres;De 55 a 59 años;Esperanza de vida;1987;27,011208
+02 Albacete;Mujeres;De 55 a 59 años;Esperanza de vida;1986;26,633951
+02 Albacete;Mujeres;De 55 a 59 años;Esperanza de vida;1985;26,333751
+02 Albacete;Mujeres;De 60 a 64 años;Tasa de mortalidad;1987;6,805498
+02 Albacete;Mujeres;De 60 a 64 años;Tasa de mortalidad;1986;6,521498
+02 Albacete;Mujeres;De 60 a 64 años;Tasa de mortalidad;1985;6,211275
+02 Albacete;Mujeres;De 60 a 64 años;Riesgo de muerte;1987;33,51648
+02 Albacete;Mujeres;De 60 a 64 años;Riesgo de muerte;1986;32,123614
+02 Albacete;Mujeres;De 60 a 64 años;Riesgo de muerte;1985;30,626474
+02 Albacete;Mujeres;De 60 a 64 años;Supervivientes;1987;92.938,860855
+02 Albacete;Mujeres;De 60 a 64 años;Supervivientes;1986;92.643,796083
+02 Albacete;Mujeres;De 60 a 64 años;Supervivientes;1985;92.890,284295
+02 Albacete;Mujeres;De 60 a 64 años;Esperanza de vida;1987;22,419153
+02 Albacete;Mujeres;De 60 a 64 años;Esperanza de vida;1986;22,138589
+02 Albacete;Mujeres;De 60 a 64 años;Esperanza de vida;1985;21,856547
+02 Albacete;Mujeres;De 65 a 69 años;Tasa de mortalidad;1987;12,150728
+02 Albacete;Mujeres;De 65 a 69 años;Tasa de mortalidad;1986;11,859172
+02 Albacete;Mujeres;De 65 a 69 años;Tasa de mortalidad;1985;14,099635
+02 Albacete;Mujeres;De 65 a 69 años;Riesgo de muerte;1987;59,01092
+02 Albacete;Mujeres;De 65 a 69 años;Riesgo de muerte;1986;57,778857
+02 Albacete;Mujeres;De 65 a 69 años;Riesgo de muerte;1985;68,17698
+02 Albacete;Mujeres;De 65 a 69 años;Supervivientes;1987;89.823,87736
+02 Albacete;Mujeres;De 65 a 69 años;Supervivientes;1986;89.667,742551
+02 Albacete;Mujeres;De 65 a 69 años;Supervivientes;1985;90.045,382425
+02 Albacete;Mujeres;De 65 a 69 años;Esperanza de vida;1987;18,100919
+02 Albacete;Mujeres;De 65 a 69 años;Esperanza de vida;1986;17,784075
+02 Albacete;Mujeres;De 65 a 69 años;Esperanza de vida;1985;17,460514
+02 Albacete;Mujeres;De 70 a 74 años;Tasa de mortalidad;1987;23,075021
+02 Albacete;Mujeres;De 70 a 74 años;Tasa de mortalidad;1986;21,076961
+02 Albacete;Mujeres;De 70 a 74 años;Tasa de mortalidad;1985;24,47378
+02 Albacete;Mujeres;De 70 a 74 años;Riesgo de muerte;1987;109,63825
+02 Albacete;Mujeres;De 70 a 74 años;Riesgo de muerte;1986;100,542925
+02 Albacete;Mujeres;De 70 a 74 años;Riesgo de muerte;1985;116,105809
+02 Albacete;Mujeres;De 70 a 74 años;Supervivientes;1987;84.523,287727
+02 Albacete;Mujeres;De 70 a 74 años;Supervivientes;1986;84.486,842919
+02 Albacete;Mujeres;De 70 a 74 años;Supervivientes;1985;83.906,360177
+02 Albacete;Mujeres;De 70 a 74 años;Esperanza de vida;1987;14,074918
+02 Albacete;Mujeres;De 70 a 74 años;Esperanza de vida;1986;13,703782
+02 Albacete;Mujeres;De 70 a 74 años;Esperanza de vida;1985;13,548862
+02 Albacete;Mujeres;De 75 a 79 años;Tasa de mortalidad;1987;45,505998
+02 Albacete;Mujeres;De 75 a 79 años;Tasa de mortalidad;1986;44,177149
+02 Albacete;Mujeres;De 75 a 79 años;Tasa de mortalidad;1985;52,903724
+02 Albacete;Mujeres;De 75 a 79 años;Riesgo de muerte;1987;205,639588
+02 Albacete;Mujeres;De 75 a 79 años;Riesgo de muerte;1986;200,178729
+02 Albacete;Mujeres;De 75 a 79 años;Riesgo de muerte;1985;235,054021
+02 Albacete;Mujeres;De 75 a 79 años;Supervivientes;1987;75.256,302405
+02 Albacete;Mujeres;De 75 a 79 años;Supervivientes;1986;75.992,28863
+02 Albacete;Mujeres;De 75 a 79 años;Supervivientes;1985;74.164,344322
+02 Albacete;Mujeres;De 75 a 79 años;Esperanza de vida;1987;10,471627
+02 Albacete;Mujeres;De 75 a 79 años;Esperanza de vida;1986;9,932109
+02 Albacete;Mujeres;De 75 a 79 años;Esperanza de vida;1985;9,961342
+02 Albacete;Mujeres;80 y más años;Tasa de mortalidad;1987;""
+02 Albacete;Mujeres;80 y más años;Tasa de mortalidad;1986;""
+02 Albacete;Mujeres;80 y más años;Tasa de mortalidad;1985;""
+02 Albacete;Mujeres;80 y más años;Riesgo de muerte;1987;""
+02 Albacete;Mujeres;80 y más años;Riesgo de muerte;1986;""
+02 Albacete;Mujeres;80 y más años;Riesgo de muerte;1985;""
+02 Albacete;Mujeres;80 y más años;Supervivientes;1987;""
+02 Albacete;Mujeres;80 y más años;Supervivientes;1986;""
+02 Albacete;Mujeres;80 y más años;Supervivientes;1985;""
+02 Albacete;Mujeres;80 y más años;Esperanza de vida;1987;""
+02 Albacete;Mujeres;80 y más años;Esperanza de vida;1986;""
+02 Albacete;Mujeres;80 y más años;Esperanza de vida;1985;""
+02 Albacete;Mujeres;De 80 a 84 años;Tasa de mortalidad;1987;83,011187
+02 Albacete;Mujeres;De 80 a 84 años;Tasa de mortalidad;1986;93,619947
+02 Albacete;Mujeres;De 80 a 84 años;Tasa de mortalidad;1985;93,032792
+02 Albacete;Mujeres;De 80 a 84 años;Riesgo de muerte;1987;343,210129
+02 Albacete;Mujeres;De 80 a 84 años;Riesgo de muerte;1986;382,811715
+02 Albacete;Mujeres;De 80 a 84 años;Riesgo de muerte;1985;377,883064
+02 Albacete;Mujeres;De 80 a 84 años;Supervivientes;1987;59.780,627376
+02 Albacete;Mujeres;De 80 a 84 años;Supervivientes;1986;60.780,248885
+02 Albacete;Mujeres;De 80 a 84 años;Supervivientes;1985;56.731,716951
+02 Albacete;Mujeres;De 80 a 84 años;Esperanza de vida;1987;7,493665
+02 Albacete;Mujeres;De 80 a 84 años;Esperanza de vida;1986;6,752553
+02 Albacete;Mujeres;De 80 a 84 años;Esperanza de vida;1985;7,21396
+02 Albacete;Mujeres;85 y más años;Tasa de mortalidad;1987;201,319715
+02 Albacete;Mujeres;85 y más años;Tasa de mortalidad;1986;202,376934
+02 Albacete;Mujeres;85 y más años;Tasa de mortalidad;1985;224,234118
+02 Albacete;Mujeres;85 y más años;Riesgo de muerte;1987;1.000
+02 Albacete;Mujeres;85 y más años;Riesgo de muerte;1986;1.000
+02 Albacete;Mujeres;85 y más años;Riesgo de muerte;1985;1.000
+02 Albacete;Mujeres;85 y más años;Supervivientes;1987;39.263,31055
+02 Albacete;Mujeres;85 y más años;Supervivientes;1986;37.512,857566
+02 Albacete;Mujeres;85 y más años;Supervivientes;1985;35.293,761934
+02 Albacete;Mujeres;85 y más años;Esperanza de vida;1987;5,114514
+02 Albacete;Mujeres;85 y más años;Esperanza de vida;1986;4,315629
+02 Albacete;Mujeres;85 y más años;Esperanza de vida;1985;5,066787
+51 Ceuta;Ambos sexos;0 años;Tasa de mortalidad;1987;9,636129
+51 Ceuta;Ambos sexos;0 años;Tasa de mortalidad;1986;16,111313
+51 Ceuta;Ambos sexos;0 años;Tasa de mortalidad;1985;20,871241
+51 Ceuta;Ambos sexos;0 años;Riesgo de muerte;1987;9,557781
+51 Ceuta;Ambos sexos;0 años;Riesgo de muerte;1986;15,882925
+51 Ceuta;Ambos sexos;0 años;Riesgo de muerte;1985;20,490709
+51 Ceuta;Ambos sexos;0 años;Supervivientes;1987;100.000
+51 Ceuta;Ambos sexos;0 años;Supervivientes;1986;100.000
+51 Ceuta;Ambos sexos;0 años;Supervivientes;1985;100.000
+51 Ceuta;Ambos sexos;0 años;Esperanza de vida;1987;74,41394
+51 Ceuta;Ambos sexos;0 años;Esperanza de vida;1986;73,507701
+51 Ceuta;Ambos sexos;0 años;Esperanza de vida;1985;72,30111
+51 Ceuta;Ambos sexos;De 1 a 4 años;Tasa de mortalidad;1987;0,465513
+51 Ceuta;Ambos sexos;De 1 a 4 años;Tasa de mortalidad;1986;0,686202
+51 Ceuta;Ambos sexos;De 1 a 4 años;Tasa de mortalidad;1985;0,683915
+51 Ceuta;Ambos sexos;De 1 a 4 años;Riesgo de muerte;1987;1,859919
+51 Ceuta;Ambos sexos;De 1 a 4 años;Riesgo de muerte;1986;2,741533
+51 Ceuta;Ambos sexos;De 1 a 4 años;Riesgo de muerte;1985;2,730864
+51 Ceuta;Ambos sexos;De 1 a 4 años;Supervivientes;1987;99.044,221946
+51 Ceuta;Ambos sexos;De 1 a 4 años;Supervivientes;1986;98.411,707469
+51 Ceuta;Ambos sexos;De 1 a 4 años;Supervivientes;1985;97.950,929141
+51 Ceuta;Ambos sexos;De 1 a 4 años;Esperanza de vida;1987;74,130594
+51 Ceuta;Ambos sexos;De 1 a 4 años;Esperanza de vida;1986;73,692326
+51 Ceuta;Ambos sexos;De 1 a 4 años;Esperanza de vida;1985;72,811297
+51 Ceuta;Ambos sexos;De 5 a 9 años;Tasa de mortalidad;1987;0,163694
+51 Ceuta;Ambos sexos;De 5 a 9 años;Tasa de mortalidad;1986;0,490858
+51 Ceuta;Ambos sexos;De 5 a 9 años;Tasa de mortalidad;1985;0
+51 Ceuta;Ambos sexos;De 5 a 9 años;Riesgo de muerte;1987;0,818154
+51 Ceuta;Ambos sexos;De 5 a 9 años;Riesgo de muerte;1986;2,450383
+51 Ceuta;Ambos sexos;De 5 a 9 años;Riesgo de muerte;1985;0
+51 Ceuta;Ambos sexos;De 5 a 9 años;Supervivientes;1987;98.860,007712
+51 Ceuta;Ambos sexos;De 5 a 9 años;Supervivientes;1986;98.141,908539
+51 Ceuta;Ambos sexos;De 5 a 9 años;Supervivientes;1985;97.683,438453
+51 Ceuta;Ambos sexos;De 5 a 9 años;Esperanza de vida;1987;70,265865
+51 Ceuta;Ambos sexos;De 5 a 9 años;Esperanza de vida;1986;69,8887
+51 Ceuta;Ambos sexos;De 5 a 9 años;Esperanza de vida;1985;69,006756
+51 Ceuta;Ambos sexos;De 10 a 14 años;Tasa de mortalidad;1987;0
+51 Ceuta;Ambos sexos;De 10 a 14 años;Tasa de mortalidad;1986;0,776229
+51 Ceuta;Ambos sexos;De 10 a 14 años;Tasa de mortalidad;1985;0,161547
+51 Ceuta;Ambos sexos;De 10 a 14 años;Riesgo de muerte;1987;0
+51 Ceuta;Ambos sexos;De 10 a 14 años;Riesgo de muerte;1986;3,874519
+51 Ceuta;Ambos sexos;De 10 a 14 años;Riesgo de muerte;1985;0,807244
+51 Ceuta;Ambos sexos;De 10 a 14 años;Supervivientes;1987;98.779,125002
+51 Ceuta;Ambos sexos;De 10 a 14 años;Supervivientes;1986;97.901,423296
+51 Ceuta;Ambos sexos;De 10 a 14 años;Supervivientes;1985;97.683,438453
+51 Ceuta;Ambos sexos;De 10 a 14 años;Esperanza de vida;1987;65,321229
+51 Ceuta;Ambos sexos;De 10 a 14 años;Esperanza de vida;1986;65,056069
+51 Ceuta;Ambos sexos;De 10 a 14 años;Esperanza de vida;1985;64,006756
+51 Ceuta;Ambos sexos;De 15 a 19 años;Tasa de mortalidad;1987;0,155634
+51 Ceuta;Ambos sexos;De 15 a 19 años;Tasa de mortalidad;1986;0,606181
+51 Ceuta;Ambos sexos;De 15 a 19 años;Tasa de mortalidad;1985;0,149547
+51 Ceuta;Ambos sexos;De 15 a 19 años;Riesgo de muerte;1987;0,777868
+51 Ceuta;Ambos sexos;De 15 a 19 años;Riesgo de muerte;1986;3,028418
+51 Ceuta;Ambos sexos;De 15 a 19 años;Riesgo de muerte;1985;0,747673
+51 Ceuta;Ambos sexos;De 15 a 19 años;Supervivientes;1987;98.779,125002
+51 Ceuta;Ambos sexos;De 15 a 19 años;Supervivientes;1986;97.522,102371
+51 Ceuta;Ambos sexos;De 15 a 19 años;Supervivientes;1985;97.604,584121
+51 Ceuta;Ambos sexos;De 15 a 19 años;Esperanza de vida;1987;60,321229
+51 Ceuta;Ambos sexos;De 15 a 19 años;Esperanza de vida;1986;60,298231
+51 Ceuta;Ambos sexos;De 15 a 19 años;Esperanza de vida;1985;59,05748
+51 Ceuta;Ambos sexos;De 20 a 24 años;Tasa de mortalidad;1987;0,912159
+51 Ceuta;Ambos sexos;De 20 a 24 años;Tasa de mortalidad;1986;1,225685
+51 Ceuta;Ambos sexos;De 20 a 24 años;Tasa de mortalidad;1985;0,640546
+51 Ceuta;Ambos sexos;De 20 a 24 años;Riesgo de muerte;1987;4,552256
+51 Ceuta;Ambos sexos;De 20 a 24 años;Riesgo de muerte;1986;6,104806
+51 Ceuta;Ambos sexos;De 20 a 24 años;Riesgo de muerte;1985;3,199704
+51 Ceuta;Ambos sexos;De 20 a 24 años;Supervivientes;1987;98.702,287927
+51 Ceuta;Ambos sexos;De 20 a 24 años;Supervivientes;1986;97.226,764682
+51 Ceuta;Ambos sexos;De 20 a 24 años;Supervivientes;1985;97.531,607785
+51 Ceuta;Ambos sexos;De 20 a 24 años;Esperanza de vida;1987;55,366225
+51 Ceuta;Ambos sexos;De 20 a 24 años;Esperanza de vida;1986;55,470323
+51 Ceuta;Ambos sexos;De 20 a 24 años;Esperanza de vida;1985;54,098329
+51 Ceuta;Ambos sexos;De 25 a 29 años;Tasa de mortalidad;1987;1,230272
+51 Ceuta;Ambos sexos;De 25 a 29 años;Tasa de mortalidad;1986;0,920861
+51 Ceuta;Ambos sexos;De 25 a 29 años;Tasa de mortalidad;1985;0,584026
+51 Ceuta;Ambos sexos;De 25 a 29 años;Riesgo de muerte;1987;6,135486
+51 Ceuta;Ambos sexos;De 25 a 29 años;Riesgo de muerte;1986;4,597259
+51 Ceuta;Ambos sexos;De 25 a 29 años;Riesgo de muerte;1985;2,91701
+51 Ceuta;Ambos sexos;De 25 a 29 años;Supervivientes;1987;98.252,969843
+51 Ceuta;Ambos sexos;De 25 a 29 años;Supervivientes;1986;96.633,214161
+51 Ceuta;Ambos sexos;De 25 a 29 años;Supervivientes;1985;97.219,535517
+51 Ceuta;Ambos sexos;De 25 a 29 años;Esperanza de vida;1987;50,605959
+51 Ceuta;Ambos sexos;De 25 a 29 años;Esperanza de vida;1986;50,799717
+51 Ceuta;Ambos sexos;De 25 a 29 años;Esperanza de vida;1985;49,26067
+51 Ceuta;Ambos sexos;De 30 a 34 años;Tasa de mortalidad;1987;1,191745
+51 Ceuta;Ambos sexos;De 30 a 34 años;Tasa de mortalidad;1986;0,690432
+51 Ceuta;Ambos sexos;De 30 a 34 años;Tasa de mortalidad;1985;0,741818
+51 Ceuta;Ambos sexos;De 30 a 34 años;Riesgo de muerte;1987;5,949722
+51 Ceuta;Ambos sexos;De 30 a 34 años;Riesgo de muerte;1986;3,444632
+51 Ceuta;Ambos sexos;De 30 a 34 años;Riesgo de muerte;1985;3,701975
+51 Ceuta;Ambos sexos;De 30 a 34 años;Supervivientes;1987;97.650,140131
+51 Ceuta;Ambos sexos;De 30 a 34 años;Supervivientes;1986;96.188,966268
+51 Ceuta;Ambos sexos;De 30 a 34 años;Supervivientes;1985;96.935,945157
+51 Ceuta;Ambos sexos;De 30 a 34 años;Esperanza de vida;1987;45,900485
+51 Ceuta;Ambos sexos;De 30 a 34 años;Esperanza de vida;1986;46,018929
+51 Ceuta;Ambos sexos;De 30 a 34 años;Esperanza de vida;1985;44,395513
+51 Ceuta;Ambos sexos;De 35 a 39 años;Tasa de mortalidad;1987;0,266047
+51 Ceuta;Ambos sexos;De 35 a 39 años;Tasa de mortalidad;1986;1,662117
+51 Ceuta;Ambos sexos;De 35 a 39 años;Tasa de mortalidad;1985;0,797663
+51 Ceuta;Ambos sexos;De 35 a 39 años;Riesgo de muerte;1987;1,328664
+51 Ceuta;Ambos sexos;De 35 a 39 años;Riesgo de muerte;1986;8,276329
+51 Ceuta;Ambos sexos;De 35 a 39 años;Riesgo de muerte;1985;3,98136
+51 Ceuta;Ambos sexos;De 35 a 39 años;Supervivientes;1987;97.069,148915
+51 Ceuta;Ambos sexos;De 35 a 39 años;Supervivientes;1986;95.857,630716
+51 Ceuta;Ambos sexos;De 35 a 39 años;Supervivientes;1985;96.577,09075
+51 Ceuta;Ambos sexos;De 35 a 39 años;Esperanza de vida;1987;41,152889
+51 Ceuta;Ambos sexos;De 35 a 39 años;Esperanza de vida;1986;41,171652
+51 Ceuta;Ambos sexos;De 35 a 39 años;Esperanza de vida;1985;39,551524
+51 Ceuta;Ambos sexos;De 40 a 44 años;Tasa de mortalidad;1987;1,973833
+51 Ceuta;Ambos sexos;De 40 a 44 años;Tasa de mortalidad;1986;2,867915
+51 Ceuta;Ambos sexos;De 40 a 44 años;Tasa de mortalidad;1985;2,553995
+51 Ceuta;Ambos sexos;De 40 a 44 años;Riesgo de muerte;1987;9,819299
+51 Ceuta;Ambos sexos;De 40 a 44 años;Riesgo de muerte;1986;14,256522
+51 Ceuta;Ambos sexos;De 40 a 44 años;Riesgo de muerte;1985;12,675784
+51 Ceuta;Ambos sexos;De 40 a 44 años;Supervivientes;1987;96.940,176594
+51 Ceuta;Ambos sexos;De 40 a 44 años;Supervivientes;1986;95.064,281449
+51 Ceuta;Ambos sexos;De 40 a 44 años;Supervivientes;1985;96.192,582595
+51 Ceuta;Ambos sexos;De 40 a 44 años;Esperanza de vida;1987;36,206893
+51 Ceuta;Ambos sexos;De 40 a 44 años;Esperanza de vida;1986;36,494301
+51 Ceuta;Ambos sexos;De 40 a 44 años;Esperanza de vida;1985;34,698389
+51 Ceuta;Ambos sexos;De 45 a 49 años;Tasa de mortalidad;1987;2,770529
+51 Ceuta;Ambos sexos;De 45 a 49 años;Tasa de mortalidad;1986;2,255403
+51 Ceuta;Ambos sexos;De 45 a 49 años;Tasa de mortalidad;1985;6,395276
+51 Ceuta;Ambos sexos;De 45 a 49 años;Riesgo de muerte;1987;13,792708
+51 Ceuta;Ambos sexos;De 45 a 49 años;Riesgo de muerte;1986;11,207091
+51 Ceuta;Ambos sexos;De 45 a 49 años;Riesgo de muerte;1985;31,408876
+51 Ceuta;Ambos sexos;De 45 a 49 años;Supervivientes;1987;95.988,29205
+51 Ceuta;Ambos sexos;De 45 a 49 años;Supervivientes;1986;93.708,995424
+51 Ceuta;Ambos sexos;De 45 a 49 años;Supervivientes;1985;94.973,266212
+51 Ceuta;Ambos sexos;De 45 a 49 años;Esperanza de vida;1987;31,541875
+51 Ceuta;Ambos sexos;De 45 a 49 años;Esperanza de vida;1986;31,979173
+51 Ceuta;Ambos sexos;De 45 a 49 años;Esperanza de vida;1985;30,117025
+51 Ceuta;Ambos sexos;De 50 a 54 años;Tasa de mortalidad;1987;5,784147
+51 Ceuta;Ambos sexos;De 50 a 54 años;Tasa de mortalidad;1986;7,574009
+51 Ceuta;Ambos sexos;De 50 a 54 años;Tasa de mortalidad;1985;6,960048
+51 Ceuta;Ambos sexos;De 50 a 54 años;Riesgo de muerte;1987;28,619648
+51 Ceuta;Ambos sexos;De 50 a 54 años;Riesgo de muerte;1986;37,399302
+51 Ceuta;Ambos sexos;De 50 a 54 años;Riesgo de muerte;1985;34,257707
+51 Ceuta;Ambos sexos;De 50 a 54 años;Supervivientes;1987;94.664,353578
+51 Ceuta;Ambos sexos;De 50 a 54 años;Supervivientes;1986;92.658,790214
+51 Ceuta;Ambos sexos;De 50 a 54 años;Supervivientes;1985;91.990,262651
+51 Ceuta;Ambos sexos;De 50 a 54 años;Esperanza de vida;1987;26,935016
+51 Ceuta;Ambos sexos;De 50 a 54 años;Esperanza de vida;1986;27,316311
+51 Ceuta;Ambos sexos;De 50 a 54 años;Esperanza de vida;1985;26,02312
+51 Ceuta;Ambos sexos;De 55 a 59 años;Tasa de mortalidad;1987;10,305836
+51 Ceuta;Ambos sexos;De 55 a 59 años;Tasa de mortalidad;1986;8,668513
+51 Ceuta;Ambos sexos;De 55 a 59 años;Tasa de mortalidad;1985;12,597184
+51 Ceuta;Ambos sexos;De 55 a 59 años;Riesgo de muerte;1987;50,249998
+51 Ceuta;Ambos sexos;De 55 a 59 años;Riesgo de muerte;1986;42,462034
+51 Ceuta;Ambos sexos;De 55 a 59 años;Riesgo de muerte;1985;61,202906
+51 Ceuta;Ambos sexos;De 55 a 59 años;Supervivientes;1987;91.955,093116
+51 Ceuta;Ambos sexos;De 55 a 59 años;Supervivientes;1986;89.193,416136
+51 Ceuta;Ambos sexos;De 55 a 59 años;Supervivientes;1985;88.838,887168
+51 Ceuta;Ambos sexos;De 55 a 59 años;Esperanza de vida;1987;22,634872
+51 Ceuta;Ambos sexos;De 55 a 59 años;Esperanza de vida;1986;23,24792
+51 Ceuta;Ambos sexos;De 55 a 59 años;Esperanza de vida;1985;21,849586
+51 Ceuta;Ambos sexos;De 60 a 64 años;Tasa de mortalidad;1987;14,226827
+51 Ceuta;Ambos sexos;De 60 a 64 años;Tasa de mortalidad;1986;15,656307
+51 Ceuta;Ambos sexos;De 60 a 64 años;Tasa de mortalidad;1985;15,850213
+51 Ceuta;Ambos sexos;De 60 a 64 años;Riesgo de muerte;1987;69,161253
+51 Ceuta;Ambos sexos;De 60 a 64 años;Riesgo de muerte;1986;75,381132
+51 Ceuta;Ambos sexos;De 60 a 64 años;Riesgo de muerte;1985;76,678914
+51 Ceuta;Ambos sexos;De 60 a 64 años;Supervivientes;1987;87.334,349856
+51 Ceuta;Ambos sexos;De 60 a 64 años;Supervivientes;1986;85.406,0823
+51 Ceuta;Ambos sexos;De 60 a 64 años;Supervivientes;1985;83.401,68912
+51 Ceuta;Ambos sexos;De 60 a 64 años;Esperanza de vida;1987;18,698598
+51 Ceuta;Ambos sexos;De 60 a 64 años;Esperanza de vida;1986;19,163207
+51 Ceuta;Ambos sexos;De 60 a 64 años;Esperanza de vida;1985;18,098828
+51 Ceuta;Ambos sexos;De 65 a 69 años;Tasa de mortalidad;1987;26,60263
+51 Ceuta;Ambos sexos;De 65 a 69 años;Tasa de mortalidad;1986;22,923684
+51 Ceuta;Ambos sexos;De 65 a 69 años;Tasa de mortalidad;1985;31,752075
+51 Ceuta;Ambos sexos;De 65 a 69 años;Riesgo de muerte;1987;125,20266
+51 Ceuta;Ambos sexos;De 65 a 69 años;Riesgo de muerte;1986;108,516769
+51 Ceuta;Ambos sexos;De 65 a 69 años;Riesgo de muerte;1985;147,359019
+51 Ceuta;Ambos sexos;De 65 a 69 años;Supervivientes;1987;81.294,196801
+51 Ceuta;Ambos sexos;De 65 a 69 años;Supervivientes;1986;78.968,075175
+51 Ceuta;Ambos sexos;De 65 a 69 años;Supervivientes;1985;77.006,538151
+51 Ceuta;Ambos sexos;De 65 a 69 años;Esperanza de vida;1987;14,86538
+51 Ceuta;Ambos sexos;De 65 a 69 años;Esperanza de vida;1986;15,518244
+51 Ceuta;Ambos sexos;De 65 a 69 años;Esperanza de vida;1985;14,362399
+51 Ceuta;Ambos sexos;De 70 a 74 años;Tasa de mortalidad;1987;41,10958
+51 Ceuta;Ambos sexos;De 70 a 74 años;Tasa de mortalidad;1986;36,632718
+51 Ceuta;Ambos sexos;De 70 a 74 años;Tasa de mortalidad;1985;37,233332
+51 Ceuta;Ambos sexos;De 70 a 74 años;Riesgo de muerte;1987;184,925094
+51 Ceuta;Ambos sexos;De 70 a 74 años;Riesgo de muerte;1986;169,109221
+51 Ceuta;Ambos sexos;De 70 a 74 años;Riesgo de muerte;1985;170,276456
+51 Ceuta;Ambos sexos;De 70 a 74 años;Supervivientes;1987;71.115,947088
+51 Ceuta;Ambos sexos;De 70 a 74 años;Supervivientes;1986;70.398,71477
+51 Ceuta;Ambos sexos;De 70 a 74 años;Supervivientes;1985;65.658,930208
+51 Ceuta;Ambos sexos;De 70 a 74 años;Esperanza de vida;1987;11,612951
+51 Ceuta;Ambos sexos;De 70 a 74 años;Esperanza de vida;1986;12,097162
+51 Ceuta;Ambos sexos;De 70 a 74 años;Esperanza de vida;1985;11,401603
+51 Ceuta;Ambos sexos;De 75 a 79 años;Tasa de mortalidad;1987;55,528405
+51 Ceuta;Ambos sexos;De 75 a 79 años;Tasa de mortalidad;1986;64,429289
+51 Ceuta;Ambos sexos;De 75 a 79 años;Tasa de mortalidad;1985;59,580513
+51 Ceuta;Ambos sexos;De 75 a 79 años;Riesgo de muerte;1987;245,563596
+51 Ceuta;Ambos sexos;De 75 a 79 años;Riesgo de muerte;1986;277,177016
+51 Ceuta;Ambos sexos;De 75 a 79 años;Riesgo de muerte;1985;259,164686
+51 Ceuta;Ambos sexos;De 75 a 79 años;Supervivientes;1987;57.964,823923
+51 Ceuta;Ambos sexos;De 75 a 79 años;Supervivientes;1986;58.493,642944
+51 Ceuta;Ambos sexos;De 75 a 79 años;Supervivientes;1985;54.478,76025
+51 Ceuta;Ambos sexos;De 75 a 79 años;Esperanza de vida;1987;8,728774
+51 Ceuta;Ambos sexos;De 75 a 79 años;Esperanza de vida;1986;9,003371
+51 Ceuta;Ambos sexos;De 75 a 79 años;Esperanza de vida;1985;8,2297
+51 Ceuta;Ambos sexos;80 y más años;Tasa de mortalidad;1987;111,12766
+51 Ceuta;Ambos sexos;80 y más años;Tasa de mortalidad;1986;136,423413
+51 Ceuta;Ambos sexos;80 y más años;Tasa de mortalidad;1985;146,339369
+51 Ceuta;Ambos sexos;80 y más años;Riesgo de muerte;1987;1.000
+51 Ceuta;Ambos sexos;80 y más años;Riesgo de muerte;1986;1.000
+51 Ceuta;Ambos sexos;80 y más años;Riesgo de muerte;1985;1.000
+51 Ceuta;Ambos sexos;80 y más años;Supervivientes;1987;43.730,773322
+51 Ceuta;Ambos sexos;80 y más años;Supervivientes;1986;42.280,549561
+51 Ceuta;Ambos sexos;80 y más años;Supervivientes;1985;40.359,789466
+51 Ceuta;Ambos sexos;80 y más años;Esperanza de vida;1987;5,708193
+51 Ceuta;Ambos sexos;80 y más años;Esperanza de vida;1986;6,504132
+51 Ceuta;Ambos sexos;80 y más años;Esperanza de vida;1985;5,237166
+51 Ceuta;Ambos sexos;De 80 a 84 años;Tasa de mortalidad;1987;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Tasa de mortalidad;1986;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Tasa de mortalidad;1985;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Riesgo de muerte;1987;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Riesgo de muerte;1986;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Riesgo de muerte;1985;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Supervivientes;1987;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Supervivientes;1986;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Supervivientes;1985;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Esperanza de vida;1987;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Esperanza de vida;1986;""
+51 Ceuta;Ambos sexos;De 80 a 84 años;Esperanza de vida;1985;""
+51 Ceuta;Ambos sexos;85 y más años;Tasa de mortalidad;1987;""
+51 Ceuta;Ambos sexos;85 y más años;Tasa de mortalidad;1986;""
+51 Ceuta;Ambos sexos;85 y más años;Tasa de mortalidad;1985;""
+51 Ceuta;Ambos sexos;85 y más años;Riesgo de muerte;1987;""
+51 Ceuta;Ambos sexos;85 y más años;Riesgo de muerte;1986;""
+51 Ceuta;Ambos sexos;85 y más años;Riesgo de muerte;1985;""
+51 Ceuta;Ambos sexos;85 y más años;Supervivientes;1987;""
+51 Ceuta;Ambos sexos;85 y más años;Supervivientes;1986;""
+51 Ceuta;Ambos sexos;85 y más años;Supervivientes;1985;""
+51 Ceuta;Ambos sexos;85 y más años;Esperanza de vida;1987;""
+51 Ceuta;Ambos sexos;85 y más años;Esperanza de vida;1986;""
+51 Ceuta;Ambos sexos;85 y más años;Esperanza de vida;1985;""
+51 Ceuta;Hombres;0 años;Tasa de mortalidad;1987;11,225652
+51 Ceuta;Hombres;0 años;Tasa de mortalidad;1986;20,294982
+51 Ceuta;Hombres;0 años;Tasa de mortalidad;1985;24,600833
+51 Ceuta;Hombres;0 años;Riesgo de muerte;1987;11,104075
+51 Ceuta;Hombres;0 años;Riesgo de muerte;1986;19,896316
+51 Ceuta;Hombres;0 años;Riesgo de muerte;1985;24,041306
+51 Ceuta;Hombres;0 años;Supervivientes;1987;100.000
+51 Ceuta;Hombres;0 años;Supervivientes;1986;100.000
+51 Ceuta;Hombres;0 años;Supervivientes;1985;100.000
+51 Ceuta;Hombres;0 años;Esperanza de vida;1987;70,270096
+51 Ceuta;Hombres;0 años;Esperanza de vida;1986;68,849209
+51 Ceuta;Hombres;0 años;Esperanza de vida;1985;70,26938
+51 Ceuta;Hombres;De 1 a 4 años;Tasa de mortalidad;1987;0,459779
+51 Ceuta;Hombres;De 1 a 4 años;Tasa de mortalidad;1986;1,373665
+51 Ceuta;Hombres;De 1 a 4 años;Tasa de mortalidad;1985;0
+51 Ceuta;Hombres;De 1 a 4 años;Riesgo de muerte;1987;1,835764
+51 Ceuta;Hombres;De 1 a 4 años;Riesgo de muerte;1986;5,481572
+51 Ceuta;Hombres;De 1 a 4 años;Riesgo de muerte;1985;0
+51 Ceuta;Hombres;De 1 a 4 años;Supervivientes;1987;98.889,592505
+51 Ceuta;Hombres;De 1 a 4 años;Supervivientes;1986;98.010,368413
+51 Ceuta;Hombres;De 1 a 4 años;Supervivientes;1985;97.595,8694
+51 Ceuta;Hombres;De 1 a 4 años;Esperanza de vida;1987;70,058865
+51 Ceuta;Hombres;De 1 a 4 años;Esperanza de vida;1986;69,246605
+51 Ceuta;Hombres;De 1 a 4 años;Esperanza de vida;1985;70,999034
+51 Ceuta;Hombres;De 5 a 9 años;Tasa de mortalidad;1987;0
+51 Ceuta;Hombres;De 5 a 9 años;Tasa de mortalidad;1986;0,959791
+51 Ceuta;Hombres;De 5 a 9 años;Tasa de mortalidad;1985;0
+51 Ceuta;Hombres;De 5 a 9 años;Riesgo de muerte;1987;0
+51 Ceuta;Hombres;De 5 a 9 años;Riesgo de muerte;1986;4,784065
+51 Ceuta;Hombres;De 5 a 9 años;Riesgo de muerte;1985;0
+51 Ceuta;Hombres;De 5 a 9 años;Supervivientes;1987;98.708,054556
+51 Ceuta;Hombres;De 5 a 9 años;Supervivientes;1986;97.473,117519
+51 Ceuta;Hombres;De 5 a 9 años;Supervivientes;1985;97.595,8694
+51 Ceuta;Hombres;De 5 a 9 años;Esperanza de vida;1987;66,187658
+51 Ceuta;Hombres;De 5 a 9 años;Esperanza de vida;1986;65,615812
+51 Ceuta;Hombres;De 5 a 9 años;Esperanza de vida;1985;66,999034
+51 Ceuta;Hombres;De 10 a 14 años;Tasa de mortalidad;1987;0
+51 Ceuta;Hombres;De 10 a 14 años;Tasa de mortalidad;1986;0,902808
+51 Ceuta;Hombres;De 10 a 14 años;Tasa de mortalidad;1985;0
+51 Ceuta;Hombres;De 10 a 14 años;Riesgo de muerte;1987;0
+51 Ceuta;Hombres;De 10 a 14 años;Riesgo de muerte;1986;4,501444
+51 Ceuta;Hombres;De 10 a 14 años;Riesgo de muerte;1985;0
+51 Ceuta;Hombres;De 10 a 14 años;Supervivientes;1987;98.708,054556
+51 Ceuta;Hombres;De 10 a 14 años;Supervivientes;1986;97.006,799816
+51 Ceuta;Hombres;De 10 a 14 años;Supervivientes;1985;97.595,8694
+51 Ceuta;Hombres;De 10 a 14 años;Esperanza de vida;1987;61,187658
+51 Ceuta;Hombres;De 10 a 14 años;Esperanza de vida;1986;60,922783
+51 Ceuta;Hombres;De 10 a 14 años;Esperanza de vida;1985;61,999034
+51 Ceuta;Hombres;De 15 a 19 años;Tasa de mortalidad;1987;0,308981
+51 Ceuta;Hombres;De 15 a 19 años;Tasa de mortalidad;1986;0,911892
+51 Ceuta;Hombres;De 15 a 19 años;Tasa de mortalidad;1985;0,290095
+51 Ceuta;Hombres;De 15 a 19 años;Riesgo de muerte;1987;1,543723
+51 Ceuta;Hombres;De 15 a 19 años;Riesgo de muerte;1986;4,55227
+51 Ceuta;Hombres;De 15 a 19 años;Riesgo de muerte;1985;1,450251
+51 Ceuta;Hombres;De 15 a 19 años;Supervivientes;1987;98.708,054556
+51 Ceuta;Hombres;De 15 a 19 años;Supervivientes;1986;96.570,129095
+51 Ceuta;Hombres;De 15 a 19 años;Supervivientes;1985;97.595,8694
+51 Ceuta;Hombres;De 15 a 19 años;Esperanza de vida;1987;56,187658
+51 Ceuta;Hombres;De 15 a 19 años;Esperanza de vida;1986;56,18967
+51 Ceuta;Hombres;De 15 a 19 años;Esperanza de vida;1985;56,999034
+51 Ceuta;Hombres;De 20 a 24 años;Tasa de mortalidad;1987;1,50396
+51 Ceuta;Hombres;De 20 a 24 años;Tasa de mortalidad;1986;2,408531
+51 Ceuta;Hombres;De 20 a 24 años;Tasa de mortalidad;1985;0,628266
+51 Ceuta;Hombres;De 20 a 24 años;Riesgo de muerte;1987;7,495808
+51 Ceuta;Hombres;De 20 a 24 años;Riesgo de muerte;1986;11,952037
+51 Ceuta;Hombres;De 20 a 24 años;Riesgo de muerte;1985;3,136378
+51 Ceuta;Hombres;De 20 a 24 años;Supervivientes;1987;98.555,676633
+51 Ceuta;Hombres;De 20 a 24 años;Supervivientes;1986;96.130,515811
+51 Ceuta;Hombres;De 20 a 24 años;Supervivientes;1985;97.454,330848
+51 Ceuta;Hombres;De 20 a 24 años;Esperanza de vida;1987;51,270633
+51 Ceuta;Hombres;De 20 a 24 años;Esperanza de vida;1986;51,431683
+51 Ceuta;Hombres;De 20 a 24 años;Esperanza de vida;1985;52,075335
+51 Ceuta;Hombres;De 25 a 29 años;Tasa de mortalidad;1987;2,456863
+51 Ceuta;Hombres;De 25 a 29 años;Tasa de mortalidad;1986;1,081156
+51 Ceuta;Hombres;De 25 a 29 años;Tasa de mortalidad;1985;1,176949
+51 Ceuta;Hombres;De 25 a 29 años;Riesgo de muerte;1987;12,221757
+51 Ceuta;Hombres;De 25 a 29 años;Riesgo de muerte;1986;5,394562
+51 Ceuta;Hombres;De 25 a 29 años;Riesgo de muerte;1985;5,872056
+51 Ceuta;Hombres;De 25 a 29 años;Supervivientes;1987;97.816,922245
+51 Ceuta;Hombres;De 25 a 29 años;Supervivientes;1986;94.981,560308
+51 Ceuta;Hombres;De 25 a 29 años;Supervivientes;1985;97.148,677245
+51 Ceuta;Hombres;De 25 a 29 años;Esperanza de vida;1987;46,636162
+51 Ceuta;Hombres;De 25 a 29 años;Esperanza de vida;1986;47,031429
+51 Ceuta;Hombres;De 25 a 29 años;Esperanza de vida;1985;47,231349
+51 Ceuta;Hombres;De 30 a 34 años;Tasa de mortalidad;1987;1,439439
+51 Ceuta;Hombres;De 30 a 34 años;Tasa de mortalidad;1986;0,487545
+51 Ceuta;Hombres;De 30 a 34 años;Tasa de mortalidad;1985;0,970615
+51 Ceuta;Hombres;De 30 a 34 años;Riesgo de muerte;1987;7,184426
+51 Ceuta;Hombres;De 30 a 34 años;Riesgo de muerte;1986;2,435034
+51 Ceuta;Hombres;De 30 a 34 años;Riesgo de muerte;1985;4,837261
+51 Ceuta;Hombres;De 30 a 34 años;Supervivientes;1987;96.621,427557
+51 Ceuta;Hombres;De 30 a 34 años;Supervivientes;1986;94.469,176419
+51 Ceuta;Hombres;De 30 a 34 años;Supervivientes;1985;96.578,214758
+51 Ceuta;Hombres;De 30 a 34 años;Esperanza de vida;1987;42,177102
+51 Ceuta;Hombres;De 30 a 34 años;Esperanza de vida;1986;42,269834
+51 Ceuta;Hombres;De 30 a 34 años;Esperanza de vida;1985;42,491643
+51 Ceuta;Hombres;De 35 a 39 años;Tasa de mortalidad;1987;0,529484
+51 Ceuta;Hombres;De 35 a 39 años;Tasa de mortalidad;1986;3,37936
+51 Ceuta;Hombres;De 35 a 39 años;Tasa de mortalidad;1985;0,552106
+51 Ceuta;Hombres;De 35 a 39 años;Riesgo de muerte;1987;2,641211
+51 Ceuta;Hombres;De 35 a 39 años;Riesgo de muerte;1986;16,755871
+51 Ceuta;Hombres;De 35 a 39 años;Riesgo de muerte;1985;2,755827
+51 Ceuta;Hombres;De 35 a 39 años;Supervivientes;1987;95.927,258086
+51 Ceuta;Hombres;De 35 a 39 años;Supervivientes;1986;94.239,14078
+51 Ceuta;Hombres;De 35 a 39 años;Supervivientes;1985;96.111,040679
+51 Ceuta;Hombres;De 35 a 39 años;Esperanza de vida;1987;37,455066
+51 Ceuta;Hombres;De 35 a 39 años;Esperanza de vida;1986;37,366346
+51 Ceuta;Hombres;De 35 a 39 años;Esperanza de vida;1985;37,690252
+51 Ceuta;Hombres;De 40 a 44 años;Tasa de mortalidad;1987;3,469646
+51 Ceuta;Hombres;De 40 a 44 años;Tasa de mortalidad;1986;3,577902
+51 Ceuta;Hombres;De 40 a 44 años;Tasa de mortalidad;1985;4,112841
+51 Ceuta;Hombres;De 40 a 44 años;Riesgo de muerte;1987;17,210533
+51 Ceuta;Hombres;De 40 a 44 años;Riesgo de muerte;1986;17,813882
+51 Ceuta;Hombres;De 40 a 44 años;Riesgo de muerte;1985;20,286646
+51 Ceuta;Hombres;De 40 a 44 años;Supervivientes;1987;95.673,893956
+51 Ceuta;Hombres;De 40 a 44 años;Supervivientes;1986;92.660,081938
+51 Ceuta;Hombres;De 40 a 44 años;Supervivientes;1985;95.846,175315
+51 Ceuta;Hombres;De 40 a 44 años;Esperanza de vida;1987;32,552767
+51 Ceuta;Hombres;De 40 a 44 años;Esperanza de vida;1986;32,960328
+51 Ceuta;Hombres;De 40 a 44 años;Esperanza de vida;1985;32,78913
+51 Ceuta;Hombres;De 45 a 49 años;Tasa de mortalidad;1987;3,692885
+51 Ceuta;Hombres;De 45 a 49 años;Tasa de mortalidad;1986;2,844475
+51 Ceuta;Hombres;De 45 a 49 años;Tasa de mortalidad;1985;8,695529
+51 Ceuta;Hombres;De 45 a 49 años;Riesgo de muerte;1987;18,349993
+51 Ceuta;Hombres;De 45 a 49 años;Riesgo de muerte;1986;14,119313
+51 Ceuta;Hombres;De 45 a 49 años;Riesgo de muerte;1985;42,322934
+51 Ceuta;Hombres;De 45 a 49 años;Supervivientes;1987;94.027,295224
+51 Ceuta;Hombres;De 45 a 49 años;Supervivientes;1986;91.009,446147
+51 Ceuta;Hombres;De 45 a 49 años;Supervivientes;1985;93.901,777872
+51 Ceuta;Hombres;De 45 a 49 años;Esperanza de vida;1987;28,07565
+51 Ceuta;Hombres;De 45 a 49 años;Esperanza de vida;1986;28,488964
+51 Ceuta;Hombres;De 45 a 49 años;Esperanza de vida;1985;28,433434
+51 Ceuta;Hombres;De 50 a 54 años;Tasa de mortalidad;1987;7,360124
+51 Ceuta;Hombres;De 50 a 54 años;Tasa de mortalidad;1986;12,043019
+51 Ceuta;Hombres;De 50 a 54 años;Tasa de mortalidad;1985;8,484854
+51 Ceuta;Hombres;De 50 a 54 años;Riesgo de muerte;1987;36,29899
+51 Ceuta;Hombres;De 50 a 54 años;Riesgo de muerte;1986;59,111428
+51 Ceuta;Hombres;De 50 a 54 años;Riesgo de muerte;1985;41,683064
+51 Ceuta;Hombres;De 50 a 54 años;Supervivientes;1987;92.301,894973
+51 Ceuta;Hombres;De 50 a 54 años;Supervivientes;1986;89.724,455321
+51 Ceuta;Hombres;De 50 a 54 años;Supervivientes;1985;89.927,579156
+51 Ceuta;Hombres;De 50 a 54 años;Esperanza de vida;1987;23,53857
+51 Ceuta;Hombres;De 50 a 54 años;Esperanza de vida;1986;23,862113
+51 Ceuta;Hombres;De 50 a 54 años;Esperanza de vida;1985;24,607698
+51 Ceuta;Hombres;De 55 a 59 años;Tasa de mortalidad;1987;15,566603
+51 Ceuta;Hombres;De 55 a 59 años;Tasa de mortalidad;1986;11,999536
+51 Ceuta;Hombres;De 55 a 59 años;Tasa de mortalidad;1985;12,179192
+51 Ceuta;Hombres;De 55 a 59 años;Riesgo de muerte;1987;74,926925
+51 Ceuta;Hombres;De 55 a 59 años;Riesgo de muerte;1986;58,188223
+51 Ceuta;Hombres;De 55 a 59 años;Riesgo de muerte;1985;59,227876
+51 Ceuta;Hombres;De 55 a 59 años;Supervivientes;1987;88.951,429454
+51 Ceuta;Hombres;De 55 a 59 años;Supervivientes;1986;84.420,714654
+51 Ceuta;Hombres;De 55 a 59 años;Supervivientes;1985;86.179,122123
+51 Ceuta;Hombres;De 55 a 59 años;Esperanza de vida;1987;19,307571
+51 Ceuta;Hombres;De 55 a 59 años;Esperanza de vida;1986;20,144528
+51 Ceuta;Hombres;De 55 a 59 años;Esperanza de vida;1985;20,551713
+51 Ceuta;Hombres;De 60 a 64 años;Tasa de mortalidad;1987;22,486127
+51 Ceuta;Hombres;De 60 a 64 años;Tasa de mortalidad;1986;25,210427
+51 Ceuta;Hombres;De 60 a 64 años;Tasa de mortalidad;1985;18,593629
+51 Ceuta;Hombres;De 60 a 64 años;Riesgo de muerte;1987;106,945744
+51 Ceuta;Hombres;De 60 a 64 años;Riesgo de muerte;1986;118,723821
+51 Ceuta;Hombres;De 60 a 64 años;Riesgo de muerte;1985;89,744722
+51 Ceuta;Hombres;De 60 a 64 años;Supervivientes;1987;82.286,572337
+51 Ceuta;Hombres;De 60 a 64 años;Supervivientes;1986;79.508,423273
+51 Ceuta;Hombres;De 60 a 64 años;Supervivientes;1985;81.074,915733
+51 Ceuta;Hombres;De 60 a 64 años;Esperanza de vida;1987;15,668231
+51 Ceuta;Hombres;De 60 a 64 años;Esperanza de vida;1986;16,240317
+51 Ceuta;Hombres;De 60 a 64 años;Esperanza de vida;1985;16,676381
+51 Ceuta;Hombres;De 65 a 69 años;Tasa de mortalidad;1987;41,571017
+51 Ceuta;Hombres;De 65 a 69 años;Tasa de mortalidad;1986;28,59424
+51 Ceuta;Hombres;De 65 a 69 años;Tasa de mortalidad;1985;40,283202
+51 Ceuta;Hombres;De 65 a 69 años;Riesgo de muerte;1987;189,166846
+51 Ceuta;Hombres;De 65 a 69 años;Riesgo de muerte;1986;134,358927
+51 Ceuta;Hombres;De 65 a 69 años;Riesgo de muerte;1985;183,26816
+51 Ceuta;Hombres;De 65 a 69 años;Supervivientes;1987;73.486,373654
+51 Ceuta;Hombres;De 65 a 69 años;Supervivientes;1986;70.068,879483
+51 Ceuta;Hombres;De 65 a 69 años;Supervivientes;1985;73.798,869963
+51 Ceuta;Hombres;De 65 a 69 años;Esperanza de vida;1987;12,218915
+51 Ceuta;Hombres;De 65 a 69 años;Esperanza de vida;1986;13,084438
+51 Ceuta;Hombres;De 65 a 69 años;Esperanza de vida;1985;13,018044
+51 Ceuta;Hombres;De 70 a 74 años;Tasa de mortalidad;1987;79,276435
+51 Ceuta;Hombres;De 70 a 74 años;Tasa de mortalidad;1986;63,247673
+51 Ceuta;Hombres;De 70 a 74 años;Tasa de mortalidad;1985;51,087008
+51 Ceuta;Hombres;De 70 a 74 años;Riesgo de muerte;1987;321,707712
+51 Ceuta;Hombres;De 70 a 74 años;Riesgo de muerte;1986;279,239671
+51 Ceuta;Hombres;De 70 a 74 años;Riesgo de muerte;1985;223,220143
+51 Ceuta;Hombres;De 70 a 74 años;Supervivientes;1987;59.585,188098
+51 Ceuta;Hombres;De 70 a 74 años;Supervivientes;1986;60.654,499987
+51 Ceuta;Hombres;De 70 a 74 años;Supervivientes;1985;60.273,886846
+51 Ceuta;Hombres;De 70 a 74 años;Esperanza de vida;1987;9,457513
+51 Ceuta;Hombres;De 70 a 74 años;Esperanza de vida;1986;9,687187
+51 Ceuta;Hombres;De 70 a 74 años;Esperanza de vida;1985;10,368826
+51 Ceuta;Hombres;De 75 a 79 años;Tasa de mortalidad;1987;81,309
+51 Ceuta;Hombres;De 75 a 79 años;Tasa de mortalidad;1986;91,003845
+51 Ceuta;Hombres;De 75 a 79 años;Tasa de mortalidad;1985;55,072135
+51 Ceuta;Hombres;De 75 a 79 años;Riesgo de muerte;1987;344,975041
+51 Ceuta;Hombres;De 75 a 79 años;Riesgo de muerte;1986;376,15662
+51 Ceuta;Hombres;De 75 a 79 años;Riesgo de muerte;1985;244,726725
+51 Ceuta;Hombres;De 75 a 79 años;Supervivientes;1987;40.416,173583
+51 Ceuta;Hombres;De 75 a 79 años;Supervivientes;1986;43.717,357341
+51 Ceuta;Hombres;De 75 a 79 años;Supervivientes;1985;46.819,541217
+51 Ceuta;Hombres;De 75 a 79 años;Esperanza de vida;1987;7,960378
+51 Ceuta;Hombres;De 75 a 79 años;Esperanza de vida;1986;7,314731
+51 Ceuta;Hombres;De 75 a 79 años;Esperanza de vida;1985;7,723443
+51 Ceuta;Hombres;80 y más años;Tasa de mortalidad;1987;141,713513
+51 Ceuta;Hombres;80 y más años;Tasa de mortalidad;1986;143,594317
+51 Ceuta;Hombres;80 y más años;Tasa de mortalidad;1985;162,724289
+51 Ceuta;Hombres;80 y más años;Riesgo de muerte;1987;1.000
+51 Ceuta;Hombres;80 y más años;Riesgo de muerte;1986;1.000
+51 Ceuta;Hombres;80 y más años;Riesgo de muerte;1985;1.000
+51 Ceuta;Hombres;80 y más años;Supervivientes;1987;26.473,602458
+51 Ceuta;Hombres;80 y más años;Supervivientes;1986;27.272,783981
+51 Ceuta;Hombres;80 y más años;Supervivientes;1985;35.361,548242
+51 Ceuta;Hombres;80 y más años;Esperanza de vida;1987;5,675528
+51 Ceuta;Hombres;80 y más años;Esperanza de vida;1986;5,099543
+51 Ceuta;Hombres;80 y más años;Esperanza de vida;1985;4,342394
+51 Ceuta;Hombres;De 80 a 84 años;Tasa de mortalidad;1987;""
+51 Ceuta;Hombres;De 80 a 84 años;Tasa de mortalidad;1986;""
+51 Ceuta;Hombres;De 80 a 84 años;Tasa de mortalidad;1985;""
+51 Ceuta;Hombres;De 80 a 84 años;Riesgo de muerte;1987;""
+51 Ceuta;Hombres;De 80 a 84 años;Riesgo de muerte;1986;""
+51 Ceuta;Hombres;De 80 a 84 años;Riesgo de muerte;1985;""
+51 Ceuta;Hombres;De 80 a 84 años;Supervivientes;1987;""
+51 Ceuta;Hombres;De 80 a 84 años;Supervivientes;1986;""
+51 Ceuta;Hombres;De 80 a 84 años;Supervivientes;1985;""
+51 Ceuta;Hombres;De 80 a 84 años;Esperanza de vida;1987;""
+51 Ceuta;Hombres;De 80 a 84 años;Esperanza de vida;1986;""
+51 Ceuta;Hombres;De 80 a 84 años;Esperanza de vida;1985;""
+51 Ceuta;Hombres;85 y más años;Tasa de mortalidad;1987;""
+51 Ceuta;Hombres;85 y más años;Tasa de mortalidad;1986;""
+51 Ceuta;Hombres;85 y más años;Tasa de mortalidad;1985;""
+51 Ceuta;Hombres;85 y más años;Riesgo de muerte;1987;""
+51 Ceuta;Hombres;85 y más años;Riesgo de muerte;1986;""
+51 Ceuta;Hombres;85 y más años;Riesgo de muerte;1985;""
+51 Ceuta;Hombres;85 y más años;Supervivientes;1987;""
+51 Ceuta;Hombres;85 y más años;Supervivientes;1986;""
+51 Ceuta;Hombres;85 y más años;Supervivientes;1985;""
+51 Ceuta;Hombres;85 y más años;Esperanza de vida;1987;""
+51 Ceuta;Hombres;85 y más años;Esperanza de vida;1986;""
+51 Ceuta;Hombres;85 y más años;Esperanza de vida;1985;""
+51 Ceuta;Mujeres;0 años;Tasa de mortalidad;1987;7,948004
+51 Ceuta;Mujeres;0 años;Tasa de mortalidad;1986;11,692412
+51 Ceuta;Mujeres;0 años;Tasa de mortalidad;1985;17,121834
+51 Ceuta;Mujeres;0 años;Riesgo de muerte;1987;7,906297
+51 Ceuta;Mujeres;0 años;Riesgo de muerte;1986;11,594973
+51 Ceuta;Mujeres;0 años;Riesgo de muerte;1985;16,888046
+51 Ceuta;Mujeres;0 años;Supervivientes;1987;100.000
+51 Ceuta;Mujeres;0 años;Supervivientes;1986;100.000
+51 Ceuta;Mujeres;0 años;Supervivientes;1985;100.000
+51 Ceuta;Mujeres;0 años;Esperanza de vida;1987;78,766596
+51 Ceuta;Mujeres;0 años;Esperanza de vida;1986;78,287763
+51 Ceuta;Mujeres;0 años;Esperanza de vida;1985;74,117703
+51 Ceuta;Mujeres;De 1 a 4 años;Tasa de mortalidad;1987;0,45615
+51 Ceuta;Mujeres;De 1 a 4 años;Tasa de mortalidad;1986;0
+51 Ceuta;Mujeres;De 1 a 4 años;Tasa de mortalidad;1985;1,369851
+51 Ceuta;Mujeres;De 1 a 4 años;Riesgo de muerte;1987;1,823851
+51 Ceuta;Mujeres;De 1 a 4 años;Riesgo de muerte;1986;0
+51 Ceuta;Mujeres;De 1 a 4 años;Riesgo de muerte;1985;5,460316
+51 Ceuta;Mujeres;De 1 a 4 años;Supervivientes;1987;99.209,370279
+51 Ceuta;Mujeres;De 1 a 4 años;Supervivientes;1986;98.840,502691
+51 Ceuta;Mujeres;De 1 a 4 años;Supervivientes;1985;98.311,195422
+51 Ceuta;Mujeres;De 1 a 4 años;Esperanza de vida;1987;78,391631
+51 Ceuta;Mujeres;De 1 a 4 años;Esperanza de vida;1986;78,202857
+51 Ceuta;Mujeres;De 1 a 4 años;Esperanza de vida;1985;74,387619
+51 Ceuta;Mujeres;De 5 a 9 años;Tasa de mortalidad;1987;0,337504
+51 Ceuta;Mujeres;De 5 a 9 años;Tasa de mortalidad;1986;0
+51 Ceuta;Mujeres;De 5 a 9 años;Tasa de mortalidad;1985;0
+51 Ceuta;Mujeres;De 5 a 9 años;Riesgo de muerte;1987;1,686182
+51 Ceuta;Mujeres;De 5 a 9 años;Riesgo de muerte;1986;0
+51 Ceuta;Mujeres;De 5 a 9 años;Riesgo de muerte;1985;0
+51 Ceuta;Mujeres;De 5 a 9 años;Supervivientes;1987;99.028,427153
+51 Ceuta;Mujeres;De 5 a 9 años;Supervivientes;1986;98.840,502691
+51 Ceuta;Mujeres;De 5 a 9 años;Supervivientes;1985;97.774,385208
+51 Ceuta;Mujeres;De 5 a 9 años;Esperanza de vida;1987;74,5292
+51 Ceuta;Mujeres;De 5 a 9 años;Esperanza de vida;1986;74,202857
+51 Ceuta;Mujeres;De 5 a 9 años;Esperanza de vida;1985;70,78808
+51 Ceuta;Mujeres;De 10 a 14 años;Tasa de mortalidad;1987;0
+51 Ceuta;Mujeres;De 10 a 14 años;Tasa de mortalidad;1986;0,643197
+51 Ceuta;Mujeres;De 10 a 14 años;Tasa de mortalidad;1985;0,322756
+51 Ceuta;Mujeres;De 10 a 14 años;Riesgo de muerte;1987;0
+51 Ceuta;Mujeres;De 10 a 14 años;Riesgo de muerte;1986;3,214201
+51 Ceuta;Mujeres;De 10 a 14 años;Riesgo de muerte;1985;1,611815
+51 Ceuta;Mujeres;De 10 a 14 años;Supervivientes;1987;98.861,447229
+51 Ceuta;Mujeres;De 10 a 14 años;Supervivientes;1986;98.840,502691
+51 Ceuta;Mujeres;De 10 a 14 años;Supervivientes;1985;97.774,385208
+51 Ceuta;Mujeres;De 10 a 14 años;Esperanza de vida;1987;69,650602
+51 Ceuta;Mujeres;De 10 a 14 años;Esperanza de vida;1986;69,202857
+51 Ceuta;Mujeres;De 10 a 14 años;Esperanza de vida;1985;65,78808
+51 Ceuta;Mujeres;De 15 a 19 años;Tasa de mortalidad;1987;0
+51 Ceuta;Mujeres;De 15 a 19 años;Tasa de mortalidad;1986;0,299108
+51 Ceuta;Mujeres;De 15 a 19 años;Tasa de mortalidad;1985;0
+51 Ceuta;Mujeres;De 15 a 19 años;Riesgo de muerte;1987;0
+51 Ceuta;Mujeres;De 15 a 19 años;Riesgo de muerte;1986;1,495452
+51 Ceuta;Mujeres;De 15 a 19 años;Riesgo de muerte;1985;0
+51 Ceuta;Mujeres;De 15 a 19 años;Supervivientes;1987;98.861,447229
+51 Ceuta;Mujeres;De 15 a 19 años;Supervivientes;1986;98.522,809471
+51 Ceuta;Mujeres;De 15 a 19 años;Supervivientes;1985;97.616,79102
+51 Ceuta;Mujeres;De 15 a 19 años;Esperanza de vida;1987;64,650602
+51 Ceuta;Mujeres;De 15 a 19 años;Esperanza de vida;1986;64,412662
+51 Ceuta;Mujeres;De 15 a 19 años;Esperanza de vida;1985;60,892316
+51 Ceuta;Mujeres;De 20 a 24 años;Tasa de mortalidad;1987;0,30539
+51 Ceuta;Mujeres;De 20 a 24 años;Tasa de mortalidad;1986;0
+51 Ceuta;Mujeres;De 20 a 24 años;Tasa de mortalidad;1985;0,677809
+51 Ceuta;Mujeres;De 20 a 24 años;Riesgo de muerte;1987;1,526156
+51 Ceuta;Mujeres;De 20 a 24 años;Riesgo de muerte;1986;0
+51 Ceuta;Mujeres;De 20 a 24 años;Riesgo de muerte;1985;3,387999
+51 Ceuta;Mujeres;De 20 a 24 años;Supervivientes;1987;98.861,447229
+51 Ceuta;Mujeres;De 20 a 24 años;Supervivientes;1986;98.375,473315
+51 Ceuta;Mujeres;De 20 a 24 años;Supervivientes;1985;97.616,79102
+51 Ceuta;Mujeres;De 20 a 24 años;Esperanza de vida;1987;59,650602
+51 Ceuta;Mujeres;De 20 a 24 años;Esperanza de vida;1986;59,501931
+51 Ceuta;Mujeres;De 20 a 24 años;Esperanza de vida;1985;55,892316
+51 Ceuta;Mujeres;De 25 a 29 años;Tasa de mortalidad;1987;0
+51 Ceuta;Mujeres;De 25 a 29 años;Tasa de mortalidad;1986;0,747835
+51 Ceuta;Mujeres;De 25 a 29 años;Tasa de mortalidad;1985;0
+51 Ceuta;Mujeres;De 25 a 29 años;Riesgo de muerte;1987;0
+51 Ceuta;Mujeres;De 25 a 29 años;Riesgo de muerte;1986;3,735754
+51 Ceuta;Mujeres;De 25 a 29 años;Riesgo de muerte;1985;0
+51 Ceuta;Mujeres;De 25 a 29 años;Supervivientes;1987;98.710,569221
+51 Ceuta;Mujeres;De 25 a 29 años;Supervivientes;1986;98.375,473315
+51 Ceuta;Mujeres;De 25 a 29 años;Supervivientes;1985;97.286,065449
+51 Ceuta;Mujeres;De 25 a 29 años;Esperanza de vida;1987;54,736732
+51 Ceuta;Mujeres;De 25 a 29 años;Esperanza de vida;1986;54,501931
+51 Ceuta;Mujeres;De 25 a 29 años;Esperanza de vida;1985;51,066872
+51 Ceuta;Mujeres;De 30 a 34 años;Tasa de mortalidad;1987;0,949144
+51 Ceuta;Mujeres;De 30 a 34 años;Tasa de mortalidad;1986;0,893915
+51 Ceuta;Mujeres;De 30 a 34 años;Tasa de mortalidad;1985;0,526542
+51 Ceuta;Mujeres;De 30 a 34 años;Riesgo de muerte;1987;4,739773
+51 Ceuta;Mujeres;De 30 a 34 años;Riesgo de muerte;1986;4,45505
+51 Ceuta;Mujeres;De 30 a 34 años;Riesgo de muerte;1985;2,631061
+51 Ceuta;Mujeres;De 30 a 34 años;Supervivientes;1987;98.710,569221
+51 Ceuta;Mujeres;De 30 a 34 años;Supervivientes;1986;98.007,966726
+51 Ceuta;Mujeres;De 30 a 34 años;Supervivientes;1985;97.286,065449
+51 Ceuta;Mujeres;De 30 a 34 años;Esperanza de vida;1987;49,736732
+51 Ceuta;Mujeres;De 30 a 34 años;Esperanza de vida;1986;49,692142
+51 Ceuta;Mujeres;De 30 a 34 años;Esperanza de vida;1985;46,066872
+51 Ceuta;Mujeres;De 35 a 39 años;Tasa de mortalidad;1987;0
+51 Ceuta;Mujeres;De 35 a 39 años;Tasa de mortalidad;1986;0
+51 Ceuta;Mujeres;De 35 a 39 años;Tasa de mortalidad;1985;1,044685
+51 Ceuta;Mujeres;De 35 a 39 años;Riesgo de muerte;1987;0
+51 Ceuta;Mujeres;De 35 a 39 años;Riesgo de muerte;1986;0
+51 Ceuta;Mujeres;De 35 a 39 años;Riesgo de muerte;1985;5,214114
+51 Ceuta;Mujeres;De 35 a 39 años;Supervivientes;1987;98.242,703484
+51 Ceuta;Mujeres;De 35 a 39 años;Supervivientes;1986;97.571,336322
+51 Ceuta;Mujeres;De 35 a 39 años;Supervivientes;1985;97.030,099873
+51 Ceuta;Mujeres;De 35 a 39 años;Esperanza de vida;1987;44,95608
+51 Ceuta;Mujeres;De 35 a 39 años;Esperanza de vida;1986;44,908461
+51 Ceuta;Mujeres;De 35 a 39 años;Esperanza de vida;1985;41,178343
+51 Ceuta;Mujeres;De 40 a 44 años;Tasa de mortalidad;1987;0,55778
+51 Ceuta;Mujeres;De 40 a 44 años;Tasa de mortalidad;1986;2,137756
+51 Ceuta;Mujeres;De 40 a 44 años;Tasa de mortalidad;1985;1,113201
+51 Ceuta;Mujeres;De 40 a 44 años;Riesgo de muerte;1987;2,782488
+51 Ceuta;Mujeres;De 40 a 44 años;Riesgo de muerte;1986;10,610905
+51 Ceuta;Mujeres;De 40 a 44 años;Riesgo de muerte;1985;5,556619
+51 Ceuta;Mujeres;De 40 a 44 años;Supervivientes;1987;98.242,703484
+51 Ceuta;Mujeres;De 40 a 44 años;Supervivientes;1986;97.571,336322
+51 Ceuta;Mujeres;De 40 a 44 años;Supervivientes;1985;96.524,173913
+51 Ceuta;Mujeres;De 40 a 44 años;Esperanza de vida;1987;39,95608
+51 Ceuta;Mujeres;De 40 a 44 años;Esperanza de vida;1986;39,908461
+51 Ceuta;Mujeres;De 40 a 44 años;Esperanza de vida;1985;36,37693
+51 Ceuta;Mujeres;De 45 a 49 años;Tasa de mortalidad;1987;1,846416
+51 Ceuta;Mujeres;De 45 a 49 años;Tasa de mortalidad;1986;1,656359
+51 Ceuta;Mujeres;De 45 a 49 años;Tasa de mortalidad;1985;4,200788
+51 Ceuta;Mujeres;De 45 a 49 años;Riesgo de muerte;1987;9,208959
+51 Ceuta;Mujeres;De 45 a 49 años;Riesgo de muerte;1986;8,238818
+51 Ceuta;Mujeres;De 45 a 49 años;Riesgo de muerte;1985;20,807312
+51 Ceuta;Mujeres;De 45 a 49 años;Supervivientes;1987;97.969,344354
+51 Ceuta;Mujeres;De 45 a 49 años;Supervivientes;1986;96.536,016119
+51 Ceuta;Mujeres;De 45 a 49 años;Supervivientes;1985;95.987,825899
+51 Ceuta;Mujeres;De 45 a 49 años;Esperanza de vida;1987;35,065144
+51 Ceuta;Mujeres;De 45 a 49 años;Esperanza de vida;1986;35,319664
+51 Ceuta;Mujeres;De 45 a 49 años;Esperanza de vida;1985;31,560732
+51 Ceuta;Mujeres;De 50 a 54 años;Tasa de mortalidad;1987;4,39873
+51 Ceuta;Mujeres;De 50 a 54 años;Tasa de mortalidad;1986;3,350671
+51 Ceuta;Mujeres;De 50 a 54 años;Tasa de mortalidad;1985;5,475534
+51 Ceuta;Mujeres;De 50 a 54 años;Riesgo de muerte;1987;21,827872
+51 Ceuta;Mujeres;De 50 a 54 años;Riesgo de muerte;1986;16,638199
+51 Ceuta;Mujeres;De 50 a 54 años;Riesgo de muerte;1985;27,002002
+51 Ceuta;Mujeres;De 50 a 54 años;Supervivientes;1987;97.067,148668
+51 Ceuta;Mujeres;De 50 a 54 años;Supervivientes;1986;95.740,673466
+51 Ceuta;Mujeres;De 50 a 54 años;Supervivientes;1985;93.990,577262
+51 Ceuta;Mujeres;De 50 a 54 años;Esperanza de vida;1987;30,357226
+51 Ceuta;Mujeres;De 50 a 54 años;Esperanza de vida;1986;30,597698
+51 Ceuta;Mujeres;De 50 a 54 años;Esperanza de vida;1985;27,172935
+51 Ceuta;Mujeres;De 55 a 59 años;Tasa de mortalidad;1987;5,432614
+51 Ceuta;Mujeres;De 55 a 59 años;Tasa de mortalidad;1986;5,558173
+51 Ceuta;Mujeres;De 55 a 59 años;Tasa de mortalidad;1985;12,833658
+51 Ceuta;Mujeres;De 55 a 59 años;Riesgo de muerte;1987;26,81847
+51 Ceuta;Mujeres;De 55 a 59 años;Riesgo de muerte;1986;27,492505
+51 Ceuta;Mujeres;De 55 a 59 años;Riesgo de muerte;1985;62,329594
+51 Ceuta;Mujeres;De 55 a 59 años;Supervivientes;1987;94.948,379376
+51 Ceuta;Mujeres;De 55 a 59 años;Supervivientes;1986;94.147,721129
+51 Ceuta;Mujeres;De 55 a 59 años;Supervivientes;1985;91.452,643466
+51 Ceuta;Mujeres;De 55 a 59 años;Esperanza de vida;1987;25,9616
+51 Ceuta;Mujeres;De 55 a 59 años;Esperanza de vida;1986;26,065753
+51 Ceuta;Mujeres;De 55 a 59 años;Esperanza de vida;1985;22,858777
+51 Ceuta;Mujeres;De 60 a 64 años;Tasa de mortalidad;1987;6,734226
+51 Ceuta;Mujeres;De 60 a 64 años;Tasa de mortalidad;1986;6,528403
+51 Ceuta;Mujeres;De 60 a 64 años;Tasa de mortalidad;1985;13,322286
+51 Ceuta;Mujeres;De 60 a 64 años;Riesgo de muerte;1987;33,393918
+51 Ceuta;Mujeres;De 60 a 64 años;Riesgo de muerte;1986;32,100445
+51 Ceuta;Mujeres;De 60 a 64 años;Riesgo de muerte;1985;64,577152
+51 Ceuta;Mujeres;De 60 a 64 años;Supervivientes;1987;92.402,009136
+51 Ceuta;Mujeres;De 60 a 64 años;Supervivientes;1986;91.559,36442
+51 Ceuta;Mujeres;De 60 a 64 años;Supervivientes;1985;85.752,437285
+51 Ceuta;Mujeres;De 60 a 64 años;Esperanza de vida;1987;21,60443
+51 Ceuta;Mujeres;De 60 a 64 años;Esperanza de vida;1986;21,716473
+51 Ceuta;Mujeres;De 60 a 64 años;Esperanza de vida;1985;19,198695
+51 Ceuta;Mujeres;De 65 a 69 años;Tasa de mortalidad;1987;13,556759
+51 Ceuta;Mujeres;De 65 a 69 años;Tasa de mortalidad;1986;18,760297
+51 Ceuta;Mujeres;De 65 a 69 años;Tasa de mortalidad;1985;24,869875
+51 Ceuta;Mujeres;De 65 a 69 años;Riesgo de muerte;1987;65,776533
+51 Ceuta;Mujeres;De 65 a 69 años;Riesgo de muerte;1986;89,357017
+51 Ceuta;Mujeres;De 65 a 69 años;Riesgo de muerte;1985;117,436316
+51 Ceuta;Mujeres;De 65 a 69 años;Supervivientes;1987;89.316,343982
+51 Ceuta;Mujeres;De 65 a 69 años;Supervivientes;1986;88.620,268076
+51 Ceuta;Mujeres;De 65 a 69 años;Supervivientes;1985;80.214,78909
+51 Ceuta;Mujeres;De 65 a 69 años;Esperanza de vida;1987;17,22066
+51 Ceuta;Mujeres;De 65 a 69 años;Esperanza de vida;1986;17,356582
+51 Ceuta;Mujeres;De 65 a 69 años;Esperanza de vida;1985;15,342144
+51 Ceuta;Mujeres;De 70 a 74 años;Tasa de mortalidad;1987;16,978817
+51 Ceuta;Mujeres;De 70 a 74 años;Tasa de mortalidad;1986;18,694711
+51 Ceuta;Mujeres;De 70 a 74 años;Tasa de mortalidad;1985;28,082462
+51 Ceuta;Mujeres;De 70 a 74 años;Riesgo de muerte;1987;81,806081
+51 Ceuta;Mujeres;De 70 a 74 años;Riesgo de muerte;1986;89,078203
+51 Ceuta;Mujeres;De 70 a 74 años;Riesgo de muerte;1985;132,567757
+51 Ceuta;Mujeres;De 70 a 74 años;Supervivientes;1987;83.441,424568
+51 Ceuta;Mujeres;De 70 a 74 años;Supervivientes;1986;80.701,425256
+51 Ceuta;Mujeres;De 70 a 74 años;Supervivientes;1985;70.794,659756
+51 Ceuta;Mujeres;De 70 a 74 años;Esperanza de vida;1987;13,239577
+51 Ceuta;Mujeres;De 70 a 74 años;Esperanza de vida;1986;13,829229
+51 Ceuta;Mujeres;De 70 a 74 años;Esperanza de vida;1985;12,033254
+51 Ceuta;Mujeres;De 75 a 79 años;Tasa de mortalidad;1987;41,617639
+51 Ceuta;Mujeres;De 75 a 79 años;Tasa de mortalidad;1986;49,783922
+51 Ceuta;Mujeres;De 75 a 79 años;Tasa de mortalidad;1985;62,308402
+51 Ceuta;Mujeres;De 75 a 79 años;Riesgo de muerte;1987;188,259029
+51 Ceuta;Mujeres;De 75 a 79 años;Riesgo de muerte;1986;219,143326
+51 Ceuta;Mujeres;De 75 a 79 años;Riesgo de muerte;1985;267,910965
+51 Ceuta;Mujeres;De 75 a 79 años;Supervivientes;1987;76.615,40864
+51 Ceuta;Mujeres;De 75 a 79 años;Supervivientes;1986;73.512,687294
+51 Ceuta;Mujeres;De 75 a 79 años;Supervivientes;1985;61.409,57049
+51 Ceuta;Mujeres;De 75 a 79 años;Esperanza de vida;1987;9,171756
+51 Ceuta;Mujeres;De 75 a 79 años;Esperanza de vida;1986;9,950734
+51 Ceuta;Mujeres;De 75 a 79 años;Esperanza de vida;1985;8,430162
+51 Ceuta;Mujeres;80 y más años;Tasa de mortalidad;1987;99,293021
+51 Ceuta;Mujeres;80 y más años;Tasa de mortalidad;1986;133,564823
+51 Ceuta;Mujeres;80 y más años;Tasa de mortalidad;1985;139,963899
+51 Ceuta;Mujeres;80 y más años;Riesgo de muerte;1987;1.000
+51 Ceuta;Mujeres;80 y más años;Riesgo de muerte;1986;1.000
+51 Ceuta;Mujeres;80 y más años;Riesgo de muerte;1985;1.000
+51 Ceuta;Mujeres;80 y más años;Supervivientes;1987;62.191,866239
+51 Ceuta;Mujeres;80 y más años;Supervivientes;1986;57.402,872506
+51 Ceuta;Mujeres;80 y más años;Supervivientes;1985;44.957,27323
+51 Ceuta;Mujeres;80 y más años;Esperanza de vida;1987;5,726232
+51 Ceuta;Mujeres;80 y más años;Esperanza de vida;1986;7,106099
+51 Ceuta;Mujeres;80 y más años;Esperanza de vida;1985;5,641944
+51 Ceuta;Mujeres;De 80 a 84 años;Tasa de mortalidad;1987;""
+51 Ceuta;Mujeres;De 80 a 84 años;Tasa de mortalidad;1986;""
+51 Ceuta;Mujeres;De 80 a 84 años;Tasa de mortalidad;1985;""
+51 Ceuta;Mujeres;De 80 a 84 años;Riesgo de muerte;1987;""
+51 Ceuta;Mujeres;De 80 a 84 años;Riesgo de muerte;1986;""
+51 Ceuta;Mujeres;De 80 a 84 años;Riesgo de muerte;1985;""
+51 Ceuta;Mujeres;De 80 a 84 años;Supervivientes;1987;""
+51 Ceuta;Mujeres;De 80 a 84 años;Supervivientes;1986;""
+51 Ceuta;Mujeres;De 80 a 84 años;Supervivientes;1985;""
+51 Ceuta;Mujeres;De 80 a 84 años;Esperanza de vida;1987;""
+51 Ceuta;Mujeres;De 80 a 84 años;Esperanza de vida;1986;""
+51 Ceuta;Mujeres;De 80 a 84 años;Esperanza de vida;1985;""
+51 Ceuta;Mujeres;85 y más años;Tasa de mortalidad;1987;""
+51 Ceuta;Mujeres;85 y más años;Tasa de mortalidad;1986;""
+51 Ceuta;Mujeres;85 y más años;Tasa de mortalidad;1985;""
+51 Ceuta;Mujeres;85 y más años;Riesgo de muerte;1987;""
+51 Ceuta;Mujeres;85 y más años;Riesgo de muerte;1986;""
+51 Ceuta;Mujeres;85 y más años;Riesgo de muerte;1985;""
+51 Ceuta;Mujeres;85 y más años;Supervivientes;1987;""
+51 Ceuta;Mujeres;85 y más años;Supervivientes;1986;""
+51 Ceuta;Mujeres;85 y más años;Supervivientes;1985;""
+51 Ceuta;Mujeres;85 y más años;Esperanza de vida;1987;""
+51 Ceuta;Mujeres;85 y más años;Esperanza de vida;1986;""
+51 Ceuta;Mujeres;85 y más años;Esperanza de vida;1985;""
