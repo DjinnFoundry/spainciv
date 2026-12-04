@@ -5,8 +5,8 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   the hidden stockpiles of its event chains), jsons/Nations.json (the autonomous communities and cities),
   jsons/Events.json and jsons/GlobalUniques.json (the events of EVENT_FEATURES: the fire season and its aftermath,
   pipeline/build/spain_unciv_fire.py, the fiestas ladder, pipeline/build/spain_unciv_fiestas.py, the drought,
-  pipeline/build/spain_unciv_drought.py, the rules of the royal drove roads, pipeline/build/spain_unciv_canadas.py, and
-  the blackout, pipeline/build/spain_unciv_cortes.py),
+  pipeline/build/spain_unciv_drought.py, the rules of the royal drove roads, pipeline/build/spain_unciv_canadas.py,
+  the blackout, pipeline/build/spain_unciv_cortes.py, and the main Roman roads, pipeline/build/spain_unciv_calzadas.py),
   jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py, the grain silo,
   pipeline/build/spain_unciv_silos.py, the olive mill, pipeline/build/spain_unciv_almazara.py, and the nursery school,
   pipeline/build/spain_unciv_escuela_infantil.py),
@@ -43,6 +43,7 @@ from typing import Callable
 
 from .build import spain_unciv, unciv, game_copy, unciv_events
 from .build import spain_unciv_canadas as canadas
+from .build import spain_unciv_calzadas as calzadas
 from .build import spain_unciv_drought as drought
 from .build import spain_unciv_cortes as cortes
 from .build import spain_unciv_fiestas as fiestas
@@ -87,6 +88,7 @@ UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Un
 # The modules that add events to the mod (pipeline/build/unciv_events.py says what each offers); a new feature with
 # events joins this tuple.
 EVENT_FEATURES = (fire, fiestas, drought, cortes, canadas, raids)
+EVENT_FEATURES += (calzadas,)  # the main Roman roads' gold per connection
 
 LICENSE = """The map in maps/, the nations in jsons/ and the images in Images/ are published under the Creative Commons
 Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Credit: spainciv
@@ -843,6 +845,13 @@ def canadas_fields(summary: dict, lang: str) -> dict:
             "canadas_pct": num(c["land_pct"], None, lang)}
 
 
+def calzadas_fields(summary: dict, lang: str) -> dict:
+    """The main Roman roads' numbers for the page and the README in `lang` (spain_unciv_calzadas)."""
+    c = summary["calzadas"]
+    return {"calzadas_tiles": num(c["tiles"], None, lang), "calzadas_new": num(c["new_tiles"], None, lang),
+            "calzadas_min_km": num(c["min_km"], None, lang), "calzadas_roads_pct": num(c["roads_pct"], None, lang)}
+
+
 def cortes_fields(summary: dict, lang: str) -> dict:
     """The blackout's numbers for the page and the README in `lang` (spain_unciv_cortes), and its table by community
     as rows of cells (`cortes_rows`), the most hours first: TIEPI of the grid's own faults in hours, against Spain's,
@@ -954,6 +963,7 @@ def readme(country: Country, summary: dict) -> str:
     def fires(lang: str) -> dict:
         f = (fire_fields(summary, lang) | aftermath_fields(summary, lang) | fiesta_fields(summary, lang)
              | drought_fields(summary, lang) | canadas_fields(summary, lang) | cortes_fields(summary, lang)
+             | calzadas_fields(summary, lang)
              | raids_fields(summary, lang) | choice_labels(summary, lang))
         del f["fire_examples"], f["drought_ai_rows"]  # the page's tables only
         for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs", "drought_rows", "rogation_rows",
@@ -1019,6 +1029,7 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
     }
     fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
              | silo_fields(s, lang) | nursery_fields(s, lang) | replant_fields(s, lang) | drought_fields(s, lang)
+             | calzadas_fields(s, lang)
              | canadas_fields(s, lang) | cortes_fields(s, lang) | raids_fields(s, lang) | choice_labels(s, lang))
     text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6)),  # the counts' sources; all but the cost
                     "rogation_rows": (0, 1)}

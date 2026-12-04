@@ -19,6 +19,7 @@ from pipeline import countries, play, site
 from pipeline.core.lang import Text, pick
 from pipeline.build import spain_flags, spain_unciv, unciv, unciv_events
 from pipeline.build import spain_unciv_canadas as canadas
+from pipeline.build import spain_unciv_calzadas as calzadas
 from pipeline.build import spain_unciv_caza as caza
 from pipeline.build import spain_unciv_fire as fire
 from pipeline.build import spain_unciv_silos as silos
@@ -381,7 +382,7 @@ class CanadasTest(unittest.TestCase):
         doc = built()
         c = doc["summary"]["canadas"]
         roads = [t for t in doc["map"]["tileList"] if t.get("roadStatus")]
-        self.assertEqual(len(roads), c["tiles"])
+        self.assertEqual(len(roads), c["tiles"] + doc["summary"]["calzadas"]["new_tiles"])  # and the Roman roads'
         self.assertGreater(c["tiles"], 0)
         self.assertLessEqual(c["km"], c["km_all"])
         self.assertGreater(c["longest_stretch"], 0.9 * c["tiles"])  # the pages say nearly all make one network
@@ -417,6 +418,66 @@ class CanadasTest(unittest.TestCase):
         self.assertIn("la mitad de lo normal", readme)
         self.assertIn("half the usual", readme)
         self.assertEqual(play.translations(doc["summary"], "es")[pedia["en"]], pedia["es"])
+
+
+class CalzadasTest(unittest.TestCase):
+    """The main Roman roads in the mod (spain_unciv_calzadas, DECISIONS E673)."""
+
+    def test_the_rule_is_one_unique_from_the_classical_era(self):
+        self.assertEqual(calzadas.global_uniques({}), ["[+1 Gold] from each Trade Route <starting from the [Classical era]>"])
+        self.assertEqual(calzadas.events({}), [])
+        self.assertEqual(calzadas.resources(), [])
+        self.assertIn(calzadas, play.EVENT_FEATURES)
+        self.assertEqual(calzadas.TEXT_KEYS, ("calzadas",))
+
+    def fixture(self):
+        """A 4×3 Unciv grid over a fine grid of Spanish land; tile 0 is a Mountain, tile 2 already has a drove road."""
+        grid = unciv.Grid(25.0, 4, 3, (50.0, 40.0))
+        fine = HexGrid(2.0, 40, 30)
+        world = {"grid": {"radius": 2.0, "cols": 40, "rows": 30}, "owner": [0] * fine.size}
+        tiles = [unciv.Tile(base="Plains", land=[1], national=[1]) for _ in range(grid.width * grid.height)]
+        tiles[0].base = "Mountain"
+        tiles[2].road = True
+        return grid, world, tiles
+
+    def test_roads_only_on_main_roads_with_enough_km_on_tiles_that_fit(self):
+        grid, world, tiles = self.fixture()
+        line = lambda t, half: [[[grid.center(t)[0] - half, grid.center(t)[1]], [grid.center(t)[0] + half, grid.center(t)[1]]]]
+        road = lambda t, half, kind="main": {"name": "A – B", "type": kind, "cert": "conjectured", "bib": None,
+                                             "km": 2 * half, "line": line(t, half)}
+        src = {"roads": [road(0, 4), road(1, 4), road(2, 4), road(3, 2), road(5, 4, "secondary")]}
+        got = calzadas.place(grid, tiles, world, lambda a, b: (a, b), src)
+        self.assertEqual([t for t, tile in enumerate(tiles) if tile.road], [1, 2])  # not the Mountain, 4 km, secondary
+        self.assertEqual((got["tiles"], got["new_tiles"], got["shared"], got["min_km"]), (2, 1, 1, 5))
+        self.assertEqual(got["land_pct"], round(100 * 2 / len(tiles)))
+        self.assertEqual(got["roads_pct"], round(100 * 2 / len(tiles)))
+
+    def test_the_map_the_pedia_and_the_page(self):
+        doc = built()
+        c = doc["summary"]["calzadas"]
+        self.assertGreater(c["tiles"], 0)
+        self.assertEqual(c["tiles"], c["new_tiles"] + c["shared"])
+        self.assertLessEqual(doc["summary"]["canadas"]["land_pct"], c["roads_pct"])
+        self.assertFalse(any("roadStatus" in t for t in unciv.without_mod(doc["map"], doc["bare"])["tileList"]))
+        pedia = c["texts"]["pedia"]
+        for lang, words in (("es", ("convención", "Edad Clásica", "cañadas")), ("en", ("convention", "Classical era", "drove roads"))):
+            for w in words:
+                self.assertIn(w, pedia[lang])
+            self.assertIn("“Itiner-e”", pedia[lang])
+            self.assertFalse(set("«»") & set(pedia[lang]))  # Unciv draws « as colour markup (A185)
+            self.assertNotIn("{", pedia[lang])
+        self.assertIn(pedia["en"], [t["text"] for t in play.global_uniques_json(doc["summary"])["civilopediaText"]])
+        self.assertNotRegex(unciv.kept_numbers(pedia["en"]), r"\{[^}]*\d[^}]*\}")  # numbers outside braces (A185)
+        for lang in ("es", "en"):
+            page = play.page_html(ES, doc["summary"], lang)
+            self.assertNotIn("$calzadas", page)
+            self.assertIn("Itiner-e", page)
+        readme = " ".join(play.readme(ES, doc["summary"]).split())
+        self.assertNotIn("$calzadas", readme)
+        self.assertIn("zenodo.14254118", readme)
+        self.assertEqual(play.translations(doc["summary"], "es")[pedia["en"]], pedia["es"])
+        # no number Unciv would rewrite ("5", "4.0", "1" are left alone), so one entry: the whole text
+        self.assertEqual(unciv.translation_pieces(pedia["en"], pedia["es"]), [(pedia["en"], pedia["es"])])
 
 
 class SpainMapTest(unittest.TestCase):
