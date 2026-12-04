@@ -8,7 +8,8 @@
 // other than its most famous native. It is shuffled once with a fixed seed; day n takes the pool's n-th hex, so no
 // hex repeats until the pool runs out. Rebuilding the data may change the pool, and so the hexes of the days to come;
 // a saved game remembers its hex and starts afresh when today's is another.
-import { t } from "../../i18n.js";
+import { lang, t } from "../../i18n.js";
+import { approx, approxPct } from "../../approx.js";
 import { int, fixed, pct } from "../../format.js";
 import { exactLensValue, formatLensValue } from "../../ui/lenses.js";
 import { historical } from "../timeline/lifespan.js";
@@ -27,6 +28,9 @@ export const MIN_FIRST = 20; // the first clue (area and sea) fits at least this
 export { RIVER_KM }; // the rivers a clue names (shore.js)
 export const STANDOUT = 1.5; // clue 2 says "many centenarians" from this many times Spain's rate (the lens's `national`)
 export const TURNOUT_GAP = 0.1; // clue 2 gives the hex's turnout at the latest general election this far from Spain's
+// Clue 2 says how many times its 1900 residents live on the hex today (lens poblacion_1900) when they are this many times
+// as many, or this many times fewer (A354, E664: a convention).
+export const CENTURY_GAP = 2;
 const SEED = 431; // day 1, the launch day, is Guadix (Granada); re-picked when the pool changed with the readable clues
 
 // mulberry32: a small seeded generator, the same in every browser.
@@ -216,7 +220,8 @@ const COUNTS = ["heritage", "castles", "museums", "bullrings", "beaches", "fiest
 // Every lens the clues read (SOURCES, COUNTS, the facts of the land and the surname): the game loads their values
 // before it starts (app.lensValues), as some keep them in a file of their own (DECISIONS A178). A test reads the clues
 // of many days through a map that records the lenses asked for, so a clue on a new lens cannot miss this list.
-const FACTS = ["languages", "peoples", "crops", "livestock_main", "density", "income", "centenarians", "participacion"];
+const FACTS = ["languages", "peoples", "crops", "livestock_main", "density", "income", "centenarians", "participacion",
+  "poblacion_1900"];
 export const LENS_IDS = Object.freeze([...new Set([...SOURCES.flatMap((s) => (s.lens ? [s.lens] : [])), ...COUNTS, ...FACTS,
   "apellido_frecuente"])]);
 const ISLANDS = { PM: "med", GC: "atl", TF: "atl", CE: "africa", ML: "africa" }; // provinces off the mainland
@@ -387,6 +392,17 @@ function turnoutFact(lens, cell) {
     (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * v, true);
 }
 
+// «Desde 1900» (A354): the residents of today against those of 1900 (lens poblacion_1900) where they are CENTURY_GAP
+// times as many or more, or as many times fewer, with one rounded figure (approx.js); a number, so it does not narrow
+// the map (`num`).
+function centuryFact(lens, cell) {
+  const v = lens?.values?.[cell];
+  if (v == null || (v < CENTURY_GAP && v > 1 / CENTURY_GAP)) return null;
+  const l = lang().slice(0, 2);
+  return fact(t("game.f.century"), v >= CENTURY_GAP ? t("game.v.centuryMore", { x: approx(v, l) }) : t("game.v.centuryLess", { x: approxPct(v, l) }),
+    (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * v, true);
+}
+
 // The most characteristic surname of the hex's province (lens `apellido_frecuente`: `distinctive` has one per province,
 // in the order of world.json's states): a fact about the whole province, as its dish is. Left out when it is the
 // answer's municipality or province (BAENA, CARMONA). Not passed through g.mask, on purpose (E289): the label says it is
@@ -448,8 +464,8 @@ export const CLUES = [
     ];
   }],
   // The land and who lives there: relief, a great river, the language, the people of antiquity, the main crop, the
-  // main livestock of its comarca, how many, how well off and, where they stand out, how many centenarians and how
-  // many voted.
+  // main livestock of its comarca, how many, how well off and, where they stand out, how many centenarians, how
+  // many voted and how many more or fewer live there than in 1900.
   ["people", (g, cell, own) => {
     const { w } = g, r = g.river(cell);
     const river = (c) => { const x = g.river(c); return x && `${x.name}|${x.by}`; };
@@ -465,6 +481,7 @@ export const CLUES = [
       lensFact(g.lenses.get("income"), cell),
       centenariansFact(g.lenses.get("centenarians"), cell),
       turnoutFact(g.lenses.get("participacion"), cell),
+      centuryFact(g.lenses.get("poblacion_1900"), cell),
     ];
   }],
   // Its most distinctive named thing and what the heritage lenses count there (only what there is).

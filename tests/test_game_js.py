@@ -393,6 +393,27 @@ class CluesTest(unittest.TestCase):
             self.assertLess(got["guadixRate"], 1.5 * got["national"])
             self.assertTrue(got["everyOver"], lang)
 
+    def test_since_1900_is_a_number_in_clue_2_beyond_the_gap(self):
+        for lang in ("es", "en"):
+            got = run("""
+                const { t } = await import('./web/js/i18n.js');
+                const L = lenses.get('poblacion_1900'), label = t('game.f.century');
+                const fact = (c) => P.buildClues(g, c)[1].facts.find((f) => f.label === label) || null;
+                const gap = (c) => L.values[c] != null && (L.values[c] >= P.CENTURY_GAP || L.values[c] <= 1 / P.CENTURY_GAP);
+                const more = pool.find((c) => L.values[c] >= 2.85 && L.values[c] < 2.95);
+                const fewer = pool.find((c) => L.values[c] > 0.3 && L.values[c] < 0.4);
+                const cells = w.raw.owner.flatMap((o, c) => (o >= 0 && L.values[c] != null ? [c] : []));
+                out({ more: fact(more), fewer: fact(fewer), everyGap: pool.every((c) => !!fact(c) === gap(c)),
+                      share: cells.filter(gap).length / cells.length });
+            """, lang)
+            self.assertTrue(got["more"]["num"] and got["fewer"]["num"], lang)  # numbers: they do not narrow the map
+            self.assertEqual(got["more"]["value"], "Hoy vive aquí casi tres veces la gente de 1900" if lang == "es"
+                             else "Today almost three times as many people live here as in 1900")
+            self.assertRegex(got["fewer"]["value"], r"^Hoy vive aquí (casi el|más del|el|cerca del) [34]\d % de la gente de 1900$"
+                             if lang == "es" else r"^Today (almost |over |about )?[34]\d% of the people of 1900 live here$")
+            self.assertTrue(got["everyGap"], lang)
+            self.assertAlmostEqual(got["share"], 0.596, delta=0.01)  # E664: 59.6 % of the land hexes have the clue
+
     def test_clue_2_names_the_crop_on_the_map_and_fits_the_hexes_of_that_crop(self):
         for lang, label in (("es", "Cultivo en el mapa"), ("en", "Crop on the map")):  # the modelled split (E153)
             got = run("""
