@@ -13,19 +13,21 @@ from pipeline.core.paths import ROOT
 DATA = ROOT / "sites" / "es" / "data"
 NAMES = {"24010": "La Bañeza", "03065": "Elx/Elche", "01051": "Agurain/Salvatierra", "08165": "La Pobla de Claramunt",
          "12033": "Cabanes", "17030": "Cabanes", "40107": "Labajos", "46109": "Cheste", "50034": "Ariza",
-         "28079": "Madrid", "24199": "Valencia de Don Juan", "08138": "Navàs"}
+         "28079": "Madrid", "24199": "Valencia de Don Juan", "08138": "Navàs", "14020": "Conquista",
+         "06132": "Torrehermosa", "17079": "Girona", "45097": "Mejorada", "01023": "Elvillar/Bilar"}
 CELLS = {code: k for k, code in enumerate(sorted(NAMES))}
 
 
 def carta(fecha, ident, rank, place, kind="sucesion"):
-    return {"fecha": fecha, "id": ident, "rank": rank, "place": place, "kind": kind, "grandeza": False}
+    return {"fecha": fecha, "id": ident, "rank": rank, "place": place, "kind": kind}
 
 
-def src(cartas):
-    return {"cartas": cartas, "suppressed": [["conde", "Labajos"], ["marques", "Somosierra"]],
+def src(cartas, cancellations=()):
+    return {"cartas": cartas, "cancellations": list(cancellations),
+            "suppressed": [["conde", "Labajos"], ["marques", "Somosierra"]],
             "window": {"from": "1960-09-01", "to": "2026-12-03"},
             "totals": {"orders": len(cartas), "parsed": len(cartas), "overrides": 0},
-            "left_out": {"cancel": 1, "correction": 2, "rehabilitation": 3, "solicitud": 4, "grandeza": 0, "other": 0}}
+            "left_out": {"cancel": 1, "correction": 2, "rehabilitation": 3, "solicitud": 4, "dignidad": 5, "other": 6}}
 
 
 CARTAS = [
@@ -64,16 +66,72 @@ class MatchTest(unittest.TestCase):
         self.assertEqual(self.match("Cabanes"), ["12033", "17030"])
         self.assertEqual(self.match("Villaverde de Madrid"), [])
         self.assertEqual(self.match("las Lagunas"), [])
-        self.assertEqual(self.match("las Navas"), [])  # without the article, accents count: Navàs is another town
         self.assertEqual(self.match("Navàs"), ["08138"])
         self.assertEqual(self.match("NAVAS"), ["08138"])  # the whole name, accents out
+
+    def test_a_place_with_an_article_needs_a_name_with_it(self):
+        self.assertEqual(self.match("la Conquista"), [])  # the Marquesado de la Conquista is not Conquista (Córdoba)
+        self.assertEqual(self.match("Conquista"), ["14020"])
+        self.assertEqual(self.match("las Navas"), [])  # not Navàs
+        self.assertEqual(self.match("la Mejorada"), [])
+        self.assertEqual(self.match("el Cheste"), [])
+
+    def test_spaces_and_hyphens_do_not_count(self):
+        self.assertEqual(self.match("Torre Hermosa"), ["06132"])
+        self.assertEqual(self.match("Torre-Hermosa"), ["06132"])
+        self.assertEqual(self.match("el Villar"), [])  # the article stays a word: not Elvillar
+
+    def test_former_spanish_forms_do_not_match(self):
+        self.assertEqual(self.match("Gerona"), [])  # INE writes Girona only
+        self.assertEqual(self.match("Girona"), ["17079"])
 
     def test_fold_and_dignity(self):
         self.assertEqual(T.fold("L'Alcora"), "l alcora")
         self.assertEqual(T.fold("Bétera-Ñora"), "betera ñora")
-        self.assertEqual(T.dignity("conde", "el Real"), {"es": "Condado del Real", "en": "County of El Real"})
+        self.assertEqual(T.dignity("conde", "el Real"), {"es": "Condado del Real", "en": "Countship of el Real"})
+        self.assertEqual(T.dignity("conde", "el Real", municipal=True)["en"], "Countship of El Real")
         self.assertEqual(T.dignity("marques", "Ariza"), {"es": "Marquesado de Ariza", "en": "Marquessate of Ariza"})
         self.assertEqual(T.slug("Condado de las Lagunas"), "condado-de-las-lagunas")
+
+
+class TitleKeyTest(unittest.TestCase):
+    def test_article_spacing_and_misprints_make_one_title(self):
+        key = T.title_key
+        self.assertEqual(key("conde", "el Valle"), key("conde", "Valle"))
+        self.assertEqual(key("duque", "Castro Terreño"), key("duque", "Castroterreño"))
+        self.assertEqual(key("marques", "Campo Florido"), key("marques", "Campoflorido"))
+        self.assertEqual(key("baron", "Alcahali y San Juan de Mosquera"), key("baron", "Alcalalí y San Juan de Mosquera"))
+        self.assertEqual(key("conde", "Cavanillas de los Torneros de Enriquez"),
+                         key("conde", "Canillas de los Torneros de Enríquez"))
+        self.assertNotEqual(key("conde", "Valle"), key("marques", "Valle"))  # another rank, another title
+
+    def test_the_distinct_pairs_stay_two(self):
+        # Mejorada and la Mejorada interleave (1968, 1993, 2003), each held by its own family: two titles.
+        self.assertNotEqual(T.title_key("conde", "Mejorada"), T.title_key("conde", "la Mejorada"))
+        self.assertNotEqual(T.title_key("marques", "Arcos"), T.title_key("marques", "los Arcos"))
+        self.assertNotEqual(T.title_key("marques", "Torre Blanca"), T.title_key("marques", "Torreblanca"))
+        self.assertEqual(T.title_key("marques", "Torre-Blanca"), T.title_key("marques", "Torre Blanca"))
+
+    def test_the_lists_hold_folded_places(self):
+        for rank, place in [*T.TYPOS, *T.DISTINCT]:
+            self.assertIn(rank, T.RANK_INDEX)
+            self.assertEqual(T.fold(place), place)
+        for (rank, wrong), right in T.TYPOS.items():
+            self.assertEqual(T.fold(right), right)
+            self.assertNotIn((rank, right), T.TYPOS)
+
+    def test_the_mejorada_pair_on_the_map(self):
+        cartas = [carta("1968-01-01", "BOE-A-1968-1", "conde", "Mejorada"), carta("1993-01-01", "BOE-A-1993-1", "conde",
+                  "la Mejorada"), carta("2003-01-01", "BOE-A-2003-9", "conde", "Mejorada"),
+                  carta("1998-01-01", "BOE-A-1998-1", "conde", "Valle"), carta("2020-01-01", "BOE-A-2020-1", "conde",
+                  "el Valle")]
+        body = T.titulos(src(cartas), NAMES, CELLS)
+        self.assertEqual([(t["place"], len(t["cartas"])) for t in body["titles"]], [("Mejorada", 2)])
+        self.assertEqual(body["totals"]["titles"], 3)  # Mejorada, la Mejorada and one Condado del Valle
+        typo = [carta("1969-01-01", "BOE-A-1969-1", "vizconde", "Villarrubio"),
+                carta("1981-01-01", "BOE-A-1981-1", "vizconde", "Viliarrubio")]
+        body = T.titulos(src(typo), {**NAMES, "16999": "Villarrubio"}, {**CELLS, "16999": 99})
+        self.assertEqual([(t["name"]["es"], len(t["cartas"])) for t in body["titles"]], [("Vizcondado de Villarrubio", 2)])
 
 
 class BuildTest(unittest.TestCase):
@@ -95,6 +153,7 @@ class BuildTest(unittest.TestCase):
         t = self.body["totals"]
         self.assertEqual((t["titles"], t["placed"], t["ambiguous"], t["no_place"], t["suppressed"]), (11, 7, 1, 2, 1))
         self.assertEqual((t["corrections"], t["solicitudes"], t["rehabilitations"], t["cancellations"]), (2, 4, 3, 1))
+        self.assertEqual((t["dignities"], t["other"]), (5, 6))
         self.assertEqual(sum(self.body["per_year"].values()), len(CARTAS))
         self.assertEqual(self.body["per_year"]["1970"], 2)
         self.assertEqual(list(self.body["per_year"])[:2], ["1960", "1961"])
@@ -109,6 +168,17 @@ class BuildTest(unittest.TestCase):
         self.assertEqual((iv["n"], iv["median"]), (4, 25.0))
         self.assertLess(iv["q1"], iv["median"])
         self.assertLess(iv["median"], iv["q3"])
+        self.assertEqual(iv["titles"], 2)
+
+    def test_a_reissue_is_no_gap(self):
+        # Ariza's 2019 carta by court ruling, and Cheste's 2000 one eight months after an order cancelled a carta of
+        # that title: both gaps out, leaving Ariza's 17.1 years.
+        ruled = [c if c["id"] != "BOE-A-2019-1" else {**c, "kind": "sentencia"} for c in CARTAS]
+        cancel = [{"fecha": "1999-05-01", "id": "BOE-A-1999-1", "rank": "conde", "place": "Cheste"}]
+        iv = T.titulos(src(ruled, cancel), NAMES, CELLS)["interval"]
+        self.assertEqual((iv["n"], iv["titles"]), (1, 1))
+        late = [{**cancel[0], "fecha": "1998-12-01"}]  # thirteen months before: a gap again
+        self.assertEqual(T.titulos(src(ruled, late), NAMES, CELLS)["interval"]["n"], 2)
 
 
 class CheckTest(unittest.TestCase):
@@ -136,6 +206,20 @@ class CheckTest(unittest.TestCase):
         self.assertIn("FAIL", [lvl for lvl, _ in out])
         out = self.run_check(lambda doc: doc["ambiguous"].append({"name": "doña Ana Pérez", "munis": []}))
         self.assertIn("FAIL", [lvl for lvl, _ in out])
+
+    def test_two_titles_of_one_rank_on_one_municipality_fail(self):
+        def twice(doc):
+            doc["titles"].append({**doc["titles"][0], "place": doc["titles"][0]["place"] + " Hermosa",
+                                  "slug": "otro"})
+        out = self.run_check(twice)
+        self.assertTrue([m for lvl, m in out if lvl == "FAIL" and "two titles of one rank" in m], out)
+
+    def test_an_article_on_a_municipality_without_it_fails(self):
+        def article(doc):
+            x = next(x for x in doc["titles"] if x["place"] == "Cheste")
+            x["place"] = "la Cheste"
+        out = self.run_check(article)
+        self.assertTrue([m for lvl, m in out if lvl == "FAIL" and "article" in m], out)
 
     def test_the_place_of_a_municipality_with_don_passes(self):
         def don(doc):
