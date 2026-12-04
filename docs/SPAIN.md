@@ -647,35 +647,46 @@ columns adds up to the stage's km (E526); fountains from `osm_fuentes`; heat by 
 
 ## Daily game: «Una vida»
 
-The game panel's «Una vida» / "A life" tab (`#juego=vida`, only where the site has `vida.json`) tells a life drawn
+The game panel's «Una vida» tab, labelled «Vida» / "Life" so that seven tabs fit (`#juego=vida`, only where the site has `vida.json`), tells a life drawn
 from INE's rates. The player picks a province (in the list or with a click on the map, which highlights it), a birth
 year from 1975 to 2025 and a sex, or leaves the sex to the draw, which uses the province's sex ratio at birth that year
 (table 1522). «Contar una vida» shows the first step, «Siguiente» the next, «Toda la vida» the rest, «Otra vida» draws
 again and «Compartir» copies a short text with a link (`#juego=vida&vida=49-1985-f-2025-<seed>`) that opens the same
-life.
+life. While a life's files load, the buttons wait with a loading line; a link that arrives while another tab is open
+opens when «Una vida» does.
 
-The steps are birth, name, first marriage, each child and death. Each person reads, at each age, the rates of the year
-they reach it, for their province and sex (the cohort diagonal); after 2025, the last year INE has, the 2025 rates stand
-in, and the first step that uses them says so (DECISIONS E665). The marriage and death ages come from INE's
+The steps are birth, name, first marriage, each child and death, told in time order: a first child born before the
+wedding comes first. Each person reads, at each age, the rates of the year they reach it, for their province and sex
+(the cohort diagonal); after 2025, the last year INE has, the 2025 rates stand in. Every figure that reads them says
+so: the cohort's own figures in their sentence («con las tasas de cada año (las de 2025 desde 2026)») and fold, and the
+first step dated after 2025 unless an earlier one already said it (DECISIONS E665). The marriage and death ages come from INE's
 first-marriage rates by age (1469) and the provincial mortality tables (27152, 27155) by inverse-CDF draws; children
 come from the fertility rates by birth order (1466), with one shared draw so they arrive in order, the fourth order
-counting the fourth and later births, and never after death (E666). A man takes the rates of the women born in his
+counting the fourth and later births, so the chance of a fourth child comes out higher than the real one (the fold gives
+that year's fourth-or-later and third-order children per woman to show by how much), and never after death (E666). A man takes the rates of the women born in his
 province the same year, because INE publishes no fathers' rates by province; the step says so. A life that ends
 before 15 has no marriage or children step. The name is one of the ten most frequent among people of that sex born in the province in that
-decade who live in Spain (`nombres_decadas.json`), weighted by how many carry it (E667).
+period (a decade, or 2020-2024) who live in Spain (`nombres_decadas.json`), weighted by how many carry it, so each comes up
+more often than in real life; the fold says what share of the group those ten cover. It is written in title case (INE
+writes names in capitals, without accents). The periods stop at people born in 2024, and a life born in 2025 gets a line
+saying there is no name (E667).
 
-Each main sentence carries at most one rounded figure: life expectancy at birth that year, the share with that name,
+Each step shows an INE figure for its year or the cohort's figure computed from INE's rates. Each main sentence carries
+at most one rounded figure: life expectancy at birth that year, the share with that name,
 the mean age at first marriage or at maternity that year (1464, 1581), the share of the cohort who would never marry or
 have no children, the cohort's mean lifetime. The fold under each step has the exact figures, the probabilities with and
 without mortality, the tables and their links (A357). The life ends with a thin bar from birth to death with a tick for
-the marriage and each child, and a line saying what is left out: studies, work and moves, divorce and widowhood (E667).
+the marriage and each child and a key for them, and a line saying what is left out: studies, work, moves, divorce,
+widowhood and second marriages (E667).
 The tab feeds no clue of the hex game, no advisor and no Unciv page.
 
 The checks: `ine_vida`'s `process` requires every province, sex, year and age and that the age rates add up to INE's
 own indexes (1463, 1478) within 0.006; `fetch` refuses a CSV that does not end with a line break (a 27155 download came
 back cut short once, F285). `tests/test_vida_js.py` holds 20,000 draws to the cohort's own figures, a cohort born in
-2025 to INE's 2025 indexes and life expectancy for every province, and every sentence of 500 lives to the game's copy
-rules.
+2025 to INE's 2025 indexes and life expectancy for every province, every sentence of 500 lives to the game's copy
+rules, the steps of 9,000 lives to time order and every life to saying when it reads 2025's rates.
+`tests/test_game_js.py` drives the tab through `index.js`: a shared link, a bad or older code, the remembered choice, a
+slow load for an old choice that must change nothing, and a link that arrives under another tab.
 
 ## Daily game: logbook
 
