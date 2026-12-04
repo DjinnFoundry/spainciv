@@ -541,8 +541,9 @@ def vote_options(result: dict, lists: list[dict], list_of: dict[str, int], parti
     or OPTION_PROVINCE of a province's (residents in Spain: the municipal rows), most voted nationally first, heads of
     one party row joined (1977's independents); then, for each of VIEWS in turn, each of its blocs with votes
     (bloques.csv, E611) in its order; then «Otros», every other head. [{key: party clave | "<view prefix>:<id>" |
-    OTHERS, kind, heads, share of Spain's valid vote}] (`list`: the head of a list option; `bloc` and `view`: a bloc's
-    id and view). A head kept without a partidos.csv row fails the build."""
+    OTHERS, kind, heads, share of Spain's valid vote}] (`list` and `blocs`: the head of a list option and the key of
+    its bloc in each view, {view: key}, without the views where it has none; `bloc` and `view`: a bloc's id and view).
+    A head kept without a partidos.csv row fails the build."""
     head = lambda c: head_of(c, lists, list_of)
     nat, prov, valid = Counter(), defaultdict(Counter), Counter()
     for code, m in result["municipalities"].items():
@@ -564,7 +565,9 @@ def vote_options(result: dict, lists: list[dict], list_of: dict[str, int], parti
         if key in by_key:
             by_key[key]["heads"].append(h)
         else:
-            by_key[key] = {"key": key, "kind": "list", "list": h, "heads": [h]}
+            blocs = {view: f"{prefix}:{b}" for view, prefix, _ in VIEWS
+                     if (b := bloc_of_head(h, view, lists, parties, bloc_of)) != NO_BLOC}
+            by_key[key] = {"key": key, "kind": "list", "list": h, "blocs": blocs, "heads": [h]}
             out.append(by_key[key])
     for view, prefix, ids in VIEWS:
         blocs = defaultdict(list)
@@ -740,8 +743,8 @@ def build_doc(infoelectoral: dict, events: list[dict], counties: list[str], weig
     """Every election on the hexes: {categories (party rows that lead some hex), elections: [{id, date, official, file,
     last_modified, lists, national, coverage, note, base, options, bloc_votes, winner, turnout, fragmentation, top,
     shares}]} with `winner` indexing the categories (then the tie), `top` and the list options the election's `lists`,
-    `shares` one per-cell array per option. `sections`: {mesas: infoelectoral_mesas, cells: section_cells} (E594). `parties` and
-    `blocs` come together (a test's own table) or not at all (partidos.csv and bloques.csv)."""
+    `shares` one per-cell array per option. `sections`: {mesas: infoelectoral_mesas, cells: section_cells} (E594).
+    `parties` and `blocs` come together (a test's own table) or not at all (partidos.csv and bloques.csv)."""
     if parties is None:
         parties = load_parties()
         blocs = load_blocs(parties)
@@ -824,11 +827,14 @@ FAMILY_TEXT = {
                   "of that European family included."),
     "centro": tr("Partidos de familia liberal, también los nacionalistas y regionalistas de esa familia europea.",
                  "Parties of the liberal family, nationalists and regionalists of that European family included."),
-    "sin": tr("Nacionalistas y regionalistas sin eurodiputados en un grupo del Parlamento Europeo, sin partido europeo "
-              "y sin familia en ParlGov.",
-              "Nationalists and regionalists with no MEPs in a European Parliament group, no European party and no "
-              "family in ParlGov."),
+    "sin": tr("Nacionalistas y regionalistas sin eurodiputados en un grupo del Parlamento Europeo que dé familia y "
+              "sin familia de izquierda, derecha o centro en ParlGov (o con «special issue»).",
+              "Nationalists and regionalists with no MEPs in a European Parliament group that gives a family, and no "
+              "left, right or centre family in ParlGov (or 'special issue')."),
 }
+# The option picker's short names for the familia view's blocs: its group already says the view (E612).
+FAMILY_SHORT = {**{b: BLOC_NAMES[b] for b in ("izquierda", "derecha", "centro")},
+                "sin": tr("Sin familia europea", "No European family")}
 OTHERS_NAME = tr("Otras candidaturas", "Other lists")
 BLOC_RULE = "https://github.com/DjinnFoundry/spainciv/blob/main/pipeline/sources/es/data/bloques.csv"
 BLOC_NOTE = tr("Los bloques son una clasificación de este mapa, con una regla para todos los partidos: primero, los de "
@@ -840,20 +846,20 @@ BLOC_NOTE = tr("Los bloques son una clasificación de este mapa, con una regla p
                "There is another view, in which the nationalist and regionalist parties go with their European "
                "family.")
 FAMILY_NOTE = tr("Los bloques son una clasificación de este mapa. En esta vista, cada partido nacionalista o regionalista "
-                 "va con su familia europea: el grupo del Parlamento Europeo de sus eurodiputados o el partido europeo "
-                 "del que es miembro; si no tiene, la familia que le da ParlGov. Los que no tienen ninguna van juntos "
+                 "va con su familia europea: el grupo del Parlamento Europeo de sus eurodiputados; si no tiene, la "
+                 "familia que le da ParlGov. Los que no tienen ninguna van juntos "
                  "en «Nacionalistas y regionalistas sin familia europea». Los demás partidos están en el mismo bloque "
                  "que en la otra vista.",
                  "The blocs are this map's classification. In this view each nationalist or regionalist party goes "
-                 "with its European family: the European Parliament group of its MEPs or the European party it is a "
-                 "member of; failing that, the family ParlGov gives it. Those with none go together in «Nationalists "
+                 "with its European family: the European Parliament group of its MEPs; failing that, the family "
+                 "ParlGov gives it. Those with none go together in «Nationalists "
                  "and regionalists without a European family». The other parties are in the same bloc as in the "
                  "other view.")
 # The views of the blocs (E611, E612): their names and notes, and the names and descriptions of their blocs.
 VIEW_TEXT = {"territorial": {"name": tr("Nacionalistas aparte", "Nationalists apart"), "note": BLOC_NOTE,
-                             "blocs": BLOC_NAMES, "texts": BLOC_TEXT},
+                             "blocs": BLOC_NAMES, "short": BLOC_NAMES, "texts": BLOC_TEXT},
              "familia": {"name": tr("Por familia europea", "By European family"), "note": FAMILY_NOTE,
-                         "blocs": FAMILY_NAMES, "texts": FAMILY_TEXT}}
+                         "blocs": FAMILY_NAMES, "short": FAMILY_SHORT, "texts": FAMILY_TEXT}}
 HEX_NOTE = tr(
     " Las generales de julio de 2023 van por sección censal: el Ministerio publica cada mesa, y cada sección del INE "
     "reparte los votos y el censo de las suyas entre los hexágonos que cubre, según su superficie. Las demás van por "
@@ -1058,7 +1064,8 @@ def make(infoelectoral: dict, events: list[dict], world: dict, weights: list, na
                     "views": [{"id": view, "name": VIEW_TEXT[view]["name"], "note": VIEW_TEXT[view]["note"]}
                               for view, _, _ in VIEWS],
                     "blocs": [{"id": b, "key": f"{prefix}:{b}", "view": view, "name": VIEW_TEXT[view]["blocs"][b],
-                               "description": VIEW_TEXT[view]["texts"][b]} for view, prefix, ids in VIEWS for b in ids],
+                               "short": VIEW_TEXT[view]["short"][b], "description": VIEW_TEXT[view]["texts"][b]}
+                              for view, prefix, ids in VIEWS for b in ids],
                     "others": OTHERS_NAME},
            "elections": [{**{k: e[k] for k in meta_keys}, "kind": "congreso"} for e in elections]}
     doc["elections"][-1]["top"] = pack_top(elections[-1]["top"], land)
@@ -1229,9 +1236,9 @@ def check_votes(web_dir: Path, doc: dict, lens_by: dict, land: list[int], n: int
     its file, one land-cells array per option with shares in 0–1000 ‰ exactly where the election has a result; an
     option's shares never exceed the valid vote once added up (the lists alone, or the blocs of one view alone, sum to
     at most 1000 ‰, rounding aside); the two views of the blocs split the same votes (E613): their sums in a hex differ
-    by rounding at most, and `bloc_votes` has the same votes in both (a NOTE gives them); the lens carries the latest election's first option; an election placed by section adds
-    the section votes and those spread by population up to its municipalities' votes, and every municipality's sections
-    add up to the municipal file (`off` empty). Problems are returned; NOTEs go to `out`."""
+    by rounding at most, and `bloc_votes` has the same votes in both (a NOTE gives them); the lens carries the latest
+    election's first option; an election placed by section adds the section votes and those spread by population up to
+    its municipalities' votes, and every municipality's sections add up to the municipal file (`off` empty). Problems are returned; NOTEs go to `out`."""
     bad = []
     lens = lens_by.get(VOTE_ID)
     voto = doc.get("voto")

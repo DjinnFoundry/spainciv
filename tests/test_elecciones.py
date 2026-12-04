@@ -512,6 +512,13 @@ class VoteShareTest(unittest.TestCase):
         b, a, c = round(500 / 1010, 4), round(400 / 1010, 4), round(100 / 1010, 4)
         self.assertEqual([o["share"] for o in opts], [b, a, c, b, a, c, b, a, c, 0])
         self.assertEqual(made["doc"]["elections"][-1]["bloc_votes"], {"territorial": 1000, "familia": 1000})
+        # A list says its bloc in each view, so the panel can show where it goes when the view changes (E612).
+        self.assertEqual([o["blocs"] for o in opts[:3]],
+                         [{"territorial": "bloc:izquierda", "familia": "familia:izquierda"},
+                          {"territorial": "bloc:derecha", "familia": "familia:derecha"},
+                          {"territorial": "bloc:territorial", "familia": "familia:centro"}])
+        lost = BuildTest().made(blocs={view: {**b, "C": E.NO_BLOC} for view, b in BLOCS.items()})
+        self.assertEqual(lost["doc"]["elections"][-1]["options"][2]["blocs"], {})
 
     def test_the_familia_view_names_and_colours_its_blocs(self):
         made = BuildTest().made()
@@ -522,6 +529,9 @@ class VoteShareTest(unittest.TestCase):
         names = {b["key"]: b["name"] for b in voto["blocs"]}
         self.assertEqual(names["familia:centro"]["es"], "Centro (por familia europea)")
         self.assertEqual(names["familia:sin"]["es"], "Nacionalistas y regionalistas sin familia europea")
+        short = {b["key"]: b["short"]["es"] for b in voto["blocs"]}
+        self.assertEqual((short["familia:centro"], short["familia:sin"], short["bloc:territorial"]),
+                         ("Centro", "Sin familia europea", "Nacionalistas y regionalistas"))
         self.assertEqual(made["styles"]["familia:centro"]["color"], E.BLOC_COLORS["centro"])
         self.assertEqual(made["styles"]["bloc:territorial"]["color"], E.BLOC_COLORS["territorial"])
         self.assertEqual(E.option_name({"kind": "bloc", "view": "familia", "bloc": "izquierda"}, [], []),
@@ -616,7 +626,8 @@ class VoteShareTest(unittest.TestCase):
         blocs = E.load_blocs(parties)
         t, f = blocs["territorial"], blocs["familia"]
         expected = {"ERC": "izquierda", "EH Bildu": "izquierda", "BNG": "izquierda", "PNV": "centro", "CiU": "centro",
-                    "CC": "centro", "HB": "sin", "JxCAT-JUNTS": "derecha", "U.P.N.": "derecha", "PRC": "sin"}
+                    "CC": "centro", "HB": "sin", "JxCAT-JUNTS": "derecha", "U.P.N.": "derecha", "PRC": "sin",
+                    "CHA": "sin", "NC-bc": "sin", "PAR": "izquierda"}
         self.assertEqual({k: f[k] for k in expected}, expected)
         self.assertEqual({k: t[k] for k in expected}, dict.fromkeys(expected, "territorial"))
         self.assertEqual((t["PACMA"], f["PACMA"]), (E.NO_BLOC, E.NO_BLOC))
@@ -624,12 +635,37 @@ class VoteShareTest(unittest.TestCase):
         self.assertEqual({k for k, b in t.items() if b != f[k]}, {k for k, b in t.items() if b == "territorial"})
 
     def test_every_family_source_is_one_the_rule_cites(self):
+        """E611: EP MEP records, the EFA list and ParlGov decide; Wikipedia only documents a party's history (a rename,
+        a joint list), so a row never rests on it alone."""
         rows = family_rows()
         self.assertEqual(len(rows), sum(b == "territorial" for b in E.load_blocs(E.load_parties())["territorial"].values()))
         for r in rows:
-            for url in r["fuente_familia"].split(";"):
+            urls = r["fuente_familia"].split(";")
+            for url in urls:
                 with self.subTest(clave=r["clave"], url=url):
-                    self.assertTrue(url.startswith(FAMILY_SOURCES), url)
+                    self.assertTrue(url.startswith(FAMILY_SOURCES + (WIKIPEDIA,)), url)
+            with self.subTest(clave=r["clave"]):
+                self.assertTrue(any(u.startswith(FAMILY_SOURCES) for u in urls), urls)
+
+    def test_the_mep_claims_hold_in_the_ep_table(self):
+        """eurodiputados_pe.csv (pipeline/sources/es/tools/eurodiputados_pe.py) is the EP's records of Spain's MEPs:
+        every MEP a row cites is in it, and a row that says no MEP was elected under its name has no `partido` label
+        equal to its clave there."""
+        import csv
+        with open(MEP_TABLE, encoding="utf-8") as f:
+            meps = list(csv.DictReader(l for l in f if not l.startswith("#")))
+        ids = {m["eurodiputado"] for m in meps}
+        labels = {m["etiqueta"].casefold() for m in meps if m["tipo"] == "partido"}
+        self.assertGreater(len(ids), 300)
+        for r in family_rows():
+            with self.subTest(clave=r["clave"]):
+                cited = [u[len(EP_MEP) + 1:].split("?")[0] for u in r["fuente_familia"].split(";")
+                         if u.startswith(EP_MEP + "/")]
+                self.assertLessEqual(set(cited), ids)
+                if "ningún eurodiputado con sus siglas" in r["criterio_familia"] and r["clave"] not in LABEL_CLASHES:
+                    self.assertNotIn(r["clave"].casefold(), labels)
+        # The clashes are other parties' labels: Coalición por Europa (CEU) is CiU's 2009 and 2014 list.
+        self.assertEqual({m["eurodiputado"] for m in meps if m["etiqueta"] in LABEL_CLASHES}, {"97203", "111018"})
 
     def test_the_decisions_annex_is_the_table(self):
         """DECISIONS.md's annex to E611 is bloques.csv's territorial rows, one source of truth: a row changed in one
@@ -700,6 +736,11 @@ EP_MEP = "https://data.europarl.europa.eu/api/v2/meps"
 EFA = "https://efaparty.eu/who-we-are/members"
 PARLGOV = "https://doi.org/10.7910/DVN/2VZ5ZC"
 FAMILY_SOURCES = (EP_MEP, EFA, PARLGOV)
+WIKIPEDIA = "https://es.wikipedia.org/wiki/"
+MEP_TABLE = E.DATA / "eurodiputados_pe.csv"
+# Claves of bloques.csv that are some other party's label in the EP's records: CEU, Partido Ceuta Unida here, is the
+# Coalición por Europa there.
+LABEL_CLASHES = {"CEU"}
 
 
 def family_rows():
@@ -715,6 +756,8 @@ def annex_row(r):
             return f"[PE, eurodiputados de España]({url})"
         if url.startswith(EP_MEP + "/"):
             return f"[PE {url[len(EP_MEP) + 1:].split('?')[0]}]({url})"
+        if url.startswith(WIKIPEDIA):
+            return f"[Wikipedia]({url})"
         return f"[{'EFA' if url == EFA else 'ParlGov'}]({url})"
     links = ", ".join(link(u) for u in r["fuente_familia"].split(";"))
     return f"| {r['clave']} | {r['familia']} | {r['criterio_familia']} | {links} |"
