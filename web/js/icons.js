@@ -1025,6 +1025,17 @@ const RAW = {
       D('M16.8 13.4v3.4l2.4 1.6', 1.4),
     ],
   },
+  'l-primary-care': {
+    bg: '#3a5a6a',
+    paths: [
+      // a stethoscope: the two ear tips, the tubes joining below them and the chest piece at the end of its tube
+      T(circle(6, 3, 1.4) + circle(16, 3, 1.4)),
+      S('M6 4.4V8a5 5 0 0 0 10 0V4.4', 2.2),
+      S('M11 13v2.6a4 4 0 0 0 8 0v-1.2', 1.6),
+      F(circle(19, 12, 2.8)),
+      D(circle(19, 12, 1.1)),
+    ],
+  },
   'l-surgery-wait': {
     bg: '#3a5a6a',
     paths: [
