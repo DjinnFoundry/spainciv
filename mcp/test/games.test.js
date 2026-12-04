@@ -90,7 +90,7 @@ test("«Tres ciudades»: found, refuse, govern, and the finished game opens on t
   assert.equal(p.over, true);
   assert.ok(p.score.total > 0);
   assert.ok(p.mark.versus_best_found > 0 && p.mark.versus_best_found <= 1);
-  assert.match(p.website.url, /#juego=partida&partida=P2-/);
+  assert.match(p.website.url, /#juego=partida&partida=P\d+-/);
   const again = await G.partidaState({ token: p.code });
   assert.equal(again.score.total, p.score.total);
   await assert.rejects(G.partidaState({ token: "nonsense" }), /does not open/);

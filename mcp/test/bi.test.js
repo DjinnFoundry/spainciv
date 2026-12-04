@@ -49,6 +49,8 @@ test("how each lens adds up", async () => {
   assert.equal(lensMethod(L.get("age")), "resident_mean");
   assert.equal(lensMethod(L.get("livestock")), "hex_mean");
   assert.equal(lensMethod(L.get("repoblacion")), "own_level");
+  assert.equal(lensMethod(L.get("casas_vacias")), "dwelling_mean");
+  assert.equal(lensMethod(L.get("poblacion_1900")), "resident_ratio");
 });
 
 // The check on every method: Spain put together from the hexes lands on the figure the website publishes, for every
@@ -86,7 +88,7 @@ test("describe_dataset finds the level the source gives", async () => {
   const d = await bi.describeDataset("density");
   assert.equal(d.spain_published.value, 98.4);
   assert.ok(d.note === undefined || typeof d.note === "string");
-  await assert.rejects(bi.describeDataset("casas_vacias"), /no dataset «casas_vacias»/);
+  await assert.rejects(bi.describeDataset("no_such_lens"), /no dataset «no_such_lens»/);
 });
 
 test("Spain's aggregates match the figures the site publishes", async () => {

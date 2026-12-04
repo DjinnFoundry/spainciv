@@ -23,6 +23,11 @@ const OWN_LEVEL = new Set(["repoblacion", "fragmentacion"]);
 // Residents now over residents in 1900: a place's figure is Σ residents ÷ Σ (residents ÷ ratio), the residents'
 // harmonic mean, not the plain weighted mean (which leans to the hexes that grew most).
 const RESIDENT_RATIOS = new Set(["poblacion_1900"]);
+// Shares of dwellings (INE's empty and seldom-used homes): weighted by dwellings, which the map does not carry. A hex's
+// dwellings are estimated as its residents over the share that is lived in, 1 − empty − seldom used: weighted by
+// residents, Spain came out at 12.2 % and 11.3 % against the published 14.4 % and 13.0 %; this way, at 13.6 % and 12.0 %
+// (what is left is the size of households, smaller where homes stand empty).
+const DWELLING_SHARES = ["casas_vacias", "casas_semanas"];
 
 export const METHODS = Object.freeze({
   value: "the value of the hex itself",
@@ -31,6 +36,7 @@ export const METHODS = Object.freeze({
   land_density: "the place's residents over its land: each hex's land area is its residents over its density (a full hex where nobody lives), as Spain's published figure is worked out",
   hex_mean: "the plain mean of the hexes with a value: every hex has the same area, so it is the mean over the land",
   resident_mean: "the mean of the hexes' values weighted by their residents (INE Padrón 1 January 2025 shared among the hexes as the population lens shares it); hexes without residents do not count",
+  dwelling_mean: "the mean of the hexes' values weighted by their dwellings, estimated as each hex's residents over the share of its dwellings that is lived in (1 − empty − seldom used, INE Census 2021)",
   resident_ratio: "the place's residents over its residents then: Σ residents ÷ Σ (residents ÷ the hex's ratio)",
   own_level: "a figure that does not add up over places (a ratio of totals the map does not carry, or an index of the whole): given at its own level only, as the most common figure of its hexes; above it the value is null and Spain's figure is the published one",
   distribution: "the share of residents and of hexes in each category; the value is the category with the most residents",
@@ -47,6 +53,7 @@ export function lensMethod(l) {
   if (LAND_MEANS.has(l.id)) return "hex_mean";
   if (OWN_LEVEL.has(l.id)) return "own_level";
   if (RESIDENT_RATIOS.has(l.id)) return "resident_ratio";
+  if (DWELLING_SHARES.includes(l.id)) return "dwelling_mean";
   return "resident_mean";
 }
 
@@ -96,7 +103,7 @@ async function catalogue(site) {
 
 /** A dataset's entry for an answer: what it is, where it comes from and what the web says to keep in mind. */
 function card(ds, full = false) {
-  const { lens, kind, values, ...rest } = ds;
+  const { lens, kind, values, weights, ...rest } = ds;
   const out = { ...rest, method_text: METHODS[ds.method] };
   if (!full) { delete out.description; delete out.also_sources; delete out.categories; }
   for (const k of Object.keys(out)) if (out[k] == null) delete out[k];
@@ -115,6 +122,13 @@ export function createBI(site) {
     .then(([i, c]) => { idx = i; cat = c; return { idx, cat }; })
     .catch((err) => { loading = null; throw err; }));
   const natives = new Map();
+  let dwellingWeights = null;
+  /** Each hex's dwellings, up to a constant: its residents over the share lived in (DWELLING_SHARES). */
+  const dwellings = () => (dwellingWeights ||= site.lensValues(DWELLING_SHARES).then(([empty, seldom]) =>
+    idx.people.map((w, i) => {
+      const lived = 1 - (empty[i] ?? 0) - (seldom[i] ?? 0);
+      return w > 0 && lived > 0.05 ? w / lived : 0;
+    })).catch((err) => { dwellingWeights = null; throw err; }));
 
   async function get(id) {
     const { cat } = await ready();
@@ -126,6 +140,7 @@ export function createBI(site) {
     if (ds.kind === "lens" && !ds.values) {
       [ds.values] = await site.lensValues([id]);
       ds.native_level = nativeLevel(ds);
+      if (ds.method === "dwelling_mean") ds.weights = await dwellings();
     }
     return ds;
   }
@@ -184,12 +199,12 @@ export function createBI(site) {
     const v = ds.values, people = idx.people;
     if (p.level === "hex") return { value: v[p.cells[0]] ?? null, n: v[p.cells[0]] == null ? 0 : 1, of: 1 };
     if (p.level === "municipality") return { value: v[p.main_cell] ?? null, n: v[p.main_cell] == null ? 0 : 1, of: 1 };
-    const xs = [], ws = [];
+    const xs = [], ws = [], weight = ds.weights || people;
     let covered = 0, total = 0;
     for (const i of p.cells) {
       total += people[i] || 0;
       if (v[i] == null) continue;
-      xs.push(v[i]); ws.push(people[i] || 0); covered += people[i] || 0;
+      xs.push(v[i]); ws.push(weight[i] || 0); covered += people[i] || 0;
     }
     const base = { n: xs.length, of: p.cells.length, residents_share: total ? S.round(covered / total, 3) : null };
     if (!xs.length) return { value: null, ...base };
@@ -200,7 +215,7 @@ export function createBI(site) {
       xs.forEach((x, k) => { area += ws[k] > 0 && x > 0 ? ws[k] / x : idx.hexKm2; });
       return { value: area ? S.sum(ws) / area : null, ...base };
     }
-    if (ds.method === "resident_mean") return { value: S.weightedMean(xs, ws), ...base };
+    if (ds.method === "resident_mean" || ds.method === "dwelling_mean") return { value: S.weightedMean(xs, ws), ...base };
     if (ds.method === "resident_ratio") {
       let now = 0, then = 0;
       xs.forEach((x, k) => { if (ws[k] > 0 && x > 0) { now += ws[k]; then += ws[k] / x; } });
