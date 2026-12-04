@@ -309,6 +309,12 @@ export function initLensDock(opts) {
     opts.onPick(lens);
   }
 
+  // The note's `see_also` button (seeAlsoHtml): one listener for every legend render.
+  legend.onclick = (e) => {
+    const b = e.target.closest?.("[data-see]");
+    if (b) pick(b.dataset.see);
+  };
+
   quick.onclick = (e) => {
     const b = e.target.closest("button[data-id]");
     if (b) pick(b.dataset.id, false);
@@ -384,7 +390,11 @@ export function initLensDock(opts) {
   const catCounts = (l) => cached(`cat:${l.id}`, l, () => categoryCounts(l, w.raw.owner));
   // A lens's `author_note`: a line from the map's author, shown only in the full legend (DECISIONS A184).
   const authorNoteHtml = (l) => (l.author_note ? `<div class="lg-note lg-author">${esc(l.author_note)}</div>` : "");
-  const noteHtml = (l) => (l.note ? `<div class="lg-note">${esc(l.note)}</div>` : "") + authorNoteHtml(l);
+  // A lens with `see_also` ({lens, label}, set by an extension) ends its note with a button to that lens (the annual
+  // tourists per resident to «Turistas del mes», A379).
+  const seeAlsoHtml = (l) => (l.see_also && byId.has(l.see_also.lens)
+    ? `<div class="lg-see"><button type="button" class="lg-fly-btn" data-see="${esc(l.see_also.lens)}">${esc(l.see_also.label)}</button></div>` : "");
+  const noteHtml = (l) => (l.note ? `<div class="lg-note">${esc(l.note)}</div>` : "") + seeAlsoHtml(l) + authorNoteHtml(l);
   // A lens with `fly_to` (indices into its names) lists those names under its swatches; a click brings the hexes
   // labelled with one into view (a zone hidden under a city banner, the longevity zones of Madrid and Barcelona).
   const flyHtml = (l) => (l.fly_to?.length && l.names && l.labels ? `<div class="lg-fly"><span>${t("core.lens.flyTo")}</span>
