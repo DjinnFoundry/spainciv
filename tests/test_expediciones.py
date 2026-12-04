@@ -25,8 +25,9 @@ NEVER = ("crime", "crime_type", "foreign_born", "religious_weddings", "participa
          "affiliates", "registered_unemployment", "municipal_debt", "debt_years", "oldest_old", "centenarians", "lynx", "bear",
          "wolf", "imperial_eagle", "bearded_vulture", "caza_conejo", "caza_corzo", "caza_jabali", "huelgas",
          "empleo_publico", "patentes",
-         # the top of the empty homes is the no-contract signature of Galicia (Cuntis 77 % empty, 2 % low use): a card
-         # would state an artefact of the source as a fact (E694)
+         # INE counts a dwelling on a communal contract as empty and the Observatorio Vasco de la Vivienda (2023) calls
+         # the Lugo and Ourense rates anomalous: the maximum may be an artefact of the source, and a card would state it
+         # as a fact (E694)
          "casas_vacias")
 
 

@@ -59,7 +59,7 @@ export default {
   "expedicion.say.vias_pecuarias.max": "In {place}, the drove roads add up to {fig} kilometres, more than in any other hex {of}.",
   "expedicion.say.despensa.max": "In {place}, households take home {fig} kilos of fish and seafood per person a year, the highest figure {of}.",
   "expedicion.say.despensa.min": "In {place}, households take home {fig} kilos of fish and seafood per person a year, the lowest figure {of}.",
-  "expedicion.say.casas_semanas.max": "In {place}, {fig} of homes used only a few weeks' worth of electricity a year, the highest share {of}.",
+  "expedicion.say.casas_semanas.max": "In {place}, {fig} of homes used as little electricity as a home lived in for less than a quarter of the year, the highest share {of}.",
   "expedicion.say.escuela_infantil.max": "In {place}, {fig} of children aged 0 to 2 attend a nursery school, the highest share {of}.",
   "expedicion.place.hex": "the hex of {muni} ({prov})",
   "expedicion.place.hexes": "the hexes of {munis}",
