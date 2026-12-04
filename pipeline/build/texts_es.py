@@ -1183,6 +1183,21 @@ SOURCES = {
         "used_for": ["Lente de cortes de luz", "Consejero de energía: cortes de luz",
                      "Mod de Unciv: el evento del apagón"],
     },
+    "sica_ruido": {
+        "title": "Mapas estratégicos de ruido, 4.ª fase: isófonas de noche (Lnight) y personas expuestas (MITECO, SICA)",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (Sistema de Información sobre "
+        "Contaminación Acústica, SICA), con los mapas de cada administración competente: ayuntamientos, comunidades, "
+        "diputaciones, el Ministerio de Transportes, Adif y los operadores ferroviarios",
+        "license": "Información del sector público, reutilizable citando la fuente (Ley 37/2007, RD 1495/2011 art. 7; "
+        "aviso legal del MITECO), publicada según la Ley 37/2003 del Ruido, el RD 1513/2005 y la Ley 27/2006. Solo se "
+        "publican las partes de cada hexágono y las cifras oficiales, nunca las isófonas. El MITECO no avala este mapa",
+        "description": "Los mapas estratégicos de ruido de la 4.ª fase que España entregó a la Comisión Europea (GeoPackage "
+        "del esquema DF4_8 de la Agencia Europea de Medio Ambiente): las isófonas de noche en tramos de 5 dB de cada "
+        "aglomeración, gran carretera, gran vía de tren y gran aeropuerto con mapa, y la cifra oficial de personas que "
+        "viven en cada tramo, por aglomeración y por tramo, línea o aeropuerto. Más las listas de SICA de las unidades y "
+        "de las administraciones que informan de cada tipo de mapa.",
+        "used_for": ["Lente y panel del ruido de noche"],
+    },
     "miteco_masas_subterraneas": {
         "title": "Estado de las masas de agua subterránea, planes hidrológicos 2022-2027 (shapefile y tabla WISE)",
         "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (Dirección General del Agua)",

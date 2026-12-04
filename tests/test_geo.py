@@ -129,6 +129,20 @@ class Epsg3035Test(unittest.TestCase):
         self.assertAlmostEqual(e, 4321000.0, places=6)
         self.assertAlmostEqual(n, 3210000.0, places=6)
 
+    def test_inverse_guidance_note_example(self):
+        lon, lat = LambertAzimuthalEllipsoid().inverse(3962799.45, 2999718.85)
+        self.assertAlmostEqual(lon, 5.0, delta=1e-7)  # the example's centimetres are about 1e-7 degrees
+        self.assertAlmostEqual(lat, 50.0, delta=1e-7)
+        for got, want in zip(LambertAzimuthalEllipsoid().inverse(4321000.0, 3210000.0), (10.0, 52.0)):
+            self.assertAlmostEqual(got, want, places=12)
+
+    def test_inverse_round_trip_under_a_millimetre(self):
+        p = LambertAzimuthalEllipsoid()
+        for lon, lat in ((-3.7038, 40.4168), (2.1734, 41.3851), (-15.4134, 28.1235), (-18.0, 27.7), (4.3, 39.9)):
+            x, y = p(lon, lat)
+            x2, y2 = p(*p.inverse(x, y))
+            self.assertLess(math.hypot(x2 - x, y2 - y), 0.001, (lon, lat))
+
 
 class InsetTest(unittest.TestCase):
     def setUp(self):

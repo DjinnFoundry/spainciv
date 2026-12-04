@@ -13,6 +13,7 @@ import clima from "./en/clima.js";
 import embalses from "./en/embalses.js";
 import escasez from "./en/escasez.js";
 import cortes from "./en/cortes.js";
+import ruido from "./en/ruido.js";
 import aire from "./en/aire.js";
 import chimeneas from "./en/chimeneas.js";
 import covid from "./en/covid.js";
@@ -71,4 +72,4 @@ import agosto from "./en/agosto.js";
 import oficios from "./en/oficios.js";
 import vida from "./en/vida.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...ahora, ...clima, ...embalses, ...escasez, ...cortes, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...unDia, ...avisos, ...calor, ...mudarte, ...apellidos, ...nombres, ...chimeneas, ...tuberias, ...canadas, ...calzadas, ...play, ...railHistory, ...batallas, ...titulos, ...incendios, ...rutas, ...trenCoche, ...idaVuelta, ...playa, ...rci, ...cien, ...hermanados, ...cazador, ...choques, ...welcome, ...paraguas, ...partida, ...silos, ...aguas, ...vuelta, ...huelgas, ...patentes, ...sismo, ...edificado, ...empleoPublico, ...camino, ...bodas, ...turistas, ...recetario, ...rango, ...agosto, ...vida, ...parque, ...oficios };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...ahora, ...clima, ...embalses, ...escasez, ...cortes, ...ruido, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...unDia, ...avisos, ...calor, ...mudarte, ...apellidos, ...nombres, ...chimeneas, ...tuberias, ...canadas, ...calzadas, ...play, ...railHistory, ...batallas, ...titulos, ...incendios, ...rutas, ...trenCoche, ...idaVuelta, ...playa, ...rci, ...cien, ...hermanados, ...cazador, ...choques, ...welcome, ...paraguas, ...partida, ...silos, ...aguas, ...vuelta, ...huelgas, ...patentes, ...sismo, ...edificado, ...empleoPublico, ...camino, ...bodas, ...turistas, ...recetario, ...rango, ...agosto, ...vida, ...parque, ...oficios };

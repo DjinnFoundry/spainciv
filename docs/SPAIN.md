@@ -138,6 +138,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `miteco_escasez` | MITECO, Observatorio Nacional de la Sequía: the Annex 3 tables of the eight November drought and scarcity reports 2019-2026 and of the June 2026 one (scenario by cell colour, read by hand with `tools/escasez_pdf.py`), and the Dirección General del Agua's scarcity-unit polygons (ArcGIS Online `ESCASEZ_UT_corr`, served by EMGRISA) | Public-sector information, citing the source and date (Ley 37/2007); the polygons' item states no licence and is reused as the AGE's public-sector information, citing MITECO and EMGRISA (F159) | Water scarcity lens; Land advisor; What's new; Unciv drought |
 | `inpro_rogativas` | INPRO, the International Pro pluvia Rogation database (Domínguez-Castro et al., of the Universidad de Zaragoza, the CSIC and other centres; *Scientific Data* 8, 186, 2021, doi 10.1038/s41597-021-00952-5): `INPROdataset_FDC.csv` from figshare (article 14054246 v1), 3,536 dated rogations for rain 1333-1949 with place and coordinates, Windows-1252, pinned by SHA256 | Dataset CC0; paper CC BY 4.0 | The Unciv drought's rogation: its Civilopedia line, the play page and the README count the 2,824 records at 79 places that fall in Spain (DECISIONS A228, A229, E528, E529, F214) |
 | `miteco_calidad_zonal` | MITECO, Subdirección General de Energía Eléctrica, GECOS public data (the CEL application the Ministry's page links moved there): one page a year of `ConsultaIndicesAgregados` by province (TIEPI and NIEPI by zone and cause, 2003-2021) and Spain's two files of `DescargaDatosIndices` | Public-sector information offered for free download under the reuse initiative, citing the source (Ley 37/2007, RD 1495/2011 art. 7; MITECO legal notice); MITECO does not endorse the map | Power cuts lens; Energy advisor; Unciv blackout |
+| `sica_ruido` | MITECO, SICA: the 4th-round strategic noise maps Spain delivered to the European Commission (EEA DF4_8 GeoPackages; https://sicaweb.miteco.gob.es/datos-geoespaciales/4a-fase/), 130 files of 133, pinned in `data/sica_ruido_4f.csv`, kept as the Lnight contour and exposure tables only; plus SICA's API lists of units and institutions | Reuse citing the source (Ley 37/2007, RD 1495/2011 art. 7; MITECO legal notice); maps by each competent authority under Ley 37/2003 and Ley 27/2006; only hex shares and official counts are published, never the contours; MITECO does not endorse the map | Night noise lens and panel |
 | `mivau_valor_tasado` | Ministerio de Vivienda, appraised value of free-market housing per m² (CSV VDP006_01), latest quarter with all 52 provinces | Public-sector information, citing the source | Home value lens, by province |
 | `simo_aceite` | MAPA, «Informe final de la situación de mercado del sector del aceite de oliva», campaign 2024/25 (Excel, closed 7 May 2026): SIMO, the census of olive oil installations run by MAPA through AICA. Mills (and those that declared), tonnes of oil made and bottlers by province or SIMO group («TODAS», «OTRAS»), Spain's balance. URL and campaign pinned (`CAMPAIGN`) | The file's notice: reuse in part or whole without express authorisation, citing the source | «Del olivo a la botella» lens, Commerce advisor (olive oil section and two voices), the Unciv olive mill's Civilopedia (DECISIONS A156, E425-E428, F161) |
 | `aeat_comercio_exterior_territorial` | AEAT, foreign trade statistics: the twelve monthly territorial files in euros (cents), chapters 01-24, October 2024 to September 2025 (fixed width, header checked; 2024 final, 2025 provisional). Olive oil (NC 1509) and, apart, pomace oil (NC 1510) shipped abroad, EU included, by province of origin: where the goods were obtained, made or processed or, failing that, where they were sold or shipped from (the AEAT's foreign trade methodology note; for the EU, Intrastat, BOE-A-2022-1361, 4.1.2.3). DataComex is not used: its province data needs a login | AEAT reuse conditions: any purpose, citing the source and its last update, without changing its meaning | «Del olivo a la botella» lens and the Commerce advisor (F161) |
@@ -1408,6 +1409,39 @@ group (DECISIONS A370, A371, E680-E682, F290).
 
 `check` holds Madrid to 30 twinnings or more, France to first place and the total between 1,000 and 3,000: thresholds
 that live edits do not trip.
+## Night noise
+
+The «Ruido de noche» / "Night noise" lens (hazards, after the bathing waters; `#lens=ruido`) paints the share of each
+hex where the 4th-round strategic noise maps give 55 dB or more at night (Lnight, 23 to 7 h): Spain's quality target
+for existing homes (RD 1367/2007, annex II, table A). The WHO's guideline values are lower (Lnight 45 dB for roads, 44
+for rail, 40 for aircraft; Environmental Noise Guidelines for the European Region, 2018), but the maps start at 50 dB.
+Every map is sampled on one 50 m lattice in EPSG:3035, so where a city's road map, the State's motorway and an airport
+overlap a point counts once; the legend's steps (0, under 1 %, 1-5, 5-10, 10-20, 20 % or more) are a convention. A
+hex no map reaches has no value, and the panel lists where there is none: agglomerations SICA expects for the round
+without a delivery, road and rail authorities without a file, and municipalities of 100,000 residents or more in the
+2021 Padrón (the year the maps show) that agglomeration maps reach for less than 2 km², with those that passed 100,000
+later apart. The tooltip and the panel give each map's official count of people at
+55 dB or more (people whose most exposed facade gets that much), one per sentence and never summed (DECISIONS A397,
+A398, E707-E709, F299). Getafe and Torrejón de Ardoz report people in hundreds, as the directive's annex VI asks;
+`PEOPLE_IN_HUNDREDS` multiplies them by 100, and `check` holds every agglomeration's bands to its Padrón so another file
+in hundreds fails. Units named one way in the contours and another in the figures are joined by `unit_key` and
+`UNIT_ALIASES`.
+
+Each author writes the DF4_8 schema its own way: table prefixes, lower case, band names such as `LnightThan70` or
+`Ln5559`, UTM coordinates (one file declares EPSG:3035 and writes UTM 28N), decimal commas. `sica_ruido` reads the
+spellings it knows and fails on any other, so a new delivery cannot be half read. SICA updates the page; a file it
+adds or drops is a NOTE in `check --country es`. To take it in, add it to `pipeline/sources/es/data/sica_ruido_4f.csv`
+and run
+
+    UV_FROZEN=1 uv run python -m pipeline fetch sica_ruido --country es
+    UV_FROZEN=1 uv run python -m pipeline process sica_ruido --country es
+    UV_FROZEN=1 uv run python -m pipeline build --country es
+
+The 5th round is due in 2027: change `PHASE`, `DUE_YEAR` and `PAGE_URL` in `sica_ruido.py`, rebuild the pinned list, then
+`fetch sica_ruido --country es --force`, `process` and `build`. The raw files live in `data/raw/sica_ruido/` (2.8 GB;
+`data/raw` points at the datasets folder). They are not mirrored yet; to copy them to the klaus-mini datasets volume:
+
+    rsync -a ~/src/ai/datasets/spainciv/sica_ruido/ klaus-mini:/Volumes/AI/datasets/spainciv/sica_ruido/
 
 ## Publishing
 

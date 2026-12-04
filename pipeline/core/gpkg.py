@@ -58,11 +58,19 @@ def _wkb(buf) -> tuple[str, list]:
     return ("polygon", rings) if rings else ("point", points)
 
 
-def features(path: Path) -> Iterator[tuple[dict, str, list]]:
-    """(properties, kind, rings or points) for every feature of the GeoPackage's first features table."""
-    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+def connect(path: Path) -> sqlite3.Connection:
+    """A read-only connection. `immutable=1` also opens a file left in WAL mode without its -wal and -shm companions,
+    and never writes them next to it (DECISIONS A397)."""
+    return sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
+
+
+def features(path: Path, table: str | None = None) -> Iterator[tuple[dict, str, list]]:
+    """(properties, kind, rings or points) for every feature of `table`, by default the GeoPackage's first features
+    table."""
+    con = connect(path)
     try:
-        (table,) = con.execute("select table_name from gpkg_contents where data_type = 'features' limit 1").fetchone()
+        if table is None:
+            (table,) = con.execute("select table_name from gpkg_contents where data_type = 'features' limit 1").fetchone()
         (geom_col,) = con.execute("select column_name from gpkg_geometry_columns where table_name = ?", (table,)).fetchone()
         cur = con.execute(f'select * from "{table}"')
         cols = [d[0] for d in cur.description]
