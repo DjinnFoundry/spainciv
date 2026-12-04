@@ -20,6 +20,7 @@ import { icon } from "../../ui/icon.js";
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
 import { country } from "../../app/country.js";
+import { creditsBelowTopBar } from "../../app/flyToCells.js";
 
 const MODE = "city";
 const CSS_HREF = new URL("../../../css/cityview.css", import.meta.url).href;
@@ -178,9 +179,10 @@ export async function install(app) {
     if (!b) return;
     const R = app.w.grid.R;
     const mobile = app.isMobile();
-    // Room for the city banner above, the lens dock below and the legend at the top left.
+    // Room for the city banner above, the lens dock below and the legend at the top left (on a phone, below the
+    // credits band under the top bar, as the legend is: --credits-h).
     app.fitBounds(b.x0, b.y0, b.x1, b.y1, {
-      padTop: mobile ? 72 : 84, padBottom: mobile ? 16 : 86, padLeft: mobile ? 16 : 60, padRight: mobile ? 16 : 40,
+      padTop: mobile ? 72 + creditsBelowTopBar(app) : 84, padBottom: mobile ? 16 : 86, padLeft: mobile ? 16 : 60, padRight: mobile ? 16 : 40,
       maxScale: 90 / R, ms: 850,
     });
   }

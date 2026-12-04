@@ -89,6 +89,29 @@ class CreditsFoldTest(unittest.TestCase):
         self.assertTrue(got[0].startswith("Hide sources "), got)
         self.assertTrue(got[1].startswith("Sources and credits "), got)
 
+    def test_what_a_phone_pins_under_the_top_bar_goes_below_the_strip(self):
+        # --credits-h is the strip's height where a phone puts it under the top bar (open, then folded), and 0 on a
+        # wider screen, where it sits at the bottom; the city view's key and the map cards add it to their top.
+        got = run(SPAIN, """
+            const vars = {};
+            document.documentElement = { style: { setProperty: (k, v) => (vars[k] = v) } };
+            globalThis.innerHeight = 844;
+            let rect = { top: 40, height: 72 };
+            strip.getBoundingClientRect = () => rect;
+            const observed = [];
+            globalThis.ResizeObserver = class { constructor(f) { this.f = f; } observe(e) { observed.push(this.f); } };
+            const btn = ext.install();
+            const open = vars['--credits-h'];
+            rect = { top: 40, height: 31 }; btn.click(); observed[0]();
+            const folded = vars['--credits-h'];
+            rect = { top: 870, height: 28 }; observed[0]();
+            out([open, folded, vars['--credits-h']]);
+        """)
+        self.assertEqual(got, ["72px", "31px", "0px"])
+        css = (ROOT / "web/css/cityview.css").read_text() + (ROOT / "web/css/style.css").read_text()
+        self.assertIn(".cv-maplegend { top: calc(var(--topbar-h) + var(--credits-h, 0px) + 6px);", css)
+        self.assertIn(".map-cards { top: calc(var(--topbar-h) + var(--credits-h, 0px) + 6px);", css)
+
     def test_nothing_without_the_flag_or_without_a_fold(self):
         got = run({"id": "us", "lang": "en"}, """
             const none = ext.install();

@@ -1049,6 +1049,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **La vista de ciudad en el móvil tapaba los créditos.** Su leyenda («Sevilla · 17 hexágonos») se ponía encima de
+  la franja de fuentes que el móvil enseña bajo la barra de arriba, abierta o plegada, y tapaba el crédito de
+  OpenStreetMap y el botón de la franja; el encuadre dejaba el letrero de la ciudad debajo de ella. Ahora la leyenda y
+  las tarjetas del mapa van debajo de la franja (`--credits-h`) y el encuadre cuenta con ella.
 - **Un enlace sin lente ya no abre Batallas ni Silos.** Pegar un enlace sin lente (una ciudad, por ejemplo) o volver
   atrás a una vista sin ella abría el panel de las batallas y luego el de los silos del trigo, y el mapa se quedaba en
   «Silos y graneros». Una clave que falta en el enlace solo vuelve a su valor por defecto con el panel ya abierto.

@@ -1037,7 +1037,7 @@ p > .ah-link { color: var(--gold-bright); }
 .ah-exact summary { font-family: var(--serif); }
 .ah-lines p { font-size: 12px; }
 @media (max-width: 700px) {
-  .map-cards { top: calc(var(--topbar-h) + 6px); left: 8px; right: 8px; width: auto; max-height: 45vh; }
+  .map-cards { top: calc(var(--topbar-h) + var(--credits-h, 0px) + 6px); left: 8px; right: 8px; width: auto; max-height: 45vh; }
   .explore-panel, .ah-card { padding: 8px 10px; }
 }
 

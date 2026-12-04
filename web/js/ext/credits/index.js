@@ -29,6 +29,18 @@ export function install() {
   show(true);
   strip.appendChild(btn);
 
+  // The strip's height where a phone puts it under the top bar, as --credits-h on <html>: what a phone pins under the
+  // top bar (the city view's key, the map cards) goes below the strip instead of over its credits. 0 on wider
+  // screens, where the strip sits at the bottom.
+  const measure = () => {
+    const r = strip.getBoundingClientRect?.();
+    const h = r?.height && r.top < (globalThis.innerHeight ?? Infinity) / 2 ? Math.round(r.height) : 0;
+    document.documentElement?.style.setProperty("--credits-h", `${h}px`);
+  };
+  if (globalThis.ResizeObserver) new ResizeObserver(measure).observe(strip); // opening, folding, a new width
+  else window.addEventListener("resize", measure);
+  measure();
+
   // The first interaction with the map folds it, once.
   const map = document.getElementById("map");
   const fold = () => {
