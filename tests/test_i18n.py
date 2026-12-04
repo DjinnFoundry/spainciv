@@ -566,6 +566,9 @@ class EnglishDataTest(unittest.TestCase):
         # drove roads as the communities named them in MITECO's layer, the cañadas reales by their names in its data
         # dictionary, and the layer's credit line as MITECO writes it
         ("canadas.json", ".names[]"), ("canadas.json", ".itineraries[].name"), ("canadas.json", ".attribution"),
+        # Roman roads by their end places as the Itiner-e atlas writes them (Latin where known), its references and its
+        # credit line
+        ("calzadas.json", ".segments[].name"), ("calzadas.json", ".segments[].bib"), ("calzadas.json", ".attribution"),
         # railway lines, sections and stations as the Universitat de Lleida's GIS writes them ("Jativa-Grao de Valencia")
         ("tren_historia.json", ".lines[]"), ("tren_historia.json", ".sections[][]"), ("tren_historia.json", ".stations[][]"),
         ("tren_historia.json", ".corrections[].name"),  # our label of a corrected section: place names ("Sanabria-A Gudiña")
