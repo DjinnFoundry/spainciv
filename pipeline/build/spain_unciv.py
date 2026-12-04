@@ -743,7 +743,7 @@ def build() -> None:
         "coastal_storms": temporal.summary(load_web("avisos.json"), world, nation_list),
         "renewables": renovables.summary(renewables),
         "spas": balnearios.summary(spa_doc, spa_placed, spa_unplaced),
-        "great_people": personajes.summary(load_interim("wikidata_personajes"), load_web("personajes.json"), world,
+        "great_people": personajes.summary(load_interim("wikidata_personajes"), load_web("personajes.json"),
                                            nation_list),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,

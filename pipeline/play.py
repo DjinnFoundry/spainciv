@@ -38,8 +38,9 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import date
-from html import escape
+from html import escape, unescape
 from string import Template
 from typing import Callable
 
@@ -69,7 +70,7 @@ from .core.png import encode
 from .core.raster import Canvas, circle
 from .countries import Country
 from .build.texts_es import date_text, month_year
-from .sources.es.provinces import COMMUNITY_NAMES
+from .sources.es.provinces import COMMUNITY_NAMES, fold_name
 
 TEMPLATES = ROOT / "pipeline" / "templates"
 PAGES = {"es": "jugar.html", "en": "play.html"}  # the page in each language
@@ -95,9 +96,9 @@ UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Un
 # The modules that add events to the mod (pipeline/build/unciv_events.py says what each offers); a new feature with
 # events joins this tuple.
 EVENT_FEATURES = (fire, fiestas, drought, cortes, canadas, raids, huelgas, sismo, temporal)
-# The modules that add buildings, improvements or resources with icons and texts of their own: each offers
-# buildings(summary), improvements(summary), translations(summary, lang) and icons(summary) (kind, English name,
-# shapes), and may offer json_files(summary) (a json file of the mod of its own, by path); a new one joins this tuple.
+# The modules that add buildings, improvements, resources or json files of their own to the mod: each offers any of
+# buildings(summary), improvements(summary), translations(summary, lang), icons(summary) (kind, English name, shapes)
+# and json_files(summary) ((path in the mod, value) pairs), read through features(); a new one joins this tuple.
 MOD_FEATURES = (sismo, renovables, balnearios, personajes)
 # The modules whose numbers the page and the README show: page_fields(summary, lang), its tables under keys ending in
 # TABLE (rows of cells, the first column text).
@@ -124,7 +125,8 @@ watchtowers, the corsair raids and the great people's names come from Wikidata (
 supply indices (TIEPI) of the Ministerio para la Transición Ecológica y el Reto Demográfico (GECOS), reused citing
 their source (Ley 37/2007). The strike's chances come from the strike statistics of the Ministerio de Trabajo y Economía
 Social and the Social Security's registered employees, reused citing their source; the earthquake's, from the seismic
-hazard map of the Instituto Geográfico Nacional (CC BY 4.0); the storm's, from AEMET's Meteoalerta warnings archive
+hazard map of the Instituto Geográfico Nacional (IGN licence, Orden FOM/2807/2015, compatible with CC BY 4.0, citing
+the IGN); the storm's, from AEMET's Meteoalerta warnings archive
 (AEMET OpenData, reused citing AEMET as the source). The wind and the sun come from the Global Wind Atlas 4.0 (DTU and
 World Bank, CC BY 4.0) and PVGIS 5.3 (European Commission JRC, CC BY 4.0), with the environmental zoning for renewable
 energy of the Ministerio para la Transición Ecológica y el Reto Demográfico, reused citing their source (Ley 37/2007);
@@ -168,7 +170,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
     """The mod's files, by path inside its folder (what the GitHub repository holds)."""
     summary = doc["summary"]
     options = unciv.mod_options(AUTHOR, f"https://github.com/{summary['mod']['repo']}")
-    feature_icons = [icon for f in MOD_FEATURES for icon in f.icons(summary)]
+    feature_icons = features("icons", summary)
     resource_icons = RESOURCE_ICONS | {name: (lambda spec=spec: resource_icon(*spec))
                                        for kind, name, spec in feature_icons if kind == "resource"}
     images = {ICON.format(name=name): resource_icons[name]() for name in unciv.MOD_RESOURCES}  # region → RGBA pixels
@@ -199,7 +201,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         "jsons/GlobalUniques.json": json_bytes(global_uniques_json(summary)),
         "jsons/Buildings.json": json_bytes(buildings_json(summary)),
         "jsons/TileImprovements.json": json_bytes(tile_improvements_json(summary)),
-        **{path: json_bytes(value) for path, value in feature_json_files(summary).items()},
+        **{path: json_bytes(value) for path, value in features("json_files", summary)},
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
         f"maps/{doc['map']['mapParameters']['name']}": unciv.encode(doc["map"]),
@@ -211,9 +213,9 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
     }
 
 
-def feature_json_files(summary: dict) -> dict[str, list[dict]]:
-    """The json files of MOD_FEATURES that are theirs alone, by path in the mod (the great people's names)."""
-    return {path: value for f in MOD_FEATURES if hasattr(f, "json_files") for path, value in f.json_files(summary).items()}
+def features(hook: str, summary: dict, *args) -> list:
+    """Everything the MOD_FEATURES modules that offer `hook` return from it, in order."""
+    return [x for f in MOD_FEATURES if hasattr(f, hook) for x in getattr(f, hook)(summary, *args)]
 
 
 def buildings_json(summary: dict) -> list[dict]:
@@ -221,14 +223,14 @@ def buildings_json(summary: dict) -> list[dict]:
     nursery school (A268), and those of MOD_FEATURES."""
     return (wonders.buildings_json(summary["buildable_wonders"]) + [silos.building_json(summary["grain_silo"])]
             + [almazara.building_json(summary["olive_mill"])] + [nursery.building_json(summary["nursery_school"])]
-            + [b for f in MOD_FEATURES for b in f.buildings(summary)])
+            + features("buildings", summary))
 
 
 def tile_improvements_json(summary: dict) -> list[dict]:
     """jsons/TileImprovements.json: the coastal watchtower (A233), the replanting of a felled forest (E577) and the
     improvements of MOD_FEATURES."""
     return (raids.improvements(summary) + [repoblar.improvement_json(summary["replant"])]
-            + [i for f in MOD_FEATURES for i in f.improvements(summary)])
+            + features("improvements", summary))
 
 
 def tile_resources_json() -> list[dict]:
@@ -578,7 +580,7 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
     pairs += raids.translations(summary["coast_raids"], lang)  # the coastal watchtower
     pairs += nursery.translations(summary["nursery_school"], lang)
     pairs += repoblar.translations(summary["replant"], lang)
-    pairs += [pair for f in MOD_FEATURES for pair in f.translations(summary, lang)]
+    pairs += features("translations", summary, lang)
     for source, target in pairs:
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")
@@ -1086,4 +1088,27 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
                         "drought_rows", "rogation_rows", "drought_ai_rows", "cortes_rows")}
     fields |= {k: escape(str(v)) for k, v in fires.items()} | tables | {"fiesta_shot": FIESTA_SHOT[lang][0]}
     fields |= {k: v if k.endswith(TABLE) else escape(str(v)) for k, v in feature_fields(s, lang, html_rows).items()}
-    return fill(f"jugar.{lang}.html", **fields).replace(" %", NBSP_PCT)  # a phone would wrap «35,9» / «% de sus años»
+    return with_contents(fill(f"jugar.{lang}.html", **fields).replace(" %", NBSP_PCT), lang)  # a phone would wrap «35,9»
+
+
+CONTENTS = {"es": "En esta página", "en": "On this page"}
+CONTENTS_MARK = "<!-- contents -->"
+HEADING = re.compile(r"<h2>([^<]+)</h2>")
+
+
+def anchor(heading: str) -> str:
+    """A section's anchor: its heading in lower-case ASCII, words joined by hyphens («Sequía» → sequia)."""
+    return re.sub(r"[^a-z0-9]+", "-", fold_name(unescape(heading))).strip("-")
+
+
+def with_contents(html: str, lang: str) -> str:
+    """The page with an anchor before each section heading and, at CONTENTS_MARK under the intro, a line of links to
+    them, so a section added to the template joins the list by itself."""
+    heads = HEADING.findall(html)
+    ids = [anchor(h) for h in heads]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"two sections of jugar.{lang}.html with the same anchor")
+    links = " · ".join(f'<a href="#{i}">{h}</a>' for h, i in zip(heads, ids))
+    html = HEADING.sub(lambda m: f'<a id="{anchor(m.group(1))}" class="anchor"></a>{m.group(0)}', html)
+    return html.replace(CONTENTS_MARK, f'<nav class="toc" aria-label="{CONTENTS[lang]}"><p><b>{CONTENTS[lang]}:</b> '
+                                       f"{links}</p></nav>", 1)

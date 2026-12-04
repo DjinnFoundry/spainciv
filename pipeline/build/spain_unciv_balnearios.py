@@ -75,10 +75,6 @@ def pedia(n: int) -> list[Text]:
 # --- the feature, as pipeline/play.py's MOD_FEATURES reads it ------------------------------------------------------------
 
 
-def buildings(summary: dict) -> list[dict]:
-    return []
-
-
 def improvements(summary: dict) -> list[dict]:
     return [{"name": SPA, "turnsToBuild": TURNS, "techRequired": TECH, "uniques": [UNIQUE],
              "civilopediaText": [{"text": pick(line, "en")} for line in summary["spas"]["pedia"]]}]

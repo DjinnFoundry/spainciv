@@ -165,10 +165,6 @@ def pedia(k: Kind, s: dict) -> list[Text]:
 # --- the feature, as pipeline/play.py's MOD_FEATURES reads it ------------------------------------------------------------
 
 
-def buildings(summary: dict) -> list[dict]:
-    return []
-
-
 def improvements(summary: dict) -> list[dict]:
     """jsons/TileImprovements.json's farms."""
     s = summary["renewables"]

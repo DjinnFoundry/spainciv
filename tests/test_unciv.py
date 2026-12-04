@@ -894,7 +894,7 @@ class OliveMillTest(unittest.TestCase):
             self.assertEqual(len(icon), 4 * unciv.ICON_PX ** 2)
             self.assertEqual(icon[3], 0)  # transparent corner
             self.assertGreater(sum(a == 255 for a in icon[3::4]), 1500)
-        features = {name for f in play.MOD_FEATURES for kind, name, _ in f.icons(built()["summary"]) if kind == "resource"}
+        features = {name for kind, name, _ in play.features("icons", built()["summary"]) if kind == "resource"}
         self.assertEqual(set(play.RESOURCE_ICONS) | features, set(unciv.MOD_RESOURCES))  # every mod resource has an icon
         self.assertFalse(set(play.RESOURCE_ICONS) & features)
 
@@ -946,7 +946,7 @@ class KeptNumbersTest(unittest.TestCase):
         spanish = play.translations(summary, "es")
         table = dict(line.split(unciv.PROPERTIES_SEP, 1) for line in unciv.properties(spanish).splitlines())
         jsons = [play.tile_resources_json(), play.events_json(summary), play.global_uniques_json(summary),
-                 play.buildings_json(summary), play.tile_improvements_json(summary), play.feature_json_files(summary),
+                 play.buildings_json(summary), play.tile_improvements_json(summary), dict(play.features("json_files", summary)),
                  [play.nation_json(summary, n) for n in summary["nations"]]]
         texts = []
 

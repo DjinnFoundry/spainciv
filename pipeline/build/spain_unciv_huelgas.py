@@ -83,13 +83,14 @@ TEXTS = {
     "hold_effect": tr("Todas tus ciudades tienen {penalty} % de producción. Dura {turns} turnos.",
                       "All your cities get {penalty}% production. It lasts {turns} turns."),
     "pedia": tr("Huelga: desde la Era Industrial, cada turno los sindicatos pueden convocar una huelga. La probabilidad "
-                "de una comunidad autónoma es {base} % por sus jornadas de huelga por asalariado frente a las de España "
+                "de una comunidad autónoma es {base} % por sus jornadas de huelga al año por asalariado frente a las de "
+                "España "
                 "(media de los {years} últimos años completos), entre {low} % y {high} %; las demás civilizaciones "
                 "llevan {base} %. Cada trabajador cuenta en la provincia de la cuenta de cotización de su empresa, y las "
                 "huelgas generales cuentan. Un turno no es un año: cuántas huelgas hay en una partida, el precio y el "
                 "castigo son una convención del juego. Mientras dura una huelga no se convoca otra.",
                 "Strike: from the Industrial era on, any turn the unions can call a strike. An autonomous community's "
-                "chance is {base}% times its strike days per employee against Spain's (mean of the last {years} "
+                "chance is {base}% times its strike days a year per employee against Spain's (mean of the last {years} "
                 "complete years), between {low}% and {high}%; every other civilization takes {base}%. Each worker "
                 "counts in the province of the employer's contribution account, and general strikes count. A turn is "
                 "not a year: how many strikes a game has, the price and the penalty are a convention of the game. "

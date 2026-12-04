@@ -1,18 +1,23 @@
-"""The great people of the Unciv mod take the names of the great people born in their community (DECISIONS A315):
-when Andalucía gets a Great Scientist, the unit is named after a scientist, physician or philosopher born in what is
-now Andalucía. spain_unciv.py writes summary.great_people; pipeline/play.py writes jsons/UnitNameGroups.json, the
-Spanish of the group names and of their Civilopedia, and the page's section (MOD_FEATURES, PAGE_FEATURES). No build():
-a helper of spain_unciv.
+"""The great people of the Unciv mod take the names of great people born in Spain (DECISIONS A315): when Andalucía
+gets a Great Scientist and has a list of its own of scientists (MIN_NAMES names or more), the unit is named after a
+scientist, physician or philosopher born in what is now Andalucía; without one, after one born anywhere in Spain.
+spain_unciv.py writes summary.great_people; pipeline/play.py writes jsons/UnitNameGroups.json, the Spanish of the group
+names and of their Civilopedia, and the page's section (MOD_FEATURES, PAGE_FEATURES). No build(): a helper of
+spain_unciv.
 
 What is data and what is convention:
-* Data (the wikidata_personajes interim, Wikidata CC0, and personajes.json, the lens «Grandes personajes»): each
-  person's name, whether Wikidata gives a date of death, the person's categories (`kinds`), the primary one and the
-  class that decided it (`role`), and the hex of the birthplace in today's Spain, whose province (world.json) gives the
-  community.
-* Conventions: only the dead; nobody with a category of power, war or conquest (EXCLUDED_KINDS), as no leader is a
-  person (E87); the group by the primary category (GROUPS), a Nobel laureate by the first of the other categories that
-  has a group; a saint or a blessed only (PROPHET_STATUSES); a community has a list of its own in a group from MIN_NAMES
-  names. Two people with the same name make one name, the most famous's (the lens order).
+* Data (the wikidata_personajes interim, Wikidata CC0, and personajes.json, the lens «Grandes personajes», which keeps
+  the people born in today's Spain): each person's name, whether Wikidata gives a date of death, the person's
+  categories (`kinds`), the primary one and the class that decided it (`role`), the Nobel Prizes (`prizes`), and the
+  autonomous community each birthplace is in by Wikidata's P131 chain (`community`).
+* Conventions: only the dead; nobody Wikidata has as a monarch, soldier, rebel or conquistador (EXCLUDED_KINDS), as no
+  leader is a person (E87); the group by the primary category (GROUPS), a Nobel laureate by the prize (PRIZE_GROUPS:
+  Literature an Artist; Physics, Chemistry, Medicine a Scientist) and, for Peace or Economics, by the first of the other
+  categories that has a group; a saint or a blessed only (PROPHET_STATUSES). A person goes in a community's list only
+  when Wikidata puts every birthplace in that one community (Spain itself, as a birthplace, says nothing): with
+  birthplaces in two communities, or one in none (a Roman town, al-Andalus, a second birthplace abroad), the name goes
+  in Spain's list only (`spain_only`). A community has a list of its own in a group from MIN_NAMES names. Two people
+  with the same name make one name, the most famous's (the lens order).
 
 Unciv 5.0.1 (UniqueTriggerActivation.kt, OneTimeUnitGetsName): a great person takes a random name not yet taken in the
 game from the groups whose name or tag is its unit's group (G&K's Units.json: Scientist, Engineer, Artist, Merchant,
@@ -32,9 +37,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..core.lang import Text, num, pick, tr
-from ..core.store import read_web
-from ..sources.es.personajes import KIND_IDS, KINDS
-from ..sources.es.provinces import COMMUNITY_OF
+from ..core.store import load_interim, read_web
+from ..sources.es.personajes import KIND_IDS, KINDS, SPAIN
 from . import unciv_events as ev
 from .spain_unciv_silos import LANGS
 
@@ -64,7 +68,9 @@ GROUPS = (
 BY_CATEGORY = {c: g for g in GROUPS for c in g.categories}
 BY_NAME = {g.unciv: g for g in GROUPS}
 PROPHET = "Prophet"
-NOBEL = "nobel"  # a prize, not a trade: the person goes by the next category
+NOBEL = "nobel"  # a prize, not a trade: the person goes by the prize, or by the next category
+# The Nobel Prizes that name a group: Literature; Physics, Chemistry, Physiology or Medicine. Peace and Economics do not.
+PRIZE_GROUPS = {"Q37922": "Artist", "Q38104": "Scientist", "Q44585": "Scientist", "Q80061": "Scientist"}
 EXCLUDED_KINDS = frozenset({"monarchs", "military", "rebels", "conquistadors"})  # convention (E87)
 # Categories with no group: navigators and explorers (they mix explorers, privateers and pirates, who are not admirals,
 # and Unciv's Admiral list already has Spanish admirals), film, singers and athletes (no great person of theirs in Unciv).
@@ -83,9 +89,9 @@ def group_of(person: dict) -> tuple[str | None, str]:
     if EXCLUDED_KINDS & set(person["kinds"]):
         return None, "excluded_kinds"
     primary = person["primary"]
-    if primary == NOBEL:  # the first other category with a group; a prize is no canonization, so never Prophet
-        g = next((BY_CATEGORY[k].unciv for k in person["kinds"] if k in BY_CATEGORY and BY_CATEGORY[k].unciv != PROPHET),
-                 None)
+    if primary == NOBEL:  # the prize's group, or the first other category's; a prize is no canonization: never Prophet
+        g = next((PRIZE_GROUPS[q] for q in person.get("prizes", ()) if q in PRIZE_GROUPS), None) or next(
+            (BY_CATEGORY[k].unciv for k in person["kinds"] if k in BY_CATEGORY and BY_CATEGORY[k].unciv != PROPHET), None)
         return g, "" if g else "other_categories"
     g = BY_CATEGORY.get(primary)
     if g is None:
@@ -95,15 +101,27 @@ def group_of(person: dict) -> tuple[str | None, str]:
     return g.unciv, ""
 
 
-def summary(interim: dict, people_doc: dict, world: dict, nations: list[dict]) -> dict:
-    """unciv.json's summary.great_people from the wikidata_personajes interim (its data), personajes.json, world.json
-    and the mod's nations: one row per name in the lens order, [name, group, the community's code when its list of its
-    own takes it, or None], the births by community and group, and who is left out, by reason."""
+def birth_community(person: dict) -> tuple[str | None, str]:
+    """(INE code, "") of the one community Wikidata puts every birthplace of an interim person in (Spain itself, as a
+    birthplace, does not count), or (None, why): "several" communities, or a birthplace in "none" (a Roman town,
+    al-Andalus, a second birthplace abroad)."""
+    codes = {b["community"] for b in person["birthplaces"] if b["qid"] != SPAIN}
+    if not codes or None in codes:
+        return None, "none"
+    if len(codes) > 1:
+        return None, "several"
+    return codes.pop(), ""
+
+
+def summary(interim: dict, people_doc: dict, nations: list[dict]) -> dict:
+    """unciv.json's summary.great_people from the wikidata_personajes interim (its data), personajes.json and the mod's
+    nations: one row per name in the lens order, [name, group, the community's code when its list of its own takes it,
+    or None, QID], the births by community and group, who goes in Spain's list only, by reason, and who is left out, by
+    reason."""
     unknown = set(KIND_IDS) - set(BY_CATEGORY) - EXCLUDED_KINDS - NO_GROUP - {NOBEL}
     if unknown:
         raise ValueError(f"categories with no rule for the mod's names: {sorted(unknown)}")
     by_qid = {p["qid"]: p for p in interim["people"]}
-    fips = [s["fips"] for s in world["states"]]
     left_out, seen, kept = Counter({k: 0 for k in ("alive", "excluded_kinds", "other_categories", "not_canonized",
                                                   "same_name")}), set(), []
     for p in people_doc["people"]:
@@ -117,18 +135,21 @@ def summary(interim: dict, people_doc: dict, world: dict, nations: list[dict]) -
         if UNCIV_SYNTAX.search(p["name"]):
             raise ValueError(f"{p['name']!r} ({p['qid']}): Unciv would rewrite a digit or read a bracket")
         seen.add(p["name"])
-        kept.append((p["name"], group, COMMUNITY_OF[fips[world["owner"][p["cell"]]]]))
-    counts = defaultdict(Counter)
-    for _, group, code in kept:
-        counts[code][group] += 1
+        kept.append((p["name"], group, *birth_community(by_qid[p["qid"]]), p["qid"]))
+    counts, spain_only = defaultdict(Counter), Counter({"several": 0, "none": 0})
+    for _, group, code, why, _ in kept:
+        if code is None:
+            spain_only[why] += 1
+        else:
+            counts[code][group] += 1
     majors = {n["code"] for n in nations if not n["city_state"]}
     own = lambda code, group: code in majors and counts[code][group] >= MIN_NAMES
     return {"vintage": interim["retrieved"], "min_names": MIN_NAMES,
             "groups": [{"group": g.unciv, "categories": list(g.categories)} for g in GROUPS],
-            "people": [[name, group, code if own(code, group) else None] for name, group, code in kept],
+            "people": [[name, group, code if own(code, group) else None, q] for name, group, code, _, q in kept],
             "counts": {code: {g.unciv: counts[code][g.unciv] for g in GROUPS if counts[code][g.unciv]}
                        for code in sorted(counts)},
-            "left_out": dict(left_out), "texts": TEXTS}
+            "spain_only": dict(spain_only), "left_out": dict(left_out), "texts": TEXTS}
 
 
 TEXTS = {
@@ -161,7 +182,7 @@ TEXTS = {
 def lists(s: dict) -> dict[str, dict[str | None, list[str]]]:
     """group → {None: Spain's names (all of the group), code: a community's own names}, in the lens order."""
     out = {g.unciv: defaultdict(list) for g in GROUPS}
-    for name, group, code in s["people"]:
+    for name, group, code, _ in s["people"]:
         out[group][None].append(name)
         if code is not None:
             out[group][code].append(name)
@@ -213,20 +234,8 @@ def unit_name_groups_json(summary: dict) -> list[dict]:
 # --- the feature, as pipeline/play.py's MOD_FEATURES reads it ------------------------------------------------------------
 
 
-def buildings(summary: dict) -> list[dict]:
-    return []
-
-
-def improvements(summary: dict) -> list[dict]:
-    return []
-
-
-def icons(summary: dict) -> list[tuple[str, str, tuple]]:
-    return []
-
-
-def json_files(summary: dict) -> dict[str, list[dict]]:
-    return {"jsons/UnitNameGroups.json": unit_name_groups_json(summary)}
+def json_files(summary: dict) -> list[tuple[str, list[dict]]]:
+    return [("jsons/UnitNameGroups.json", unit_name_groups_json(summary))]
 
 
 def translations(summary: dict, lang: str) -> list[tuple[str, str]]:
@@ -239,8 +248,8 @@ def page_fields(summary: dict, lang: str) -> dict:
     """The numbers of the page and the README in `lang`, and the table of births by community and group (`gp_rows`):
     a list of its own marked with an asterisk, Spain's total last."""
     s = summary["great_people"]
-    total = Counter(group for _, group, _ in s["people"])
-    own = {(code, group) for _, group, code in s["people"] if code is not None}
+    total = Counter(group for _, group, _, _ in s["people"])
+    own = {(code, group) for _, group, code, _ in s["people"] if code is not None}
     rows = [[n["name"], *(num(s["counts"].get(n["code"], {}).get(g.unciv, 0), None, lang)
                           + ("*" if (n["code"], g.unciv) in own else "") for g in GROUPS)]
             for n in summary["nations"]]
@@ -249,12 +258,14 @@ def page_fields(summary: dict, lang: str) -> dict:
     return {"gp_date": s["vintage"], "gp_min": MIN_NAMES, "gp_names": num(len(s["people"]), None, lang),
             "gp_own": len(own), "gp_alive": num(lo["alive"], None, lang), "gp_excluded": lo["excluded_kinds"],
             "gp_other": lo["other_categories"], "gp_not_canonized": lo["not_canonized"], "gp_same": lo["same_name"],
+            "gp_several": s["spain_only"]["several"], "gp_none": s["spain_only"]["none"],
             "gp_rows": rows}
 
 
 def check(web_dir) -> list[tuple[str, str]]:
     """unciv.json's great people: the counts add up to the rows, a row goes to a community's list only when that list
-    has MIN_NAMES names, no name twice and none Unciv would rewrite. Nothing without an Unciv map."""
+    has MIN_NAMES names and Wikidata puts every birthplace of the person in that community (the interim), no name twice
+    and none Unciv would rewrite. Nothing without an Unciv map."""
     doc = read_web(Path(web_dir), "unciv.json", LANGS, optional=True)
     if doc is None:
         return []
@@ -265,18 +276,23 @@ def check(web_dir) -> list[tuple[str, str]]:
     names = Counter(name for name, *_ in people)
     if any(k > 1 for k in names.values()) or any(UNCIV_SYNTAX.search(n) for n in names):
         fails.append("a name twice or with a digit or a bracket")
-    if sum(n for c in s["counts"].values() for n in c.values()) != len(people):
+    if sum(n for c in s["counts"].values() for n in c.values()) + sum(s["spain_only"].values()) != len(people):
         fails.append("the counts do not add up to the names")
-    own = Counter((code, group) for _, group, code in people if code is not None)
+    own = Counter((code, group) for _, group, code, _ in people if code is not None)
     majors = {n["code"] for n in doc["summary"]["nations"] if not n["city_state"]}
     if any(code not in majors or k != s["counts"][code][group] or k < MIN_NAMES for (code, group), k in own.items()):
         fails.append("a list of a community is not a major nation's, not all its births or under the minimum")
     if any(k >= MIN_NAMES and (code, group) not in own for code, c in s["counts"].items() if code in majors
            for group, k in c.items()):
         fails.append("a community with enough names has no list of its own")
+    by_qid = {p["qid"]: p for p in load_interim("wikidata_personajes")["people"]}
+    astray = [name for name, _, code, q in people
+              if code is not None and (q not in by_qid or birth_community(by_qid[q])[0] != code)]
+    if astray:
+        fails.append(f"in a community's list with a birthplace elsewhere: {', '.join(astray[:5])}")
     if fails:
         return [("FAIL", f"unciv.json great people: {'; '.join(fails)}")]
-    by = Counter(group for _, group, _ in people)
+    by = Counter(group for _, group, _, _ in people)
     return [("PASS", f"unciv.json great people ({s['vintage']}): {len(people)} names, "
-                     f"{', '.join(f'{g} {by[g]}' for g in BY_NAME)}; {len(own)} lists of a community; left out "
-                     f"{s['left_out']}")]
+                     f"{', '.join(f'{g} {by[g]}' for g in BY_NAME)}; {len(own)} lists of a community; Spain's list "
+                     f"only {s['spain_only']}; left out {s['left_out']}")]

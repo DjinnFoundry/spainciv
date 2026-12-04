@@ -35,6 +35,7 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
 details { margin: 12px 0; }
 summary { cursor: pointer; color: var(--gold); }
 @media (max-width: 480px) { th, td { padding: 6px 4px; } }
+@media (max-width: 380px) { table.narrow th, table.narrow td { padding: 6px 2px; font-size: 13px; } }
   </style>
 </head>
 <body>
@@ -47,6 +48,8 @@ summary { cursor: pointer; color: var(--gold); }
   Melilla and the neighbouring land of Portugal, France and North Africa. Each autonomous community is a
   civilization that starts in its capital (or beside it, when another one is too close), with its flag and its
   municipalities, and Ceuta and Melilla are city-states.</p>
+
+  <!-- contents -->
 
   <div class="panel box downloads">
     <a href="$zip_href" download>Unciv mod ($zip_name)</a>
@@ -568,17 +571,17 @@ summary { cursor: pointer; color: var(--gold); }
   <h2>Strike</h2>
   <p>Only major civilizations, from the Industrial era on. Any turn the unions can call a <b>strike</b>:</p>
   <ul>
-    <li><b>$btn_strike_negotiate</b>: you pay $strike_cost gold, the same as the fire crews in the Industrial era. There
+    <li><b>$btn_strike_negotiate</b>: you pay $strike_cost gold at Standard speed, the same as the fire crews in the Industrial era. There
       is no strike.</li>
     <li><b>$btn_strike_hold</b>: free. All your cities get −$strike_penalty% production for $strike_turns turns.</li>
   </ul>
   <p>What is data: Spain's Ministry of Labour and Social Economy publishes every month the workers who went on strike in
   each province, and the Social Security, the employees. The game adds up the strike days and the employees of each
-  community's provinces from $strike_from to $strike_to, the complete years; Spain loses $strike_spain days per thousand
-  employees. Each worker counts in the province of the employer's contribution account, and general strikes count.</p>
-  <div class="scroll"><table>
-    <caption>Strike days per thousand employees, $strike_from to $strike_to, and the chance of a strike each turn.</caption>
-    <tr><th>Community</th><th class=n>Days per thousand employees</th><th class=n>Against Spain</th><th class=n>Strike a turn (%)</th></tr>
+  community's provinces from $strike_from to $strike_to, the complete years; Spain loses $strike_spain days a year per
+  thousand employees. Each worker counts in the province of the employer's contribution account, and general strikes count.</p>
+  <div class="scroll"><table class="narrow">
+    <caption>Strike days a year per thousand employees ($strike_from–$strike_to mean) and the chance of a strike each turn.</caption>
+    <tr><th>Community</th><th class=n>Days a year per thousand employees</th><th class=n>Against Spain</th><th class=n>Strike a turn (%)</th></tr>
     $strike_rows
   </table></div>
   <p>What is the game's:</p>
@@ -594,7 +597,7 @@ summary { cursor: pointer; color: var(--gold); }
   <p>Every $quake_every turns, in any era, the earth can shake:</p>
   <ul>
     <li><b>$btn_quake_fast</b>: you pay the fire crews' price of your era ($quake_cost_1, $quake_cost_2 or $quake_cost_3
-      gold). Cities without seismic-resistant construction get −$quake_fast% production for $quake_fast_turns
+      gold at Standard speed). Cities without seismic-resistant construction get −$quake_fast% production for $quake_fast_turns
       turns.</li>
     <li><b>$btn_quake_slow</b>: free. Cities without seismic-resistant construction get −$quake_slow% production for
       $quake_slow_turns turns.</li>
@@ -605,7 +608,7 @@ summary { cursor: pointer; color: var(--gold); }
   The game takes the mean of each community's land hexes; Spain's is $quake_spain% of gravity. It measures the shaking
   that can come, not how many earthquakes there are: the catalogue of earthquakes of intensity VII or more has too few on
   land to tell one community from another.</p>
-  <div class="scroll"><table>
+  <div class="scroll"><table class="narrow">
     <caption>Each community's mean peak ground acceleration, in % of gravity, and the chance of an earthquake at each check.</caption>
     <tr><th>Community</th><th class=n>Acceleration (% of g)</th><th class=n>Against Spain</th><th class=n>Earthquake a check (%)</th></tr>
     $quake_rows
@@ -613,8 +616,8 @@ summary { cursor: pointer; color: var(--gold); }
   <p>What is the game's:</p>
   <ul>
     <li>Convention: the chance at each check is $quake_base% times the community's acceleration against Spain's, rounded
-      and up to $quake_high%; every other civilization takes $quake_base%. At $quake_high% there are about $quake_per100
-      earthquakes every 100 turns.</li>
+      and up to $quake_high%; every other civilization takes $quake_base%. At $quake_top_name's $quake_top% there are
+      about $quake_per100 earthquakes every 100 turns.</li>
     <li>Convention: the price, the penalty and the building. While a penalty runs no other earthquake comes. When it can
       pay, the AI rebuilds quickly $fire_ai times in $fire_ai_of.</li>
   </ul>
@@ -629,21 +632,22 @@ summary { cursor: pointer; color: var(--gold); }
   orange or red warning for coastal phenomena in each of the $storm_zones coastal zones, $storm_from to $storm_to mean,
   and takes the mean of each community's zones; Spain's mean zone has $storm_spain days. These are warnings issued, not
   storms observed, and every zone has its own thresholds. A zone goes with the community holding most of its land.</p>
-  <div class="scroll"><table>
+  <div class="scroll"><table class="narrow">
     <caption>Days a year with an orange or red coastal warning, $storm_from to $storm_to mean, and the chance of a storm each turn.</caption>
     <tr><th>Community</th><th class=n>Days a year</th><th class=n>Against Spain</th><th class=n>Storm a turn (%)</th></tr>
     $storm_rows
   </table></div>
   <p>What is the game's:</p>
   <ul>
-    <li>Convention: the chance is $storm_base% times the community's days against the mean zone's, rounded and up to
-      $storm_high%; a community without a coast has no storms and every other civilization takes $storm_base%.</li>
+    <li>Convention: the chance is $storm_base% times the community's days against the mean zone's, rounded and between
+      $storm_low% and $storm_high%: a community with a coast has storms however few its warnings, one without a coast
+      has none, and every other civilization takes $storm_base%.</li>
     <li>Convention: the penalty. While one runs no other storm comes.</li>
   </ul>
 
   <h2>Wind and sun</h2>
   <p>Two resources of the mod that show once you discover their technology: the <b>$wind_resource</b> ($wind_tech) and
-  the <b>$sun_resource</b> ($sun_tech). A Worker improves them with a <b>$wind_farm</b> or a <b>$sun_farm</b>, which
+  the <b>$sun_resource</b> ($sun_tech, an Atomic-era technology: many games end before it). A Worker improves them with a <b>$wind_farm</b> or a <b>$sun_farm</b>, which
   takes $renew_turns turns and gives +$renew_production production.</p>
   <p>What is data: each tile takes the mean of its land hexes in the lenses of the wind at 100 m (Global Wind Atlas 4.0)
   and of solar irradiation (PVGIS 5.3). Spain's mean is $wind_spain m/s and $sun_spain kWh/m² a year. The Ministry for
@@ -672,17 +676,22 @@ summary { cursor: pointer; color: var(--gold); }
 
   <h2>Great people</h2>
   <p>When a community gets a Great Scientist, Engineer, Artist, Merchant or Prophet, the unit takes the name of someone
-  born in what is now that community. In the Civilopedia, under "Unit Names", each list has its names with a link to
+  born in what is now that community when the community has a list of its own in that group ($gp_min names or more),
+  and of someone born anywhere in Spain when it does not. In the Civilopedia, under "Unit Names", each list has its names with a link to
   Wikipedia.</p>
   <ul>
     <li>Scientists: science, medicine and philosophy. Engineers: inventors, engineers and architects. Artists:
       painters, sculptors, writers and musicians, as in Unciv's list of artists. Merchants: business people and
       merchants. Prophets: saints and blessed.</li>
-    <li>A Nobel laureate goes with their next category: Ramón y Cajal with the scientists, Cela with the artists.</li>
+    <li>A Nobel laureate goes by the prize: Literature with the artists (Echegaray, Cela); Physics, Chemistry and
+      Medicine with the scientists (Ramón y Cajal, Severo Ochoa).</li>
   </ul>
   <p>What is data: the names, whether Wikidata gives a date of death, each person's categories and birthplace, the same
-  as the lens "Great people" (Wikidata, retrieved $gp_date). $gp_names names get in.</p>
-  <div class="scroll"><table>
+  as the lens "Great people" (Wikidata, retrieved $gp_date), and the autonomous community Wikidata puts that place in.
+  $gp_names names get in. A name goes with a community only when Wikidata puts every birthplace of the person in it;
+  otherwise it goes in Spain's list only: $gp_several people born, by Wikidata, in two communities, and $gp_none with a
+  birthplace Wikidata puts in none (a Roman town, al-Andalus, a second birthplace abroad).</p>
+  <div class="scroll"><table class="narrow">
     <caption>Names by community of birth and group (tech: inventors, engineers and architects; saints: saints and blessed). With an asterisk, the community has a list of its own.</caption>
     <tr><th>Community</th><th class=n>Science</th><th class=n>Tech</th><th class=n>Art</th><th class=n>Trade</th><th class=n>Saints</th></tr>
     $gp_rows
@@ -690,8 +699,9 @@ summary { cursor: pointer; color: var(--gold); }
   <p>What is the game's:</p>
   <ul>
     <li>Convention: only people who have died ($gp_alive living people are left out) and nobody Wikidata has as a
-      monarch, soldier, rebel or conquistador ($gp_excluded). No leader of the mod is a person, and the great people do
-      not carry names of power, war or conquest either.</li>
+      monarch, soldier, rebel or conquistador ($gp_excluded), as no leader of the mod is a person. Politicians are not
+      taken out: Wikidata has no category that sets them apart, and a politician who was also a writer or a scientist
+      goes in that group.</li>
     <li>Convention: the prophets are only saints and blessed, which leaves out $gp_not_canonized religious people never
       canonized. Film, song, sport and seafaring have no great person in Unciv: with them, $gp_other people are left
       out. Two people with the same name make one name, the better known one's ($gp_same).</li>

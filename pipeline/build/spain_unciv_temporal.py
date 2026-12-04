@@ -10,8 +10,9 @@ What is data and what is convention:
   community holding most of its hexes (world.json's province of each hex): its code would leave the Balearic and Canary
   zones out. These are warnings issued, not storms observed, and every zone has its own thresholds: the Civilopedia says
   both, as the lens does.
-* Conventions (spain_unciv_alerts.Rule): the chance a turn is BASE_PCT × the community's days ÷ Spain's, rounded and up
-  to MAX; a community without a coastal zone has none, and every other major civilization takes BASE_PCT, only while it
+* Conventions (spain_unciv_alerts.Rule): the chance a turn is BASE_PCT × the community's days ÷ Spain's, rounded and
+  between LOW (a community with a coast has storms, however few its warnings) and MAX; a community without a coastal
+  zone has none, and every other major civilization takes BASE_PCT, only while it
   has a coastal city. The penalty is PENALTY_PCT % gold in the coastal cities without a Harbor for PENALTY_TURNS turns,
   and no storm comes while one runs.
 
@@ -32,7 +33,7 @@ from . import unciv_events as ev
 
 EVENT = "Storm on the coast"  # the event's name in Events.json
 OVER = "Storm over"  # the turn the running penalty ends, a hidden stockpile
-RULE = alerts.Rule(base=2, low=0, high=6)  # convention, in whole percent a turn
+RULE = alerts.Rule(base=2, low=1, high=6)  # convention, in whole percent a turn
 PENALTY_PCT, PENALTY_TURNS = -25, 3  # convention: gold in the coastal cities without a Harbor
 HARBOR = "Harbor"  # Unciv's own building (Gods & Kings Buildings.json)
 HARBOR_NAME = tr("Puerto", HARBOR)  # Unciv's Spanish (Spanish.properties)
@@ -64,7 +65,7 @@ def summary(doc: dict, world: dict, nations: list[dict]) -> dict:
     spain = sum(every) / len(every)
     days = {c: sum(ds) / len(ds) for c, ds in zones.items()}
     extra = {c: {"zones": len(zones.get(c, ()))} for c in {n["code"] for n in nations}}
-    numbers = {"base": RULE.base, "high": RULE.high, "penalty": PENALTY_PCT, "turns": PENALTY_TURNS,
+    numbers = {"base": RULE.base, "low": RULE.low, "high": RULE.high, "penalty": PENALTY_PCT, "turns": PENALTY_TURNS,
                "years": copy.number_text(len(years))}
     return {"years": [years[0], years[-1]], "zones": len(every), "spain_days": round(spain, 1), "base": RULE.base,
             "max": RULE.high, "penalty_pct": PENALTY_PCT, "turns": PENALTY_TURNS,
@@ -81,15 +82,15 @@ TEXTS = {
                       "Coastal cities without a harbor get {penalty}% gold. It lasts {turns} turns."),
     "pedia": tr("Temporal: si tienes ciudades en la costa, cada turno puede llegar uno. La probabilidad de una comunidad "
                 "autónoma es {base} % por los días al año con aviso naranja o rojo por fenómenos costeros en sus zonas "
-                "de costa frente a la zona media de España (media de los {years} últimos años completos), hasta {high} %; "
-                "una comunidad sin costa no tiene temporales y las demás civilizaciones llevan {base} %. Son avisos "
+                "de costa frente a la zona media de España (media de los {years} últimos años completos), entre {low} % y "
+                "{high} %; una comunidad sin costa no tiene temporales y las demás civilizaciones llevan {base} %. Son avisos "
                 "emitidos, no temporales observados, y cada zona tiene sus propios umbrales. Una ciudad con puerto no "
                 "pierde oro. La probabilidad y el castigo son una convención del juego. Mientras dura un castigo no "
                 "llega otro temporal.",
                 "Storm: if you have coastal cities, any turn one can come. An autonomous community's chance is {base}% "
                 "times the days a year with an orange or red warning for coastal phenomena in its coastal zones against "
-                "Spain's mean zone (mean of the last {years} complete years), up to {high}%; a community without a "
-                "coast has no storms and every other civilization takes {base}%. These are warnings issued, not storms "
+                "Spain's mean zone (mean of the last {years} complete years), between {low}% and {high}%; a community "
+                "without a coast has no storms and every other civilization takes {base}%. These are warnings issued, not storms "
                 "observed, and every zone has its own thresholds. A city with a harbor loses no gold. The chance and "
                 "the penalty are a convention of the game. While a penalty runs, no other storm comes."),
     "source": tr("Fuente: AEMET, archivo de avisos Meteoalerta de AEMET OpenData.",
@@ -127,7 +128,7 @@ def resources() -> list[dict]:
 def page_fields(summary: dict, lang: str) -> dict:
     """The storm's numbers for the page and the README in `lang`, and its table by community (`storm_rows`)."""
     s = summary["coastal_storms"]
-    return {"storm_base": RULE.base, "storm_high": RULE.high, "storm_penalty": -PENALTY_PCT, "storm_turns": PENALTY_TURNS,
+    return {"storm_base": RULE.base, "storm_low": RULE.low, "storm_high": RULE.high, "storm_penalty": -PENALTY_PCT, "storm_turns": PENALTY_TURNS,
             "storm_from": s["years"][0], "storm_to": s["years"][1], "storm_zones": s["zones"],
             "storm_spain": num(s["spain_days"], 1, lang), "storm_harbor": HARBOR_NAME[lang],
             "btn_storm_moor": s["texts"]["moor"][lang],

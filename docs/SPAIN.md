@@ -1138,14 +1138,8 @@ mod's Seismic-resistant Construction) and a storm on the coast (days with an ora
 tiles reaching 1.25 and 1.10 times Spain's mean wind and irradiation, unless half or more of the tile is in MITECO's
 «máxima» sensitivity (13 and 16 tiles), worked by a Wind Farm or a Solar Farm; and Spa Waters, a luxury, where the
 Imserso programme's 76 spas are (40 tiles), worked by a Thermal Spa. Sheep stay as they were: the comarcas with three
-times Spain's sheep per km² have no Hill tile, the only terrain Unciv allows sheep on. The sixth names the great people
-(`pipeline/build/spain_unciv_personajes.py`, A315): a Great Scientist, Engineer, Artist, Merchant or Prophet takes the
-name of someone born in what is now its community, from the people of the lens «Grandes personajes» (Wikidata) who have
-died and have no category of power, war or conquest (monarchs, soldiers, rebels, conquistadors). The primary category
-picks the group (a Nobel laureate goes by the next one; Prophet only with a canonization status), and a community has a
-list of its own in a group from 10 names (52 lists). The mod's `jsons/UnitNameGroups.json` replaces the base lists of
-those five groups with Spain's, which every civilization without a list of its own takes; General, Admiral and Khan
-keep Unciv's names. The rules are game conventions the page, the README and the Civilopedia state.
+times Spain's sheep per km² have no Hill tile, the only terrain Unciv allows sheep on. The sixth names the great people from the lens «Grandes personajes»: a community's own list where Wikidata puts the
+birthplace in it, Spain's otherwise (`pipeline/build/spain_unciv_personajes.py`; the rules are in A315).
 
 The olive chain (`pipeline/build/spain_unciv_almazara.py`, E428): Olives, a bonus resource improved by a plantation,
 stand on the 22 agricultural comarcas with at least four times Spain's density of olive groves (21 tiles). A city

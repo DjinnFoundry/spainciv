@@ -277,8 +277,9 @@ class BuiltTest(unittest.TestCase):
 
     def test_the_storms(self):
         got = self.chances("coastal_storms")
+        # A coast with few warnings still has storms (the floor of 1 %); no coast, none.
         self.assertEqual((got["Galicia"], got["Cantabria"], got["Asturias"], got["Euskadi (País Vasco)"],
-                          got["Canarias"], got["Madrid"]), (6, 5, 5, 5, 0, 0))
+                          got["Canarias"], got["Comunitat Valenciana"], got["Madrid"]), (6, 5, 5, 5, 1, 1, 0))
         s = self.summary["coastal_storms"]
         self.assertEqual((s["zones"], s["years"]), (51, [2019, 2025]))
         self.assertEqual(sum(c["zones"] for c in s["communities"]), 49)  # Ceuta's and Melilla's are city-states'

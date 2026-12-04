@@ -181,10 +181,6 @@ def buildings(summary: dict) -> list[dict]:
              "requiredTech": b["tech"], "civilopediaText": [{"text": pick(line, "en")} for line in b["pedia"]]}]
 
 
-def improvements(summary: dict) -> list[dict]:
-    return []
-
-
 def translations(summary: dict, lang: str) -> list[tuple[str, str]]:
     """(English, `lang`) of the building's name and Civilopedia (the event's texts go through TEXT_KEYS)."""
     b = summary["earthquakes"]["building"]
@@ -210,12 +206,14 @@ def page_fields(summary: dict, lang: str) -> dict:
     """The earthquake's numbers for the page and the README in `lang`, and its table by community (`quake_rows`: PGA in
     % of g)."""
     s = summary["earthquakes"]
+    top = max(s["communities"], key=lambda c: c["chance"])
     return {"quake_base": RULE.base, "quake_high": RULE.high, "quake_every": CHECK_TURNS, "quake_cost_1": COSTS[0][2],
             "quake_cost_2": COSTS[1][2], "quake_cost_3": COSTS[2][2], "quake_fast": -FAST_PCT,
             "quake_fast_turns": FAST_TURNS, "quake_slow": -SLOW_PCT, "quake_slow_turns": SLOW_TURNS,
             "quake_spain": num(s["spain_pga"] / G_PCT, 1, lang), "quake_building": pick(s["building"]["name"], lang),
             "quake_tech": pick(TECH_NAME, lang), "quake_cost": COST_STANDARD, "quake_maintenance": MAINTENANCE,
-            "quake_per100": round(RULE.high / CHECK_TURNS),  # checks in 100 turns × the top chance
+            "quake_top": top["chance"], "quake_top_name": top["name"],
+            "quake_per100": round(top["chance"] / CHECK_TURNS),  # checks in 100 turns × the top community's chance
             "btn_quake_fast": s["texts"]["fast"][lang], "btn_quake_slow": s["texts"]["slow"][lang],
             "quake_rows": alerts.chance_rows(s["communities"], "pga", lambda v: num(v / G_PCT, 1, lang), lang)}
 

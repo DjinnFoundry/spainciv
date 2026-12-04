@@ -20,26 +20,43 @@ from tests.test_unciv import SCHEMAS, built, schema_errors
 ES = countries.COUNTRIES["es"]
 
 
-def person(qid, name, kinds, primary=None, role="Q1", dead=True):
-    return {"qid": qid, "name": name, "kinds": kinds, "primary": primary or kinds[0], "role": role, "dead": dead}
+def person(qid, name, kinds, primary=None, role="Q1", dead=True, prizes=()):
+    return {"qid": qid, "name": name, "kinds": kinds, "primary": primary or kinds[0], "role": role, "dead": dead,
+            "prizes": list(prizes)}
+
+
+def born(*places):
+    """Birthplaces as the interim has them: (QID, name, the INE code of the community Wikidata puts it in, or None)."""
+    return [{"qid": q, "name": name, "community": code} for q, name, code in places]
+
+
+# Real birthplaces, with the community their Wikidata P131 chain gives (checked with the query service, 2026-12-04).
+PETILLA = ("Q984872", "Petilla de Aragón", "15")  # an enclave of Navarre in the province of Zaragoza
+IRUN = ("Q200201", "Irún", "16")  # Gipuzkoa, on the border hex with Navarre
+AL_ANDALUS = ("Q123559", "Al-Ándalus", None)  # a polity, placed at a centroid
+MONTEMOR = ("Q538407", "Montemor-o-Novo", None)  # Portugal
+CASARRUBIOS = ("Q1628648", "Casarrubios del Monte", "08")
+SPAIN = ("Q29", "España", None)
+MADRID = ("Q2807", "Madrid", "13")
+SEVILLA, ZARAGOZA, CEUTA = ("Q8717", "Sevilla", "01"), ("Q10305", "Zaragoza", "02"), ("Q5823", "Ceuta", "18")
 
 
 class SyntheticTest(unittest.TestCase):
-    """Provinces 41 (Sevilla, Andalucía), 50 (Zaragoza, Aragón) and 51 (Ceuta): fine hex k is in province k % 3."""
+    """Andalucía and Aragón, major nations, and Ceuta, a city-state."""
 
     def setUp(self):
-        self.world = {"states": [{"fips": "41"}, {"fips": "50"}, {"fips": "51"}], "owner": [0, 1, 2] * 40}
         self.nations = [{"code": "01", "name": "Andalucía", "city_state": False},
                         {"code": "02", "name": "Aragón", "city_state": False},
                         {"code": "18", "name": "Ceuta", "city_state": True}]
         self.interim, self.lens = {"retrieved": "2026-11-27", "people": []}, {"people": []}
 
-    def add(self, cell, p):
-        self.interim["people"].append(p)
-        self.lens["people"].append({"qid": p["qid"], "name": p["name"], "cell": cell})
+    def add(self, place, p):
+        """A person of the lens born in `place` (one birthplace) or in each of a list of them."""
+        self.interim["people"].append(p | {"birthplaces": born(*(place if isinstance(place, list) else [place]))})
+        self.lens["people"].append({"qid": p["qid"], "name": p["name"]})
 
     def summary(self):
-        s = P.summary(self.interim, self.lens, self.world, self.nations)
+        s = P.summary(self.interim, self.lens, self.nations)
         return s, {"great_people": s, "nations": self.nations}
 
     def test_every_category_has_a_rule(self):
@@ -55,7 +72,10 @@ class SyntheticTest(unittest.TestCase):
         cases = [
             (person("Q1", "Cajal", ["nobel", "scientists", "physicians"]), "Scientist"),
             (person("Q2", "Cela", ["nobel", "writers", "film"]), "Artist"),
-            (person("Q3", "Echegaray", ["nobel", "scientists", "engineers", "writers"]), "Scientist"),
+            # The prize names the group: Echegaray's Literature makes him an Artist, Cajal's Medicine a Scientist.
+            (person("Q3", "Echegaray", ["nobel", "scientists", "engineers", "writers"], prizes=["Q37922"]), "Artist"),
+            (person("Q19", "Cajal con premio", ["nobel", "scientists", "writers"], prizes=["Q80061"]), "Scientist"),
+            (person("Q20", "Un Nobel de la Paz", ["nobel", "writers"], prizes=["Q35637"]), "Artist"),
             (person("Q4", "Una premio Nobel de cine", ["nobel", "film"]), None),
             (person("Q5", "Picasso", ["engineers", "artists", "writers"], primary="artists"), "Artist"),
             (person("Q6", "Una médica", ["physicians"]), "Scientist"),
@@ -74,23 +94,22 @@ class SyntheticTest(unittest.TestCase):
         ]
         for p, group in cases:
             self.assertEqual(P.group_of(p)[0], group, p["name"])
-        self.assertEqual(P.group_of(cases[11][0])[1], "alive")
-        self.assertEqual(P.group_of(cases[12][0])[1], "excluded_kinds")
-        self.assertEqual(P.group_of(cases[10][0])[1], "not_canonized")
-        self.assertEqual(P.group_of(cases[16][0])[1], "other_categories")
+        why = {p["name"]: P.group_of(p)[1] for p, _ in cases}
+        self.assertEqual((why["Un escritor vivo"], why["Un general escritor"], why["Un inquisidor"], why["Una navegante"]),
+                         ("alive", "excluded_kinds", "not_canonized", "other_categories"))
 
     def test_a_list_of_its_own_from_ten_names_and_spains_for_the_rest(self):
         for k in range(P.MIN_NAMES):  # Andalucía: 10 scientists
-            self.add(3 * k, person(f"Q{100 + k}", f"Científica {chr(65 + k)}", ["scientists"]))
+            self.add(SEVILLA, person(f"Q{100 + k}", f"Científica {chr(65 + k)}", ["scientists"]))
         for k in range(P.MIN_NAMES - 1):  # Aragón: 9
-            self.add(3 * k + 1, person(f"Q{200 + k}", f"Científico {chr(65 + k)}", ["scientists"]))
+            self.add(ZARAGOZA, person(f"Q{200 + k}", f"Científico {chr(65 + k)}", ["scientists"]))
         for k in range(P.MIN_NAMES + 2):  # Ceuta: 12, a city-state
-            self.add(3 * k + 2, person(f"Q{300 + k}", f"Ceutí {chr(65 + k)}", ["scientists"]))
-        self.add(0, person("Q400", "Científica A", ["scientists"]))  # a second person with a name already in
+            self.add(CEUTA, person(f"Q{300 + k}", f"Ceutí {chr(65 + k)}", ["scientists"]))
+        self.add(SEVILLA, person("Q400", "Científica A", ["scientists"]))  # a second person with a name already in
         s, summary = self.summary()
         self.assertEqual(s["counts"], {"01": {"Scientist": 10}, "02": {"Scientist": 9}, "18": {"Scientist": 12}})
         self.assertEqual(s["left_out"]["same_name"], 1)
-        self.assertEqual({code for _, _, code in s["people"]}, {"01", None})
+        self.assertEqual({code for _, _, code, _ in s["people"]}, {"01", None})
         groups = {g["name"]: g for g in P.unit_name_groups_json(summary)}
         self.assertEqual(set(groups), {g.unciv for g in P.GROUPS} | {"Scientists of Andalucía"})
         spain, own = groups["Scientist"], groups["Scientists of Andalucía"]
@@ -104,13 +123,13 @@ class SyntheticTest(unittest.TestCase):
     def test_a_name_unciv_would_rewrite_fails(self):
         for name in ("Alfonso 10", "Juan [el bueno]", "Pedro {}", "Ana <x>"):
             self.interim["people"], self.lens["people"] = [], []
-            self.add(0, person("Q1", name, ["writers"]))
+            self.add(SEVILLA, person("Q1", name, ["writers"]))
             with self.assertRaises(ValueError, msg=name):
                 self.summary()
 
     def test_the_civilopedia_says_how_many_which_the_rule_and_the_source(self):
         for k in range(P.MIN_NAMES):
-            self.add(3 * k, person(f"Q{k}", f"Santa {chr(65 + k)}", ["religious"], role="Q43115"))
+            self.add(SEVILLA, person(f"Q{k}", f"Santa {chr(65 + k)}", ["religious"], role="Q43115"))
         s, summary = self.summary()
         groups = {g["name"]: [line["text"] for line in g["civilopediaText"]] for g in P.unit_name_groups_json(summary)}
         own = groups["Saints and Blessed of Andalucía"]
@@ -124,11 +143,39 @@ class SyntheticTest(unittest.TestCase):
         self.assertEqual(spanish["10 names of saints and blessed born in what is now Andalucía."],
                          "10 nombres de santos y beatos nacidos en lo que hoy es Andalucía.")
 
+    def test_the_community_is_the_birthplaces_not_the_hex(self):
+        """Wikidata's P131 chain decides: Petilla de Aragón, a Navarre enclave in Zaragoza, is Navarre; Irún, on a hex
+        Navarre owns, is Euskadi. With birthplaces in two communities, or one in none (al-Andalus, a town abroad), the
+        name goes in Spain's list only. Spain itself as a birthplace says nothing."""
+        cases = [(PETILLA, ("15", "")), (IRUN, ("16", "")), (AL_ANDALUS, (None, "none")),
+                 ([MONTEMOR, CASARRUBIOS], (None, "none")), ([MADRID, SEVILLA], (None, "several")),
+                 ([SPAIN, MADRID], ("13", "")), ([SPAIN], (None, "none"))]
+        for places, want in cases:
+            p = {"birthplaces": born(*(places if isinstance(places, list) else [places]))}
+            self.assertEqual(P.birth_community(p), want, places)
+
+    def test_only_a_sure_birthplace_puts_a_name_in_a_communitys_list(self):
+        for k in range(P.MIN_NAMES):
+            self.add(SEVILLA, person(f"Q{k}", f"Santa {chr(65 + k)}", ["religious"], role="Q43115"))
+        self.add([MONTEMOR, SEVILLA], person("Q90", "Juan de Dios", ["religious"], role="Q123110154"))
+        self.add(AL_ANDALUS, person("Q91", "Muhyi al-Din al-Maghribi", ["scientists"]))
+        self.add([SEVILLA, ZARAGOZA], person("Q92", "Un santo de dos sitios", ["religious"], role="Q43115"))
+        s, summary = self.summary()
+        rows = {name: code for name, _, code, _ in s["people"]}
+        self.assertEqual((rows["Juan de Dios"], rows["Muhyi al-Din al-Maghribi"], rows["Un santo de dos sitios"]),
+                         (None, None, None))
+        self.assertEqual(s["counts"], {"01": {"Prophet": 10}})
+        self.assertEqual(s["spain_only"], {"several": 1, "none": 2})
+        groups = {g["name"]: g["unitNames"] for g in P.unit_name_groups_json(summary)}
+        self.assertNotIn("Juan de Dios", groups["Saints and Blessed of Andalucía"])
+        self.assertIn("Juan de Dios", groups["Prophet"])
+
     def test_check(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(P, "load_interim", return_value=self.interim):
             self.assertEqual(P.check(tmp), [])  # no Unciv map (the US): nothing to say
             for k in range(P.MIN_NAMES):
-                self.add(3 * k, person(f"Q{k}", f"Pintora {chr(65 + k)}", ["artists"]))
+                self.add(SEVILLA, person(f"Q{k}", f"Pintora {chr(65 + k)}", ["artists"]))
+            self.add([SEVILLA, ZARAGOZA], person("Q50", "Pintor de dos sitios", ["artists"]))
             s, summary = self.summary()
             write = lambda: [(Path(tmp) / name).write_text(json.dumps(doc)) for name, doc in
                              (("unciv.json", {"summary": summary}), ("unciv.en.json", {}))]
@@ -141,6 +188,12 @@ class SyntheticTest(unittest.TestCase):
             s["people"][1][0] = s["people"][0][0]  # a name twice
             write()
             self.assertEqual(P.check(tmp)[0][0], "FAIL")
+            s["people"][1][0] = "Pintora B"
+            write()
+            self.assertEqual(P.check(tmp)[0][0], "PASS")
+            self.interim["people"][0]["birthplaces"] = born(MONTEMOR, SEVILLA)  # the birthplaces disagree
+            write()
+            self.assertIn("birthplace elsewhere: Pintora A", P.check(tmp)[0][1])
 
 
 class BuiltTest(unittest.TestCase):
@@ -151,13 +204,15 @@ class BuiltTest(unittest.TestCase):
         cls.groups = P.unit_name_groups_json(cls.summary)
 
     def test_the_rules_hold_on_the_built_names(self):
-        self.assertEqual(P.check(ES.web_data_dir)[0][0], "PASS")
+        with countries.using("es"):  # check() reads the interim's birthplaces
+            self.assertEqual(P.check(ES.web_data_dir)[0][0], "PASS")
         names = [name for name, *_ in self.s["people"]]
         self.assertEqual(len(names), len(set(names)))
         self.assertFalse([n for n in names if P.UNCIV_SYNTAX.search(n)])
-        groups = dict((name, group) for name, group, _ in self.s["people"])
+        groups = dict((name, group) for name, group, *_ in self.s["people"])
         self.assertEqual(groups["Santiago Ramón y Cajal"], "Scientist")
         self.assertEqual(groups["Camilo José Cela"], "Artist")
+        self.assertEqual(groups["José Echegaray"], "Artist")  # Nobel Prize in Literature
         for left_out in ("Francisco Franco Bahamonde", "José Antonio Primo de Rivera", "Tomás de Torquemada", "Rafael Nadal"):
             self.assertNotIn(left_out, groups)
         self.assertTrue(all(self.s["left_out"].values()))
@@ -165,7 +220,20 @@ class BuiltTest(unittest.TestCase):
     def test_ceuta_and_melilla_only_in_spains_list(self):
         city_states = {n["code"] for n in self.summary["nations"] if n["city_state"]}
         self.assertTrue(city_states & set(self.s["counts"]))  # people were born there
-        self.assertFalse({code for *_, code in self.s["people"]} & city_states)
+        self.assertFalse({code for _, _, code, _ in self.s["people"]} & city_states)
+
+    def test_the_built_lists_follow_the_birthplaces_not_the_hexes(self):
+        """The cases the hex got wrong: Ramón y Cajal (Petilla de Aragón, Navarre) is not in Aragón's list; Irún's
+        people are Euskadi's or Spain's, never Navarre's; Juan de Dios (Montemor-o-Novo or Casarrubios) and al-Andalus's
+        go in Spain's list only."""
+        rows = {name: code for name, _, code, _ in self.s["people"]}
+        self.assertNotEqual(rows["Santiago Ramón y Cajal"], "02")
+        for name in ("Menchu Gal", "Augusto Borderas", "Ramón Iribarren"):
+            if name in rows:
+                self.assertIn(rows[name], ("16", None), name)
+        for name in ("Juan de Dios", "Muhyi al-Din al-Maghribi", "Justo de Urgel", "Columba de Sens"):
+            self.assertIsNone(rows[name], name)
+        self.assertGreater(self.s["spain_only"]["none"], 0)
 
     def test_the_json_is_unciv_s(self):
         schema = json.loads((SCHEMAS / "UnitNameGroups.schema.json").read_text())
@@ -208,6 +276,13 @@ class BuiltTest(unittest.TestCase):
             self.assertIn(title, html)
             self.assertIn("santos y beatos" if lang == "es" else "saints and blessed", html)
             self.assertIn("*</td>", html)
+            # The rule excludes four categories and no more: the page names them and does not claim it keeps out power.
+            self.assertEqual(P.EXCLUDED_KINDS, {"monarchs", "military", "rebels", "conquistadors"})
+            self.assertNotIn("nombres del poder" if lang == "es" else "names of power", html)
+            for word in (("monarca", "militar", "rebelde", "conquistador") if lang == "es"
+                         else ("monarch", "soldier", "rebel", "conquistador")):
+                self.assertIn(word, html)
+            self.assertIn("Los políticos no se" if lang == "es" else "Politicians are not", html)
         readme = play.readme(ES, self.summary)
         self.assertIn("### Grandes personajes", readme)
         self.assertIn("### Great people", readme)
