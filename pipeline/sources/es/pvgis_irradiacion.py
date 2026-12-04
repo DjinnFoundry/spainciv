@@ -29,7 +29,7 @@ class PvgisIrradiacion(Source):
         "record for 2005-2023, on a 0.05° grid (about 5 km), land only. Satellite irradiance, not station sunshine "
         "hours. The map averages it over the land of each hex.",
         used_for=["Solar irradiation lens", "Energy advisor: wind, sun and capacity by province",
-                  "«Where would you move?» panel"],
+                  "«Where would you move?» panel", "«Pon tu parque» panel"],
     )
 
     def fetch(self, force=False):

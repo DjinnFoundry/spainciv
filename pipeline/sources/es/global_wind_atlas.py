@@ -59,7 +59,7 @@ class GlobalWindAtlas(Source):
         "utilizing data provided by Vortex, using funding provided by the Energy Sector Management Assistance Program "
         "(ESMAP); reference: Davis et al., The Global Wind Atlas, Bulletin of the American Meteorological Society "
         "104 (8), E1507-E1525, 2023, doi:10.1175/BAMS-D-21-0075.1.",
-        used_for=["Wind lens", "Energy advisor: wind, sun and capacity by province"],
+        used_for=["Wind lens", "Energy advisor: wind, sun and capacity by province", "«Pon tu parque» panel"],
     )
 
     def fetch(self, force=False):

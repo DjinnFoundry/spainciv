@@ -93,6 +93,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `power_plants_es` | powerplantmatching (PyPSA, pinned commit) + OpenStreetMap power plants on the Canary Islands | CC BY 4.0; ODbL 1.0 | Power plants (resources); renewable capacity lens, with solid biomass (DECISIONS F62) |
 | `global_wind_atlas` | Global Wind Atlas 4.0 (DTU Wind and Energy Systems, World Bank Group / ESMAP, data by Vortex): mean wind speed at 100 m, country GeoTIFFs of Spain and Morocco (BigTIFF, Zstandard, read with `core/tiff.py` and `core/zstd.py`) | CC BY 4.0, with the credit text of its Terms of Use; downloaded by hand unless `GWA_DOWNLOAD=1`, as its Terms of Use forbid robots | Wind lens; energy advisor (DECISIONS F95, A71) |
 | `pvgis_irradiacion` | EC JRC, PVGIS 5.3: average annual global horizontal irradiation 2005–2023, PVGIS-SARAH3 (DOI 10.2905/JRC.A6GJ5R0) | CC BY 4.0 | Solar irradiation lens; energy advisor (DECISIONS F61) |
+| `miteco_zonificacion_renovables` | MITECO, DG de Calidad y Evaluación Ambiental: «Zonificación ambiental para la implantación de energías renovables: eólica y fotovoltaica», model 2024, the two classified rasters (25 m, LZW GeoTIFF in UTM 30 and 28, read with `core/tiff.py` and `core/lzw.py`) | Reuse with attribution under the miteco.gob.es legal notice (Ley 37/2007) | «Pon tu parque» (DECISIONS F218, F219, A236) |
 | `igme_minas` | IGME: Estadística Minera de España 2019 active workings (XLSX published with Panorama Minero 2022), placed at the matching deposit of IGME's BDMIN (ArcGIS REST) | IGME licence of use: free reuse citing the source (Ley 37/2007) | Mines (resources); for the Unciv map, every working by substance and municipality and BDMIN's large and medium deposits of coal, uranium, bauxite, iron, gold, copper and silver |
 | `calidad_diferenciada` | eAmbrosia EU register (every Spanish name) + MAPA "Calidad diferenciada" areas (OGC API, 2017) + the areas of the names MAPA has not mapped, read from their EU single documents (EUR-Lex) and specifications into `data/calidad_diferenciada_zonas.csv` as communities, provinces, islands or municipalities | CC BY 4.0; specifications: official texts | Food & drink lens; Unciv resources |
 | `pleiades_iberia` | Pleiades: peoples of ancient Iberia (points) and the regions named after peoples | CC BY 3.0 | Ancient peoples lens |
@@ -806,6 +807,21 @@ east in January 2028), and a hex stays dark once its Sun has set. The safety lin
 annular one the ring too is watched through a filter. IGN's table of the 8,131
 municipalities checks it: the contacts come 3 to 5 s earlier at the median, from NASA's ΔT and IGN's town-hall heights.
 Rebuild with `process nasa_eclipses`, `process ign_eclipses` and `build spain_eclipses --country es`.
+
+## Pon tu parque
+
+The lens and panel «Pon tu parque» (`web/js/ext/parque`, `pipeline/build/spain_parque.py`, DECISIONS A236, A237,
+E536-E538, F218, F219) colour each land hex by the share of its land that MITECO's environmental zoning puts in the
+class Máxima, the one it does not recommend, for a wind farm or a solar plant. A click on a hex places the park: the
+card gives the wind or the sun there and where it stands in Spain, the five classes of its land, how many hexes are
+better sites by a game rule of ours (a Pareto frontier on the resource and the discouraged land, with the figures as
+shown) and the renewable MW already on the list; «Ver la frontera» rings and lists the hexes nobody beats (12 for wind
+and 10 for solar on the data of 3 December 2026; `check` prints the current sizes), and the card says when a hex is on
+it only for its resource, with most of its land discouraged. The best site of each technology, among the hexes the
+visitor clicks, stays in their browser. The classes come from a point every 500 m of each hex's land, about one
+point off the full 25 m map. The Ministry calls the model indicative: it does not replace a project's environmental
+assessment nor the communities' planning, and the panel says so. Rebuild with `fetch` and `process
+miteco_zonificacion_renovables` (about 100 s) and `build spain_parque --country es`.
 
 ## Alike is not cause
 

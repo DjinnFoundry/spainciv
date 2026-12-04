@@ -65,6 +65,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   torres y los saqueos son de Wikidata; frecuencia y efectos son convención, y la Civilopedia y las páginas de jugar lo
   dicen. Pasa el validador de Unciv, pero nadie lo ha jugado todavía: ni el aviso ni la torre se han probado en una
   partida (A233-A235, E534, E535).
+- **Pon tu parque.** Una lente de Energía, tras «Potencia renovable», pinta cada hexágono con la parte de su tierra
+  que la zonificación ambiental del Ministerio para la Transición Ecológica (modelo 2024) pone en sensibilidad
+  máxima, la que no recomienda, para un parque eólico o una planta solar. En el panel eliges la tecnología y pones tu
+  parque con un clic: la tarjeta dice el viento o el sol que hay, cuánto suelo desaconseja el Ministerio, cuántos
+  hexágonos son mejor sitio según la regla del juego y los MW renovables que ya hay. «Ver la frontera» marca y lista
+  los hexágonos a los que no gana ninguno (12 para la eólica y 10 para la solar con los datos del 3 de diciembre de
+  2026), y la tarjeta avisa cuando uno está en ella solo por su recurso, con casi todo su suelo desaconsejado. La regla es nuestra y el panel lo dice; las cifras
+  exactas, los avisos del Ministerio y su resumen van en un pliegue. Tu mejor sitio se queda en el navegador y el
+  enlace lleva la tecnología y el hexágono (A236, A237, E536-E538, F218, F219).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
