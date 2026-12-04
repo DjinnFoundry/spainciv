@@ -158,10 +158,18 @@ export function sourcesHtml(data, ids, caveats = []) {
   const list = [...new Set(ids)].map((id) => data.source(id)).filter(Boolean);
   return `<footer class="adv-sources">
     ${caveats.length ? `<h4>${t("adv.readWithCare")}</h4><ul class="adv-caveats">${caveats.map((c) => `<li>${c}</li>`).join("")}</ul>` : ""}
-    <h4>${t("adv.sources")}</h4>
-    <ul>${list.map((s) => `<li><b>${esc(s.title)}</b>, ${esc(s.publisher || "")}${s.vintage ? ` <span class="v">${esc(s.vintage)}</span>` : ""}</li>`).join("")}</ul>
+    ${list.length ? `<h4>${t("adv.sources")}</h4>
+    <ul>${list.map((s) => `<li><b>${esc(s.title)}</b>, ${esc(s.publisher || "")}${s.vintage ? ` <span class="v">${esc(s.vintage)}</span>` : ""}</li>`).join("")}</ul>` : ""}
     <button type="button" class="adv-link" data-pedia="Sources">${t("adv.allSources")}</button>
   </footer>`;
+}
+
+/** The end of a view without counties.json: the note that its county charts are missing (a map whose language leaves
+ *  adv.noCounties empty, Spain's, has no municipal data for the advisors by design, so nothing is missing) and the
+ *  sources of what it did show; ids may name sources of several countries, a map cites those it has. */
+export function noCountiesHtml(data, ids) {
+  const note = t("adv.noCounties");
+  return `${note ? `<p class="adv-empty pad">${note}</p>` : ""}${sourcesHtml(data, ids, [])}`;
 }
 
 /** Top-N helper: rows sorted by f desc (or asc), skipping non-finite, optional population floor. */

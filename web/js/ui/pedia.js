@@ -20,7 +20,7 @@ const scaleLine = (l) => {
   if (l.scale_text) return esc(l.scale_text);
   const scale = esc(l.scale === "log" ? t("core.pedia.scale.log") : l.scale === "sqrt" ? t("core.pedia.scale.sqrt") : l.scale === "linear" ? t("core.pedia.scale.linear") : l.scale);
   if (!l.domain) return t("core.pedia.lenses.scaleOnly", { scale });
-  return t("core.pedia.lenses.scale", { scale, from: bound(l, l.domain[0]), to: bound(l, l.domain[1]), unit: esc(l.unit) });
+  return t("core.pedia.lenses.scale", { scale, from: bound(l, l.domain[0]), to: bound(l, l.domain[1]), unit: esc(l.unit ?? "") });
 };
 const PAGE_LABEL = { "About this map": "core.pedia.about", Yields: "core.pedia.yields", Terrain: "core.pedia.terrain", Lenses: "core.lens.lenses",
   Resources: "core.pedia.resources", Sources: "core.pedia.sources" };

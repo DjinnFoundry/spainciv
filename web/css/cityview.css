@@ -442,7 +442,7 @@ button.cv-cmp-n:hover { color: #fff3cf; text-decoration-color: var(--gold); }
   .cv-top-r { grid-template-columns: minmax(0, 1fr) 42px 36px 42px 42px; gap: 4px; font-size: 11px; }
   .cv-cz-chip b { font-size: 15px; }
   .cv-cmp-r { grid-template-columns: minmax(0, 1.1fr) repeat(4, minmax(0, 1fr)); gap: 5px; font-size: 11px; }
-  .cv-maplegend { top: calc(var(--topbar-h) + 6px); left: 6px; max-width: calc(100vw - 12px); padding: 4px 5px 4px 8px; }
+  .cv-maplegend { top: calc(var(--topbar-h) + var(--credits-h, 0px) + 6px); left: 6px; max-width: calc(100vw - 12px); padding: 4px 5px 4px 8px; }
   .cv-ml-sch { display: none; }
   .cv-ml-body { width: min(228px, calc(100vw - 30px)); }
   .cv-ml-i { width: 22px; height: 22px; font-size: 12px; line-height: 20px; } /* a finger-sized target */

@@ -664,7 +664,7 @@ export default {
   "adv.people.fastest": "Las que más crecen",
   "adv.people.shrinking": "Las que menguan",
   "adv.people.slowest": "Las que menos crecen",
-  "adv.noCounties": "Faltan los gráficos por municipio: este mapa no tiene datos municipales para los consejeros (counties.json).",
+  "adv.noCounties": "", // Spain's map has no municipal data for the advisors by design: no note (core/view.js)
   "adv.noData": "Sin datos.",
   "adv.clear": "Quitar",
   "adv.selected": "Selección: <b>{n}</b> {what} · {people} habitantes",

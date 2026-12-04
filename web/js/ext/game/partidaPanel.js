@@ -913,7 +913,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
     const modes = shared ? "" : `<fieldset class="pt-modes"><legend class="sr-only">${esc(t("game.pt.modes"))}</legend>
       ${["daily", "free"].map((m) => `<label><input type="radio" name="pt-mode" value="${m}"${(challenge ? "daily" : mode) === m ? " checked" : ""}> ${esc(t(`game.pt.mode.${m}`))}</label>`).join("")}</fieldset>`;
     const turn = g.over ? "" : `<div class="pt-turn"><p><b>${esc(t("game.pt.turn", { n: g.turn + 1, max: P.TURNS }))}</b> · ${year}
-        ${g.cities.length < P.CITIES ? `<span class="muted">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.leftLast" : "game.pt.left", { n: P.CITIES - g.cities.length }))}</span>` : ""}</p>
+        ${g.cities.length < P.CITIES ? `· <span class="muted">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.leftLast" : "game.pt.left", { n: P.CITIES - g.cities.length }))}</span>` : ""}</p>
       <div class="pt-turn-btns">${shared || P.scoutTurnError(g) || !reachable().size ? "" : `<button type="button" class="btn pt-explore" aria-pressed="${exploring}"
         title="${esc(t("game.pt.exploreTitle"))}">${esc(t(exploring ? "game.pt.exploreCancel" : "game.pt.explore"))}</button>`}
       <button type="button" class="btn pt-end-turn">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.lastTurn" : "game.pt.endTurn"))}</button></div></div>`;

@@ -456,6 +456,7 @@ button.nv-head:hover, button.nv-line:hover { background: rgba(90,74,36,.3); }
 .cl-opt.pending { opacity: .6; border-style: dashed; cursor: progress; } /* its projections are loading */
 .cl-hatch { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12px; }
 .cl-hatch[hidden] { display: none; }
+.cl-hatch input { margin: 0; accent-color: var(--gold); }
 .cl-ftable { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .cl-ftable caption { text-align: left; color: var(--ink-dim); padding-bottom: 3px; }
 .cl-ftable th, .cl-ftable td { padding: 2px 4px; text-align: right; border-bottom: 1px solid rgba(201,164,92,.12); vertical-align: top; }
@@ -1037,7 +1038,7 @@ p > .ah-link { color: var(--gold-bright); }
 .ah-exact summary { font-family: var(--serif); }
 .ah-lines p { font-size: 12px; }
 @media (max-width: 700px) {
-  .map-cards { top: calc(var(--topbar-h) + 6px); left: 8px; right: 8px; width: auto; max-height: 45vh; }
+  .map-cards { top: calc(var(--topbar-h) + var(--credits-h, 0px) + 6px); left: 8px; right: 8px; width: auto; max-height: 45vh; }
   .explore-panel, .ah-card { padding: 8px 10px; }
 }
 
@@ -1104,6 +1105,15 @@ p > .ah-link { color: var(--gold-bright); }
   .legend .desc { display: none; }
   .legend.touch-details.expanded .desc { display: block; max-height: 40vh; overflow-y: auto; -webkit-line-clamp: unset; }
   .lg-cmp-toggle { min-height: 32px; padding: 2px 10px; }
+  /* Finger targets of 40 px: the round buttons (✕ of every panel, the legend's) and the top bar's buttons reach out
+     with an invisible ::after, so they keep their size; the game's tabs, in a row that scrolls (and so clips), and the
+     panels' buttons grow. */
+  :where(.icon-btn, #topbar .btn) { position: relative; }
+  .icon-btn::after, #topbar .btn::after {
+    content: ""; position: absolute; inset: min(0px, calc((100% - 40px) / 2)) min(0px, calc((100% - 40px) / 2));
+  }
+  .gm-tab { min-height: 40px; }
+  .btn:not(#topbar .btn) { min-height: 40px; }
   /* ...and its details toggle is the way to expand it. */
   .legend.touch-details .lg-more { display: inline-grid; place-items: center; }
   .lens-picker { width: auto; margin: 0 8px; max-height: 60vh; }
@@ -1371,6 +1381,7 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-modes label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .pt-scenario { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0; font-size: 13px; }
 .pt-scenario .btn { flex: none; }
+.pt-modes input { margin: 0; accent-color: var(--gold); }
 /* Sticky flush with the dock's top edge (top: minus .game-dock's top padding), so nothing scrolls past above it. */
 .pt-turn { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin: 6px 0; padding: 6px 8px; background: #16222e; border: 1px solid rgba(201,164,92,.45); border-radius: 6px; }

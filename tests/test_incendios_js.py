@@ -130,6 +130,7 @@ class PanelTest(unittest.TestCase):
                    after, fits: fits.length, hashUpdates, overlays: overlays.map((o) => o.id),
                    ticks: els.get('.pk-ticks')?.innerHTML ?? null, effis: els.get('[data-effis]')?.textContent ?? null,
                    scroll: app.dockEl?.scrollTop ?? null, note: app.lensById.get('incendios_dia').note ?? null,
+                   scaleText: app.lensById.get('incendios_dia').scale_text ?? null,
                    res: typeof res === 'undefined' ? null : res }});
         """, PRELUDE + SPAIN)
 
@@ -145,6 +146,8 @@ class PanelTest(unittest.TestCase):
         self.assertTrue(got["note"].startswith("Cada cuadrado es el centro de un píxel"), got["note"])
         self.assertTrue(got["note"].endswith("«Superficie quemada 2016-2025»."), got["note"])
         self.assertEqual(got["overlays"], ["incendios-dia"])
+        # The Almanac's scale line says what the colours span, not the placeholder domain [1, 2] with no unit.
+        self.assertEqual(got["scaleText"], "Lineal, del primer al último día del incendio que se ve: cada incendio tiene su escala.")
         f = doc["fires"][0]
         self.assertIn(f"Todo el incendio</b> · {len(f['days'])} días", got["dayline"])  # whole, with no day of its own
         self.assertEqual(got["fits"], 1)  # the map flies to the fire: nobody has moved it

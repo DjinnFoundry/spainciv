@@ -1128,6 +1128,31 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **La línea del turno de «Tres ciudades».** Decía «Turno 1 de 10 · 2016 te quedan 3 ciudades por fundar», el año
+  pegado a la frase; ahora lleva su separador: «Turno 1 de 10 · 2016 · te quedan 3 ciudades por fundar».
+- **Botones de opción en dorado.** «Del día» y «Libre» de «Tres ciudades» y la casilla del rayado del clima salían
+  con el azul del navegador; ahora llevan el dorado de los demás controles.
+- **Botones pequeños en el móvil.** El ✕ de los paneles (26 px), los botones de la leyenda (20 px) y los de la
+  barra de arriba (32 × 28 px) se acertaban mal con el dedo; ahora cada uno recoge el toque en 40 px sin cambiar de
+  tamaño, y las pestañas del juego y los botones de los paneles («Otra pista», «Abrir en Embalses», «Otra
+  expedición»…) miden 40 px de alto.
+- **La vista de ciudad en el móvil tapaba los créditos.** Su leyenda («Sevilla · 17 hexágonos») se ponía encima de
+  la franja de fuentes que el móvil enseña bajo la barra de arriba, abierta o plegada, y tapaba el crédito de
+  OpenStreetMap y el botón de la franja; el encuadre dejaba el letrero de la ciudad debajo de ella. Ahora la leyenda y
+  las tarjetas del mapa van debajo de la franja (`--credits-h`) y el encuadre cuenta con ella.
+- **Un enlace sin lente ya no abre Batallas ni Silos.** Pegar un enlace sin lente (una ciudad, por ejemplo) o volver
+  atrás a una vista sin ella abría el panel de las batallas y luego el de los silos del trigo, y el mapa se quedaba en
+  «Silos y graneros». Una clave que falta en el enlace solo vuelve a su valor por defecto con el panel ya abierto.
+- **«Incendios día a día» en el Almanaque.** Su línea de escala decía «Lineal, 1–2 undefined» (en inglés, «linear,
+  1–2 undefined»): el dominio provisional de la lente antes de cargar un incendio y una unidad que no tiene. Ahora
+  explica que la escala va del primer al último día del incendio que se ve, y una lente sin unidad ya no escribe
+  «undefined».
+- **Consejeros de Población y Conocimiento.** Acababan con «Faltan los gráficos por municipio… (counties.json)», un
+  aviso para quien construye el mapa de Estados Unidos, y con un «Fuentes» vacío. España no tiene esos gráficos por
+  diseño: ya no sale el aviso y el pie cita el Padrón, la estadística de I+D y el Censo anual del INE.
+- **Iconos de los nombres y de los campos de tiro.** Las cinco lentes de apellidos y nombres enseñaban una caja
+  vacía: las dos líneas del nombre de la tarjeta se pintaban debajo de ella. Ahora van recortadas en la tarjeta. Las
+  rayas del icono de campo de tiro eran un relleno de líneas abiertas y no se veían; ahora son trazos.
 - **Tarjeta de «Tres ciudades».** La tarjeta del día cortaba un total de cinco cifras («35,…»); ahora la cifra se
   achica hasta caber en el hexágono (A209).
 - **Balnearios en el móvil.** En la vista de toda España, los anillos de los balnearios gallegos se enredaban. Ahora cada marca no pasa de la mitad de la distancia a la vecina, y las muy juntas son puntos de su color (A188).
