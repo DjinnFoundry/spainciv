@@ -1761,6 +1761,19 @@ SOURCES = {
         "esos municipios. Las viviendas sin año («No consta») no entran en los porcentajes.",
         "used_for": ["Lente «Viviendas anteriores a…»", "Panel «¿Aguanta tu casa?»"],
     },
+    "ine_viviendas_consumo": {
+        "title": "Censo de Población y Viviendas 2021: viviendas según su intensidad de uso a partir del consumo "
+        "eléctrico (tabla 59531)",
+        "publisher": "Instituto Nacional de Estadística (INE)",
+        "license": _INE_LICENCE,
+        "description": "Cada vivienda contada a 1 de enero de 2021, clasificada por la electricidad que gastó en 2020 "
+        "(declaraciones del modelo 159): vacía (sin contrato de luz, o con menos consumo del que tendría una vivienda "
+        "media de su municipio ocupada 15 días), de muy bajo consumo (hasta 250 kWh), de uso esporádico (de 251 a 750 "
+        "kWh, en dos mitades) y once tramos por encima de 750 kWh, con la mediana del consumo anual. Para España, las "
+        "comunidades, las provincias, los municipios de más de 1.000 habitantes y, por provincia, los más pequeños "
+        "juntos.",
+        "used_for": ["Lente «Casas vacías»", "Lente «Casas de pocas semanas»", "Expediciones"],
+    },
     "oepm_invenciones": {
         "title": "Solicitudes nacionales de patentes y de modelos de utilidad por provincia y mes (OEPM)",
         "publisher": "Oficina Española de Patentes y Marcas (OEPM)",
