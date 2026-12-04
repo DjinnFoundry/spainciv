@@ -330,6 +330,68 @@ class VoiceFavorTest(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "node is not installed")
+class VoiceMemoryTest(unittest.TestCase):
+    """The advisors remember (DECISIONS A344, E655): app.game.memory's words above the first line only, the strip opening on
+    the line about the remembered place, the fold's parts, and the visit noted; nothing without the hook or for Hacienda."""
+
+    MEMORY = HOST + """
+    const asked = [], visits = [];
+    const memoryOf = (doc) => ({ kind: 'hex', text: 'Ayer acertaste el hexágono en Azaila (Teruel) al tercer intento.',
+      exact: ['Hexágono de Azaila (Teruel): 9 %'], source: 'INE · Censo Agrario 2020', place: { name: 'Azaila (Teruel)', cells: [7] },
+      lineId: doc.lines.at(-1).id, day: 7, date: 'jueves, 3 de diciembre' });
+    async function remembered(key, game) {
+      setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', product: 'spainciv', data: [`consejeros_${key}`] } }, null);
+      const V = await import('./web/js/ext/advisors/core/voice.js');
+      const doc = file(`consejeros_${key}`);
+      const m = await V.mountVoice(host, { app: { loadData: async () => doc, lensById: new Map(), game } }, key);
+      const first = { i: m.index, html: host.innerHTML };
+      listeners['.adv-voice-next']();
+      return { doc, first, next: { i: m.index, html: host.innerHTML } };
+    }
+    const game = { memory: async (key, doc) => (asked.push(key), memoryOf(doc)), visited: async (key) => visits.push(key) };
+    """
+
+    def test_the_memory_shows_with_the_first_line_only(self):
+        got = run(self.MEMORY + """
+            const r = await remembered('land', game);
+            out({ ...r, asked, visits, last: r.doc.lines.length - 1 });
+        """)
+        first, after = got["first"]["html"], got["next"]["html"]
+        self.assertEqual(got["first"]["i"], got["last"])  # it opens on the line about the remembered place
+        self.assertIn('<p class="adv-voice-memory-tag">Se acuerda de tu diario de a bordo</p>', first)
+        self.assertIn("Ayer acertaste el hexágono en Azaila (Teruel) al tercer intento.", first)
+        self.assertLess(first.index("adv-voice-memory"), first.index("adv-voice-line"))
+        self.assertIn("Hexágono de Azaila (Teruel): 9 %", first)
+        self.assertIn("De tu diario de a bordo, jueves, 3 de diciembre. Se guarda solo en este navegador.", first)
+        self.assertIn('class="adv-voice-memory-acts"', first)
+        self.assertNotIn("adv-voice-memory", after)  # «Otra voz» leaves it behind
+        self.assertNotIn("Azaila", after)
+        self.assertEqual(got["next"]["i"], 0)
+        self.assertEqual((got["asked"], got["visits"]), (["land"], ["land"]))
+
+    def test_an_absence_says_when_the_panel_was_last_opened(self):
+        got = run(self.MEMORY + """
+            const away = { memory: async () => ({ kind: 'away', text: 'Hace nueve días que no pasabas por Comercio.', exact: [],
+              source: null, place: null, lineId: null, day: 2, date: 'viernes, 27 de noviembre' }), visited: async () => {} };
+            out((await remembered('commerce', away)).first.html);
+        """)
+        self.assertIn("Hace nueve días que no pasabas por Comercio.", got)
+        self.assertIn("Última vez que abriste este panel: viernes, 27 de noviembre.", got)
+        self.assertNotIn("adv-voice-memory-acts", got)
+
+    def test_without_the_hook_or_for_hacienda_the_strip_is_as_before(self):
+        got = run(self.MEMORY + """
+            const plain = await remembered('land', undefined);
+            const hacienda = await remembered('hacienda', game);
+            const failing = await remembered('land', { memory: async () => { throw new Error('x'); }, visited: async () => {} });
+            out({ plain: plain.first.html, hacienda: hacienda.first.html, failing: failing.first.html, asked, visits });
+        """)
+        for html in (got["plain"], got["hacienda"], got["failing"]):
+            self.assertNotIn("adv-voice-memory", html)
+        self.assertEqual((got["asked"], got["visits"]), ([], []))  # Hacienda's file is not the Economía panel's own
+
+
+@unittest.skipUnless(NODE, "node is not installed")
 class VoiceLabelTest(unittest.TestCase):
     def test_an_iso_date_reads_in_the_page_language(self):
         got = run("""

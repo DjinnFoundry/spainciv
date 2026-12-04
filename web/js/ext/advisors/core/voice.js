@@ -14,6 +14,12 @@
 // A player who has met one of the advisor's requests in the daily game (web/js/favor.js, DECISIONS A144, E403) also
 // hears the ministry's favor lines (`favor_lines`), added at the end of the turns and tagged as such. favor.js lives outside
 // the game's folder, like day.js, and reads the game's localStorage entry through gameStore.js.
+//
+// The ministry's own file also remembers (DECISIONS A344, E653-E655): app.game.memory(key, doc), a hook the game sets
+// at run time (so nothing here imports the game, A144), gives what the advisor recalls from the player's logbook. The
+// strip then opens on a line about the remembered place when the ministry has one, and says the memory above that
+// first line only, tagged, with its exact figure, its date and a map button in the fold; «Otra voz» leaves it behind.
+// Each opening of the panel is noted (app.game.visited) so an advisor can say how long the player stayed away.
 import { esc } from "./util.js";
 import { lensButton } from "./view.js";
 import { t } from "../../../i18n.js";
@@ -109,6 +115,17 @@ function quoteHtml(q, lang) {
   </div>`;
 }
 
+/** The memory's part of the fold (E655): its exact figures and source, where it comes from, and the map button's place. */
+function memoryFold(mem) {
+  const from = t(mem.kind === "away" ? "adv.voice.memoryAway" : "adv.voice.memoryFrom", { date: mem.date });
+  return `<div class="adv-voice-memory-more">
+    ${mem.exact.map((x) => `<p class="adv-voice-fact">${esc(x)}</p>`).join("")}
+    ${mem.source ? `<p class="adv-voice-src">${esc(mem.source)}</p>` : ""}
+    <p class="adv-voice-src">${esc(from)}</p>
+    ${mem.place ? `<div class="adv-voice-memory-acts"></div>` : ""}
+  </div>`;
+}
+
 /** Fill `host`, an empty element, with the ministry's voice strip; the strip's class and look come only with its
  *  content. On a map without the file, or when it does not load or has no lines, the host is removed and this returns
  *  null: nothing shows while the file loads, and nothing stays if it fails. */
@@ -124,13 +141,32 @@ export async function mountVoice(host, ctx, key) {
   const chars = new Map(doc.characters.map((c) => [c.id, c]));
   const lines = rotation(doc, key), favor = new Set(doc.favor_lines || []);
   const n = lines.length;
+  const own = doc.advisor === key; // only the panel's own file remembers (Hacienda's, in Economía, never)
+  const game = app.game;
+  let mem = own && game?.memory ? await game.memory(key, doc).catch(() => null) : null;
+  if (!host.isConnected) return null;
+  if (own) game?.visited?.(key)?.catch?.(() => {});
   const hover = matchMedia("(hover: hover)").matches;
   let open = startsOpen();
-  let i = startIndex(dayNumber(), key, n);
+  const about = mem?.lineId ? lines.findIndex((l) => l.id === mem.lineId) : -1;
+  let i = about >= 0 ? about : startIndex(dayNumber(), key, n);
   host.classList.add("adv-voice");
   host.setAttribute("role", "region");
   host.setAttribute("aria-label", t("adv.voice.label"));
   host.style.setProperty("--adv", ctx.advisor?.color || "#c9a45c");
+
+  // A button that outlines `place` ({cells} or {states}) on the map and frames it.
+  const mapButton = (label, place) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "adv-mini adv-voice-map";
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      ctx.link.base({ cells: new Set(place.cells || []), states: new Set(place.states || []), dimOthers: true });
+      ctx.link.frame();
+    });
+    return b;
+  };
 
   const render = () => {
     const line = lines[i];
@@ -140,10 +176,13 @@ export async function mountVoice(host, ctx, key) {
         <span class="adv-voice-names"><b${hover ? ` title="${esc(p.fit)}"` : ""}>${esc(p.name)}</b><span class="adv-voice-tag">${esc(p.tag)}</span></span>
         <button type="button" class="adv-mini adv-voice-next">${esc(t("adv.voice.another"))}</button>
       </div>
+      ${mem ? `<div class="adv-voice-memory"><p class="adv-voice-memory-tag">${esc(t("adv.voice.memoryTag"))}</p>
+        <p class="adv-voice-memory-text">${esc(mem.text)}</p></div>` : ""}
       <p class="adv-voice-line" aria-live="polite">${esc(p.text)}</p>
       ${favor.has(line) ? `<p class="adv-voice-favor">${esc(t("adv.voice.favor", { role: t(`adv.${key}.role`) }))}</p>` : ""}
       <details class="adv-voice-more"${open ? " open" : ""}>
         <summary>${esc(t("adv.voice.more"))}</summary>
+        ${mem ? memoryFold(mem) : ""}
         ${p.fact ? `<p class="adv-voice-fact">${esc(p.fact)}</p>` : ""}
         <p class="adv-voice-src">${esc(p.data)}${p.caveat ? ` · ${esc(p.caveat)}` : ""}</p>
         <div class="adv-voice-acts"></div>
@@ -154,22 +193,15 @@ export async function mountVoice(host, ctx, key) {
     const more = host.querySelector(".adv-voice-more");
     // The parser's own open attribute fires a toggle too: only the viewer's change is kept.
     more.addEventListener("toggle", () => { if (more.open !== open) { open = more.open; keepOpen(open); } });
+    const memActs = mem?.place && host.querySelector(".adv-voice-memory-acts");
+    if (memActs) memActs.appendChild(mapButton(t("adv.voice.memoryMap", { place: mem.place.name }), mem.place));
     const acts = host.querySelector(".adv-voice-acts");
     const lb = p.lens && lensButton(app, p.lens, undefined, p.open);
     if (lb) acts.appendChild(lb);
-    if (p.place) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "adv-mini adv-voice-map";
-      b.textContent = t("adv.voice.onMap");
-      b.addEventListener("click", () => {
-        ctx.link.base({ cells: new Set(p.place.cells || []), states: new Set(p.place.states || []), dimOthers: true });
-        ctx.link.frame();
-      });
-      acts.appendChild(b);
-    }
+    if (p.place) acts.appendChild(mapButton(t("adv.voice.onMap"), p.place));
     if (!acts.children.length) acts.remove();
     host.querySelector(".adv-voice-next").addEventListener("click", () => {
+      mem = null; // the memory goes with the first line
       i = next(i, n);
       render();
       host.querySelector(".adv-voice-next")?.focus();
