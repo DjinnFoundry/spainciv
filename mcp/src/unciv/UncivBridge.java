@@ -1,4 +1,4 @@
-// spainciv's bridge to Unciv's own engine (https://github.com/yairm210/Unciv, MIT), run headless on the classpath of a
+// spainciv's bridge to Unciv's own engine (https://github.com/yairm210/Unciv, MPL 2.0), run headless on the classpath of a
 // released Unciv.jar, the way Unciv's DesktopLauncher --creategame and ConsoleLauncher run it: a console-mode UncivGame,
 // rulesets read from ./jsons and ./mods of the working directory. The MCP server (engine.js, beside this file) compiles it once with
 // javac and calls it per command; every game rule stays Unciv's. Built against Unciv 5.0.4: it calls Unciv's internal

@@ -4,7 +4,7 @@
 // carries each dataset's source, date, licence and the caveats the web shows (the lens's description and note), and
 // says how a figure was put together when it is not the source's own.
 import { formatLensValue } from "../../web/js/ui/lenses.js";
-import { placeIndex, brief, LEVELS } from "./places.js";
+import { placeIndex, brief, fold, LEVELS } from "./places.js";
 import * as S from "./stats.js";
 
 // --- how a lens adds up ------------------------------------------------------------------------------------------
@@ -262,9 +262,14 @@ export function createBI(site) {
     /** The catalogue: every dataset with its unit, source, licence, date and how it adds up. */
     async listDatasets({ group = null, search = null } = {}) {
       const { cat } = await ready();
-      const q = search ? String(search).toLowerCase() : null;
-      const rows = [...cat.values()].filter((d) => (!group || d.group === group)
-        && (!q || [d.id, d.name, d.unit, d.description, d.source?.title].some((s) => String(s || "").toLowerCase().includes(q))))
+      // Every word of the search starts a word of the dataset's id, name, unit, description or source («edad» finds
+      // «edad media», not «propiedad»).
+      const words = search ? fold(search).split(" ").filter(Boolean) : [];
+      const matches = (d) => {
+        const text = ` ${fold([d.id.replace(/_/g, " "), d.name, d.unit, d.description, d.source?.title].filter(Boolean).join(" "))}`;
+        return words.every((w) => text.includes(` ${w}`));
+      };
+      const rows = [...cat.values()].filter((d) => (!group || d.group === group) && matches(d))
         .map((d) => {
           const c = card(d);
           delete c.method_text;
@@ -478,9 +483,17 @@ export const SERIES = [
         if (String(y) === "2025" || !part.pop[y]) return p.cells.reduce((s, i) => s + (hab.people[i] || 0), 0);
         return p.cells.reduce((s, i) => s + (pos.has(i) ? part.pop[y][pos.get(i)] : 0), 0);
       });
-      return { years, values, unit: "residents on 1 January",
-        how: "Each year's Padrón shared among the hexes as the population lens shares it (merged and split municipalities filled), summed over the place's hexes. A province is its hexes, so its total can differ slightly from INE's provincial figure.",
+      const out = { years, values, unit: "residents on 1 January",
+        how: "Each year's Padrón shared among the hexes as the population lens shares it (merged and split municipalities filled), summed over the place's hexes.",
         vintage: part.vintage.padron };
+      if (p.level !== "hex") {
+        // The same year by municipalities, to say how far the hexes' sum is from the place's own figure.
+        const own = p.munis.reduce((s, m) => s + (idx.padron.now[m] || 0), 0);
+        const last = values.at(-1);
+        out.municipal_padron = { year: idx.padron.year, value: own, hex_sum_differs_by: own ? S.round((last - own) / own, 3) : null,
+          why: "A hex belongs to the province holding most of its land, so hexes on a border carry residents of the neighbouring province's municipalities (and miss some of its own). The change from year to year is the reliable part." };
+      }
+      return out;
     },
   },
   {

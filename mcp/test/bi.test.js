@@ -16,8 +16,10 @@ test("the catalogue has every lens and the Padrón, with source, licence and dat
   assert.equal(income.method, "resident_mean");
   assert.ok(all.datasets.find((d) => d.id === "residents"));
   assert.deepEqual(all.series.map((s) => s.id), SERIES.map((s) => s.id));
-  const renta = await bi.listDatasets({ search: "renta" });
-  assert.ok(renta.datasets.every((d) => JSON.stringify(d).toLowerCase().includes("renta") || d.id));
+  const edad = (await bi.listDatasets({ search: "edad" })).datasets.map((d) => d.id);
+  assert.ok(edad.includes("age"));
+  assert.ok(!edad.includes("homeownership")); // «propiedad» holds «edad», but not as a word
+  assert.ok((await bi.listDatasets({ search: "Renta media" })).datasets.some((d) => d.id === "income"));
   assert.ok((await bi.listDatasets({ group: "fauna" })).datasets.every((d) => d.group === "fauna"));
 });
 
@@ -110,6 +112,8 @@ test("series by year, and the levels they are not published at", async () => {
   const r = await bi.timeseries({ series: "residents", place: "Soria" });
   assert.equal(r.years.length, r.values.length);
   assert.equal(r.years[0], 2016);
+  assert.equal(r.municipal_padron.value, (await bi.getValues({ places: ["Soria"], datasets: ["residents"] })).places[0].values.residents.value);
+  assert.ok(Math.abs(r.municipal_padron.hex_sum_differs_by) < 0.05);
   const s = await bi.timeseries({ series: "strike_days", place: "España" });
   assert.equal(s.years.length, s.values.length);
   const c = await bi.timeseries({ series: "gdp_per_capita", place: "Aragón" });

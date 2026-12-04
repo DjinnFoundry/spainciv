@@ -9,7 +9,7 @@ import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { access, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
@@ -91,7 +91,7 @@ export function createEngine({ home = uncivHome(), env = process.env, fetchImpl 
       if (refreshMod || !(await exists(modDir))) {
         const tmp = join(dir, "mods", ".incoming");
         await rm(tmp, { recursive: true, force: true });
-        let zip = modZip;
+        let zip = modZip && resolve(modZip); // the jar tool runs in another folder
         if (!zip) {
           zip = join(dir, "mod.zip");
           await download(MOD.zip, zip);
