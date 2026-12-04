@@ -109,15 +109,18 @@ export function pick(key, { entries, today, lastSeen = null, lines = [], c }) {
   return n >= AWAY_DAYS ? { kind: "away", day: lastSeen, item: null, cell: null, place: null, lineId: null, n } : null;
 }
 
-/** «Hoy», «Ayer», «Anteayer», «Hace tres días»: when `day` was, seen from `today`. */
+/** «Hoy», «Ayer», «Anteayer», «Hace tres días»: when `day` was, seen from `today`, as a sentence starts it ("Three days
+ *  ago" in English, whose string opens on the number). */
 export function whenText(day, today, lang) {
   const d = today - day;
-  return d <= 2 ? t(`game.memory.when.${Math.max(0, d)}`) : t("game.memory.when.n", { n: numberWords(d, lang) });
+  const s = d <= 2 ? t(`game.memory.when.${Math.max(0, d)}`) : t("game.memory.when.n", { n: numberWords(d, lang) });
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 // The memory's event, without a figure (E655).
 function eventText(key, m, today, lang) {
-  if (m.kind === "away") return t(`game.memory.away.${key}`, { n: numberWords(m.n, lang) });
+  // A long absence is said rounded, as any figure (A129): «Hace casi 370 días».
+  if (m.kind === "away") return t(`game.memory.away.${key}`, { n: approx(m.n, lang) });
   const e = m.item, when = whenText(m.day, today, lang), place = m.place?.name;
   if (m.kind === "gov") return t(`game.memory.gov.${key}`, { when });
   if (m.kind === "pt") return t("game.memory.pt", { when, place });
@@ -134,7 +137,7 @@ function shoreWords(cell, place, c, lang) {
   const river = riverReach(raw, grid, c.isLand, { minKm: RIVER_KM })(cell);
   if (river && river.km <= ON_KM) {
     return { text: t("game.memory.river", { river: river.name }), source: SHORE_SOURCE,
-      exact: [t("game.memory.exact.river", { river: river.name, km: num(river.km, 1, lang) })] };
+      exact: [t("game.memory.exact.river", { river: river.name, km: num(river.km, river.km < 1 ? 1 : null, lang) })] };
   }
   if (touchesSea(grid, water, cell)) return { text: t("game.memory.sea"), exact: [], source: SHORE_SOURCE };
   const elev = raw.elev?.[cell];
@@ -161,7 +164,8 @@ function lensWords(lens, values, cell, place, lang) {
 
 /**
  * The memory's words. o: {lens (MEASURES' lens of the ministry, or null), values (its values), c (as pick), lang, today,
- * sourceOf(lens | source id) → text}. → {kind, text (the event, then the figure's sentence when there is one), exact:
+ * sourceOf(lens | source id) → text}. → {kind, text (the event, then the figure's sentence when there is one), sentences
+ * (the two apart), exact:
  * [lines for the fold], source (text, or null), place (the place named, for the map button, or null), lineId, day, date
  * (the entry's date, or the last visit's)}.
  */
@@ -171,7 +175,8 @@ export function words(m, key, { lens = null, values = null, c, lang, today, sour
   const measure = m.cell == null || !named ? null
     : MEASURES[key] === "shore" ? shoreWords(m.cell, named, c, lang) : lensWords(lens, values, m.cell, named, lang);
   return {
-    kind: m.kind, text: measure ? `${event} ${measure.text}` : event, exact: measure?.exact ?? [],
+    kind: m.kind, text: measure ? `${event} ${measure.text}` : event, sentences: measure ? [event, measure.text] : [event],
+    exact: measure?.exact ?? [],
     source: measure ? sourceOf(measure.source) : null, place: named, lineId: m.lineId, day: m.day,
     date: dateText(m.day, today),
   };

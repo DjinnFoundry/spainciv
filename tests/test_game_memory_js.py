@@ -163,8 +163,10 @@ class WordsTest(unittest.TestCase):
 
     def test_english(self):
         got = memory("""
-            out(await MM.recall(app, 'land', doc('land'), { c, entries: [req(19, 'land')], visits: {}, today: 20 }));
+            out({ ...await MM.recall(app, 'land', doc('land'), { c, entries: [req(19, 'land')], visits: {}, today: 20 }),
+                  when: [0, 1, 2, 3, 6].map((d) => MM.whenText(20 - d, 20, 'en')) });
         """, "en")
+        self.assertEqual(got["when"], ["Today", "Yesterday", "The day before yesterday", "Three days ago", "Six days ago"])
         self.assertTrue(got["text"].startswith("Yesterday I sent you to look for a hex "), got["text"])
         self.assertIn("of the open-air farmland can be irrigated.", got["text"])
         self.assertNotRegex(got["text"] + " ".join(got["exact"]), r"\{|\b(game|adv)\.\w")

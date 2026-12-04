@@ -4019,7 +4019,8 @@ province of its last card, -1 for none; `dealt` the cards of each kind's current
 with what another tab stored and kept in memory when storage refuses). Three hooks serve it: `ext/explore` clears the fog around a
 `reveal` event's cell and sets `app.explore = {on(), fog()}` (`fog()`: `[{explored, total}]` of land hexes per
 `world.json` province while the toggle is on, `null` while it is off) with an `explore` event `{on}` when the toggle
-changes; and `ext/game` sets `app.game = {spoils(cells), log(entry)}`; `log` is the game's logbook hook (below).
+changes; and `ext/game` sets `app.game = {spoils(cells), log(entry), memory(key, doc), visited(key)}`; `log` is the
+game's logbook hook (below), and `memory` and `visited` are what the advisors' voice strip asks (below).
 The game's «Diario» / "Logbook" tab keeps a second `localStorage` object, `<product>.diario` = `{v: 1, entries: [...]}`
 (`ext/game/diary.js`, DECISIONS A140), ids and numbers only: `{k: "hex", day, cell, fips, muni, won, tries, best
 (whole km), points, clues, mode}` when the hex of the day is over, `{k: "req", day, id, conds: [condition ids], asker
@@ -4042,6 +4043,12 @@ of kinds this version does not know (a later version's) are kept as they are whe
 JSON each and 1000 in all, and ignored when it reads; a stored document with `v` above 1 is never written over (`log`
 returns false). At most 1000 entries of each known kind are kept, the oldest dropped. What the album holds (new provinces, complete communities,
 modes, streaks) is worked out on every read and never stored here.
+The advisors remember the logbook (DECISIONS A344): `app.game.memory(key, doc)` → Promise of `{kind (req, gov, hex,
+pt or away), text, sentences, exact: [lines], source, place ({name, cells|states} or null), lineId (the line of `doc`
+the strip opens on, or null), day, date}` or null, worked out by `ext/game/memoria.js` for the advisor `key` and its
+voice file `doc` (null unless `doc.advisor === key`). `app.game.visited(key)` notes the panel's opening in a third
+`localStorage` object, `<product>.consejeros` = `{v: 1, seen: {key: day}, before: {key: day}}`: the last day each
+panel was opened and the one before it (A345). Without storage both give nothing.
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline, What's new, the expeditions and a lens's
 `fly_to` list use: `flyToMark(app, {cells, states}, scale, fitOptions)` highlights hexes or provinces and fits them in
 the view, and `flyToCells(app, cells, scale)` does it for hexes; `FLY_SCALE`, `FEW` and `FEW_SCALE` are the zoom of
