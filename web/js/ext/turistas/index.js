@@ -37,7 +37,7 @@ export function install(app) {
   const monthName = (m) => nameOf(m, locale());
   const lens = {
     id: LENS_ID, group: annual.group, name: t("turistas.lens"), icon: annual.icon, emoji: "🗓️", format: "float",
-    decimals: 1, scale: "log", domain: null, higher_is: "neutral", unit: t("turistas.unit"), source: annual.source,
+    max_decimals: 2, scale: "log", domain: null, higher_is: "neutral", unit: t("turistas.unit"), source: annual.source,
     touch_details: true, description: t("turistas.desc"), note: t("turistas.note"), ramp: annual.ramp,
     values: new Array(n).fill(null), null_label: t("turistas.loading"),
   };
