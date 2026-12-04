@@ -402,6 +402,7 @@ class SpanishDataTest(unittest.TestCase):
         "Bulletin of the American Meteorological Society",
         "North Kinesis Enerji",  # the Turkish company a wind farm in powerplantmatching is named after
         "Powered by MITRAMS",  # the credit the NAP's licence asks for, word for word
+        re.compile(r"\bIS-\d+\b"),  # the CSN's instructions are numbered so (Instrucción IS-47)
         "Railways of Spain GIS",  # the title of the Universitat de Lleida's dataset, and of its article
         "The Spanish railway network",
         # NASA's acknowledgement for FIRMS, word for word (it names the system and the programme), and those names
@@ -605,6 +606,8 @@ class EnglishDataTest(unittest.TestCase):
            for f in ("ganaderia_comarcas.json", "ganado_principal_comarcas.json")},
         # the groundwater lens's lines open with the body's name as MITECO writes it ("Mancha Occidental I")
         ("acuiferos.json", ".names[]"): [re.compile(r"^.+(?= \([^()]+\): quantitative )")],
+        # the radon lens's municipality lines open with the name as the Padrón writes it ("Puig de Santa Maria, el")
+        ("radon.json", ".names[]"): [re.compile(r"^.+?(?=: CTE zone )")],
         # the longevity zones' line from the author (DECISIONS A184) names the spa as it calls itself
         ("lenses.json", ".lenses[].author_note"): [re.compile(r"Balneario de Cofrentes")],
         # the advisors' voices: the villages, the street and the people a tagline, a fit, a work or a line names

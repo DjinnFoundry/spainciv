@@ -209,11 +209,11 @@ def parse(xml: str, municipalities: list[dict]) -> dict:
 class CteRadon(Source):
     info = SourceInfo(
         id="cte_radon",
-        title="Código Técnico de la Edificación, DB HS 6, Apéndice B: «Clasificación de municipios en función del "
-        "potencial de radón» (Real Decreto 732/2019)",
+        title="Building code («Código Técnico de la Edificación»), DB HS 6, appendix B: «Clasificación de municipios "
+        "en función del potencial de radón» (Royal Decree 732/2019)",
         publisher="Agencia Estatal Boletín Oficial del Estado",
         homepage=PAGE,
-        license=f"Legal text, not subject to copyright (Ley de Propiedad Intelectual, art. 13); BOE reuse terms "
+        license=f"Legal text, not subject to copyright («Ley de Propiedad Intelectual», art. 13); BOE reuse terms "
         f"(https://www.boe.es/informacion/aviso_legal/index.php#reutilizacion): reuse with the citation "
         f"«{CITATION_ES}» and a link to https://www.boe.es, without suggesting the work is official",
         description="The municipalities where the building code asks new buildings for protection against radon, in "

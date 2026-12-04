@@ -1976,6 +1976,30 @@ SOURCES = {
                      "Lente ¿A cuánto la playa?: el tiempo en coche hasta la costa",
                      "Lente «¿Tren o coche?»: el tiempo en coche"],
     },
+    "csn_radon": {
+        "title": "«Mapa del potencial de radón de España» (geodatabase de ArcGIS)",
+        "license": "Aviso legal del CSN: los datos publicados pueden reproducirse íntegros y citando la fuente (Ley "
+        "37/2007, RD 1495/2011); cita que pide el CSN: «Mapa del Potencial de Radón de España CSN, 2017»",
+        "description": "Las cinco clases de potencial de radón del mapa del CSN de 2017: menos de 100, 101-200, "
+        "201-300, 301-400 y más de 400 Bq/m³, el nivel de radón que supera uno de cada diez edificios en planta baja "
+        "o primera. El CSN lo hizo con medidas en viviendas, el mapa MARNA de radiación gamma natural y el mapa "
+        "litoestratigráfico. Es una estimación por zonas: el CSN dice que nunca sustituye a medir una casa. Cita, "
+        "como pide el CSN: «Mapa del Potencial de Radón de España CSN, 2017».",
+        "used_for": ["Lente «Radón en casa»"],
+    },
+    "cte_radon": {
+        "title": "Código Técnico de la Edificación, DB HS 6, Apéndice B: «Clasificación de municipios en función del "
+        "potencial de radón» (Real Decreto 732/2019)",
+        "license": "Texto legal, excluido de la propiedad intelectual (Ley de Propiedad Intelectual, art. 13); "
+        "condiciones de reutilización del BOE (https://www.boe.es/informacion/aviso_legal/index.php#reutilizacion): "
+        "reutilización citando «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» con un enlace a "
+        "https://www.boe.es, sin dar a entender que la obra es oficial",
+        "description": "Los municipios donde el código técnico pide a los edificios nuevos protección frente al radón, "
+        "en zona I y zona II, como los lista el apéndice del DB HS 6 a partir de las medidas del CSN. La zona II es "
+        "lo que la Instrucción IS-47 del CSN (2025) llama términos municipales de actuación prioritaria. Casados con "
+        "los municipios de SIANE por nombre dentro de cada provincia.",
+        "used_for": ["Lente «Radón en casa»: la zona del CTE de cada municipio en el tooltip"],
+    },
 }
 
 
