@@ -423,6 +423,25 @@ class DownloadManyTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             fetch.download_many("src", [(self.base + "/ok", "x"), ("https://example.org/ok", "y")])
 
+    def test_get_many_yields_every_answer_over_one_connection_and_caches_nothing(self):
+        got = list(fetch.get_many([self.base + p for p in ("/ok", "/missing", "/flaky", "/down", "/html")],
+                                  ok=(200, 404), headers={"Accept": "application/xml"}, timeout=5))
+        self.assertEqual([(u[len(self.base):], s) for u, s, _ in got],
+                         [("/ok", 200), ("/missing", 404), ("/flaky", 200), ("/down", 500), ("/html", 200)])
+        self.assertEqual(got[0][2], BODY)
+        self.assertEqual(got[3][2], b"")  # gave up after RETRIES: yielded, not raised
+        self.assertEqual((Handler.hits["/missing"], Handler.hits["/flaky"], Handler.hits["/down"]),
+                         (1, 3, fetch.RETRIES))
+        self.assertEqual(Handler.seen_headers["/ok"]["Accept"], "application/xml")
+        self.assertEqual(KeptAliveHandler.connections, 1)
+        self.assertFalse((self.raw / "src").exists())
+
+    def test_get_many_offline_and_one_server(self):
+        with mock.patch.object(fetch, "OFFLINE", True), self.assertRaises(fetch.OfflineError):
+            list(fetch.get_many([self.base + "/ok"]))
+        with self.assertRaises(ValueError):
+            list(fetch.get_many([self.base + "/ok", "https://example.org/ok"]))
+
 
 if __name__ == "__main__":
     unittest.main()

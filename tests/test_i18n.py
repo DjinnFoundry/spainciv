@@ -446,6 +446,16 @@ class SpanishDataTest(unittest.TestCase):
         found = [f for p in data_files() for f in self.leftovers(p.name)]
         self.assertEqual(found, [], "\n".join(found[:40]))
 
+    def test_the_boe_titulos_vintage_is_spanish(self):
+        # the noble titles source writes its vintage in English; the Almanac in Spanish must not show it
+        rows = json.loads((self.DATA / "sources.json").read_text(encoding="utf-8"))
+        row = next((r for r in rows if r.get("id") == "boe_titulos"), None)
+        if row is None:
+            self.skipTest("sources.json has no boe_titulos")
+        self.assertIn("1 de septiembre de 1960", row["vintage"])
+        self.assertTrue(row["vintage"].startswith("Sumarios diarios del BOE, "), row["vintage"])
+        self.assertFalse(re.search(r"\b(daily|summaries|to|September|December)\b", row["vintage"]), row["vintage"])
+
     def test_the_heuristic_catches_the_old_leftovers(self):
         for text in ("AENA 2025 (final) boardings", "Las Majas Wind Farm (+1)", "SIIU, students 2024-2025",
                      "OAPN, Red de Parques Nacionales; visitors 2025", "Naval Museum of Cartagena"):
@@ -508,6 +518,8 @@ class EnglishDataTest(unittest.TestCase):
         # names of their places («Monastery of San Ginés de la Jara raid»), like the lens's names
         ("unciv.json", ".summary.coast_raids.sacks.first[]"), ("unciv.json", ".summary.coast_raids.sacks.last[]"),
         ("sources.json", "[].publisher"),  # bodies by their own names (Instituto Nacional de Estadística, ADEAC…)
+        # a noble title's place as the BOE writes it, and the municipality whose name it shares, as INE writes it
+        ("titulos.json", ".titles[].place"), ("titulos.json", ".titles[].municipality"),
         # military installations and their parts as OpenStreetMap names them
         ("military.json", ".installations[].name"), ("military.json", ".installations[].parts[]"),
         ("military.json", ".ranges[].name"),
@@ -572,6 +584,8 @@ class EnglishDataTest(unittest.TestCase):
         ("cities.json", "[].full"): [re.compile(r"^.+(?= urban area$)")],
         ("resources.json", ".items[].detail"): [re.compile(r"(?<=including ).+?(?= \()"), re.compile(r"^[^;]+; [^;]+;")],
         ("military.json", ".components[].name"): [re.compile(r"\([^()]+\)$")],  # the branch's official Spanish name
+        # a noble title's dignity in English names its place as the BOE writes it ("Marquessate of Las Torres")
+        **{("titulos.json", f".{k}[].name"): [re.compile(r"(?<= of ).+$")] for k in ("titles", "ambiguous", "suppressed")},
         ("unciv.json", ".summary.nations[].leader"): [re.compile(r"Junta de Comunidades")],  # Castilla-La Mancha's institution
         # the public finance lenses' tooltip lines open with the municipality's name as the Padrón writes it
         ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],

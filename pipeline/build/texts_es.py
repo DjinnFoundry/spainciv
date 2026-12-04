@@ -200,7 +200,8 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva"),
                   ("Air quality evaluation of Spain ", "Evaluación de la calidad del aire en España "),
                   (", version ", ", versión "), (", consolidated ", ", consolidados a "), (", retrieved ", ", descargado el "),
-                  (", names of the newborns ", ", nombres de los nacidos ")]
+                  (", names of the newborns ", ", nombres de los nacidos "),
+                  ("BOE daily summaries, ", "Sumarios diarios del BOE, ")]
 
 
 # The few vintages a Spanish source writes in Spanish, and their English.
@@ -686,6 +687,21 @@ SOURCES = {
         "servicio SPARQL de Wikidata. Lo editan voluntarios: quién tiene ficha y qué oficios lista sigue la "
         "cobertura de Wikipedia, no un registro.",
         "used_for": ["Lentes de grandes personajes", "Búsqueda de personajes"],
+    },
+    "boe_titulos": {
+        "title": "Boletín Oficial del Estado: sumarios diarios (API de datos abiertos), las órdenes que mandan expedir "
+        "cartas de sucesión de títulos nobiliarios desde el 1 de septiembre de 1960; Ley 20/2022 de Memoria "
+        "Democrática, art. 41.1",
+        "license": "Condiciones de reutilización del BOE (https://www.boe.es/informacion/aviso_legal/index.php"
+        "#reutilizacion): se cita «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» con un enlace a "
+        "https://www.boe.es, sin presentarlo como oficial y con la fecha de la última actualización; los datos "
+        "personales, según el RGPD y la LOPDGDD (ningún nombre pasa del extracto crudo)",
+        "description": "Cada orden del Ministerio de Justicia (hoy de la Presidencia, Justicia y Relaciones con las "
+        "Cortes) que manda expedir una carta de sucesión en un título nobiliario, leída del título de cada elemento "
+        "del sumario diario del BOE, desde el primer sumario que da la API (1 de septiembre de 1960). El nombre del "
+        "titular se descarta; se guardan la fecha, el identificador del BOE, el rango y el nombre del título. El texto "
+        "de la Ley 20/2022 da los 33 títulos y grandezas que suprimió su artículo 41.1.",
+        "used_for": ["Lentes «Títulos con nombre de municipio» y «Última sucesión»", "Panel de los títulos"],
     },
     "wikidata_batallas": {
         "title": "Wikidata: batallas y asedios en España (lugares, fechas, guerras de las que forman parte)",

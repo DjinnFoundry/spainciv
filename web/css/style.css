@@ -354,6 +354,15 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .bt-row:hover { background: rgba(90,74,36,.3); }
 .bt-row a.dk-name, .bt-who a, .tl-battles a { color: var(--gold-bright); }
 .sl-fold a, .bd-fold a { color: var(--gold-bright); } /* the sources of the wheat silos panel (ext/silos) and the weddings panel (ext/bodas) */
+.sl-fold a { color: var(--gold-bright); } /* the wheat silos panel's sources (ext/silos) */
+/* A title in the noble titles' panel (ext/titulos): its name flies to the hex, each year opens the order in the BOE. */
+.tt-row .dk-name { font-size: inherit; text-decoration: none; }
+.tt-cartas a { color: var(--gold-bright); }
+/* Its cartas per year: the partial first and last years paler, their dates under the ends; «show all» under the list. */
+.tt-strip svg { cursor: default; }
+.tt-strip .tt-part { fill-opacity: .45; }
+.tt-axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 10px; }
+.tt-all { margin-top: 6px; }
 .sl-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
 .sl-table th, .sl-table td { padding: 2px 4px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.08); }
 .sl-table .n { text-align: right; font-variant-numeric: tabular-nums; }
