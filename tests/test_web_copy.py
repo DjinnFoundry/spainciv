@@ -296,7 +296,9 @@ class BuiltTextsTest(unittest.TestCase):
                 self.assertTrue("{" not in text and not re.search(r"\b(game|adv)\.\w", text), text)
                 self.assertEqual(copy.web_problems(text, lang), [], text)
                 if f["lens"] in ("heritage", "castles"):
-                    self.assertTrue(f["v"] in (0, 1) or str(f["v"]) in text, text)  # a count is said exactly
+                    # A count is said exactly: in words in the strip, in digits in the fold.
+                    self.assertTrue(f["v"] in (0, 1) or copy.number_words(f["v"], lang) in text, text)
+                    self.assertEqual(re.sub(r"\D", "", f["exact"].rsplit(": ", 1)[1]), str(f["v"]), f["exact"])
                 elif f["lens"] == "shore":
                     if "altitud" in text or "above sea level" in text:
                         self.assertIn(copy.rounded(f["v"], lang), text)

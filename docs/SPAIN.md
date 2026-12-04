@@ -676,7 +676,7 @@ opened, if seven or more (that record, `<product>.consejeros`, keeps only the la
 character then adds one rounded figure about the place from its ministry's lens: the comarca's irrigable share for
 Land, density for People, income for Prosperity, higher education for Knowledge, BIC for Culture, castles for the
 Military, solar irradiation for Energy, Social Security affiliations for the Economy, and for the Explorer the great
-river beside the hex, the sea or its height. Commerce says no figure, since no lens measures routes or ports by hex.
+river beside the hex, the sea or its height. Commerce says no figure by choice: its one measure by hex, the heavy vehicles of the traffic lens, needs the large traffic.json and is missing in the País Vasco, Baleares and Canarias.
 When the ministry has a voice line about that place, the strip opens on it. «Fuente y contexto» holds the exact
 figure, Spain's, the source, the logbook's date and a button that shows the place on the map. A place is named only
 while the hex still lies in the municipality the logbook kept, and the figure only then. «Otra voz» leaves the memory

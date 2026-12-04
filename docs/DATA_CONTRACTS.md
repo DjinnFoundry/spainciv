@@ -4046,7 +4046,8 @@ modes, streaks) is worked out on every read and never stored here.
 The advisors remember the logbook (DECISIONS A344): `app.game.memory(key, doc)` → Promise of `{kind (req, gov, hex,
 pt or away), text, sentences, exact: [lines], source, place ({name, cells|states} or null), lineId (the line of `doc`
 the strip opens on, or null), day, date}` or null, worked out by `ext/game/memoria.js` for the advisor `key` and its
-voice file `doc` (null unless `doc.advisor === key`). `app.game.visited(key)` notes the panel's opening in a third
+voice file `doc` (null unless `doc.advisor === key`, and null without loading that module when the logbook is empty and
+the panel was never opened before). `app.game.visited(key)` (`ext/game/visits.js`) notes the panel's opening in a third
 `localStorage` object, `<product>.consejeros` = `{v: 1, seen: {key: day}, before: {key: day}}`: the last day each
 panel was opened and the one before it (A345). Without storage both give nothing.
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline, What's new, the expeditions and a lens's
