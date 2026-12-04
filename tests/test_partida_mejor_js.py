@@ -312,6 +312,38 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["moded"]["draw"]["rings"], 0)
         self.assertFalse(got["moded"]["pressed"] or got["moded"]["legend"])
 
+    def test_a_finished_daily_game_goes_into_the_diary_once(self):
+        """DECISIONS A343: the daily game, once over, through the `log` option (app.game.log); a challenge from a link and
+        the free game never."""
+        got = self.panel("""
+            const logs = [], day = ARAGON_DAY + 17; // Aragón again
+            el.wired.clear();
+            const tab = partidaTab(app, d, { shareUrl: () => 'https://x/', log: (e) => logs.push(e) }, day);
+            tab.enter(el);
+            // A challenge of day 3, played to its end: not the player's daily game.
+            const challenge = P.newGame(d, 'daily', ARAGON_DAY);
+            while (!challenge.over) P.endTurn(challenge);
+            tab.open(P.encode(challenge));
+            finish();
+            const afterChallenge = logs.length;
+            el.find('.pt-modes').fire('change', { target: { value: 'daily' } });
+            // Three sites the culture advisor would pick, founded by clicks, then every turn ended.
+            const plan = P.newGame(d, 'daily', day), sites = [];
+            for (let k = 0; k < P.CITIES; k++) { const c = P.advisorSite(plan, 'culture', P.dailyRegion(day)); P.found(plan, c); sites.push(c); }
+            for (const c of sites) tab.click(c);
+            finish();
+            const afterDaily = logs.length;
+            finish(); // a finished game ends no more turns, and nothing more is logged
+            el.find('.pt-modes').fire('change', { target: { value: 'free' } });
+            tab.click(sites[0]);
+            finish();
+            out({ logs, afterChallenge, afterDaily, sites, day });
+        """)
+        self.assertEqual((got["afterChallenge"], got["afterDaily"], len(got["logs"])), (0, 1, 1))
+        e = got["logs"][0]
+        self.assertEqual({k: e[k] for k in ("k", "day", "cells", "gov")}, {"k": "pt", "day": got["day"], "cells": got["sites"], "gov": None})
+        self.assertIsInstance(e["won"], bool)
+
     def test_a_code_of_a_day_still_to_come_is_refused(self):
         for lang, needle in (("es", "que aún no ha llegado"), ("en", "which has not come yet")):
             got = self.panel("""

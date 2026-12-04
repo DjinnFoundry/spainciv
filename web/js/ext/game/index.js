@@ -99,9 +99,12 @@ export function install(app) {
       return [...cells].some((c) => isLand(c) && P.cellKm(w.grid, proj, c, today.cell) <= P.HIT_KM);
     },
     // The diary's one hook (diary.js, DECISIONS A140): an entry, written over what is stored now, a hex or request
-    // with the codes of the place its cell lies in; the open tab repaints its panel.
+    // with the codes of the place its cell lies in, a «Tres ciudades» game with those of each founding (A343); the
+    // open tab repaints its panel.
     log(entry) {
-      const e = entry.k === "xp" ? entry : { ...entry, ...D.placeIds(w.raw, entry.cell, fipsSet) };
+      const ids = (cell) => D.placeIds(w.raw, cell, fipsSet);
+      const e = entry.k === "xp" ? entry : entry.cells ? { ...entry, fips: entry.cells.map((c) => ids(c).fips),
+        munis: entry.cells.map((c) => ids(c).muni) } : { ...entry, ...ids(entry.cell) };
       const ok = D.record(safeStorage(), diaryKey(), e, fipsSet);
       if (ok && dock && game && tab === "diary") paintDiary();
       return ok;
@@ -560,7 +563,7 @@ export function install(app) {
     partidaLoad
       .then(({ m, d }) => {
         if (!game || !d) throw new Error("partida data unavailable");
-        partida ||= m.partidaTab(app, d, { shareUrl }, game.day);
+        partida ||= m.partidaTab(app, d, { shareUrl, log: app.game.log }, game.day);
         if (partidaCode) partida.open(partidaCode);
         if (tab === PARTIDA && dock) render();
       })

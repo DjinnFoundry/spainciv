@@ -218,7 +218,7 @@ class BuiltTextsTest(unittest.TestCase):
     @unittest.skipUnless(G.NODE, "node is not installed")
     def test_diary_lines(self):
         """Every sentence the game's diary writes (DECISIONS E393): the hex of the day won at each try and lost, every
-        request met and unmet, every milestone, the totals, the undated lines and the fold of more expeditions. The expedition lines are the cards' findings,
+        request met and unmet, every «Tres ciudades» game (A343), every milestone, the totals, the undated lines and the fold of more expeditions. The expedition lines are the cards' findings,
         checked above."""
         for lang in LANGS:
             texts = G.run(REQ + DIARY + """
@@ -235,9 +235,11 @@ class BuiltTextsTest(unittest.TestCase):
                   ...v.communities.map((cm) => ({ k: 'community', code: cm.code })),
                   ...M.MODES.filter((m) => m.wins).map((m) => ({ k: 'mode', id: m.id })),
                   ...D.STREAKS.map((n) => ({ k: 'streak', n })),
+                  ...[1, 2, 3].flatMap((n) => [null, 'land', 'economy', 'knowledge', 'culture', 'people'].map((gov) =>
+                    pt(1, pool.slice(0, n), { gov }))),
                 ];
                 const undated = (u) => [...u.lines, u.note];
-                const counts = [1, 2].flatMap((n) => [...DP.totalLines({ hex: n, req: n, xp: n }),
+                const counts = [1, 2].flatMap((n) => [...DP.totalLines({ hex: n, req: n, pt: n, xp: n }),
                   ...undated(DP.undatedLines({ games: n, requests: n, upTo: 40 * n })), t('game.diary.xp.more', { n })]);
                 // The expedition lines that are not a card's finding, the tab's own states and the week card's words.
                 const place = { place: placeOf(cell) };
@@ -245,7 +247,7 @@ class BuiltTextsTest(unittest.TestCase):
                   ...['gone', 'loading', 'loadError'].map((k) => t(`game.diary.xp.${k}`, { n: 12 })), t('game.diary.xp.hidden'),
                   t('game.diary.loading'), t('game.diary.unavailable'), t('game.diary.card.yesterday'),
                   t('game.diary.card.hexWon', place), t('game.diary.card.hexLost', place)];
-                out([...items.map((x) => DP.itemText(x, c).text), ...counts, ...tabWords]);
+                out([...items.map((x) => DP.itemText(x, c).text), ...DP.exactLines(items), ...counts, ...tabWords]);
             """, lang)
             self.assertGreater(len(texts), 300)
             for text in texts:

@@ -25,6 +25,7 @@ import { approx, approxPct, num, numberWords } from "../../approx.js";
 import { terrainOf as worldTerrain } from "../../world.js";
 import { dailyCell, shuffled } from "./puzzle.js";
 import { ON_KM, RIVER_KM, riverReach, touchesSea } from "./shore.js";
+import { ADVISORS, CITIES } from "./partidaBase.js";
 
 export const VERSION = "P2"; // the code's format and rules (A131, A200, A205)
 // Earlier rules with the same moves, played again under today's; P1 has no explorer, so it refuses an `x` move.
@@ -32,7 +33,7 @@ export const LEGACY = Object.freeze(["P1"]);
 export const REACH = 2; // the explorer goes this many steps from the territory at most (E500)
 export const TURNS = 10;
 export const FIRST_YEAR = 2016;
-export const CITIES = 3;
+export { CITIES }; // partidaBase.js
 export const YIELDS = Object.freeze(["food", "production", "science", "culture"]);
 // The entorno (E504, a game rule): each of these next to a hex adds ENTORNO_PCT % of its yields, apart from them.
 export const ENTORNO_PCT = 10;
@@ -55,9 +56,8 @@ const NAMED = ["castles", "museums", "fiestas"];
 // Every lens the game reads (the patrimonio, the names, a city's resources): loadPartida gets their values first, as
 // some keep them in a file of their own (DECISIONS A178). A test plays through a map that records the lenses asked for.
 export const LENS_IDS = Object.freeze([...new Set([...PATRIMONIO, ...NAMED, "crops", "food", "renewables_mw"])]);
-// The advisors tied to the score, by what each one scores (A134): Territorio for Food, Economía for Production,
-// Conocimiento for Science, Cultura for Culture, Población for residents. Their order is the `g` move's index (A212).
-export const ADVISORS = Object.freeze(["land", "economy", "knowledge", "culture", "people"]);
+// The advisors tied to the score (A134), in the `g` move's order (A212): partidaBase.js.
+export { ADVISORS };
 const sumOf = (cells, f) => cells.reduce((s, c) => s + f(c), 0);
 // A yield of `cells` per resident of the census year, its measured part alone: the part E374 estimates for
 // municipalities under 500 residents follows the province, not the place, and would only add noise.

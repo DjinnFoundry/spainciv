@@ -83,6 +83,13 @@ export function itemText(item, c) {
       const conds = askList(item.conds.map((id) => COND.get(id))), place = hexPlace(c, item.cell, item.fips, item.muni);
       return place ? placed("game.diary.req.won", { role, conds }, place) : line(t("game.diary.req.wonPlain", { role, conds }));
     }
+    case "pt": {
+      // The first city names the game; a game handed to an advisor says who played the rest (DECISIONS A343).
+      const place = hexPlace(c, item.cells[0], item.fips[0], item.munis[0]);
+      if (!place) return line(t("game.diary.pt.plain"));
+      if (item.gov) return placed("game.diary.pt.gov", { role: t(`adv.${item.gov}.role`) }, place);
+      return placed(`game.diary.pt.${item.cells.length}`, {}, place);
+    }
     case "xp": {
       // The button that opens card n shows only once the deck says card n is still the one that was dealt.
       const n = { n: item.n };
@@ -100,12 +107,17 @@ export function itemText(item, c) {
   }
 }
 
-/** A day's exact figures, for its closed fold: the hex game's and the request's, as their panels gave them. */
+/** A day's exact figures, for its closed fold: the hex game's, the request's and «Tres ciudades»'s, as their panels
+ *  gave them. */
 export function exactLines(items) {
   return items.flatMap((x) => {
     if (x.k === "hex") {
       return [t("game.diary.exact.hex", { tries: x.tries, max: MAX_GUESSES, km: t("game.km", { n: int(x.best) }),
         points: t("game.points", { n: x.points }), clues: x.clues, cluesMax: CLUES.length, mode: t(`game.mode.${x.mode}`) })];
+    }
+    if (x.k === "pt") {
+      return [t("game.diary.exact.pt", { n: x.cells.length, gov: x.gov ? t(`adv.${x.gov}.role`) : "—",
+        won: t(x.won ? "game.diary.yes" : "game.diary.no") })];
     }
     return x.k === "req" ? [t("game.diary.exact.req", { tries: x.tries, max: MAX_TRIES })] : [];
   });
@@ -124,7 +136,7 @@ export function undatedLines(u) {
 
 /** What the diary holds, one line per kind that has any (album days count as hex games: they are dated). */
 export function totalLines(dated) {
-  return ["hex", "req", "xp"].filter((k) => dated[k] > 0).map((k) => t(`game.diary.totals.${k}`, { n: dated[k] }));
+  return ["hex", "req", "pt", "xp"].filter((k) => dated[k] > 0).map((k) => t(`game.diary.totals.${k}`, { n: dated[k] }));
 }
 
 /** The week card's rows with their words: weekRows() plus {date, text}; today's and yesterday's texts never name a

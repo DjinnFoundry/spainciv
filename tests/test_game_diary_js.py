@@ -6,6 +6,7 @@ skipped without it."""
 import html
 import json
 import os
+import re
 import subprocess
 import unittest
 
@@ -31,6 +32,10 @@ const provOf = (cell) => states[w.raw.owner[cell]].fips;
 const cellIn = (name) => pool.find((c) => w.raw.states[w.raw.owner[c]].name === name);
 const hex = (day, cell = pool[day], extra = {}) => ({ k: 'hex', day, cell, ...D.placeIds(w.raw, cell, fipsSet), won: true,
   tries: 3, best: 8, points: 92, clues: 3, mode: 'normal', ...extra });
+// A daily «Tres ciudades» game as app.game.log writes it: each founding with its place codes (A343).
+const pt = (day, cells = [pool[day], pool[day + 1], pool[day + 2]], extra = {}) => ({ k: 'pt', day, cells,
+  fips: cells.map((c) => D.placeIds(w.raw, c, fipsSet).fips), munis: cells.map((c) => D.placeIds(w.raw, c, fipsSet).muni),
+  gov: null, won: false, ...extra });
 const xp = (day, n, from = n, extra = {}) => ({ k: 'xp', day, n, from, kind: 'lens', id: 'x', line: null, fp: '1|2|', ...extra });
 const isLand = (i) => Number.isInteger(i) && i >= 0 && i < w.grid.size && w.raw.owner[i] >= 0;
 const placeOf = (i) => `${w.raw.counties[w.raw.county[i]].name} (${w.raw.states[w.raw.owner[i]].name})`;
@@ -112,6 +117,51 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(got["first"], 7)
         self.assertEqual(got["last"], 99999)
 
+    def test_a_three_cities_game_is_cleaned_and_known_by_its_day(self):
+        got = diary("""
+            const good = pt(5), one = pt(6, [pool[9]], { gov: 'land', won: true });
+            const bad = [{ ...good, cells: [] }, { ...good, cells: [1, 2, 3, 4], fips: [null, null, null, null], munis: [null, null, null, null] },
+              { ...good, cells: [pool[1], pool[1], pool[2]] }, { ...good, cells: [-1, pool[2], pool[3]] }, { ...good, fips: good.fips.slice(1) },
+              { ...good, munis: [...good.munis.slice(1), 7] }, { ...good, fips: ['99', ...good.fips.slice(1)] }, { ...good, gov: 'king' },
+              { ...good, gov: 'explorer' }, { ...good, gov: undefined }, { ...good, won: 'yes' }, { ...good, cells: 'abc' }];
+            const all = D.normalize({ entries: [...bad, good, { ...good, won: true }, one] }, fipsSet);
+            // The first one written stays, and each kind has its own cap.
+            const many = Array.from({ length: D.MAX_PER_KIND + 3 }, (_, k) => pt(k + 1, [pool[k % 50]]));
+            const capped = D.normalize({ entries: [hex(1), ...many] }, fipsSet);
+            out({ all, n: all.length, kinds: D.KINDS, capped: [capped.filter((e) => e.k === 'pt').length, capped.filter((e) => e.k === 'hex').length,
+                  capped.find((e) => e.k === 'pt').day], size: JSON.stringify(pt(999999, [46655, 46654, 46653], { gov: 'knowledge' })).length });
+        """)
+        self.assertEqual(got["n"], 2)
+        self.assertEqual(got["all"][0]["won"], False)  # pt:5 written twice: the first stays
+        self.assertEqual((got["all"][1]["gov"], got["all"][1]["won"], len(got["all"][1]["cells"])), ("land", True, 1))
+        self.assertEqual(got["kinds"], ["hex", "req", "pt", "xp"])
+        self.assertEqual(got["capped"], [1000, 1, 4])
+        # A diary of before this kind keeps a «Tres ciudades» entry as one of a later version's (MAX_FOREIGN, 2000).
+        self.assertLess(got["size"], 2000)
+
+    def test_an_older_reader_keeps_a_three_cities_entry_it_does_not_know(self):
+        """A diary of before A343 (this module without the "pt" kind): it writes its own entries and carries the new one
+        over."""
+        import tempfile
+        src = (ROOT / "web" / "js" / "ext" / "game" / "diary.js").read_text(encoding="utf-8")
+        old = src.replace('KINDS = Object.freeze(["hex", "req", "pt", "xp"])', 'KINDS = Object.freeze(["hex", "req", "xp"])')
+        old = old.replace('if (k === "pt") {', 'if (false) {')
+        self.assertEqual(len(old), len(src) - len(", \"pt\"") - len("k === \"pt\"") + len("false"))  # both replaced
+        with tempfile.NamedTemporaryFile("w", suffix=".js", dir=ROOT / "web" / "js" / "ext" / "game", delete=False) as f:
+            f.write(old)
+        try:
+            got = diary(f"""
+                const OLD = await import('./web/js/ext/game/{os.path.basename(f.name)}');
+                const s = store();
+                D.record(s, KEY, pt(4), fipsSet);
+                OLD.record(s, KEY, hex(5), fipsSet);
+                out({{ stored: JSON.parse(s.getItem(KEY)).entries.map((e) => e.k), old: OLD.read(s, KEY, fipsSet).map((e) => e.k),
+                       now: D.read(s, KEY, fipsSet).map((e) => e.k) }});
+            """)
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(got, {"stored": ["hex", "pt"], "old": ["hex"], "now": ["pt", "hex"]})
+
     def test_date_of_day_is_the_inverse_of_day_number(self):
         got = diary("""
             const iso = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
@@ -168,7 +218,7 @@ class DaysTest(unittest.TestCase):
         """)
         # 10 games − 2 logged − 3 album days; 4 requests − 1 logged; expeditions: the number before the first logged one.
         self.assertEqual(got["undated"], {"games": 5, "requests": 3, "upTo": 2})
-        self.assertEqual(got["dated"], {"hex": 5, "req": 1, "xp": 2})
+        self.assertEqual(got["dated"], {"hex": 5, "req": 1, "pt": 0, "xp": 2})
         self.assertEqual(got["lines"]["lines"], ["5 partidas del hexágono sin fecha en el diario.", "3 encargos sin fecha en el diario.",
                                                  "Las expediciones hasta la 2 no tienen fecha en el diario."])
         self.assertEqual(got["lines"]["note"], "El diario no guardó sus días, así que no se les pone ninguno.")
@@ -291,6 +341,44 @@ class WordsTest(unittest.TestCase):
             self.assertNotIn("{", text)
             self.assertNotIn("game.", text)
             self.assertNotIn("adv.", text)
+
+    PT = """
+        const te = cellIn('Teruel'), gr = cellIn('Granada');
+        const three = pt(4, [te, gr, pool[3]]), gov = pt(5, [te], { gov: 'land', won: true }), two = pt(6, [te, gr]);
+        // A rebuilt grid: the first city's municipality is no longer the one at its cell, then no province either.
+        const moved = { ...three, day: 7, munis: ['00000', ...three.munis.slice(1)] }, gone = { ...moved, day: 8, fips: [null, ...three.fips.slice(1)] };
+        const items = [three, gov, two, pt(9, [te]), moved, gone];
+        const lines = items.map((x) => DP.itemText(x, ctxFor(null)));
+        const d = D.days({ entries: [hex(4, te), three, { k: 'req', day: 4, id: 'r', conds: ['alto', 'seco'], asker: 'explorer', won: false,
+          tries: 5, cell: -1, fips: null, muni: null }] });
+        out({ text: lines.map((l) => l.text), linked: lines.map((l) => (l.place ? l.text.slice(l.at, l.at + l.place.name.length) : null)),
+              places: lines.map((l) => l.place?.name ?? null), exact: DP.exactLines(items), place: placeOf(te),
+              order: d.days[0].items.map((x) => x.k), totals: DP.totalLines(d.dated) });
+    """
+
+    def test_three_cities_lines(self):
+        got = diary(self.PT)
+        p = got["place"]
+        self.assertEqual(got["text"], [
+            f"Fundaste tu primera ciudad de «Tres ciudades» en {p} y dos más.",
+            f"Fundaste tu primera ciudad de «Tres ciudades» en {p} y dejaste el resto al Agrimensor mayor.",
+            f"Fundaste tu primera ciudad de «Tres ciudades» en {p} y otra más.",
+            f"Fundaste tu ciudad de «Tres ciudades» en {p}.",
+            "Fundaste tu primera ciudad de «Tres ciudades» en Teruel y dos más.",  # moved: its province only
+            "Jugaste la partida del día de «Tres ciudades».",  # moved, no province kept: no place
+        ])
+        self.assertEqual(got["linked"], got["places"])
+        self.assertEqual(got["exact"][:2], ["Tres ciudades: 3 ciudades · gobernó: — · victoria del Patrimonio: no",
+                                            "Tres ciudades: una ciudad · gobernó: Agrimensor mayor · victoria del Patrimonio: sí"])
+        self.assertEqual(got["order"], ["hex", "req", "pt"])
+        self.assertIn("Una partida del día de «Tres ciudades» con fecha.", got["totals"])
+
+    def test_three_cities_lines_in_english(self):
+        got = diary(self.PT, "en")
+        self.assertEqual(got["text"][1], f"You founded your first Three cities city in {got['place']} and left the rest to the Surveyor General.")
+        self.assertEqual(got["exact"][0], "Three cities: 3 cities · governed by: — · Heritage victory: no")
+        for text in got["text"] + got["exact"] + got["totals"]:
+            self.assertTrue("{" not in text and not re.search(r"\b(game|adv)\.\w", text), text)
 
     XP = """
         const deck = load('expediciones'), wonders = load('wonders'), novedades = load('novedades').items;
@@ -561,6 +649,24 @@ class DockTest(unittest.TestCase):
                          (True, 2, got["answer"], got["fips"], got["muni"]))
         self.assertIn("Cumpliste el encargo del", got["html"])
         self.assertIn(f'data-mark="0">{got["name"]}', got["html"])
+
+    def test_a_three_cities_game_is_logged_with_each_foundings_place(self):
+        got = RQ.run(self.SETUP + """
+            const h = harness();
+            await h.open();
+            const cells = [answer, cell];
+            const ok = h.app.game.log({ k: 'pt', day, cells, gov: 'people', won: false });
+            await openDiary(h);
+            const html = diaryEl.innerHTML;
+            h.close();
+            out({ ok, e: logged().find((x) => x.k === 'pt'), html, fips: cells.map((c) => w.raw.states[w.raw.owner[c]].fips),
+                  munis: cells.map((c) => w.raw.counties[w.raw.county[c]].geoid), cells });
+        """)
+        self.assertTrue(got["ok"])
+        self.assertEqual(got["e"], {"k": "pt", "day": got["e"]["day"], "cells": got["cells"], "fips": got["fips"],
+                                    "munis": got["munis"], "gov": "people", "won": False})
+        self.assertIn("y dejaste el resto al Guardián del Censo.", got["html"])
+        self.assertIn("Tres ciudades: 2 ciudades · gobernó: Guardián del Censo", got["html"])
 
     def test_opening_a_card_from_the_diary_brings_the_next_opening_back_to_it(self):
         got = RQ.run(self.SETUP + """
