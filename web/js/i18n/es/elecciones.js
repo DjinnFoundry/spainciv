@@ -35,6 +35,7 @@ export default {
   "elecciones.voto.tip": "{name} {pct} (España: {spain})",
   "elecciones.voto.loadError": "No se ha podido cargar ese mapa de voto: el mapa sigue con el que tenía.",
   "elecciones.voto.rule": "Los bloques son una clasificación de este mapa, con una regla para todos los partidos.",
+  "elecciones.voto.ruleFamilia": "En esta vista, los nacionalistas y regionalistas van con su familia europea.",
   "elecciones.voto.ruleLink": "La regla y el bloque de cada partido",
   "elecciones.base.sections": "Por sección censal: {sections} secciones de {municipalities} municipios reparten los votos de sus mesas entre los hexágonos que cubren.",
   "elecciones.base.municipalities": "Por municipio: cada uno reparte sus votos entre sus hexágonos como reparte su población.",

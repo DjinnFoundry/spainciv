@@ -65,11 +65,17 @@ PARTIES, BLOCS = DATA / "partidos.csv", DATA / "bloques.csv"
 # vote or OPTION_PROVINCE of some province's (residents in Spain, the municipal rows); the rest are «Otros».
 OPTION_NATIONAL, OPTION_PROVINCE = 0.01, 0.10
 BLOC_IDS = ("izquierda", "derecha", "centro", "territorial")  # the blocs, in the selector's order
+# The second view of the blocs (E611): the territorial parties go by their European family, those without one apart.
+FAMILY_IDS = ("izquierda", "derecha", "centro", "sin")
+# Each view of the blocs: its id, the prefix of its option keys and its blocs (A300). The territorial view is E592's.
+VIEWS = (("territorial", "bloc", BLOC_IDS), ("familia", "familia", FAMILY_IDS))
 NO_BLOC = "ninguno"  # bloques.csv: a party of no bloc counts as «Otros»
 OTHERS = "otros"
 SHARE_BASE = "#1d1a2f"  # the low end of a share ramp (TURNOUT_RAMP's), rising to the option's colour
 OTHERS_COLOR = "#9a93a8"
 BLOC_COLORS = {"izquierda": "#e0533d", "derecha": "#3f7fd6", "centro": "#f0a23a", "territorial": "#3daa7d"}
+# The familia view reuses the blocs' colours; «sin familia» has a muted one of its own, a convention (E612).
+VIEW_COLORS = {"territorial": BLOC_COLORS, "familia": {**BLOC_COLORS, "sin": "#8a9a91"}}
 SECTION_STEP_KM = 0.25  # polygon_cells' scanline step for a census section (E594)
 TIE = "empate"
 TIE_COLOR = "#f1eee6"  # near white, far from every party colour (check keeps them COLOUR_MIN apart)
@@ -124,22 +130,34 @@ def find_party(index: dict[tuple, int], siglas: str, name: str) -> int | None:
     return index.get((siglas, name), index.get((siglas, None)))
 
 
-def load_blocs(parties: list[dict], path: Path = BLOCS) -> dict[str, str]:
-    """bloques.csv: partidos.csv clave → bloc (one of BLOC_IDS, or NO_BLOC). Every party row has exactly one bloc row
-    with its reason (`criterio`), or the build fails: the classification is this map's and nothing falls through."""
+def load_blocs(parties: list[dict], path: Path = BLOCS) -> dict[str, dict[str, str]]:
+    """bloques.csv: per view, partidos.csv clave → bloc ({"territorial": {clave: one of BLOC_IDS or NO_BLOC},
+    "familia": {clave: one of FAMILY_IDS or NO_BLOC}}). Every party row has exactly one bloc row with its reason
+    (`criterio`), or the build fails: the classification is this map's and nothing falls through. A territorial row
+    also has its European family (`familia`, E611) with its reason and sources (`criterio_familia`, `fuente_familia`);
+    any other row leaves them empty and keeps its bloc in both views."""
     with open(path, encoding="utf-8") as f:
         rows = list(csv.DictReader(line for line in f if not line.startswith("#")))
-    out = {}
+    out = {view: {} for view, _, _ in VIEWS}
     for r in rows:
-        if r["bloque"] not in BLOC_IDS + (NO_BLOC,) or not (r.get("criterio") or "").strip():
+        text = lambda k: (r.get(k) or "").strip()
+        family = (text("familia"), text("criterio_familia"), text("fuente_familia"))
+        if r["bloque"] not in BLOC_IDS + (NO_BLOC,) or not text("criterio"):
             raise ValueError(f"bloques.csv: bad row {r}")
-        if r["clave"] in out:
+        if r["bloque"] == "territorial" and (family[0] not in FAMILY_IDS or not all(family)):
+            raise ValueError(f"bloques.csv: {r['clave']!r} is territorial and needs its familia (one of "
+                             f"{', '.join(FAMILY_IDS)}), criterio_familia and fuente_familia (E611)")
+        if r["bloque"] != "territorial" and any(family):
+            raise ValueError(f"bloques.csv: {r['clave']!r} is not territorial and keeps its bloc in both views: leave "
+                             "familia, criterio_familia and fuente_familia empty (E611)")
+        if r["clave"] in out["territorial"]:
             raise ValueError(f"bloques.csv: {r['clave']!r} twice")
-        out[r["clave"]] = r["bloque"]
+        out["territorial"][r["clave"]] = r["bloque"]
+        out["familia"][r["clave"]] = family[0] or r["bloque"]
     keys = {p["clave"] for p in parties}
-    if set(out) != keys:
-        raise ValueError(f"bloques.csv and partidos.csv differ: missing {sorted(keys - set(out))}, extra "
-                         f"{sorted(set(out) - keys)}")
+    if set(out["territorial"]) != keys:
+        raise ValueError(f"bloques.csv and partidos.csv differ: missing {sorted(keys - set(out['territorial']))}, "
+                         f"extra {sorted(set(out['territorial']) - keys)}")
     return out
 
 
@@ -518,13 +536,15 @@ def measures(cells: dict, heads: list[int]) -> dict:
 
 
 def vote_options(result: dict, lists: list[dict], list_of: dict[str, int], parties: list[dict],
-                 bloc_of: dict[str, str]) -> list[dict]:
+                 bloc_of: dict[str, dict[str, str]]) -> list[dict]:
     """The election's options in the vote-share lens (E590, E591): the heads with OPTION_NATIONAL of Spain's valid vote
     or OPTION_PROVINCE of a province's (residents in Spain: the municipal rows), most voted nationally first, heads of
-    one party row joined (1977's independents); then each bloc with votes (bloques.csv), in BLOC_IDS order; then
-    «Otros», every other head. [{key: party clave | "bloc:<id>" | OTHERS, kind, heads, share of Spain's valid vote}]
-    (`list`: the head of a list option; `bloc`: a bloc's id). A head kept without a partidos.csv row fails the build."""
-    head = lambda c: lists[list_of[c]].get("head", list_of[c])
+    one party row joined (1977's independents); then, for each of VIEWS in turn, each of its blocs with votes
+    (bloques.csv, E611) in its order; then «Otros», every other head. [{key: party clave | "<view prefix>:<id>" |
+    OTHERS, kind, heads, share of Spain's valid vote}] (`list` and `blocs`: the head of a list option and the key of
+    its bloc in each view, {view: key}, without the views where it has none; `bloc` and `view`: a bloc's id and view).
+    A head kept without a partidos.csv row fails the build."""
+    head = lambda c: head_of(c, lists, list_of)
     nat, prov, valid = Counter(), defaultdict(Counter), Counter()
     for code, m in result["municipalities"].items():
         valid[code[:2]] += sum(m["votes"].values()) + m["blank"]
@@ -545,17 +565,53 @@ def vote_options(result: dict, lists: list[dict], list_of: dict[str, int], parti
         if key in by_key:
             by_key[key]["heads"].append(h)
         else:
-            by_key[key] = {"key": key, "kind": "list", "list": h, "heads": [h]}
+            blocs = {view: f"{prefix}:{b}" for view, prefix, _ in VIEWS
+                     if (b := bloc_of_head(h, view, lists, parties, bloc_of)) != NO_BLOC}
+            by_key[key] = {"key": key, "kind": "list", "list": h, "blocs": blocs, "heads": [h]}
             out.append(by_key[key])
-    blocs = defaultdict(list)
-    for h in ranked:
-        if lists[h]["party"] is not None and (b := bloc_of[parties[lists[h]["party"]]["clave"]]) != NO_BLOC:
-            blocs[b].append(h)
-    out += [{"key": f"bloc:{b}", "kind": "bloc", "bloc": b, "heads": blocs[b]} for b in BLOC_IDS if blocs[b]]
+    for view, prefix, ids in VIEWS:
+        blocs = defaultdict(list)
+        for h in ranked:
+            if (b := bloc_of_head(h, view, lists, parties, bloc_of)) != NO_BLOC:
+                blocs[b].append(h)
+        out += [{"key": f"{prefix}:{b}", "kind": "bloc", "view": view, "bloc": b, "heads": blocs[b]}
+                for b in ids if blocs[b]]
     out.append({"key": OTHERS, "kind": "other", "heads": [h for h in ranked if h not in kept]})
     for o in out:
         o["share"] = round(sum(nat[h] for h in o["heads"]) / total, 4)
     return out
+
+
+def head_of(candidacy: str, lists: list[dict], list_of: dict[str, int]) -> int:
+    """The head a candidacy's votes count with (E122)."""
+    return lists[list_of[candidacy]].get("head", list_of[candidacy])
+
+
+def bloc_of_head(h: int, view: str, lists: list[dict], parties: list[dict],
+                 bloc_of: dict[str, dict[str, str]]) -> str:
+    """The bloc of head `h` in `view`, NO_BLOC for a list without a partidos.csv row."""
+    p = lists[h]["party"]
+    return NO_BLOC if p is None else bloc_of[view][parties[p]["clave"]]
+
+
+def bloc_votes(result: dict, lists: list[dict], list_of: dict[str, int], parties: list[dict],
+               bloc_of: dict[str, dict[str, str]]) -> dict[str, int]:
+    """The votes of Spain's municipalities (residents in Spain) that go to some bloc, per view: {view: votes} (E613).
+    The views split the same votes differently, so every municipality gives some bloc the same votes in each; one
+    that does not fails the build, naming it."""
+    totals = Counter()
+    for code, m in sorted(result["municipalities"].items()):
+        got = {view: 0 for view, _, _ in VIEWS}
+        for c, n in m["votes"].items():
+            h = head_of(c, lists, list_of)
+            for view in got:
+                if bloc_of_head(h, view, lists, parties, bloc_of) != NO_BLOC:
+                    got[view] += n
+        if len(set(got.values())) > 1:
+            raise ValueError(f"elections {result['id']}: in {m['name']} ({code}) the views of the blocs hold different "
+                             f"votes, {got}: a party is in a bloc in one view and in none in another (E613)")
+        totals.update(got)
+    return {view: totals[view] for view, _, _ in VIEWS}
 
 
 def option_shares(cells: dict, heads: list[int], options: list[dict]) -> list[list]:
@@ -683,12 +739,12 @@ def base_of(result: dict, agg: dict, mesas: dict | None, off: dict | None) -> di
 
 def build_doc(infoelectoral: dict, events: list[dict], counties: list[str], weights: list,
               names: dict[str, str], parties: list[dict] | None = None, sections: dict | None = None,
-              blocs: dict[str, str] | None = None) -> dict:
+              blocs: dict[str, dict[str, str]] | None = None) -> dict:
     """Every election on the hexes: {categories (party rows that lead some hex), elections: [{id, date, official, file,
-    last_modified, lists, national, coverage, note, base, options, winner, turnout, fragmentation, top, shares}]} with
-    `winner` indexing the categories (then the tie), `top` and the list options the election's `lists`, `shares` one
-    per-cell array per option. `sections`: {mesas: infoelectoral_mesas, cells: section_cells} (E594). `parties` and
-    `blocs` come together (a test's own table) or not at all (partidos.csv and bloques.csv)."""
+    last_modified, lists, national, coverage, note, base, options, bloc_votes, winner, turnout, fragmentation, top,
+    shares}]} with `winner` indexing the categories (then the tie), `top` and the list options the election's `lists`,
+    `shares` one per-cell array per option. `sections`: {mesas: infoelectoral_mesas, cells: section_cells} (E594).
+    `parties` and `blocs` come together (a test's own table) or not at all (partidos.csv and bloques.csv)."""
     if parties is None:
         parties = load_parties()
         blocs = load_blocs(parties)
@@ -726,7 +782,8 @@ def build_doc(infoelectoral: dict, events: list[dict], counties: list[str], weig
                     "file": result["file"], "last_modified": result["last_modified"], "lists": lists,
                     "national": nat, "coverage": coverage(result, made, agg, names),
                     "note": turnout_note(result["date"], nat), "base": base_of(result, agg, mesas, off),
-                    "options": [{k: v for k, v in o.items() if k != "heads"} for o in options], **got})
+                    "options": [{k: v for k, v in o.items() if k != "heads"} for o in options],
+                    "bloc_votes": bloc_votes(result, lists, list_of, parties, bloc_of), **got})
     used = sorted({w for e in out for w in e["winner"] if w is not None and w != tie})
     remap = {k: j for j, k in enumerate(used)}
     remap[tie] = len(used)
@@ -752,13 +809,57 @@ BLOC_TEXT = {
     "territorial": tr("Partidos cuya razón de ser es un territorio: nacionalistas, regionalistas, provinciales.",
                       "Parties whose reason to be is a territory: nationalist, regionalist, provincial."),
 }
+FAMILY_NAMES = {
+    "izquierda": tr("Izquierda (por familia europea)", "Left (by European family)"),
+    "derecha": tr("Derecha (por familia europea)", "Right (by European family)"),
+    "centro": tr("Centro (por familia europea)", "Centre (by European family)"),
+    "sin": tr("Nacionalistas y regionalistas sin familia europea",
+              "Nationalists and regionalists without a European family"),
+}
+FAMILY_TEXT = {
+    "izquierda": tr("Partidos de familia socialista, comunista, verde o de izquierda, también los nacionalistas y "
+                    "regionalistas de esa familia europea.",
+                    "Parties of the socialist, communist, green or left family, nationalists and regionalists of that "
+                    "European family included."),
+    "derecha": tr("Partidos de familia democristiana, conservadora o de extrema derecha, también los nacionalistas y "
+                  "regionalistas de esa familia europea.",
+                  "Parties of the Christian democrat, conservative or far-right family, nationalists and regionalists "
+                  "of that European family included."),
+    "centro": tr("Partidos de familia liberal, también los nacionalistas y regionalistas de esa familia europea.",
+                 "Parties of the liberal family, nationalists and regionalists of that European family included."),
+    "sin": tr("Nacionalistas y regionalistas sin eurodiputados en un grupo del Parlamento Europeo que dé familia y "
+              "sin familia de izquierda, derecha o centro en ParlGov (o con «special issue»).",
+              "Nationalists and regionalists with no MEPs in a European Parliament group that gives a family, and no "
+              "left, right or centre family in ParlGov (or 'special issue')."),
+}
+# The option picker's short names for the familia view's blocs: its group already says the view (E612).
+FAMILY_SHORT = {**{b: BLOC_NAMES[b] for b in ("izquierda", "derecha", "centro")},
+                "sin": tr("Sin familia europea", "No European family")}
 OTHERS_NAME = tr("Otras candidaturas", "Other lists")
 BLOC_RULE = "https://github.com/DjinnFoundry/spainciv/blob/main/pipeline/sources/es/data/bloques.csv"
 BLOC_NOTE = tr("Los bloques son una clasificación de este mapa, con una regla para todos los partidos: primero, los de "
                "un territorio; después, la familia europea de cada uno. Los que no tienen familia ni territorio "
-               "(independientes, animalistas) van en «Otras candidaturas».",
+               "(independientes, animalistas) van en «Otras candidaturas». Hay otra vista, en la que los nacionalistas "
+               "y regionalistas van con su familia europea.",
                "The blocs are this map's classification, with one rule for every party: first, those of a territory; "
-               "then each one's European family. Those with neither (independents, animalists) go in «Other lists».")
+               "then each one's European family. Those with neither (independents, animalists) go in «Other lists». "
+               "There is another view, in which the nationalist and regionalist parties go with their European "
+               "family.")
+FAMILY_NOTE = tr("Los bloques son una clasificación de este mapa. En esta vista, cada partido nacionalista o regionalista "
+                 "va con su familia europea: el grupo del Parlamento Europeo de sus eurodiputados; si no tiene, la "
+                 "familia que le da ParlGov. Los que no tienen ninguna van juntos "
+                 "en «Nacionalistas y regionalistas sin familia europea». Los demás partidos están en el mismo bloque "
+                 "que en la otra vista.",
+                 "The blocs are this map's classification. In this view each nationalist or regionalist party goes "
+                 "with its European family: the European Parliament group of its MEPs; failing that, the family "
+                 "ParlGov gives it. Those with none go together in «Nationalists "
+                 "and regionalists without a European family». The other parties are in the same bloc as in the "
+                 "other view.")
+# The views of the blocs (E611, E612): their names and notes, and the names and descriptions of their blocs.
+VIEW_TEXT = {"territorial": {"name": tr("Nacionalistas aparte", "Nationalists apart"), "note": BLOC_NOTE,
+                             "blocs": BLOC_NAMES, "short": BLOC_NAMES, "texts": BLOC_TEXT},
+             "familia": {"name": tr("Por familia europea", "By European family"), "note": FAMILY_NOTE,
+                         "blocs": FAMILY_NAMES, "short": FAMILY_SHORT, "texts": FAMILY_TEXT}}
 HEX_NOTE = tr(
     " Las generales de julio de 2023 van por sección censal: el Ministerio publica cada mesa, y cada sección del INE "
     "reparte los votos y el censo de las suyas entre los hexágonos que cubre, según su superficie. Las demás van por "
@@ -917,9 +1018,9 @@ def pack_top(top: list, land: list[int]) -> list[int]:
 
 def option_name(option: dict, lists: list[dict], cats: list[dict]):
     """How the panel and the heading name an option: a list by its party's name in the legend (else its siglas), a
-    bloc by BLOC_NAMES, the rest OTHERS_NAME."""
+    bloc by its view's names (VIEW_TEXT), the rest OTHERS_NAME."""
     if option["kind"] == "bloc":
-        return BLOC_NAMES[option["bloc"]]
+        return VIEW_TEXT[option["view"]]["blocs"][option["bloc"]]
     if option["kind"] == "other":
         return OTHERS_NAME
     l = lists[option["list"]]
@@ -929,21 +1030,23 @@ def option_name(option: dict, lists: list[dict], cats: list[dict]):
 def option_style(raw: dict, land: list[int]) -> dict:
     """Each option key's colour, ramp and domain, the same in every election ([0, the 98th percentile of the hexes of
     every election it is an option of], rounded up): {key: {color, ramp, domain}}."""
-    pooled = defaultdict(list)
+    pooled, colors = defaultdict(list), {}
     for e in raw["elections"]:
         for o, values in zip(e["options"], e["shares"]):
             pooled[o["key"]] += [values[c] / 1000 for c in land if values[c] is not None]
+            colors[o["key"]] = (VIEW_COLORS[o["view"]][o["bloc"]] if o["kind"] == "bloc" else OTHERS_COLOR
+                                if o["kind"] == "other" else raw["colors"][o["key"]])
     out = {}
     for key, values in pooled.items():
-        color = (BLOC_COLORS[key[5:]] if key.startswith("bloc:") else OTHERS_COLOR if key == OTHERS
-                 else raw["colors"][key])
+        color = colors[key]
         hi = (percentile_domain(values, False) or [0, 1])[1]
         out[key] = {"color": color, "ramp": share_ramp(color), "domain": [0, hi if hi > 0 else 0.01]}
     return out
 
 
 def make(infoelectoral: dict, events: list[dict], world: dict, weights: list, names: dict[str, str],
-         parties: list[dict] | None = None, sections: dict | None = None, blocs: dict[str, str] | None = None) -> dict:
+         parties: list[dict] | None = None, sections: dict | None = None,
+         blocs: dict[str, dict[str, str]] | None = None) -> dict:
     """{doc: elecciones.json, votes: elecciones_votos.json, shares: {election id: elecciones_cuotas/<id>.json},
     categories, elections, domains, styles} for the map's world and weights."""
     raw = build_doc(infoelectoral, events, world["counties"], weights, names, parties, sections, blocs)
@@ -955,10 +1058,14 @@ def make(infoelectoral: dict, events: list[dict], world: dict, weights: list, na
     domains = {k: percentile_domain(v, False) for k, v in pooled.items()}
     styles = option_style(raw, land)
     meta_keys = ("id", "date", "official", "file", "last_modified", "lists", "national", "coverage", "note", "base",
-                 "options")
+                 "options", "bloc_votes")
     doc = {"vintage": elections[-1]["date"], "parties": cats, "domains": domains, "tooltip_lists": TOP,
            "voto": {"folder": SHARES, "styles": styles, "rule": BLOC_RULE,
-                    "blocs": [{"id": b, "name": BLOC_NAMES[b], "description": BLOC_TEXT[b]} for b in BLOC_IDS],
+                    "views": [{"id": view, "name": VIEW_TEXT[view]["name"], "note": VIEW_TEXT[view]["note"]}
+                              for view, _, _ in VIEWS],
+                    "blocs": [{"id": b, "key": f"{prefix}:{b}", "view": view, "name": VIEW_TEXT[view]["blocs"][b],
+                               "short": VIEW_TEXT[view]["short"][b], "description": VIEW_TEXT[view]["texts"][b]}
+                              for view, prefix, ids in VIEWS for b in ids],
                     "others": OTHERS_NAME},
            "elections": [{**{k: e[k] for k in meta_keys}, "kind": "congreso"} for e in elections]}
     doc["elections"][-1]["top"] = pack_top(elections[-1]["top"], land)
@@ -1127,16 +1234,18 @@ def check_votes(web_dir: Path, doc: dict, lens_by: dict, land: list[int], n: int
                 out: list) -> list[str]:
     """The vote-share lens and files (E590-E594): every election has its options (a style each, the first a list) and
     its file, one land-cells array per option with shares in 0–1000 ‰ exactly where the election has a result; an
-    option's shares never exceed the valid vote once added up (the lists alone, or the blocs alone, sum to at most
-    1000 ‰, rounding aside); the lens carries the latest election's first option; an election placed by section adds
-    the section votes and those spread by population up to its municipalities' votes, and every municipality's sections
-    add up to the municipal file (`off` empty). Problems are returned; NOTEs go to `out`."""
+    option's shares never exceed the valid vote once added up (the lists alone, or the blocs of one view alone, sum to
+    at most 1000 ‰, rounding aside); the two views of the blocs split the same votes (E613): their sums in a hex differ
+    by rounding at most, and `bloc_votes` has the same votes in both (a NOTE gives them); the lens carries the latest
+    election's first option; an election placed by section adds the section votes and those spread by population up to
+    its municipalities' votes, and every municipality's sections add up to the municipal file (`off` empty). Problems are returned; NOTEs go to `out`."""
     bad = []
     lens = lens_by.get(VOTE_ID)
     voto = doc.get("voto")
     if lens is None or voto is None:
         return [f"lenses.json lacks the {VOTE_ID} lens or {FILE}.json its voto block"]
-    styles = voto["styles"]
+    styles, views = voto["styles"], [view for view, _, _ in VIEWS]
+    held = []
     for meta, e in zip(doc["elections"], per):
         eid, opts = meta["id"], meta.get("options") or []
         if not opts or opts[0]["kind"] != "list" or any(o["key"] not in styles for o in opts):
@@ -1156,12 +1265,26 @@ def check_votes(web_dir: Path, doc: dict, lens_by: dict, land: list[int], n: int
             continue
         if any(v is not None and not (isinstance(v, int) and 0 <= v <= 1000) for a in shares for v in a):
             bad.append(f"{SHARES}/{eid}.json: a share outside 0-1000 ‰")
-        # The lists with the rest are every head once, and so are the blocs: neither adds up to more than the valid
-        # vote (each share is rounded, so by up to half a thousandth each).
-        for kinds in (("list", "other"), ("bloc",)):
-            rows = [a for o, a in zip(opts, shares) if o["kind"] in kinds]
+        # The lists with the rest are every head once, and so are the blocs of each view: none adds up to more than
+        # the valid vote (each share is rounded, so by up to half a thousandth each).
+        rows_of = lambda kinds, view=None: [a for o, a in zip(opts, shares) if o["kind"] in kinds
+                                            and o.get("view") == view]
+        for kinds, view in [(("list", "other"), None)] + [(("bloc",), v) for v in views]:
+            rows = rows_of(kinds, view)
             if rows and any(sum(v for v in col if v is not None) > 1000 + len(rows) / 2 for col in zip(*rows)):
-                bad.append(f"{SHARES}/{eid}.json: the {kinds[0]} options add up to more than the valid vote in a hex")
+                bad.append(f"{SHARES}/{eid}.json: the {view or kinds[0]} options add up to more than the valid vote in "
+                           f"a hex")
+        # The views split the same votes: in every hex their blocs add up to the same, rounding aside.
+        a, b = (rows_of(("bloc",), v) for v in views)
+        sums = lambda rows: [sum(v or 0 for v in col) for col in zip(*rows)] if rows else [0] * len(land)
+        if any(abs(x - y) > (len(a) + len(b)) / 2 for x, y in zip(sums(a), sums(b))):
+            bad.append(f"{SHARES}/{eid}.json: the blocs of the {views[0]} and {views[1]} views hold different votes in "
+                       f"a hex")
+        votes = meta.get("bloc_votes") or {}
+        if set(votes) != set(views) or len(set(votes.values())) != 1:
+            bad.append(f"{eid}: the views of the blocs do not hold the same votes ({votes or 'none given'})")
+        else:
+            held.append(f"{eid} {votes[views[0]]:,}")
         if meta is doc["elections"][-1]:
             first = unpacked([None if v is None else v / 1000 for v in shares[0]], land, n)
             if lens.get("option") != opts[0]["key"] or lens["values"] != first:
@@ -1176,4 +1299,7 @@ def check_votes(web_dir: Path, doc: dict, lens_by: dict, land: list[int], n: int
                            f"({', '.join(b['off'][:5])})")
             out.append(("NOTE", f"{FILE}.json {eid}: by section, {b['sections']:,} sections in {b['municipalities']:,} "
                                 f"municipalities, {b['votes']:,} votes; {b['left']:,} spread by population"))
+    if held:
+        out.append(("NOTE", f"{FILE}.json: the {views[0]} and {views[1]} views of the blocs hold the same votes in "
+                            f"{len(held)} elections: " + "; ".join(held)))
     return bad

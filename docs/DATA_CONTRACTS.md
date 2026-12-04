@@ -584,13 +584,20 @@ reaches)} (names: today's INE name when the code exists, else the file's in titl
 the lenses' election and also has "top", its tooltip lists packed as in `elecciones_votos.json`. Each election also has
 "base": {kind: "municipios"} or, for July 2023, {kind: "secciones", file (the MESA ZIP), municipalities, sections,
 votes (placed by section), left (spread by population), municipal (those municipalities' votes), off (municipalities
-whose sections do not add up)}, and "options": [{key, kind: "list" | "bloc" | "other", list (a list option's head),
-bloc (a bloc's id), share (of Spain's valid vote, CER, 4 dp)}]: the heads with 1 % of Spain's valid vote or 10 % of a
-province's, most voted first (heads of one party row joined), each bloc with votes (`pipeline/sources/es/data/
-bloques.csv`: one row per party of partidos.csv, `izquierda`, `derecha`, `centro`, `territorial` or `ninguno`), then
-`otros`, every other head. The top-level "voto": {folder: "elecciones_cuotas", styles: {key: {color, ramp (5 stops from
-#1d1a2f to the colour and a tint of it), domain ([0, 98th percentile of every election's hexes for that key])}}, rule
-(the URL of bloques.csv), blocs: [{id, name, description}], others (the name of `otros`)}.
+whose sections do not add up)}, "options": [{key, kind: "list" | "bloc" | "other", list (a list option's head),
+blocs (a list option's bloc key in each view where it has one, {view: key}), bloc (a bloc's id), view (a bloc's
+view), share (of Spain's valid vote, CER, 4 dp)}]: the heads with 1 % of Spain's valid vote or 10 % of a
+province's, most voted first (heads of one party row joined), then each bloc with votes in the view `territorial`
+(keys `bloc:<id>`: `izquierda`, `derecha`, `centro`, `territorial`), then in the view `familia`
+(keys `familia:<id>`: `izquierda`, `derecha`, `centro`, `sin`), then `otros`, every other head; and "bloc_votes":
+{territorial, familia}, the votes of the municipal rows that go to some bloc in each view, equal in both (E613, A300).
+The blocs come from `pipeline/sources/es/data/bloques.csv`: one row per party of partidos.csv with its bloc
+(`izquierda`, `derecha`, `centro`, `territorial` or `ninguno`) and, on a `territorial` row only, its bloc by European
+family (`familia`, `criterio_familia`, `fuente_familia`; E611); a party of no bloc is in none in either view. The
+top-level "voto": {folder: "elecciones_cuotas", styles: {key: {color, ramp (5 stops from #1d1a2f to the colour and a
+tint of it), domain ([0, 98th percentile of every election's hexes for that key])}}, rule (the URL of bloques.csv),
+views: [{id, name, note}], blocs: [{id, key, view, name, short (its name in the option picker), description}] (every
+bloc of both views), others (the name of `otros`)}.
 
 **`elecciones_cuotas/<id>.json`** (Spain, same builder, numbers only: no language overlay; fetched with
 `app.loadNumbers("elecciones_cuotas/<id>")` when the vote lens shows that election): `{"shares": [[‰ | null per land
@@ -3950,6 +3957,8 @@ general elections, only where the data has `elecciones.json` and the three elect
 `eleccion` with the election's month, e.g. `#lens=elecciones&eleccion=1982-10`; no key, or one that is not an election,
 opens the latest, and closing the panel puts the latest back; with the vote lens `voto`, hash key `partido` with the
 option's key, e.g. `#lens=voto&eleccion=1982-10&partido=bloc:izquierda`, left out for the election's most voted list;
+a `familia:<id>` key opens the blocs by European family, `bloc:<id>` the default view, and a list keeps the view it has
+(A301);
 the rules are in `ext/elecciones/model.js`).
 `avisos` (AEMET's orange and red warnings by zone and year, only where the data has `avisos.json`: lens `avisos`
 after `aire_o3` (or `embalses`, or `wildfires`), mode `avisos`, hash keys `avisos_anio`, `fenomeno` and `nivel`, e.g.
