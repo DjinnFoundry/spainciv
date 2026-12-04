@@ -211,6 +211,7 @@ export function install(app) {
       <div class="wk-jumps av-ctl" role="group" aria-label="${esc(t("avisos.levels"))}" data-levels>${levels}</div>
       <div class="wk-jumps av-ctl" role="group" aria-label="${esc(t("avisos.groups"))}" data-groups>${groups}</div>
       <p class="muted wk-note">${esc(doc.note)}</p>
+      <p class="wk-note" data-calor hidden></p>
       ${panelKey()}
       <p data-sum></p>
       <h3 class="wk-h3">${esc(t("avisos.bars"))}</h3>
@@ -229,7 +230,7 @@ export function install(app) {
     el = { title: q(".lens-panel-head h2"), pick: q("[data-pick]"), prev: q('[data-step="-1"]'), next: q('[data-step="1"]'),
       levels: q("[data-levels]"), groups: q("[data-groups]"), sum: q("[data-sum]"), bars: q("[data-bars]"),
       days: q("[data-days]"), daysHead: q("[data-days-h]"), zones: q("[data-zones]"), unplaced: q("[data-unplaced]"), gaps: q("[data-gaps]"),
-      rules: q("[data-rules]"), source: q("[data-source]") };
+      rules: q("[data-rules]"), source: q("[data-source]"), calor: q("[data-calor]") };
     el.pick.onchange = () => choose({ year: +el.pick.value });
     el.prev.onclick = () => choose({ year: state.year - 1 });
     el.next.onclick = () => choose({ year: state.year + 1 });
@@ -287,6 +288,10 @@ export function install(app) {
       `<li class="muted">${esc(t("avisos.gap", { from: g.from.slice(0, 16).replace("T", " "), to: g.to.slice(0, 16).replace("T", " "), hours: int(g.hours) }))}</li>`).join("")}</ul>` : "";
     el.rules.textContent = ["count", "thresholds", "plan", "archive"].map((k) => doc.rules[k]).join(" ");
     el.source.textContent = doc.rules.source;
+    // The deaths MoMo attributes to heat that summer (ext/calor, DECISIONS A396): a day past the data opens its last.
+    const calor = state.group === "calor" && country().data?.includes("calor");
+    el.calor.hidden = !calor;
+    el.calor.innerHTML = calor ? `<a href="#lens=calor&amp;calor_dia=${year}-09-30">${esc(t("avisos.calorLink"))}</a>` : "";
     if (ours()) panel.updateKey(lens, lens.heading);
   }
 }

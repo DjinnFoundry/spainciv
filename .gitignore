@@ -11,3 +11,6 @@ dist/
 usaciv.zip
 spainciv.zip
 .wrangler/
+# MoMo data, held until its licence is decided (DECISIONS F298, A397): a MOMO_PREVIEW=1 build writes it locally
+sites/es/data/calor.json
+sites/es/data/calor.en.json

@@ -47,4 +47,5 @@ export default {
   "avisos.tip.zone": "{name} (zone {code})",
   "avisos.tip.days": "{year}: {what}{o} in orange or red, {r} in red",
   "avisos.tip.noCoast": "No coastal warning zone: only the hexes on the coast count",
+  "avisos.calorLink": "Deaths the ISCIII attributes to heat that summer →",
 };

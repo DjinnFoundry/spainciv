@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import os
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -79,19 +80,23 @@ class RegistryTest(unittest.TestCase):
         self.assertFalse(us & es, "a source id belongs to one country")
 
     def test_the_published_almanac_lists_every_source_with_its_current_texts(self):
-        """sites/<c>/data/sources.json (build/catalog.py) has every source of the registry, in its order, with the
-        title, description and uses the code gives now: a new source or a new text needs a rebuild of the catalog."""
+        """sites/<c>/data/sources.json (build/catalog.py) has every source of the registry but the held ones (a licence
+        still undecided, outside a local preview), in its order, with the title, description and uses the code gives
+        now: a new source or a new text needs a rebuild of the catalog."""
         from pipeline.build import catalog
         from pipeline.core import lang
         from pipeline.core.store import read_web
+        from pipeline.sources.es.momo import PREVIEW_ENV
 
+        no_preview = {k: v for k, v in os.environ.items() if k != PREVIEW_ENV}
         for c in ("us", "es"):
-            with countries.using(c):
+            with countries.using(c), mock.patch.dict(os.environ, no_preview, clear=True):
                 langs = countries.active().langs
                 local = catalog.LOCAL.get(c, lambda e: e)
                 published = read_web(countries.active().web_data_dir, "sources.json", langs)
-                self.assertEqual([e["id"] for e in published], [s.id for s in sources_for(c)], c)
-                for s, entry in zip(sources_for(c), published):
+                listed = [s for s in sources_for(c) if not s.held]
+                self.assertEqual([e["id"] for e in published], [s.id for s in listed], c)
+                for s, entry in zip(listed, published):
                     want = local({**s.info.to_dict(), "vintage": None, "files": []})
                     for key in ("title", "description", "used_for", "license"):
                         got, exp = (lang.split(x, langs)[0] if len(langs) > 1 else x for x in (entry[key], want[key]))

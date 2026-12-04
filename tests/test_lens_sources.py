@@ -10,6 +10,8 @@ import subprocess
 import unittest
 
 from pipeline.core.paths import ROOT
+from pipeline.core.source import Source
+from pipeline.sources import sources_for
 
 NODE = shutil.which("node")
 ES, US = ROOT / "sites/es/data", ROOT / "web/data"
@@ -90,7 +92,9 @@ def extension_sources():
 
 class ExtensionLensSourcesTest(unittest.TestCase):
     def test_every_extension_lens_cites_a_spanish_source(self):
-        known = source_ids(ES)
+        # A source that can be held (licence undecided) is not in the Almanac while held, and its lens has no data to
+        # install from either.
+        known = source_ids(ES) | {s.id for s in sources_for("es") if type(s).held is not Source.held}
         found = extension_sources()
         self.assertGreaterEqual(len(found), 15)  # the scan still finds the extensions' lenses
         for ext, ids in found.items():
