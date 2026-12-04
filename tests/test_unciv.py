@@ -971,7 +971,8 @@ class ModAndPageTest(unittest.TestCase):
         nations = [n["name"] for n in self.doc["summary"]["nations"]]
         self.assertEqual(inner, {"jsons/ModOptions.json", "jsons/TileResources.json", "jsons/Nations.json",
                                  "jsons/Events.json", "jsons/GlobalUniques.json", "jsons/Buildings.json",
-                                 "jsons/TileImprovements.json", "Images/ImprovementIcons/Coastal watchtower.png",
+                                 "jsons/TileImprovements.json", "jsons/Policies.json",
+                                 "Images/ImprovementIcons/Coastal watchtower.png",
                                  "Images/ImprovementIcons/Replant forest.png",
                                  "jsons/translations/Spanish.properties", f"maps/{map_name}",
                                  "Images/ResourceIcons/Cerdo ibérico.png", "Images/ResourceIcons/Olives.png",
@@ -985,7 +986,10 @@ class ModAndPageTest(unittest.TestCase):
                                  *(f"Images/BuildingIcons/{pick(w['name'], 'en')}.png"
                                    for w in self.doc["summary"]["buildable_wonders"] if not w["base"]),
                                  f"Images/BuildingIcons/{pick(self.doc['summary']['grain_silo']['name'], 'en')}.png",
-                                 f"Images/BuildingIcons/{pick(self.doc['summary']['nursery_school']['name'], 'en')}.png"})
+                                 f"Images/BuildingIcons/{pick(self.doc['summary']['nursery_school']['name'], 'en')}.png",
+                                 # the laws of the Gaceta (spain_unciv_leyes)
+                                 *(f"Images/PolicyIcons/{pick(x['name'], 'en')}.png"
+                                   for x in self.doc["summary"]["laws"]["laws"])})
         read = lambda p: z.read(f"{self.folder}/{p}")
         options = json.loads(read("jsons/ModOptions.json"))
         self.assertEqual((options["isBaseRuleset"], options["topics"]), (False, ["unciv-mod-maps"]))

@@ -3,10 +3,13 @@ Morgenstern and the Unciv contributors, under the Mozilla Public License 2.0 (ht
 
 - Buildings.schema.json: docs/Modders/schemas/Buildings.schema.json
 - TileImprovements.schema.json: docs/Modders/schemas/TileImprovements.schema.json
+- Policies.schema.json: docs/Modders/schemas/Policies.schema.json
 - refs/CivilopediaText.schema.json: docs/Modders/schemas/refs/CivilopediaText.schema.json
 - refs/Uniques.schema.json: docs/Modders/schemas/refs/Uniques.schema.json
 - refs/Stats.schema.json: docs/Modders/schemas/refs/Stats.schema.json
+- refs/Priorities.schema.json: docs/Modders/schemas/refs/Priorities.schema.json
 
 Source: https://raw.githubusercontent.com/yairm210/Unciv/5.0.1/docs/Modders/schemas/
-tests/test_unciv.py validates the mod's jsons/Buildings.json and jsons/TileImprovements.json against them, and
-tests/test_spain_unciv_raids.py the coastal watchtower in jsons/TileImprovements.json.
+tests/test_unciv.py validates the mod's jsons/Buildings.json and jsons/TileImprovements.json against them,
+tests/test_spain_unciv_raids.py the coastal watchtower in jsons/TileImprovements.json and
+tests/test_spain_unciv_leyes.py the policy branch in jsons/Policies.json.

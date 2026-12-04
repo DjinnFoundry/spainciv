@@ -280,6 +280,32 @@ summary { cursor: pointer; color: var(--gold); }
       repeated: the game accepts it.</li>
   </ul>
 
+  <h2>Laws of the Gaceta</h2>
+  <p>The mod adds a policy branch, <b>$laws_branch</b>, beside Civilization V's, which stay as they are. It opens in
+  the $laws_era and gives $laws_opener culture in the capital, where the Gaceta was printed. Its $laws_n policies are
+  laws published in the Gaceta de Madrid between $laws_first and $laws_last; each is adopted on its own and none needs
+  another. Completing the branch gives $laws_complete% more culture in every city. Each law's Civilopedia page links
+  to its published text at the BOE.</p>
+  <div class="scroll"><table id="laws">
+    <tr><th>Law</th><th>Published</th><th class=n>Gaceta no.</th><th>Era</th><th>Effect in the game</th><th>BOE</th></tr>
+    $law_rows
+  </table></div>
+  <ul>
+    <li>Data (BOE, historical collection of the Gazeta, read on $laws_retrieved): each law's official title, the
+      Gaceta's number and the date it was published. The collection holds the official gazettes from $laws_gazeta_from
+      to $laws_gazeta_to. When a law is in the BOE's consolidated legislation, its API says whether it is still in
+      force. In force by that API: $laws_in_force. A law outside that collection is called neither in force nor repealed.</li>
+    <li>Convention: each law's effect; the sentence that explains it in the Civilopedia says what the law did, from
+      its title.</li>
+    <li>Convention: the era, from the year it was published, by the same dates as the wonders. Those published from
+      $laws_later_from need the $laws_later_era.</li>
+    <li>Convention: the culture of the opener and of the completed branch, and the AI's priorities, Tradition's.</li>
+    <li>Convention: the cultural victory asks for $laws_victory completed branches, and this one adds a branch to
+      choose from.</li>
+    <li>Left out: laws after $laws_last. The short names are the usual ones in Spanish history; the official title is
+      quoted as it is in the Civilopedia.</li>
+  </ul>
+
   <h2>Fire season</h2>
   <p>The mod adds an event: every $fire_check turns (on turns 5, 10, 15…), each major civilization may get a great
   fire on its land; city-states never do. The more tiles it owns, the likelier it is, and hills and mountains weigh
@@ -569,7 +595,7 @@ summary { cursor: pointer; color: var(--gold); }
   <p>Map: <a href="$url/">$product</a>, with data from IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, IGME, INE and the Spanish Ministry of Agriculture; Statutes of Autonomy from the BOE; the fires from
   EFFIS (Copernicus); the planting, the drove roads, the drought scenarios and the power cuts from the Ministry for the Ecological Transition; the fiestas from the Secretaría de
-  Estado de Turismo and the autonomous communities; the rogations from INPRO (Domínguez-Castro and others, 2021, CC0); the coastal watchtowers and the raids from Wikidata (CC0). The mod is published under the CC BY 4.0 licence.
+  Estado de Turismo and the autonomous communities; the rogations from INPRO (Domínguez-Castro and others, 2021, CC0); the coastal watchtowers and the raids from Wikidata (CC0); the laws of the Gaceta from the BOE (<a href="https://www.boe.es" lang="es">basado en datos de la Agencia Estatal Boletín Oficial del Estado</a>). The mod is published under the CC BY 4.0 licence.
   Unciv is by Yair Morgenstern and its contributors (MPL 2.0).</p>
 </main>
 </body>

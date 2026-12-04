@@ -44,7 +44,8 @@ figures for the State's network in its Civilopedia (spain_unciv_silos.summary, s
 on the Mediterranean communities' coast, and a coastal watchtower warns of them (spain_unciv_raids.summary,
 summary.coast_raids, from the watchtowers of the lens «Torres de la costa»). A city with
 Scientific Theory can build a nursery school, with the Ministry of Education's enrolment rates of children aged 0
-to 2 in its Civilopedia (spain_unciv_escuela_infantil.summary, summary.nursery_school).
+to 2 in its Civilopedia (spain_unciv_escuela_infantil.summary, summary.nursery_school). A policy branch, «Gaceta de
+Madrid», holds nine laws of 1833-1916 with their BOE title, number and date (spain_unciv_leyes.summary, summary.laws).
 """
 
 from __future__ import annotations
@@ -67,6 +68,7 @@ from . import spain_unciv_silos as silos
 from . import spain_unciv_escuela_infantil as nursery
 from . import spain_unciv_drought as drought
 from . import spain_unciv_cortes as cortes
+from . import spain_unciv_leyes as leyes
 from . import spain_unciv_wonders as wonders
 from . import spain_unciv_caza as caza
 from .spain_cazador import province_km2
@@ -87,7 +89,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
             "escasez.json", "inpro_rogativas", "_torres", spain_nombres.BABIES, *nursery.SOURCES, "patentes.json",
-            "cortes.json"]
+            "cortes.json", "boe_leyes"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -714,6 +716,7 @@ def build() -> None:
         "coast_raids": raids.summary(load_interim("_torres"), grid, tiles, tile_communities(world, grid, fine, tiles)),
         "nursery_school": nursery.summary(load_interim(nursery.SOURCES[0])),
         "replant": replant_summary(load_interim("miteco_repoblaciones"), load_interim("effis_incendios")),
+        "laws": leyes.summary(load_interim("boe_leyes")),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})

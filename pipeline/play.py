@@ -12,10 +12,11 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   pipeline/build/spain_unciv_escuela_infantil.py),
   jsons/TileImprovements.json (the coastal watchtower of the raids on the coast, pipeline/build/spain_unciv_raids.py,
   which also adds an event and tags the Mediterranean nations),
+  jsons/Policies.json (the policy branch «Gaceta de Madrid», pipeline/build/spain_unciv_leyes.py),
   jsons/translations/Spanish.properties (the Spanish of all of them),
   maps/<map name>, Images/ (each mod resource's icon, each nation's flag in NationPortraits/, each major nation's
-  city-banner icon in NationIcons/, each new building's in BuildingIcons/ and each new improvement's in
-  ImprovementIcons/) and the atlas of those images (game.atlas,
+  city-banner icon in NationIcons/, each new building's in BuildingIcons/, each new improvement's in
+  ImprovementIcons/ and each law's in PolicyIcons/) and the atlas of those images (game.atlas,
   game.png, Atlases.json), preview.png,
   README.md and LICENSE; Unciv's "Download mod from URL" takes it as is, and its contents are what the mod's GitHub
   repository holds;
@@ -53,6 +54,7 @@ from .build import spain_unciv_almazara as almazara
 from .build import spain_unciv_raids as raids
 from .build import spain_unciv_escuela_infantil as nursery
 from .build import spain_unciv_repoblar as repoblar
+from .build import spain_unciv_leyes as leyes
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
@@ -80,6 +82,7 @@ ICON = "ResourceIcons/{name}"  # a resource's region in the atlas, and its image
 PORTRAIT, NATION_ICON = "NationPortraits/{name}", "NationIcons/{name}"  # a nation's emblem and its city-banner icon
 BUILDING_ICON = "BuildingIcons/{name}"  # a buildable wonder's icon, and the silo's
 IMPROVEMENT_ICON = "ImprovementIcons/{name}"  # a tile improvement's icon: the coastal watchtower's and the replanting's
+POLICY_ICON = "PolicyIcons/{name}"  # a law's icon (spain_unciv_leyes)
 ATLAS = "game"  # the atlas Atlases.json lists: game.atlas and its page game.png
 ATLAS_COLUMNS = 10  # images per row of the atlas page
 TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translations are keyed by the English
@@ -106,7 +109,8 @@ royal drove roads follow MITECO, Banco de Datos de la Naturaleza, Red General de
 itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley 37/2007). The coastal
 watchtowers and the corsair raids come from Wikidata (CC0). The blackout's chances come from the continuity of
 supply indices (TIEPI) of the Ministerio para la Transición Ecológica y el Reto Demográfico (GECOS), reused citing
-their source (Ley 37/2007).
+their source (Ley 37/2007). The laws of the policy branch «Gaceta de Madrid»: «Basado en datos de la Agencia Estatal
+Boletín Oficial del Estado» (https://www.boe.es); their eras and effects are the mod's, not the BOE's.
 """
 
 
@@ -160,6 +164,8 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
     images[BUILDING_ICON.format(name=almazara.MILL)] = mill_icon()
     images[IMPROVEMENT_ICON.format(name=raids.IMPROVEMENT)] = improvement_icon(*raids.icon_shapes())
     images[IMPROVEMENT_ICON.format(name=pick(summary["replant"]["name"], TEXT_LANG))] = sapling_icon()
+    for law in summary["laws"]["laws"]:
+        images[POLICY_ICON.format(name=pick(law["name"], TEXT_LANG))] = policy_icon(*leyes.icon_shapes(law["id"]))
     return {
         "jsons/ModOptions.json": json_bytes(options),
         "jsons/TileResources.json": json_bytes(tile_resources_json()),
@@ -168,6 +174,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         "jsons/GlobalUniques.json": json_bytes(global_uniques_json(summary)),
         "jsons/Buildings.json": json_bytes(buildings_json(summary)),
         "jsons/TileImprovements.json": json_bytes(tile_improvements_json(summary)),
+        "jsons/Policies.json": json_bytes(leyes.policies_json(summary["laws"])),
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
         f"maps/{doc['map']['mapParameters']['name']}": unciv.encode(doc["map"]),
@@ -239,10 +246,10 @@ def pig_shapes(grow: float = 0.0) -> list[list[tuple[float, float]]]:
             circle(15, 44, 4 + grow, 10)]  # tail
 
 
-def silhouette_icon(shapes, fill, outline, extra=(), holes=()) -> bytes:
-    """An ICON_PX square icon, RGBA pixels: `shapes` in `fill` over the cream OUTLINE, `extra` (polygons, colour)
-    painted on them; opaque where the `outline` polygons cover, transparent around them and in the `holes`."""
-    colour, mask = Canvas(unciv.ICON_PX, unciv.ICON_PX, OUTLINE), Canvas(unciv.ICON_PX, unciv.ICON_PX)
+def silhouette_icon(shapes, fill, outline, extra=(), holes=(), base=OUTLINE) -> bytes:
+    """An ICON_PX square icon, RGBA pixels: `shapes` in `fill` over `base` (the cream OUTLINE), `extra` (polygons,
+    colour) painted on them; opaque where the `outline` polygons cover, transparent around them and in the `holes`."""
+    colour, mask = Canvas(unciv.ICON_PX, unciv.ICON_PX, base), Canvas(unciv.ICON_PX, unciv.ICON_PX)
     colour.fill(shapes, fill)
     for polygons, rgb in extra:
         colour.fill(polygons, rgb)
@@ -348,6 +355,15 @@ def improvement_icon(shapes, holes) -> bytes:
     """The icon of a tile improvement of the mod: its black silhouette, open where it has openings, as Unciv's own
     ImprovementIcons are drawn (black on transparent, in android/assets/Icons.atlas)."""
     return silhouette_icon(shapes, BLACK, shapes, holes=holes)
+
+
+WHITE = (255, 255, 255)
+
+
+def policy_icon(shapes, holes) -> bytes:
+    """A law's icon: its white silhouette on transparent, open where it has openings, as Unciv's own policy icons; the
+    picker tints it by the law's state."""
+    return silhouette_icon(shapes, WHITE, shapes, holes=holes, base=WHITE)
 
 
 def icon_atlas(images: dict[str, bytes]) -> dict[str, bytes]:
@@ -533,6 +549,7 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
     pairs += raids.translations(summary["coast_raids"], lang)  # the coastal watchtower
     pairs += nursery.translations(summary["nursery_school"], lang)
     pairs += repoblar.translations(summary["replant"], lang)
+    pairs += leyes.translations(summary["laws"], lang)  # Policies.json's laws and Civilopedia
     for source, target in pairs:
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")
@@ -933,6 +950,49 @@ def replant_fields(summary: dict, lang: str) -> dict:
             "replant_marras": num(r["replacement_ha"], None, lang)}
 
 
+NO_LAW_IN_FORCE = tr("ninguna", "none")
+
+
+def laws_fields(summary: dict, lang: str) -> dict:
+    """The «Gaceta de Madrid» branch for the page and the README in `lang` (spain_unciv_leyes): its rules, the era
+    rule, the laws in force by the BOE's consolidated legislation, and its table (`law_rows`, see law_rows)."""
+    s = summary["laws"]
+    later = sorted({x["era"] for x in s["laws"]} - {s["era"]})
+    in_force = [x for x in s["laws"] if x["in_force"]]
+    day = lambda iso: pick(date_text(date.fromisoformat(iso)), lang)
+    return {"laws_branch": s["branch"], "laws_n": len(s["laws"]), "laws_first": s["laws"][0]["published"][:4],
+            "laws_last": s["laws"][-1]["published"][:4], "laws_era": leyes.era_name(s["era"], lang),
+            "laws_later_era": pick(and_list([leyes.era_name(e, lang) for e in later]), lang),
+            "laws_later_from": min(y for y, e in wonders.ERA_FROM if e in later),
+            "laws_opener": leyes.OPENER_CULTURE, "laws_complete": leyes.COMPLETE_CULTURE_PCT,
+            "laws_victory": leyes.CULTURAL_VICTORY_BRANCHES, "laws_gazeta_from": leyes.GAZETA_FROM,
+            "laws_gazeta_to": leyes.GAZETA_TO, "laws_retrieved": day(s["retrieved"]),
+            "laws_in_force": pick(and_list([pick(x["name"], lang) for x in in_force]) if in_force else NO_LAW_IN_FORCE,
+                                  lang),
+            "law_rows": law_rows(summary, lang)}
+
+
+def law_rows(summary: dict, lang: str) -> list[tuple[list[str], str]]:
+    """(cells, link) of each law in `lang`: name, published, Gaceta number, era, effect and BOE reference, which links
+    to the page of the published text."""
+    return [([pick(x["name"], lang), pick(date_text(date.fromisoformat(x["published"])), lang), str(x["number"]),
+              leyes.era_name(x["era"], lang), pick(x["effect"], lang), x["boe"]], x["doc_url"])
+            for x in summary["laws"]["laws"]]
+
+
+def law_rows_html(rows: list[tuple[list[str], str]]) -> str:
+    """The page's table of laws: the number as a number, the reference as a link."""
+    def row(cells: list[str], href: str) -> str:
+        *text, ref = cells
+        return ("<tr>" + "".join(f"<td{' class=n' if k == 2 else ''}>{escape(c)}</td>" for k, c in enumerate(text))
+                + f'<td><a href="{escape(href)}">{escape(ref)}</a></td></tr>')
+    return "".join(row(cells, href) for cells, href in rows)
+
+
+def law_rows_markdown(rows: list[tuple[list[str], str]]) -> str:
+    return markdown_rows([[*cells[:-1], f"[{cells[-1]}]({href})"] for cells, href in rows])
+
+
 def markdown_rows(rows: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(row) + " |" for row in rows)
 
@@ -963,8 +1023,9 @@ def readme(country: Country, summary: dict) -> str:
 
     def wonder_texts(lang: str) -> dict:
         f = (wonder_fields(summary, lang) | silo_fields(summary, lang) | nursery_fields(summary, lang)
-             | replant_fields(summary, lang))
+             | replant_fields(summary, lang) | laws_fields(summary, lang))
         f["wonder_rows"] = markdown_rows(f["wonder_rows"])
+        f["law_rows"] = law_rows_markdown(f["law_rows"])
         return {f"{k}_{lang}": v for k, v in f.items()}
 
     return fill("unciv-readme.md", rows_es=rows("es"), rows_en=rows("en"), nations_es=nations("es"),
@@ -1019,11 +1080,14 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
     }
     fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
              | silo_fields(s, lang) | nursery_fields(s, lang) | replant_fields(s, lang) | drought_fields(s, lang)
-             | canadas_fields(s, lang) | cortes_fields(s, lang) | raids_fields(s, lang) | choice_labels(s, lang))
+             | canadas_fields(s, lang) | cortes_fields(s, lang) | raids_fields(s, lang) | choice_labels(s, lang)
+             | laws_fields(s, lang))
+    laws_table = law_rows_html(fires.pop("law_rows"))
     text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6)),  # the counts' sources; all but the cost
                     "rogation_rows": (0, 1)}
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))
               for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows",
                         "drought_rows", "rogation_rows", "drought_ai_rows", "cortes_rows")}
-    fields |= {k: escape(str(v)) for k, v in fires.items()} | tables | {"fiesta_shot": FIESTA_SHOT[lang][0]}
+    fields |= ({k: escape(str(v)) for k, v in fires.items()} | tables
+               | {"fiesta_shot": FIESTA_SHOT[lang][0], "law_rows": laws_table})
     return fill(f"jugar.{lang}.html", **fields).replace(" %", NBSP_PCT)  # a phone would wrap «35,9» / «% de sus años»
