@@ -284,6 +284,22 @@ class FeedPanelTest(unittest.TestCase):
         """)
         self.assertEqual((got["mode"], got["lens"], got["hash"]), ("own", "panelled", "#lens=panelled"))
 
+    def test_the_source_line_dates_the_newest_retrieval(self):
+        # Spain's sources.json says when each source's newest file was retrieved (DECISIONS A306); a sources.json with
+        # the files inline (the United States' shape) gives the same line.
+        body = """
+            const it = feed.items.find((x) => x.source), s = app.data.sources.find((x) => x.id === it.source);
+            INLINE
+            await go('#novedades=1');
+            const day = new Date(s.retrieved ?? s.files.at(-1).retrieved).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+            out({ line: card(kOf(it.id)).match(/<p class="nv-src">([^<]*)</)[1], day, title: s.title, retrieved: s.retrieved ?? null });
+        """
+        apart = drive(body.replace("INLINE", ""))
+        inline = drive(body.replace("INLINE", "s.files = [{ retrieved: '2020-01-01T00:00:00Z' }, { retrieved: s.retrieved }]; delete s.retrieved;"))
+        self.assertIsNotNone(apart["retrieved"])
+        self.assertEqual(apart["line"], inline["line"])
+        self.assertTrue(apart["line"].endswith(f" · descargado el {apart['day']}"), apart)
+
     def test_a_first_visit_has_no_dot_and_no_badges_and_a_later_build_badges_only_its_new_ids(self):
         body = """
             await go('');

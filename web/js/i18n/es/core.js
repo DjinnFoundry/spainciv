@@ -229,4 +229,5 @@ export default {
   "core.pedia.source": "Fuente: {name}",
   "core.pedia.sources": "Fuentes",
   "core.pedia.homepage": "web",
+  "core.pedia.sources.loading": "Cargando la lista de ficheros…",
 };

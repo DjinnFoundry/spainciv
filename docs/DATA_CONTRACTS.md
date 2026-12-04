@@ -1181,6 +1181,26 @@ the other county lenses, and the county formulas are shared with counties.json):
   `l-disasters` 🌪️, `l-veterans` 🎖️. Groups `faith` and `hazards` sit between `life` and `land`.
 * `lenses.py` defines `check(web_dir)` (presence, required notes, faith domain, a short coverage summary).
 
+## sources.json
+
+The Almanac's bibliography (`pipeline/build/catalog.py`, run last): one entry per source of the registry, in its order.
+
+```jsonc
+[{"id": "ine_padron", "title": "…", "publisher": "…", "homepage": "https://…", "license": "…", "description": "…",
+  "used_for": ["…"], "vintage": "…" | null,
+  "files": [{"file": "2025/padron.csv", "url": "https://…", "retrieved": "2026-11-20T09:12:03Z", "sha256": "…", "bytes": 123}]}]
+```
+
+`files` are the raw files the source's latest `process()` used (its interim `files`), else every file of its manifest;
+`Source.cite()` may group many files of one URL into one entry. A country with `source_files` (Spain, DECISIONS A306)
+writes each entry with `"retrieved"` in place of `files`: the newest `retrieved` of its files (null without files). The
+lists go to **`sources/files.json`**, `{"<source id>": [files as above]}` in the order of sources.json, one key per
+entry and no other; it is in a folder of `data/`, so it has no language overlay. The map loads sources.json before its
+first paint and `sources/files.json` the first time the Almanac opens (`web/js/ui/pedia.js`, `loadSourceFiles`); the
+«Fuentes» page reads `s.files ?? files[s.id]`, and «Novedades» dates a source by `s.retrieved` or, inline, its newest
+file. `check` takes both shapes: the keys of each entry, every file entry with `file`, `url`, `retrieved`, `sha256` and
+`bytes`, and for the second shape every id in `sources/files.json`, no other id, and `retrieved` equal to the newest.
+
 ## resources.json
 
 ```jsonc

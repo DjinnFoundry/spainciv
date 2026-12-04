@@ -217,4 +217,5 @@ export default {
   "core.pedia.source": "Source: {name}",
   "core.pedia.sources": "Sources",
   "core.pedia.homepage": "homepage",
+  "core.pedia.sources.loading": "Loading the list of files…",
 };

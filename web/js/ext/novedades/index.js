@@ -163,7 +163,8 @@ export function install(app) {
   function sourceLine(it) {
     const s = sourceOf(it.source);
     if (!s) return "";
-    const got = (s.files || []).map((f) => f.retrieved).filter(Boolean).sort().at(-1);
+    // the newest retrieval: sources.json's own (Spain, DECISIONS A306) or the newest of its files (inline)
+    const got = s.retrieved ?? (s.files || []).map((f) => f.retrieved).filter(Boolean).sort().at(-1);
     const text = got ? t("novedades.source", { title: s.title, date: fmtDay(got) }) : s.title;
     return `<p class="nv-src">${esc(text)}</p>`;
   }
