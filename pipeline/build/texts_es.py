@@ -1868,6 +1868,15 @@ SOURCES = {
         "coordenadas.",
         "used_for": ["Lente de urgencias: los puntos de atención urgente"],
     },
+    "sanidad_atencion_primaria": {
+        "title": "Catálogo de Centros de Atención Primaria 2026 (microdatos)",
+        "publisher": "Ministerio de Sanidad",
+        "license": _SANIDAD,
+        "description": "Todos los centros de salud y consultorios de la red pública de atención primaria, con su zona "
+        "básica de salud, localidad y municipio, y la lista completa de municipios. Un consultorio depende del centro "
+        "de salud de su zona (Real Decreto 1277/2003). Sin coordenadas ni horarios.",
+        "used_for": ["Lente «El médico que viene»: centro de salud, consultorio o ningún centro en cada municipio"],
+    },
     "educabase_escolarizacion": {
         "title": "Tasa neta de escolaridad de menos de un año, de un año, a los 2 años y de 0 a 2 años, por sexo, "
         "comunidad autónoma y curso (Estadística de las Enseñanzas no universitarias)",
