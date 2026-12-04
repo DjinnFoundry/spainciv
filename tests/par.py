@@ -1,12 +1,12 @@
 """Run the test suite in parallel, one process per test module (standard library only).
 
-    uv run --locked python tests/par.py              # every module, longest first, on cpu_count() - 2 workers
+    uv run --locked python tests/par.py              # every module, longest first, on 4 workers (the team limit of heavy jobs)
     uv run --locked python tests/par.py -j 6         # six workers
     uv run --locked python tests/par.py voto game    # only modules whose name contains one of the words
     uv run --locked python tests/par.py --since main # modules touched by, or naming a file touched by, the diff from main
 
-Each module runs as `python -m unittest tests.<module>` from the repo root, so it behaves exactly as under
-`unittest discover -s tests`. The durations of the last run are kept in tests/.times.json (git-ignored) to start the
+Each module runs as `python -m unittest <module>` from the repo root with tests/ on sys.path, so it behaves exactly as
+under `unittest discover -s tests`. The durations of the last run are kept in tests/.times.json (git-ignored) to start the
 slowest modules first. The exit code is 1 if any module fails; its output is printed in full, the others' only as a line.
 """
 from __future__ import annotations
@@ -59,14 +59,16 @@ def affected(mods: list[str], files: list[str]) -> list[str]:
 
 def run(mod: str) -> tuple[str, int, float, str]:
     t = time.monotonic()
-    p = subprocess.run([sys.executable, "-m", "unittest", f"tests.{mod}"], cwd=ROOT, capture_output=True, text=True)
+    # As under `discover -s tests`: tests/ on sys.path (modules import each other by bare name), cwd at the repo root.
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(TESTS), os.environ.get("PYTHONPATH")]))}
+    p = subprocess.run([sys.executable, "-m", "unittest", mod], cwd=ROOT, env=env, capture_output=True, text=True)
     return mod, p.returncode, time.monotonic() - t, p.stdout + p.stderr
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("words", nargs="*", help="run only modules whose name contains one of these")
-    ap.add_argument("-j", type=int, default=max(1, (os.cpu_count() or 4) - 2))
+    ap.add_argument("-j", type=int, default=4)
     ap.add_argument("--since", metavar="REF", help="only modules affected by the diff from REF (plus uncommitted changes)")
     a = ap.parse_args(argv)
     mods = modules()
