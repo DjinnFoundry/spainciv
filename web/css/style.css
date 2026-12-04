@@ -1546,3 +1546,10 @@ body.ecl-open #minimap-wrap, body.ecl-open .minimap-toggle { display: none; }
   .gm-camino-box:not(.stamped) { min-height: 0; padding: 3px 6px; }
   .gm-camino-box:not(.stamped) .gm-camino-n { position: static; }
 }
+
+/* «Hermanados» (ext/hermanados): the partners of the chosen town by country, and the minimap out of the Canaries' inset
+   while a line starts or ends there. */
+.hm-partners { margin: 2px 0 8px; padding-left: 16px; font-size: 12px; line-height: 1.45; }
+.hm-national { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
+.hm-exact summary { cursor: pointer; color: var(--ink-dim); font-size: 12px; margin: 4px 0; }
+body.hm-inset #minimap-wrap, body.hm-inset .minimap-toggle { display: none; }

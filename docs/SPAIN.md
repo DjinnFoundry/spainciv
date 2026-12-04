@@ -1061,6 +1061,27 @@ The public series ends in 2021. When GECOS lists a newer year, `check --country 
 
 and the mean moves to the new last five years.
 
+## Twinned towns
+
+«Hermanados» / "Twinned towns" (Government, after «Confianza en los demás»; `#lens=hermanados&hermano=11012`) paints
+each land hex by how many twinnings Wikidata records for the municipalities whose capital it holds, in classes (none,
+1, 2 to 4, 5 to 9, 10 or more; a convention of this map), and rings those with one at the national view (`spots`). Its
+panel finds a town with the search of «Cada 100 €» or a tap on a hex, gives the national sentences with the exact
+figures in a fold, and lists the town's partners by country with the year of the pact when Wikidata has it. Picking a
+town draws a line to each Spanish partner and to each partner abroad that falls on the map, and one ray per country to
+the map's edge for those outside it, with a chip «Cuba · 3»; a ray gives the direction from the town, not a route.
+Wikidata's P190 mixes official twinnings with friendship and cooperation pacts and covers about one municipality in
+twelve: the panel's footer says so. Either side's statement counts; a pair any of whose statements has ended is left
+out; a disputed partner counts under all its current countries together (DECISIONS A370, A371, E680-E682, F290).
+`pipeline/build/spain_hermanados.py` writes `hermanados.json` (docs/DATA_CONTRACTS.md). To take Wikidata as it is today:
+
+    UV_FROZEN=1 uv run python -m pipeline fetch wikidata_hermanamientos --country es --force
+    UV_FROZEN=1 uv run python -m pipeline process wikidata_hermanamientos --country es
+    UV_FROZEN=1 uv run python -m pipeline build spain_hermanados --country es
+
+`check` holds Madrid to 30 twinnings or more, France to first place and the total between 1,000 and 3,000: thresholds
+that live edits do not trip.
+
 ## Publishing
 
 `uv run python -m pipeline package --country es` writes `spainciv.zip` and `dist/spainciv/`, the static site for
