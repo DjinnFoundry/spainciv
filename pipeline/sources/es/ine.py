@@ -14,6 +14,7 @@ import re
 
 from ...core.source import Source, SourceInfo
 from .provinces import COMMUNITIES, PROVINCES, display_name
+from .tls import FNMT_COMPONENTES
 
 CSV = "https://www.ine.es/jaxiT3/files/t/csv_bdsc/{table}.csv"
 TEMPUS = "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/{table}?nult={n}&tip=A"  # JSON API: values and status
@@ -64,7 +65,8 @@ class IneTable(Source):
         return f"{self.TABLE}.csv"
 
     def fetch(self, force=False):
-        self.download(CSV.format(table=self.TABLE), self._file(), force=force)
+        # ine.es sends its certificate without FNMT's intermediate (as in ine_censo_viviendas, checked on 4-12-2026)
+        self.download(CSV.format(table=self.TABLE), self._file(), force=force, cafile=FNMT_COMPONENTES)
 
 
 class InePadron(IneTable):
@@ -311,7 +313,7 @@ class CensoEmpleo(Source):
 
     def fetch(self, force=False):
         for table in self.TABLES.values():
-            self.download(CSV.format(table=table), self._file(table), force=force)
+            self.download(CSV.format(table=table), self._file(table), force=force, cafile=FNMT_COMPONENTES)
 
     def code(self, label: str) -> str | None:
         """The activity code of a label ('Total CNAE' → 'total'; 'No consta' → None)."""
@@ -325,11 +327,14 @@ class CensoEmpleo(Source):
         titles: dict[str, str] = {}
 
         def add(year, geo, label, value):
+            # Several labels can share a code (IneCensoOcupaciones folds two-digit groups into one): their people add
+            # up. Section and division codes are unique, so for them this is a plain assignment.
             label = label.strip()
             code, v = self.code(label), number(value)
             if code and v is not None:
-                by_year.setdefault(year.strip(), {}).setdefault(geo, {})[code] = int(v)
-                if code != "total":
+                place = by_year.setdefault(year.strip(), {}).setdefault(geo, {})
+                place[code] = place.get(code, 0) + int(v)
+                if code != "total" and label.startswith(code + " "):  # the title of the code's own label only
                     titles.setdefault(code, label[len(code):].strip())
 
         for r in read_rows(self.raw_dir / self._file(self.TABLES["regions"])):
@@ -400,6 +405,38 @@ class IneCensoDivisiones(CensoEmpleo):
     )
     TABLES = {"regions": 69960, "local": 69980}
     CODE = re.compile(r"(\d\d) ")
+
+
+class IneCensoOcupaciones(CensoEmpleo):
+    info = SourceInfo(
+        id="ine_censo_ocupaciones",
+        title="Annual Population Census: employed residents by occupation (CNO-11), tables 69959 and 69991",
+        publisher="Instituto Nacional de Estadística (INE)",
+        homepage="https://www.ine.es/jaxiT3/Tabla.htm?t=69991",
+        license=LICENSE,
+        description="Employed people aged 16 and over by the major group of the Spanish classification of occupations "
+        "(CNO-11, groups 1 to 9), counted where they live, from the Annual Population Census (Ocupación y actividad): "
+        "Spain and the provinces by two-digit subgroup (table 69959), added up here to the nine major groups, and every "
+        "municipality of 500 residents or more by major group (table 69991). 'No consta' (not stated) is kept apart. "
+        "Neither table has group 0 (armed forces occupations).",
+        used_for=["«Three cities» game: the trades of a city, +10 % by game rule"],
+    )
+    TABLES = {"regions": 69959, "local": 69991}
+    CODE = re.compile(r"(\d)\d? ")  # '2 Técnicos…' and '21 Profesionales de la salud' both → '2'
+
+    def code(self, label: str) -> str | None:
+        if label == "Total":
+            return "total"
+        if label == "No consta":
+            return "nc"
+        return super().code(label)
+
+    def process(self):
+        out = super().process()
+        missing = sorted(set(PROVINCES) - set(out["provinces"]))
+        if missing:
+            raise RuntimeError(f"{self.id}: no employed residents by occupation for provinces {missing}")
+        return out
 
 
 class IneImasd(Source):
