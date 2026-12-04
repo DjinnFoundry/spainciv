@@ -425,6 +425,30 @@ class DownloadManyTest(unittest.TestCase):
         self.assertEqual(Handler.hits["/down"], fetch.RETRIES)
         self.assertEqual(list((self.raw / "src").glob("*.part")), [])
 
+    def test_an_extra_root_reaches_the_kept_alive_tls_connection(self):
+        made = []
+
+        class Conn:
+            def __init__(self, host, timeout, **kw):
+                made.append(kw)
+
+            def request(self, *a, **kw):
+                raise ConnectionError("stop here")
+
+            def close(self):
+                pass
+
+        ctx = object()
+        with mock.patch.object(fetch.http.client, "HTTPSConnection", Conn), \
+                mock.patch.object(fetch, "_context", return_value=ctx) as context:
+            with self.assertRaises(ConnectionError):
+                fetch.download_many("src", [("https://example.org/a", "a")], cafile=Path("root.pem"))
+            with self.assertRaises(ConnectionError):
+                fetch.download_many("src", [("https://example.org/a", "a")])
+        context.assert_called_once_with(Path("root.pem"))
+        self.assertEqual(made[0], {"context": ctx})
+        self.assertEqual(made[-1], {})  # without one, the connection is opened as before
+
     def test_offline_and_one_server_per_batch(self):
         self._many([("/ok", "a.csv")])
         with mock.patch.object(fetch, "OFFLINE", True):

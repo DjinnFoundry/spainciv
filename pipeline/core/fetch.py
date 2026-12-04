@@ -348,13 +348,14 @@ def download_prefix(
 class _KeptAlive:
     """One HTTP(S) connection to a host, reopened when the server drops it."""
 
-    def __init__(self, scheme: str, host: str, timeout: int):
+    def __init__(self, scheme: str, host: str, timeout: int, cafile: Path | None = None):
         self.cls = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
         self.host, self.timeout, self.conn = host, timeout, None
+        self.tls = {"context": _context(cafile)} if cafile is not None and scheme == "https" else {}
 
     def get(self, path: str, headers: dict) -> tuple[int, bytes, http.client.HTTPMessage]:
         if self.conn is None:
-            self.conn = self.cls(self.host, timeout=self.timeout)
+            self.conn = self.cls(self.host, timeout=self.timeout, **self.tls)
         try:
             self.conn.request("GET", path, headers=headers)
             resp = self.conn.getresponse()
@@ -447,6 +448,7 @@ def download_many(
     headers: dict | None = None,
     delay: float = 0.0,
     flush_every: int = 100,
+    cafile: Path | None = None,
 ) -> list[Path]:
     """download() of many (url, rel_path) pairs of one server over a single kept-alive connection.
 
@@ -456,6 +458,7 @@ def download_many(
     server's Last-Modified), written every `flush_every` files and when the batch ends or fails, so an interrupted
     batch resumes where it stopped. HTTP 5xx, 429 and dropped connections are retried (RETRIES attempts, the
     connection reopened); any other status raises urllib.error.HTTPError. Returns the paths, in the order of `items`.
+    `cafile` is an extra root certificate to trust, as in download().
     """
     if not items:
         return []
@@ -466,7 +469,7 @@ def download_many(
         raise OfflineError(f"--offline: {len(todo)} files of {source_id} are not cached (first {todo[0][0]})")
     if todo:
         print(f"    ↓ {len(todo)} files from {scheme}://{host} over one connection")
-    conn = _KeptAlive(scheme, host, timeout)
+    conn = _KeptAlive(scheme, host, timeout, cafile)
     pending: dict[str, dict] = {}
     req_headers = {"User-Agent": USER_AGENT, "Connection": "keep-alive", **(headers or {})}
     try:
