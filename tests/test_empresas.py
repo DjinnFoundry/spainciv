@@ -28,7 +28,7 @@ def muni(name, total, industria=None, construccion=None, comercio=None, servicio
 
 # Madrid (28): Madrid own; La Acebeda 99 businesses (under the cut); 28002 exactly 100 with two secret groups; 28003
 # secret. Bizkaia (48): Galdakao and Usansolo (segregated on 1 January 2024, so Usansolo has no 2023 figure); Bilbao
-# own without groups (as under 1,000 inhabitants); 48001 small; 48002 secret. Ceuta (51): one municipality, no rest.
+# own without groups (as under 1,000 inhabitants); 48001 small (10 → 12, the only one of 4 to 19); 48002 secret. Ceuta (51): one municipality, no rest.
 MUNIS = {
     "28079": muni("Madrid", [1000, 1100], [100, 90], [200, 220], [300, 310], [400, 480]),
     "28001": muni("Acebeda, La", [99, 120]),
@@ -37,7 +37,7 @@ MUNIS = {
     "48036": muni("Galdakao", [1600, 1500], [100, 90], [200, 190], [700, 600], [600, 620]),
     "48916": muni("Usansolo", [None, 150], [None, 10], [None, 20], [None, 70], [None, 50]),
     "48020": muni("Bilbao", [500, 550]),
-    "48001": muni("Pequeño", [50, 55]),
+    "48001": muni("Pequeño", [10, 12]),
     "48002": muni("Diminuto", [S, 3]),
     "51001": muni("Ceuta", [3369, 3236], [61, 63], [239, 262], [1628, 1484], [1441, 1427]),
     "15026": muni("Cesuras", [None, None]),  # an old code with no figures: ignored
@@ -106,6 +106,25 @@ class Units(unittest.TestCase):
         self.assertEqual(u["total"], [1600, 1650])
         self.assertEqual(u["groups"]["industria"], [100, 100])
         self.assertEqual(u["name"], {"es": "Galdakao y Usansolo", "en": "Galdakao and Usansolo"})
+
+    def test_a_segregation_before_the_first_year_stays_apart_even_secret(self):
+        # Montecorto and Serrato split off from Ronda in 2015 (municipios_cambios.csv) and are secret every year:
+        # Ronda keeps its own figure, and the two villages go to the rest of Málaga.
+        data = interim()
+        data["municipalities"] |= {"29084": muni("Ronda", [2348, 2334]), "29903": muni("Montecorto", [S, S]),
+                                   "29904": muni("Serrato", [S, S])}
+        data["provinces"]["29"] = {"total": [2400, 2390], **{g: [None, None] for g in GROUPS}}
+        us = by_members(E.units_of(data, [*GEOIDS, "29084", "29903", "29904"],
+                                   NAMES | {"29084": "Ronda", "29903": "Montecorto", "29904": "Serrato"}))
+        self.assertEqual(us[("29084",)]["total"], [2348, 2334])
+        self.assertEqual(us[("29903", "29904")]["total"], [52, 56])
+        self.assertFalse(us[("29903", "29904")]["own"])
+        self.assertEqual(E.unit_problems(list(us.values()), data), [])
+
+    def test_a_town_with_figures_left_without_its_own_fails(self):
+        us = [u for u in units() if u["members"] != ["28079"]]
+        problems = E.unit_problems(us, interim())
+        self.assertIn("28079 has 1000 businesses in both years and no figure of its own", problems)
 
     def test_ceuta_has_no_rest(self):
         self.assertFalse(any(not u["own"] and u["province"] == "51" for u in self.units.values()))
@@ -184,6 +203,35 @@ class Lines(unittest.TestCase):
                   "statistical secrecy; construction: no figure, because of statistical secrecy; trade, transport and "
                   "hospitality +25; other services −5."})
 
+    def test_the_rest_of_a_province_where_an_own_unit_has_no_sectors(self):
+        # Girona's case: an own unit under 1,000 inhabitants has no trade or services, so the rest has none either
+        u = {"own": False, "province": "17", "members": ["17001", "17002"], "name": "Girona", "total": [100, 110],
+             "groups": {"industria": [10, 12], "construccion": [20, 19], "comercio": None, "servicios": None}}
+        self.assertEqual(E.line(u, 2023, 2025)["es"].split("). ", 1)[1],
+                         "Industria +2; construcción −1; comercio, transporte y hostelería: sin cifra, porque un "
+                         "municipio con cifra propia no tiene sectores; resto de servicios: sin cifra, porque un "
+                         "municipio con cifra propia no tiene sectores.")
+        self.assertIn("other services: no figure, because a municipality with its own figure has no sectors.",
+                      E.line(u, 2023, 2025)["en"])
+
+    def test_a_rest_without_any_sector_says_it_once(self):
+        self.assertEqual(self.line("48001", "48002"), {
+            "es": "Resto de la provincia de Bizkaia (2 municipios sin cifra propia): 58 empresas activas a 1 de enero "
+                  "de 2025, 6 más que en 2023 (+11,5 %). Sin cifra por sectores, porque un municipio con cifra propia "
+                  "no los tiene.",
+            "en": "Rest of the province of Bizkaia (2 municipalities without a figure of their own): 58 active "
+                  "businesses on 1 January 2025, 6 more than in 2023 (+11.5%). No figure by sector, because a "
+                  "municipality with its own figure has none."})
+        u = {**self.units[("48001", "48002")], "groups": dict.fromkeys(GROUPS, S)}
+        self.assertTrue(E.line(u, 2023, 2025)["es"].endswith(". Sin cifra por sectores, por el secreto estadístico."))
+        # Girona's rest: industry and construction secret, the other two missing under 1,000 inhabitants
+        u["groups"] = {"industria": S, "construccion": S, "comercio": None, "servicios": None}
+        self.assertTrue(E.line(u, 2023, 2025)["es"].endswith(
+            ". Sin cifra por sectores, unos por el secreto estadístico y otros porque un municipio con cifra propia no "
+            "los tiene."))
+        self.assertTrue(E.line({**u, "own": True, "members": ["48020"], "name": "Bilbao"}, 2023, 2025)["en"].endswith(
+            ". Sectors under statistical secrecy or without a figure."))
+
     def test_joined_municipalities_say_so(self):
         got = self.line("48036", "48916")
         self.assertTrue(got["es"].startswith("Galdakao y Usansolo (sumados: eran un solo municipio): 1650 empresas"))
@@ -230,11 +278,25 @@ class Lens(unittest.TestCase):
         self.assertIsNone(labels[2])
         self.assertEqual([names[k] for k in labels[4]], [["48001", "48002"], ["48020"]])
 
+    def test_the_median_change_is_rebuilt_from_the_interim(self):
+        # 4 to 19 businesses in 2023: only Pequeño, 10 → 12
+        self.assertAlmostEqual(E.median_change(interim(), *E.SMALL), 0.2)
+        data = {"years": [2023, 2024, 2025], "municipalities": {
+            "a": muni("a", [10, 0, 11]), "b": muni("b", [4, 0, 2]), "c": muni("c", [20, 0, 30]),
+            "d": muni("d", [S, 0, 5]), "e": muni("e", [8, 0, 10]), "f": muni("f", [5, 0, 5])}}
+        # f 0, a 0.1, e 0.25, b 0.5 (the last year against the first); c is out of the band, d is secret
+        self.assertAlmostEqual(E.median_change(data, 4, 20), (0.1 + 0.25) / 2)
+        self.assertAlmostEqual(E.median_change(data, 4, 9), 0.25)  # f, e, b
+        with self.assertRaisesRegex(ValueError, "no municipality"):
+            E.median_change(data, 100, 200)
+
     def test_the_description_names_the_break_the_cut_and_the_rest(self):
         es, en = self.lens["description"]["es"], self.lens["description"]["en"]
         self.assertIn("ruptura de serie", es)
         self.assertIn("7000 empresas a 1 de enero de 2022", es)
-        self.assertIn("100 empresas o más en 2023", es)
+        self.assertIn("Los 6 municipios con 100 empresas o más en 2023", es)  # Galdakao and Usansolo are two
+        self.assertIn("la mediana del cambio, en valor absoluto, es del 20,0 % entre 4 y 19 empresas", es)
+        self.assertIn("the median change, in absolute value, is 20.0% between 4 and 19 businesses", en)
         self.assertIn("resto de la provincia", es)
         self.assertIn("break in the series", en)
         self.assertIn("agriculture, fishing", en)
@@ -258,7 +320,7 @@ class Advisor(unittest.TestCase):
                 self.assertEqual(game_copy.headline_problems(text[lg], lg), [], text[lg])
         self.assertEqual([t["es"] for t in self.doc["headline"]],
                          ["Desde 2023 España ha ganado más de ochenta empresas.",
-                          "Los demás servicios han ganado más de 130.",
+                          "El resto de servicios ha ganado más de 130.",
                           "El comercio, el transporte y la hostelería han perdido más de 110."])
 
     def test_a_loss_and_a_group_against_the_tide(self):

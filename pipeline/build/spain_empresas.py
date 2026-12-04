@@ -4,11 +4,13 @@ and the figures of the Economy advisor's «Empresas activas» section (empresas.
 * **Figures**: INE's active enterprises on 1 January (DIRCE, table 4721; sources/es/ine_dirce.py), counted where each
   has its head office, from 1 January 2023 (the first year INE calls comparable, F296) to the last year of the file.
   It is a net change: the enterprises there now minus those there then, not how many opened and closed.
-* **Units** (E698): the codes of both years are joined first (`units_of`): a municipality segregated after the first
-  year counts with its parent in both (Galdakao and Usansolo), codes without figures are ignored, and a code with
-  figures that is neither on the map nor in municipios_cambios.csv fails. A unit with a numeric total in both years and
-  MIN_FIRMS or more in the first carries its own change; the rest of each province, in both years, is the province's
-  total less its own units, so it is exact and holds the secret municipalities too. Ceuta and Melilla have no rest.
+* **Units** (E698): the codes of both years are joined first (`units_of`): a municipality segregated on or after 1
+  January of the first year counts with its parent in both (Galdakao and Usansolo); one segregated before has its own
+  row, even a secret one, and stays apart (Ronda keeps its figure without Montecorto and Serrato). Codes without
+  figures are ignored, and a code with figures that is neither on the map nor in municipios_cambios.csv fails. A unit
+  with a numeric total in both years and MIN_FIRMS or more in the first carries its own change; the rest of each
+  province, in both years, is the province's total less its own units, so it is exact and holds the secret
+  municipalities too. Ceuta and Melilla have no rest.
 * **Hexes**: each map municipality takes its unit's rate (last ÷ first − 1), and a hex shows the mean of its
   municipalities' rates weighted by their residents on it (the `weights` spain.py passes, E211's rule).
 * **Tooltip lines** (E699): one per unit, in a file of its own (PLACES), with the four groups INE publishes by
@@ -34,7 +36,7 @@ from .game_copy import headline_problems, rounded, web_problems
 from .lenses import places_file
 from .spain_lens_units import units as unit_figures
 from .spain_national import national
-from .spain_novedades import signed, signed_pct
+from .spain_novedades import pct_of, signed, signed_pct
 from .spain_trabajo import changes_for, load_changes
 
 SOURCES = ["ine_dirce_municipios"]
@@ -44,10 +46,10 @@ FILE = "empresas"  # web/data/empresas.json, the advisor's figures
 PLACES = "empresas_lugares"  # the tooltip lines (places_from)
 FILES = [FILE, PLACES]
 VERSION = 1
-# A unit carries its own change from this many enterprises on 1 January of the first year (our convention, E698): the
-# median one-year change, in absolute value, is 10.3 % between 4 and 20 enterprises, 4.1 % between 50 and 100 and
-# 2.9 % between 100 and 200, against a median two-year change of about +2 %.
+# A unit carries its own change from this many enterprises on 1 January of the first year (our convention, E698, which
+# gives `median_change` by size): below it the change is mostly chance.
 MIN_FIRMS = 100
+SMALL = (4, 20)  # the size band the description quotes `median_change` for: 4 to 19 enterprises in the first year
 DIGITS = 3  # a rate (a fraction) keeps the lens's 0.1 %, so a hex of one unit reads as its line (one rounding, not two)
 # ColorBrewer BrBG, 7 steps, as the migration lenses (E211): brown lost, teal gained, white is no change.
 RAMP = ["#8c510a", "#d8b365", "#f6e8c3", "#f5f5f5", "#c7eae5", "#5ab4ac", "#01665e"]
@@ -68,12 +70,13 @@ SERVICE_NAMES = {
     "educacion_sanidad": tr("Educación, sanidad y servicios sociales", "Education, health and social services"),
     "otros": tr("Otros servicios personales", "Other personal services"),
 }
-# The headline's subjects, with the verb's number in Spanish.
+# The headline's subjects with their verb «haber».
+HAS, HAVE = tr("ha", "has"), tr("han", "have")
 SUBJECTS = {
-    "industria": (tr("La industria", "Industry"), False),
-    "construccion": (tr("La construcción", "Construction"), False),
-    "comercio": (tr("El comercio, el transporte y la hostelería", "Trade, transport and hospitality"), True),
-    "servicios": (tr("Los demás servicios", "Other services"), True),
+    "industria": (tr("La industria", "Industry"), HAS),
+    "construccion": (tr("La construcción", "Construction"), HAS),
+    "comercio": (tr("El comercio, el transporte y la hostelería", "Trade, transport and hospitality"), HAVE),
+    "servicios": (tr("El resto de servicios", "Other services"), tr("ha", "have")),  # singular in Spanish only
 }
 LINKS = {"table": "https://www.ine.es/jaxiT3/Tabla.htm?t=4721",
          "method": "https://www.ine.es/daco/daco42/dirce/metodologia_municipios_dirce.pdf",
@@ -96,10 +99,18 @@ def _add(cells: list) -> int | str | None:
     return sum(nums) if nums else None
 
 
-def joined_codes(munis: dict[str, dict], map_codes: set[str]) -> list[list[str]]:
+def _joins(change, child: str, munis: dict[str, dict], first: int) -> bool:
+    """Whether a segregation's new code counts with its parent: when it split off on or after 1 January of the first
+    year; undated, when the new code has no row that year (a secret cell is a row: the INE already counts it apart)."""
+    if change.fecha:
+        return change.fecha >= f"{first}-01-01"
+    return (munis.get(child) or {"total": [None]})["total"][0] is None
+
+
+def joined_codes(munis: dict[str, dict], map_codes: set[str], first: int) -> list[list[str]]:
     """The DIRCE codes with figures, joined into groups over the years (module docstring, Units): an old code with the
-    map municipality it became, and a segregation's new code with its parent while it has no total in the first year.
-    A code with figures neither on the map nor in the changes file fails."""
+    map municipality it became, and a segregation's new code with its parent when it split off from the first year on
+    (`_joins`). A code with figures neither on the map nor in the changes file fails."""
     changes = changes_for(load_changes(), "dirce")
     has = {c for c, m in munis.items() if any(v is not None for v in m["total"])}
     known = map_codes | {c.codigo for c in changes}
@@ -117,7 +128,7 @@ def joined_codes(munis: dict[str, dict], map_codes: set[str]) -> list[list[str]]
         if ch.tipo == "sin_destino" or ch.codigo not in has:
             continue
         for d in ch.destino:
-            if ch.tipo == "segregacion" and _num((munis.get(d) or {"total": [None]})["total"][0]):
+            if ch.tipo == "segregacion" and not _joins(ch, d, munis, first):
                 continue
             parent[find(d)] = find(ch.codigo)
     groups: dict[str, list[str]] = defaultdict(list)
@@ -128,14 +139,14 @@ def joined_codes(munis: dict[str, dict], map_codes: set[str]) -> list[list[str]]
 
 def units_of(data: dict, map_codes: list[str], names: dict[str, str]) -> list[dict]:
     """The units of the lens: each own unit (a numeric total in both years, MIN_FIRMS or more in the first), then the
-    rest of each province that has one. A unit: {province, own, members (map codes), name, total: [first, last],
-    groups: {g: [first, last] or reason}} with reason SECRET or None (not published), the first and last years of the
-    interim."""
+    rest of each province that has one. A unit: {province, own, members (map codes), codes (an own unit's DIRCE codes),
+    name, total: [first, last], groups: {g: [first, last] or reason}} with reason SECRET or None (not published), the
+    first and last years of the interim."""
     years, munis = data["years"], data["municipalities"]
     k0, k1 = 0, len(years) - 1
     on_map = set(map_codes)
     own, taken = [], set()
-    for codes in joined_codes(munis, on_map):
+    for codes in joined_codes(munis, on_map, years[0]):
         listed = [c for c in codes if c in munis]
         total = [_add([munis[c]["total"][k] for c in listed]) for k in (k0, k1)]
         if not (all(_num(t) for t in total) and total[0] >= MIN_FIRMS):
@@ -147,7 +158,7 @@ def units_of(data: dict, map_codes: list[str], names: dict[str, str]) -> list[di
         for g in PARTS:
             cells = [_add([munis[c][g][k] for c in listed]) for k in (k0, k1)]
             groups[g] = cells if all(_num(x) for x in cells) else (SECRET if SECRET in cells else None)
-        own.append({"province": members[0][:2], "own": True, "members": members,
+        own.append({"province": members[0][:2], "own": True, "members": members, "codes": listed,
                     "name": and_list([names[c] for c in members]) if len(members) > 1 else names[members[0]],
                     "total": total, "groups": groups})
         taken.update(members)
@@ -209,17 +220,32 @@ def _change(d: int, pct: float, first: str) -> Text:
 UNKNOWN = {  # a group without a change: (own unit, the rest of a province) by reason
     SECRET: (tr("{g}: secreto estadístico", "{g}: statistical secrecy"),
              tr("{g}: sin cifra, por el secreto estadístico", "{g}: no figure, because of statistical secrecy")),
-    None: (tr("{g}: sin dato", "{g}: no figure"), tr("{g}: sin dato", "{g}: no figure")),
+    None: (tr("{g}: sin dato", "{g}: no figure"),
+           tr("{g}: sin cifra, porque un municipio con cifra propia no tiene sectores",
+              "{g}: no figure, because a municipality with its own figure has no sectors")),
+}
+NO_GROUPS = {  # no group with a change, in one sentence: (own unit, the rest of a province) by reason, "both" if mixed
+    SECRET: (tr("Sectores en secreto estadístico.", "Sectors under statistical secrecy."),
+             tr("Sin cifra por sectores, por el secreto estadístico.", "No figure by sector, because of statistical "
+                "secrecy.")),
+    None: (tr("El INE no da sectores por debajo de 1.000 habitantes.", "INE gives no sectors below 1,000 inhabitants."),
+           tr("Sin cifra por sectores, porque un municipio con cifra propia no los tiene.",
+              "No figure by sector, because a municipality with its own figure has none.")),
+    "both": (tr("Sectores en secreto estadístico o sin dato.", "Sectors under statistical secrecy or without a figure."),
+             tr("Sin cifra por sectores, unos por el secreto estadístico y otros porque un municipio con cifra propia "
+                "no los tiene.", "No figure by sector, some because of statistical secrecy and others because a "
+                "municipality with its own figure has none.")),
 }
 
 
 def _groups_text(groups: dict, own: bool = True) -> Text:
-    """«Industria −25; construcción +2066; …», a secret group as «industria: secreto estadístico»; an own unit INE
-    gives no groups for says why. A rest of a province has no figure for a group where a unit of its province has none
-    (its secret cells cannot be taken off the province's)."""
-    if own and all(groups[g] is None for g in PARTS):
-        return tr("El INE no da sectores por debajo de 1.000 habitantes.",
-                  "INE gives no sectors below 1,000 inhabitants.")
+    """«Industria −25; construcción +2066; …», a secret group as «industria: secreto estadístico». A rest of a province
+    has no figure for a group where a unit of its province has none (its secret cells, or the sectors INE does not give
+    under 1,000 inhabitants, cannot be taken off the province's). With no group known it is one sentence, so a hex of
+    three units stays short on a phone."""
+    if not any(isinstance(groups[g], list) for g in PARTS):
+        reasons = {groups[g] for g in PARTS}
+        return NO_GROUPS[reasons.pop() if len(reasons) == 1 else "both"][0 if own else 1]
     parts = [tr("{g} {d}", "{g} {d}").format(g=GROUP_NAMES[g], d=signed(v[1] - v[0])) if isinstance(v, list)
              else UNKNOWN[v][0 if own else 1].format(g=GROUP_NAMES[g]) for g, v in ((g, groups[g]) for g in PARTS)]
     return join_texts(parts, "; ").map(lambda s, lang: s[0].upper() + s[1:] + ".")
@@ -261,8 +287,7 @@ def headline(spain: dict) -> list[Text]:
     for g in (same, other):
         if g is None:
             continue
-        subject, plural = SUBJECTS[g]
-        verb = tr("han" if plural else "ha", "have" if plural else "has")
+        subject, verb = SUBJECTS[g]
         did = tr("ganado", "gained") if moves[g] > 0 else tr("perdido", "lost")
         out.append(Text(**{lang: f"{subject[lang]} {verb[lang]} {did[lang]} {rounded(abs(moves[g]), lang, feminine=True)}."
                            for lang in ("es", "en")}))
@@ -297,9 +322,22 @@ def notes(first: int) -> dict[str, Text]:
     }
 
 
+def median_change(data: dict, lo: int, hi: int) -> float:
+    """The median of |last ÷ first − 1| over the lens's window for the DIRCE codes with a numeric total in both years
+    and lo to hi − 1 enterprises in the first (E698 quotes it by size; the description quotes SMALL)."""
+    k1 = len(data["years"]) - 1
+    rates = sorted(abs(m["total"][k1] / m["total"][0] - 1) for m in data["municipalities"].values()
+                   if _num(m["total"][0]) and _num(m["total"][k1]) and lo <= m["total"][0] < hi)
+    if not rates:
+        raise ValueError(f"empresas: no municipality with {lo} to {hi - 1} businesses in the first year")
+    n = len(rates)
+    return rates[n // 2] if n % 2 else (rates[n // 2 - 1] + rates[n // 2]) / 2
+
+
 def description(data: dict, units: list[dict]) -> Text:
     first, last = data["years"][0], data["years"][-1]
     own = [u for u in units if u["own"]]
+    median = median_change(data, *SMALL)
     share = sum(u["total"][0] for u in own) / data["spain"]["total"][0]
     before = data.get("before")
     example: Text | str = ""
@@ -315,8 +353,8 @@ def description(data: dict, units: list[dict]) -> Text:
         "agricultura, la pesca, la administración pública y los hogares que emplean a alguien. Los {n} municipios con "
         "{min} empresas o más en {first} tienen su propia cifra ({share} de las empresas); los demás de cada "
         "provincia van juntos en el resto de la provincia, que es el total de la provincia menos esos municipios y "
-        "por eso incluye también los que el INE da como secreto estadístico. Con menos empresas, el cambio de un año "
-        "sería sobre todo azar: la mediana es del 10 % entre 4 y 20 empresas. Un hexágono muestra la media de sus "
+        "por eso incluye también los que el INE da como secreto estadístico. Con menos empresas, el cambio sería sobre "
+        "todo azar: la mediana del cambio, en valor absoluto, es del {median} entre {lo} y {hi} empresas. Un hexágono muestra la media de sus "
         "municipios ponderada por sus residentes. La escala es simétrica, la misma distancia hacia la pérdida (marrón) "
         "que hacia la ganancia (verde azulado); los valores de fuera se pintan con los colores de los extremos.",
         "Active businesses on 1 January {last} against 1 January {first}, in per cent (INE, Directorio Central de "
@@ -326,12 +364,13 @@ def description(data: dict, units: list[dict]) -> Text:
         "public administration and households as employers. The {n} municipalities with {min} businesses or more in "
         "{first} have their own figure ({share} of businesses); the others of each province are pooled into the rest "
         "of the province, which is the province's total minus those municipalities and so also holds the ones INE "
-        "marks as statistical secrecy. With fewer businesses one year's change would be mostly chance: the median is "
-        "10% between 4 and 20 businesses. A hex shows the mean of its municipalities weighted by their residents. "
+        "marks as statistical secrecy. With fewer businesses the change would be mostly chance: the median change, in "
+        "absolute value, is {median} between {lo} and {hi} businesses. A hex shows the mean of its municipalities weighted by their residents. "
         "The scale is symmetric, as far towards loss (brown) as towards gain (teal); values beyond are drawn at the "
         "end colours.").format(
-        first=str(first), last=str(last), example=example, n=len(own), min=MIN_FIRMS,
-        share=tr(f"{share * 100:.0f} %", f"{share * 100:.0f}%"))
+        first=str(first), last=str(last), example=example, n=sum(len(u["members"]) for u in own), min=MIN_FIRMS,
+        share=tr(f"{share * 100:.0f} %", f"{share * 100:.0f}%"), lo=SMALL[0], hi=SMALL[1] - 1,
+        median=pct_of(100 * median, 1))
 
 
 # ------------------------------------------------------------------ outputs
@@ -406,11 +445,16 @@ def build(padron: dict, world: dict, weights: list) -> tuple[list[dict], dict[st
 
 
 def unit_problems(units: list[dict], data: dict) -> list[str]:
-    """What breaks the units' rules: an own unit under MIN_FIRMS, or a province whose units do not add up to its total
-    in both years."""
+    """What breaks the units' rules: an own unit under MIN_FIRMS, a code with a numeric total in both years and
+    MIN_FIRMS or more in the first that is in no own unit (a parent merged with a child that was already apart), or a
+    province whose units do not add up to its total in both years."""
     bad = [f"own unit {u['members']} has {u['total'][0]} businesses, under {MIN_FIRMS}"
            for u in units if u["own"] and u["total"][0] < MIN_FIRMS]
     k1 = len(data["years"]) - 1
+    owned = {c for u in units if u["own"] for c in u["codes"]}
+    bad += [f"{c} has {m['total'][0]} businesses in both years and no figure of its own"
+            for c, m in sorted(data["municipalities"].items())
+            if c not in owned and _num(m["total"][0]) and _num(m["total"][k1]) and m["total"][0] >= MIN_FIRMS]
     for p, prov in sorted(data["provinces"].items()):
         added = [sum(u["total"][i] for u in units if u["province"] == p) for i in (0, 1)]
         if added != [prov["total"][0], prov["total"][k1]]:

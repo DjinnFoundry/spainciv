@@ -3,10 +3,10 @@
 
 The keyless CSV holds the stock of active enterprises on 1 January of each year since 2012 for Spain, each province and
 each municipality, in eleven groups of activities: the total, four groups that add up to it (industry, construction,
-trade-transport-hospitality and all services) and the six groups of services. An enterprise counts in the municipality
-of its head office (sede). INE's methodological note for the municipal series
-(https://www.ine.es/daco/daco42/dirce/metodologia_municipios_dirce.pdf) publishes the total only under 1,000
-inhabitants, the four groups and the total from 1,000 to 5,000, every group above; a cell under 4 enterprises, and some
+trade-transport-hospitality and the other services, J to S without public administration) and the six groups of those
+services. An enterprise counts in the municipality of its head office (sede). INE's methodological note for the
+municipal series (https://www.ine.es/daco/daco42/dirce/metodologia_municipios_dirce.pdf) publishes the total only
+under 1,000 inhabitants, the four groups and the total from 1,000 to 5,000, every group above; a cell under 4 enterprises, and some
 more under secondary suppression, is secret. In the CSV a cell not published at that size is "" and a secret one is ".":
 the interim keeps them apart (null and "s"), which ine.number would not.
 
@@ -142,7 +142,7 @@ class IneDirceMunicipios(IneTable):
         license=LICENSE,
         description="Active enterprises on 1 January of each year by municipality, from INE's Directorio Central de "
         "Empresas, counted where each has its head office, in INE's groups of activities: industry, construction, "
-        "trade-transport-hospitality and services (all of CNAE-09 but agriculture, fishing, public administration and "
+        "trade-transport-hospitality and the other services (all of CNAE-09 but agriculture, fishing, public administration and "
         "households as employers). Only the years from 1 January 2023 are used: INE warns the earlier ones are not "
         "comparable. Under 1,000 inhabitants INE gives the total only; a cell under 4 enterprises is secret.",
         used_for=["Net change in businesses lens", "Economy advisor (active businesses)"],

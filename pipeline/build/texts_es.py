@@ -1440,7 +1440,7 @@ SOURCES = {
         "license": _INE_LICENCE,
         "description": "Empresas activas a 1 de enero de cada año por municipio, del Directorio Central de Empresas "
         "del INE, contadas donde cada una tiene su sede, en los grupos de actividad del INE: industria, construcción, "
-        "comercio-transporte-hostelería y servicios (toda la CNAE-09 salvo la agricultura, la pesca, la administración "
+        "comercio-transporte-hostelería y el resto de los servicios (toda la CNAE-09 salvo la agricultura, la pesca, la administración "
         "pública y los hogares que emplean a alguien). Solo se usan los años desde el 1 de enero de 2023: el INE avisa "
         "de que los anteriores no son comparables. Por debajo de 1.000 habitantes el INE da solo el total; una casilla "
         "de menos de 4 empresas es secreta.",
