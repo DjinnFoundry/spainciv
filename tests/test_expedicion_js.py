@@ -230,7 +230,7 @@ class CronistaTest(unittest.TestCase):
         self.assertEqual(got["key"], got["key1"])
         self.assertTrue(got["why"]["untouched"] and got["why"]["max"] and got["why"]["newLens"])
         self.assertEqual(got["line"], "expedicion.cronista.new")
-        self.assertEqual(got["distinct"], 592)  # 416 lens, 164 wonder and 12 What's new cards
+        self.assertEqual(got["distinct"], 593)  # 416 lens, 164 wonder and 13 What's new cards
 
     def test_the_foggiest_province_with_a_card_of_the_slot_wins(self):
         got = run(CRONISTA + """

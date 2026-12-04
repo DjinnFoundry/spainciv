@@ -378,7 +378,10 @@ class SpanishDataTest(unittest.TestCase):
     # («Pork and beans»): the recipes and the dishes outside the book. The product names, written in spainciv's code
     # (DECISIONS E522), are checked with the rest of the file.
     RECETARIO = {("recetario.json", "recipes"), ("recetario.json", "outside")}
-    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES | SILOS | RECETARIO  # (file, key) left out of the check
+    # (file, key) whose values are first names as INE writes them, in capitals and without accents (E548): some are
+    # Spanish words ("MARIA DEL CARMEN", "LUZ") and some English ones.
+    FIRST_NAMES = {("nombres_bebes.json", "names"), ("nombres_decadas.json", "names")}
+    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES | SILOS | RECETARIO | FIRST_NAMES  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark
@@ -628,6 +631,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Sistema Integrado de Información Universitaria|Atlas de Distribución de Renta de los Hogares|"
                    r"Indicadores Demográficos Básicos|Movimiento Natural de la Población|Censo anual de población|"
                    r"Proyecciones de Población|Estadística continua de población|Apellidos y nombres más frecuentes|"
+                   r"Estadística de nacimientos|Nacimientos según el nombre del nacido|Nombres más frecuentes por fecha de nacimiento|"
                    r"Encuesta de Condiciones de Vida|"
                    r"Revista de Historia Económica|"
                    r"Censos de Población y Viviendas|calidad_diferenciada_zonas|vino de pago|Vinos? de la Tierra|"

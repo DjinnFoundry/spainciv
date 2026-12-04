@@ -199,7 +199,8 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del "), ("; file of ", "; fichero del "),
                   ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva"),
                   ("Air quality evaluation of Spain ", "Evaluación de la calidad del aire en España "),
-                  (", version ", ", versión "), (", consolidated ", ", consolidados a "), (", retrieved ", ", descargado el ")]
+                  (", version ", ", versión "), (", consolidated ", ", consolidados a "), (", retrieved ", ", descargado el "),
+                  (", names of the newborns ", ", nombres de los nacidos ")]
 
 
 # The few vintages a Spanish source writes in Spanish, and their English.
@@ -1112,6 +1113,29 @@ SOURCES = {
         "aplicación de consulta, que el panel enlaza.",
         "used_for": ["Lente del apellido más frecuente", "Lente de los diez apellidos", "Lente y panel de tu apellido",
                      "Juego diario: el apellido más característico de la provincia"],
+    },
+    "ine_nombres_nacidos": {
+        "title": "Nacimientos según el nombre del nacido: los 100 nombres más puestos a los niños y a las niñas en "
+        "España y los 10 de cada comunidad, cada año desde 2000",
+        "license": _INE_LICENCE,
+        "description": "De la Estadística de nacimientos: cada año, los 100 nombres más frecuentes de los niños y de las "
+        "niñas nacidos en España, los 10 de cada comunidad y ciudad autónoma, y los nacimientos de cada sexo. El INE no "
+        "publica nada más fino que la comunidad. Nombres en mayúsculas y sin tildes; los compuestos, sin sus "
+        "partículas. Algunos totales y listas de comunidades traen erratas del INE: se dejan como se publicaron y se "
+        "listan.",
+        "used_for": ["Lente de nombres de bebés y panel de nombres", "Mod de Unciv: nombres de los espías",
+                     "Novedades"],
+    },
+    "ine_nombres_decada": {
+        "title": "Nombres más frecuentes por fecha de nacimiento: los nombres de los residentes en España por periodo "
+        "de nacimiento, en España y por provincia de nacimiento",
+        "license": _INE_LICENCE,
+        "description": "Del Censo anual de población a 1 de enero: los 50 nombres más frecuentes de los hombres y de "
+        "las mujeres que viven en España, por periodo de nacimiento (antes de 1930, cada década y 2020-2024), y los 20 "
+        "de los nacidos en cada provincia y de los nacidos en el extranjero, con su frecuencia y su ‰. Son las personas "
+        "vivas y empadronadas en esa fecha, no los nacidos de entonces. El INE no publica los nombres de menos de 5 "
+        "personas.",
+        "used_for": ["Lente de nombres por década y panel de nombres", "Juego «¿De qué década?»"],
     },
     "ine_censo_lugar_trabajo": {
         "title": "Censo anual de población: ocupados por lugar de trabajo (tablas 69968 y 69987)",

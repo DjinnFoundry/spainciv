@@ -93,6 +93,21 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   tren. Las horas exactas van en «Cifras exactas», tras las de la fila. Con Madrid, desde la estación de la fila; entre dos
   áreas urbanas, entre estaciones de los dos municipios. Dos horas allí es el umbral, una convención del mapa
   (A244, A245, E544-E546, F222).
+- **Modas de nombres.** Dos lentes de Población con un panel compartido. «Nombres de bebés»: el nombre más puesto a
+  los niños o a las niñas nacidos en cada comunidad, cada año de 2000 a 2025 (Estadística de nacimientos del INE, que
+  no baja a provincia), con un color fijo por nombre para que el «Año a año» se lea como una moda. «Nombres por
+  década»: el nombre más frecuente de quienes viven hoy en España y nacieron en cada provincia en cada periodo (Censo
+  anual de población a 1 de enero de 2025); son los supervivientes empadronados, no los nacidos de entonces. El panel
+  ordena comunidades o provincias, da la lista de la que se elige, los nacidos en el extranjero y «Sigue un nombre»,
+  que enseña dónde está un nombre en todas las listas o enlaza con la consulta del INE. Las erratas de los ficheros
+  del INE (seis totales, tres listas cambiadas y una sin cifras) se conservan como se publicaron, se listan y no se
+  usan (F224, F225, E548, E549, A248).
+- **¿De qué década?** Un juego diario dentro del panel de nombres: nombres de hombres o de mujeres que viven hoy en
+  España y el periodo en que nacieron. Salen tres, cada fallo enseña otro hasta cinco y hay tres intentos; un fallo
+  dice si está a un periodo o más lejos, no hacia dónde, para que haya que leer los nombres (E550, A249).
+- **Espías con nombre en el mod de Unciv.** Los espías de cada comunidad llevan los cinco nombres más puestos a los
+  niños y a las niñas nacidos allí en 2025 (A250, E551).
+- **Novedades: los nombres del año.** Un aviso cuando el INE publica un año nuevo de nombres de los nacidos (A251).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
