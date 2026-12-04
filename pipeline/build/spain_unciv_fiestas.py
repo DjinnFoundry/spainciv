@@ -227,8 +227,7 @@ def global_uniques_json(summary: dict) -> list[str]:
     """The Global lines: the entry check in bands of cities, the two applications once the wait is over and no ruling
     is pending, the ruling when due, and the culture of each rung in the capital."""
     every = f"<upon turn start> <every [{CHECK_TURNS}] turns> {ev.MAJOR}"
-    entry = [f"Triggers a [{ENTRY}] event {every} <with [{p}]% chance> {ev.band_condition('Cities', lo, hi)} "
-             f"{ev.equal(RUNG, 0)} {ev.HIDDEN}" for p, lo, hi in bands(summary)]
+    entry = ev.band_triggers(ENTRY, "Cities", bands(summary), CHECK_TURNS, extra=f" {ev.equal(RUNG, 0)}")
     climb = [f"Triggers a [{event}] event {every} {ev.equal(RUNG, rung)} "
              f"{ev.more_than('turns', f'[{SINCE}] + {WAIT_TURNS - 1}')} {ev.equal(RULING_DUE, 0)} {ev.HIDDEN}"
              for event, rung in ((NATIONAL, 1), (INTERNATIONAL, 2))]

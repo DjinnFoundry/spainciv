@@ -188,6 +188,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `osrm_contraste` | FOSSGIS OSRM server (routing.openstreetmap.de, car profile) over OpenStreetMap: 57 routes, a fixed sample of the CartoCiudad routes (10 per length band, plus Carmona's), cached as JSON lines; its `fetch` reads the `cartociudad_salud` interim (A73) | ODbL 1.0 (© OpenStreetMap contributors); routes from OSRM; at most one request a second | Hospital and Urgent care notes: how CartoCiudad's times compare (F69); no time on the map comes from it |
 | `wikidata_batallas` | Wikidata SPARQL: items whose P31 is in the battle (Q178561) or siege (Q188055) trees, with coordinates (P625) in a box around Spain (filtered on the server with `geof:longitude/latitude`), or without coordinates and with Spain as their country or their location's country (P17, P276); then, in batches of 200, their dates (P585, P580, P582 with rank, precision and calendar model), their labels, types, every P625, P361 (part of) with its labels, sitelinks and es/en Wikipedia titles, and their locations (P276); and the class trees of river, strait and mountain range, whose points are no battlefield | CC0; Wikipedia only as link titles | Battles and sieges lens and its panel (`batallas.json`), a clue of the daily game (DECISIONS E270-E308, F112, F113) |
 | `wikidata_silos` | Wikidata SPARQL, one query: every item that is part of (P361) the Red Nacional de Silos y Graneros (Q27882848), with P31, P625, P571 (referenced to Barciela 2007), P149 (the SENPA type, «Tipo D»), P2046 (floor area, referenced to SENPA 1978), P5816 and P576 (demolished), P131, its Spanish label and its Spanish Wikipedia title. No item has a capacity | CC0; Wikipedia only as link titles | Wheat silos lens and panel (`silos.json`), the land advisor's section, a clue of the daily game (DECISIONS A176, E465-E468, F171) |
+| `wikidata_torres` | Wikidata SPARQL, two queries: watchtowers (Q947103 and subclasses) in Spain with a point (P625), whether they are Bien de Interés Cultural (P1435), their municipality and Spanish Wikipedia title, and other languages' labels where the Spanish one carries wiki markup; and sacks (Q19841484) or slave raids (Q7539194) located in Spain, with their English label, date (P585, P580), point or their place's (P276) and participants (P710) | CC0 | Coastal watchtowers lens; the Unciv mod's raid event and coastal watchtower (DECISIONS A232-A235, E532-E535, F216, F217, F246) |
 | `fega_silos` | FEGA (Fondo Español de Garantía Agraria): the page «Silos y parcelas» (663 silos and 275 granaries built from 1945 to 1986, 2,684,947 t, 98 units kept in the Red Básica, «21 unidades» today), read with regular expressions that fail if a sentence changes; the table of the units it owns (February 2026: 18 units, 24 silos, 146,100 t, a capacity per silo) and the table of units sold since 2015, both PDFs transcribed by hand into `pipeline/sources/es/data/fega_silos.csv` (`tools/fega_silos_pdf.py`, poppler's `pdftotext -layout`) without buyers or prices; `process` refuses a PDF whose SHA256 is not the CSV's. The auction results PDF is cached for provenance only | FEGA's legal notice: reuse citing the source and without altering the content | Wheat silos panel, the land advisor's section, the Unciv mod's grain silo (DECISIONS A177, E465-E468, F171) |
 | `osrm_contraste` | FOSSGIS OSRM server (routing.openstreetmap.de, car profile) over OpenStreetMap: 57 routes, a fixed sample of the CartoCiudad routes (10 per length band, plus Carmona's), and 40 long trips between the largest towns of the peninsular provinces (10 per straight-line band, F107) plus Madrid–València as an example kept out of the medians, cached as JSON lines; its `fetch` reads the `cartociudad_salud`, `siane` and `ine_padron` interims (A73) | ODbL 1.0 (© OpenStreetMap contributors); routes from OSRM; at most one request a second | Hospital and Urgent care notes: how CartoCiudad's times compare (F69); the route lens's note: how its times compare (E258); «¿Tren o coche?»: how the car of its lens compares on long trips (E413); no time on the map comes from it |
 | `osm_carreteras` | Geofabrik's free shapefiles of OpenStreetMap, roads layer only, for the 17 communities, Ceuta, Melilla and the Canaries (19 dated zips checked against their `.md5`, 3.1 GB downloaded, 1.2 GB kept), plus one Overpass query for the main roads a car may not use | ODbL 1.0 (© OpenStreetMap contributors); extracts by Geofabrik GmbH | Route lens and panel (`rutas.json`): the road graph at OSRM's car speeds (DECISIONS F106, A86, A87); «¿A cuánto la playa?»: the driving time to the coast, over the same graph (E318); «¿Tren o coche?»: the car's time (E413) |
@@ -283,6 +284,24 @@ and two in Wikidata) keeps its tonnes on the town's row, and the panel's fold na
 FEGA's table of sales has 81 dated rows and prints 80 under them without saying what the 80 counts; the panel gives
 both, says «ochenta unidades» with FEGA's 80 and counts the sales by year. A sale's row that names two units (Lerma,
 Osorno la Mayor) marks each as one of the two the town's rows sold.
+
+### Coastal watchtowers
+
+`wikidata_torres` is two SPARQL queries of a few seconds each. `pipeline/build/spain_torres.py` keeps the towers 5 km
+or less from Spain's coastline (the beach lens's, measured by the same code) and the corsair raids 10 km or less from
+it, in the `_torres` interim, which the lens and the Unciv mod both read. On the download of 3 December 2026: 559
+items, 38 with only an "unknown value" point, 254 inland and 267 on the coast; 261 of those fall on a land hex (five in
+Formentera and one in the city of Cádiz have none on the 10 km map) and the lens paints them
+([#lens=torres](https://spainciv.djinnfoundry.com/#lens=torres)). 90% of the 267 are BIC, the median distance to the
+nearest is 3.1 km and 264 stand in Andalucía, the Balearics, Catalonia, Valencia and Murcia. 19 corsair raids are named
+in the tooltip, from Torreblanca (1397) to San Ginés de la Jara (1640), and never counted; the Granada coast raid of
+1563 (its point 55 km inland) and five sacks with no corsair participant are left out. `check` lists what was left
+out by reason and fails if a hex's value is not its towers capped at three, if a raid is counted or lies more than
+10 km from the coast, or if Torre del Gerro and Torre Punta del Cavall are not on Alicante's shore. Inland hexes (centre
+more than 5 km plus a hex's circumradius from the coast) are null, not «none»: the lens never looked for towers there.
+A hex's raids come first in its tooltip, so the cut after the first names never hides one. The landmark hit area wins
+over the lens tooltip at a hex's centre, as on every spots lens: the Ibiza hex with 15 towers sits under the cathedral,
+and its towers show when hovering off the centre.
 
 ## Drove roads
 
@@ -861,7 +880,8 @@ the site is served or packaged, `pipeline/play.py` makes from it:
 - `unciv/Spainciv-Unciv.zip`: the mod, one folder `Spainciv Unciv/` with `jsons/ModOptions.json`,
   `jsons/TileResources.json` (its own resources: the Iberian pig, olives and olive oil), `jsons/Nations.json` (the 17 autonomous communities
   as civilizations, Ceuta and Melilla as city-states), `jsons/Events.json` and `jsons/GlobalUniques.json` (the fire
-  season, E95), `jsons/Buildings.json` (the buildable Spanish wonders, E259, and the olive mill, E428),
+  season, E95, and the raids on the coast, E534), `jsons/Buildings.json` (the buildable Spanish wonders, E259, and the
+  olive mill, E428), `jsons/TileImprovements.json` (the coastal watchtower, E535),
   `jsons/translations/Spanish.properties` (the Spanish of the nations, the fire season and the wonders, one file
   for every feature, written by `unciv.properties`: A32; English is the mod's own text), `maps/España` (the map, gzip
   + base64 as Unciv saves it, naming the mod in `mapParameters.mods` so choosing it turns the mod on, with each
@@ -869,7 +889,7 @@ the site is served or packaged, `pipeline/play.py` makes from it:
   `Images/NationPortraits/`
   (each nation's flag on a disc), `Images/NationIcons/` (the city-banner icon of each community; a city-state's
   banner uses Unciv's own icon of its type) and `Images/BuildingIcons/` (each wonder's silhouette and the mill's
-  millstone), all in one atlas (`game.atlas`, `game.png`, `Atlases.json`, which
+  millstone), `Images/ImprovementIcons/` (the watchtower's black silhouette, like Unciv's own), all in one atlas (`game.atlas`, `game.png`, `Atlases.json`, which
   Android needs), `preview.png`, a bilingual `README.md` and `LICENSE` (CC BY 4.0);
 - `unciv/espana`: the bare map for the game without mods, saved as `España` by the page's link: the same map without
   the pig, the communities or the fire season, which only exist with the mod; Spain starts in Madrid and "Any Civ"
@@ -913,6 +933,19 @@ campaign, one rounded figure a line. With the olives, Andalucía's unique moves 
 21 tiles. Checked headless against the Unciv 5.0.1 jar (its `GameStarter` on this map with the mod): the combined ruleset
 validates with no warning; a city founded next to an Olives tile cannot build the mill without Calendar and, with
 Calendar, not until the olives have a plantation; then it can, and once built the civilization has 1 Olive Oil.
+
+Raiders on the coast (`pipeline/build/spain_unciv_raids.py`, E534, E535): from the Medieval era until the Industrial
+era, every 10 turns, corsairs can land in Andalucía, Illes Balears, Cataluña, the Comunitat Valenciana and Murcia, the
+five nations tagged `Mediterranean shore` (A235), when they have a coastal city; the chance grows with their Coastal
+tiles, out of the 74 the five hold at the start. A civilization with one unpillaged Coastal watchtower (a tile
+improvement on Coastal land, Engineering, +1 culture) per coastal city gets the warning in time and loses a harvest;
+any other pays a ransom or loses one population in each coastal city. The towers and the raids are Wikidata's
+(`_torres`, the lens's); frequency, window and effects are conventions the Civilopedia and the pages state. The mod
+validates with `java -jar Unciv.jar mod-ci` run in its folder: no error, no new warning, and the tag noted with
+severity OK. Only the tagged nations can build the watchtower (`Only available <for [Mediterranean shore]
+Civilizations>`). Nobody has played it yet: the popup, the warned and unwarned split and building the watchtower are
+checked by Unciv's validator and the tests' evaluator only, and the rates have not been tuned by autoplay (the E463
+harness is not in the repository).
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
 `pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,

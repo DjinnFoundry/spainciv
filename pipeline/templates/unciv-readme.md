@@ -148,6 +148,20 @@ después.
 |---|---|---|
 $rogation_rows_es
 
+### Desembarco en la costa
+
+Solo $raids_places_es, desde la Edad Media hasta la Edad Industrial: cada $raids_check_es turnos pueden desembarcar
+corsarios en una civilización con alguna ciudad en la costa, más probable cuanto más costa tiene. Con al menos una
+$raids_tower_es por cada ciudad de la costa ($raids_tech_es, +$raids_culture_es de cultura, solo en tierra junto a la
+costa y solo para esas comunidades), el aviso llega a tiempo y la costa pierde la cosecha (−$raids_food_es % de comida durante $raids_food_turns_es
+turnos); sin ellas, pagas $raids_cost_es de oro o cada ciudad de la costa pierde $raids_pop_es de población. Dato
+(Wikidata, CC0, $raids_date_es): $raids_towers_es torres de vigilancia a $raids_km_es km o menos del mar, el
+$raids_bic_es Bien de Interés Cultural, a una mediana de $raids_spacing_es km de la más cercana, el $raids_med_es en
+esas comunidades; y $raids_sacks_es saqueos de corsarios de $raids_first_year_es a $raids_last_year_es, una muestra
+que solo da las palabras del aviso. Convención: $raids_per_turn_es desembarcos por turno en toda la costa
+mediterránea, repartidos entre sus $raids_m_es casillas de costa, en $raids_bands_es tramos de un 1 %; el rescate, la
+comida, la población, la tecnología y la cultura de la torre. El mapa no pone torres en las casillas.
+
 ### Cañadas reales
 
 Empiezan con camino las casillas con $canadas_min_km_es km o más de los quince itinerarios de la Red Nacional de Vías
@@ -299,6 +313,21 @@ rained after them.
 | Place | Province | Records |
 |---|---|---|
 $rogation_rows_en
+
+### Raiders on the coast
+
+Only $raids_places_en, from the Medieval era until the Industrial era: every $raids_check_en turns corsairs may land
+in a civilization with a coastal city, the likelier the more coast it holds. With at least one $raids_tower_en for
+each coastal city ($raids_tech_en, +$raids_culture_en culture, only on land next to the coast and only for those
+communities), the warning comes in
+time and the coast loses its harvest (−$raids_food_en% food for $raids_food_turns_en turns); without them, you pay
+$raids_cost_en gold or each coastal city loses $raids_pop_en population. Data (Wikidata, CC0, $raids_date_en):
+$raids_towers_en watchtowers $raids_km_en km or less from the sea, $raids_bic_en of them Bienes de Interés Cultural,
+a median $raids_spacing_en km from the nearest, $raids_med_en in those communities; and $raids_sacks_en corsair raids
+from $raids_first_year_en to $raids_last_year_en, a sample that only gives the warning its words. Convention:
+$raids_per_turn_en landings a turn over the whole Mediterranean shore, shared among its $raids_m_en coastal tiles, in
+$raids_bands_en bands of 1%; the ransom, the food, the population, the tower's technology and culture. The map puts no
+towers on its tiles.
 
 ### Royal drove roads
 

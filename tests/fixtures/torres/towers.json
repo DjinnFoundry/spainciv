@@ -1,0 +1,565 @@
+{
+ "head": {
+  "vars": [
+   "s",
+   "sLabel",
+   "t",
+   "coord",
+   "bic",
+   "muni",
+   "muniLabel",
+   "muniEs",
+   "eswiki",
+   "alt"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q165767"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de vigilancia de Tous"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1993044"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.666317 39.1529)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de vigilancia de Tous"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Tous"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6150247"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre Punta del Cavall"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q487981"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.096361111 38.524944444)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre Punta del Cavall"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Benidorm"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6150290"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre Tolanca"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1628387"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-4.004565 39.644826)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre Tolanca"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Sonseca"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11704653"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Gerro"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q646725"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.15953889 38.81985278)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Gerro"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Denia"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q22066406"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de Cap Andritxol"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q493017"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(2.42485 39.52911)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de Cap Andritxol"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Andrach"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q22066406"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de Cap Andritxol"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q491786"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(2.42485 39.52911)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de Cap Andritxol"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Calviá"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q97630209"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1613282"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/.well-known/genid/3d8e8668aa03ef7bf8ec078fab627c4a"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Moro I"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Alcaudete"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q18008382"
+    },
+    "alt": {
+     "xml:lang": "eu",
+     "type": "literal",
+     "value": "Torre de Martines"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q987434"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.570556 40.6178)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Moro II Torre d'En Pasqualet)''"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Alcanar"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q18008382"
+    },
+    "alt": {
+     "xml:lang": "ca",
+     "type": "literal",
+     "value": "torre d'en Pasqualet"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q987434"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.570556 40.6178)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Moro II Torre d'En Pasqualet)''"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Alcanar"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q18008382"
+    },
+    "alt": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Torre d'en Pasqualet"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q987434"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.570556 40.6178)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Moro II Torre d'En Pasqualet)''"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Alcanar"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q18008382"
+    },
+    "alt": {
+     "xml:lang": "eu",
+     "type": "literal",
+     "value": "Torre de Martines"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q987434"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.570848487 40.617932713)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Moro II Torre d'En Pasqualet)''"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Alcanar"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q18008382"
+    },
+    "alt": {
+     "xml:lang": "ca",
+     "type": "literal",
+     "value": "torre d'en Pasqualet"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q987434"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.570848487 40.617932713)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Moro II Torre d'En Pasqualet)''"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Alcanar"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q18008382"
+    },
+    "alt": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Torre d'en Pasqualet"
+    },
+    "muni": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q987434"
+    },
+    "muniEs": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.570848487 40.617932713)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Moro II Torre d'En Pasqualet)''"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Alcanar"
+    }
+   }
+  ]
+ }
+}

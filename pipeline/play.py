@@ -8,9 +8,12 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   pipeline/build/spain_unciv_drought.py, and the rules of the royal drove roads, pipeline/build/spain_unciv_canadas.py),
   jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py, the grain silo,
   pipeline/build/spain_unciv_silos.py, and the olive mill, pipeline/build/spain_unciv_almazara.py),
+  jsons/TileImprovements.json (the coastal watchtower of the raids on the coast, pipeline/build/spain_unciv_raids.py,
+  which also adds an event and tags the Mediterranean nations),
   jsons/translations/Spanish.properties (the Spanish of all of them),
   maps/<map name>, Images/ (each mod resource's icon, each nation's flag in NationPortraits/, each major nation's
-  city-banner icon in NationIcons/ and each new building's in BuildingIcons/) and the atlas of those images (game.atlas,
+  city-banner icon in NationIcons/, each new building's in BuildingIcons/ and each new improvement's in
+  ImprovementIcons/) and the atlas of those images (game.atlas,
   game.png, Atlases.json), preview.png,
   README.md and LICENSE; Unciv's "Download mod from URL" takes it as is, and its contents are what the mod's GitHub
   repository holds;
@@ -31,7 +34,7 @@ from __future__ import annotations
 
 import json
 import math
-from fractions import Fraction
+from datetime import date
 from html import escape
 from string import Template
 from typing import Callable
@@ -44,6 +47,7 @@ from .build import spain_unciv_fire as fire
 from .build import spain_unciv_silos as silos
 from .build import spain_unciv_wonders as wonders
 from .build import spain_unciv_almazara as almazara
+from .build import spain_unciv_raids as raids
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
@@ -51,7 +55,7 @@ from .core.lang import and_list, num, pct, pick, tr
 from .core.png import encode
 from .core.raster import Canvas, circle
 from .countries import Country
-from .build.texts_es import month_year
+from .build.texts_es import date_text, month_year
 from .sources.es.provinces import COMMUNITY_NAMES
 
 TEMPLATES = ROOT / "pipeline" / "templates"
@@ -70,13 +74,14 @@ AUTHOR = "DjinnFoundry"
 ICON = "ResourceIcons/{name}"  # a resource's region in the atlas, and its image in Images/ (.png)
 PORTRAIT, NATION_ICON = "NationPortraits/{name}", "NationIcons/{name}"  # a nation's emblem and its city-banner icon
 BUILDING_ICON = "BuildingIcons/{name}"  # a buildable wonder's icon, and the silo's
+IMPROVEMENT_ICON = "ImprovementIcons/{name}"  # a tile improvement's icon (the coastal watchtower's)
 ATLAS = "game"  # the atlas Atlases.json lists: game.atlas and its page game.png
 ATLAS_COLUMNS = 10  # images per row of the atlas page
 TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translations are keyed by the English
 UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Unciv's name for its translation file
 # The modules that add events to the mod (pipeline/build/unciv_events.py says what each offers); a new feature with
 # events joins this tuple.
-EVENT_FEATURES = (fire, fiestas, drought, canadas)
+EVENT_FEATURES = (fire, fiestas, drought, canadas, raids)
 
 LICENSE = """The map in maps/, the nations in jsons/ and the images in Images/ are published under the Creative Commons
 Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Credit: spainciv
@@ -93,7 +98,8 @@ Ecológica y el Reto Demográfico (Observatorio Nacional de la Sequía) and the 
 General del Agua, reused citing their source (Ley 37/2007); the rogation's records come from INPRO, the International
 Pro pluvia Rogation database (Domínguez-Castro et al., Scientific Data 8, 186, 2021; dataset CC0). The roads on the
 royal drove roads follow MITECO, Banco de Datos de la Naturaleza, Red General de Vías Pecuarias (2024), with the
-itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley 37/2007).
+itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley 37/2007). The coastal
+watchtowers and the corsair raids come from Wikidata (CC0).
 """
 
 
@@ -143,6 +149,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
             images[BUILDING_ICON.format(name=pick(w["name"], TEXT_LANG))] = building_icon(*wonders.ICONS[w["qid"]])
     images[BUILDING_ICON.format(name=pick(summary["grain_silo"]["name"], TEXT_LANG))] = building_icon(*silos.icon_shapes())
     images[BUILDING_ICON.format(name=almazara.MILL)] = mill_icon()
+    images[IMPROVEMENT_ICON.format(name=raids.IMPROVEMENT)] = improvement_icon(*raids.icon_shapes())
     return {
         "jsons/ModOptions.json": json_bytes(options),
         "jsons/TileResources.json": json_bytes(tile_resources_json()),
@@ -150,6 +157,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         "jsons/Events.json": json_bytes(events_json(summary)),
         "jsons/GlobalUniques.json": json_bytes(global_uniques_json(summary)),
         "jsons/Buildings.json": json_bytes(buildings_json(summary)),
+        "jsons/TileImprovements.json": json_bytes(tile_improvements_json(summary)),
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
         f"maps/{doc['map']['mapParameters']['name']}": unciv.encode(doc["map"]),
@@ -165,6 +173,11 @@ def buildings_json(summary: dict) -> list[dict]:
     """jsons/Buildings.json: the buildable Spanish wonders, the grain silo (A177) and the olive mill (A157)."""
     return (wonders.buildings_json(summary["buildable_wonders"]) + [silos.building_json(summary["grain_silo"])]
             + [almazara.building_json(summary["olive_mill"])])
+
+
+def tile_improvements_json(summary: dict) -> list[dict]:
+    """jsons/TileImprovements.json: the coastal watchtower (A233)."""
+    return raids.improvements(summary)
 
 
 def tile_resources_json() -> list[dict]:
@@ -294,6 +307,15 @@ def building_icon(shapes, holes) -> bytes:
     """The icon of a building of the mod (a wonder's, spain_unciv_wonders.ICONS, or the grain silo's): its cream
     silhouette, open where it has openings. Unciv draws it black on its construction circle, so only the shape shows."""
     return silhouette_icon(shapes, OUTLINE, shapes, holes=holes)
+
+
+BLACK = (0, 0, 0)
+
+
+def improvement_icon(shapes, holes) -> bytes:
+    """The icon of a tile improvement of the mod: its black silhouette, open where it has openings, as Unciv's own
+    ImprovementIcons are drawn (black on transparent, in android/assets/Icons.atlas)."""
+    return silhouette_icon(shapes, BLACK, shapes, holes=holes)
 
 
 def icon_atlas(images: dict[str, bytes]) -> dict[str, bytes]:
@@ -429,7 +451,8 @@ def nation_json(summary: dict, nation: dict) -> dict:
     t = nation_texts(summary, nation, TEXT_LANG)
     extra = (((unciv.LONGEVITY_UNIQUE.format(n=unciv.LONGEVITY_GROWTH),) if "longevity" in nation else ())
              + ((unciv.WELLBEING_UNIQUE.format(n=unciv.WELLBEING_HAPPINESS),) if "wellbeing" in nation else ())
-             + wonders.home_uniques(summary["buildable_wonders"], nation["name"]))
+             + wonders.home_uniques(summary["buildable_wonders"], nation["name"])
+             + raids.nation_uniques(summary["coast_raids"], nation["code"]))
     return unciv.nation_json(nation["name"], nation["outer"], nation["inner"], nation["cities"], leader=t["leader"],
                              start_bias=nation["start_bias"], unique_name=t["unique_name"], resource=nation["resource"],
                              intro=t["intro"], extra_uniques=extra)
@@ -447,6 +470,7 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
     pairs += wonders.translations(summary["buildable_wonders"], lang)  # Buildings.json's names and Civilopedia
     pairs += silos.translations(summary["grain_silo"], lang)
     pairs += almazara.translations(summary["olive_mill"], lang)  # the olives, the oil and the mill
+    pairs += raids.translations(summary["coast_raids"], lang)  # the coastal watchtower
     for source, target in pairs:
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")
@@ -560,7 +584,7 @@ def fire_fields(summary: dict, lang: str) -> dict:
     spain = {c["class"]: c["tiles"] for c in f["classes"]}
     examples = [[name, *(str(e[k]) for k in ("Land", "Hill", "Mountain")), pct(fire.chance(fire.owned(e, w)) / 100, 0, lang)]
                 for name, e in zip(FIRE_EXAMPLES[lang], (*fire.EXAMPLES, spain), strict=True)]
-    ai = Fraction(100 + fire.AI_PAY_WEIGHT_PCT, 200 + fire.AI_PAY_WEIGHT_PCT)  # Unciv: weight × (1 + pct / 100)
+    ai = unciv_events.ai_share(fire.AI_PAY_WEIGHT_PCT)
     (_, _, cost_1), (_, _, cost_2), (_, _, cost_3) = fire.COSTS
     return {
         "fire_n": f["great_fires"], "fire_ha": f["threshold_ha"], "fire_from": f["years"][0], "fire_to": f["years"][1],
@@ -598,7 +622,7 @@ def fiesta_fields(summary: dict, lang: str) -> dict:
     c = summary["fiesta_chain"]
     chance = {n: pct(fiestas.chance(n, c) / 100, 0, lang) for n in (1, 4, 10)}
     data = [[label, num(c[key], None, lang), source] for label, key, source in FIESTA_DATA[lang]]
-    ai = Fraction(100 + fiestas.AI_APPLY_WEIGHT_PCT, 200 + fiestas.AI_APPLY_WEIGHT_PCT)  # Unciv: weight × (1 + pct / 100)
+    ai = unciv_events.ai_share(fiestas.AI_APPLY_WEIGHT_PCT)
     success = lambda rung: (pct(c["success_pct"][fiestas.STATE_RUNGS[rung]] / 100, 0, lang)
                             if rung in fiestas.STATE_RUNGS else "—")  # the regional declaration always succeeds
     gold = lambda rung: " / ".join(num(g, None, lang) for _, _, g in fiestas.costs(rung))  # by era span
@@ -709,7 +733,9 @@ CHOICE_LABELS = {"fire_pay": ("fire_season", "pay"), "fire_burn": ("fire_season"
                  "aftermath_protective": ("fire_aftermath", "protective"), "aftermath_natural": ("fire_aftermath", "natural"),
                  "fiesta_apply": ("fiesta_chain", "apply_regional"), "fiesta_keep": ("fiesta_chain", "keep_local"),
                  "drought_dam": ("drought", "dam"), "drought_plant": ("drought", "plant"), "drought_wait": ("drought", "wait"),
-                 "drought_rogation": ("drought", "rogation")}
+                 "drought_rogation": ("drought", "rogation"),
+                 "raids_warned": ("coast_raids", "warned"), "raids_pay": ("coast_raids", "pay"),
+                 "raids_keep": ("coast_raids", "keep")}
 
 
 def choice_labels(summary: dict, lang: str) -> dict[str, str]:
@@ -767,6 +793,39 @@ def silo_fields(summary: dict, lang: str) -> dict:
             "silo_tonnes": game_copy.rounded(s["tonnes"], lang, True)}  # the templates follow it with «toneladas»
 
 
+RAIDS_TECH = tr("Ingeniería", raids.TECH)  # Unciv's Spanish (Spanish.properties)
+RAIDS_EXAMPLE = 10  # the page's example: a civilization with this many Coastal tiles
+
+
+def lower_first(s: str) -> str:
+    return s[:1].lower() + s[1:]
+
+
+def raids_fields(summary: dict, lang: str) -> dict:
+    """The raids on the coast for the page and the README in `lang`: the rules, the conventions and Wikidata's exact
+    figures (the Civilopedia rounds them)."""
+    r = summary["coast_raids"]
+    m, (_, _, cost) = r["coastal_tiles_med"], raids.RANSOM_COSTS[0]
+    ai = unciv_events.ai_share(raids.AI_PAY_WEIGHT_PCT)
+    (first, first_year), (last, last_year) = r["sacks"]["first"], r["sacks"]["last"]
+    return {
+        "raids_name": pick(r["texts"]["name"], lang),
+        "raids_tower": lower_first(pick(r["improvement"]["name"], lang)),  # inside running text
+        "raids_places": pick(and_list([COMMUNITY_NAMES[c] for c in r["nations"]]), lang),
+        "raids_check": r["check_turns"], "raids_food": -r["food_pct"], "raids_food_turns": r["food_turns"],
+        "raids_pop": -r["pop"], "raids_cost": cost, "raids_tech": pick(RAIDS_TECH, lang), "raids_culture": r["culture"],
+        "raids_ai": ai.numerator, "raids_ai_of": ai.denominator,
+        "raids_date": pick(date_text(date.fromisoformat(r["retrieved"])), lang), "raids_towers": r["n_towers"],
+        "raids_placed": r["n_placed"], "raids_km": num(r["coast_km"], None, lang),
+        "raids_bic": pct(r["bic_share"], 1, lang), "raids_spacing": num(r["median_spacing_km"], 1, lang),
+        "raids_med": pct(r["med_share"], 1, lang), "raids_sacks": r["sacks"]["n"],
+        "raids_sack_km": num(r["sack_km"], None, lang), "raids_first": pick(first, lang),
+        "raids_first_year": first_year, "raids_last": pick(last, lang), "raids_last_year": last_year, "raids_per_turn": num(r["raids_per_turn"], 2, lang),
+        "raids_m": m, "raids_all": raids.chance(m, m), "raids_example": RAIDS_EXAMPLE,
+        "raids_example_pct": raids.chance(RAIDS_EXAMPLE, m), "raids_bands": len(raids.bands(m)),
+    }
+
+
 def markdown_rows(rows: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(row) + " |" for row in rows)
 
@@ -787,7 +846,8 @@ def readme(country: Country, summary: dict) -> str:
 
     def fires(lang: str) -> dict:
         f = (fire_fields(summary, lang) | aftermath_fields(summary, lang) | fiesta_fields(summary, lang)
-             | drought_fields(summary, lang) | canadas_fields(summary, lang))
+             | drought_fields(summary, lang) | canadas_fields(summary, lang) | raids_fields(summary, lang)
+             | choice_labels(summary, lang))
         del f["fire_examples"], f["drought_ai_rows"]  # the page's tables only
         for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs", "drought_rows", "rogation_rows"):
             f[table] = markdown_rows(f[table])
@@ -842,7 +902,8 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
                                for o in country.langs if o != lang),
     }
     fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
-             | silo_fields(s, lang) | drought_fields(s, lang) | canadas_fields(s, lang) | choice_labels(s, lang))
+             | silo_fields(s, lang) | drought_fields(s, lang) | canadas_fields(s, lang) | raids_fields(s, lang)
+             | choice_labels(s, lang))
     text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6)),  # the counts' sources; all but the cost
                     "rogation_rows": (0, 1)}
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))

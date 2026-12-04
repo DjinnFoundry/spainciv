@@ -405,7 +405,7 @@ class CanadasTest(unittest.TestCase):
         self.assertIn("convention", pedia["en"])
         self.assertIn("la mitad de lo normal", pedia["es"])  # the cost after The Wheel, said
         self.assertIn("half the usual", pedia["en"])
-        self.assertIn(pedia["en"], play.global_uniques_json(doc["summary"])["civilopediaText"][-1]["text"])
+        self.assertIn(pedia["en"], [t["text"] for t in play.global_uniques_json(doc["summary"])["civilopediaText"]])
         for lang in ("es", "en"):
             page = play.page_html(ES, doc["summary"], lang)
             self.assertIn("925/2026", page)
@@ -969,6 +969,7 @@ class ModAndPageTest(unittest.TestCase):
         nations = [n["name"] for n in self.doc["summary"]["nations"]]
         self.assertEqual(inner, {"jsons/ModOptions.json", "jsons/TileResources.json", "jsons/Nations.json",
                                  "jsons/Events.json", "jsons/GlobalUniques.json", "jsons/Buildings.json",
+                                 "jsons/TileImprovements.json", "Images/ImprovementIcons/Coastal watchtower.png",
                                  "jsons/translations/Spanish.properties", f"maps/{map_name}",
                                  "Images/ResourceIcons/Cerdo ibérico.png", "Images/ResourceIcons/Olives.png",
                                  "Images/ResourceIcons/Olive Oil.png", "Images/BuildingIcons/Olive Mill.png",
@@ -988,6 +989,8 @@ class ModAndPageTest(unittest.TestCase):
         self.assertEqual(json.loads(read("jsons/Events.json")), unciv.kept_numbers_json(play.events_json(self.doc["summary"])))
         self.assertEqual(json.loads(read("jsons/GlobalUniques.json")), unciv.kept_numbers_json(play.global_uniques_json(self.doc["summary"])))
         self.assertEqual(json.loads(read("jsons/Buildings.json")), unciv.kept_numbers_json(play.buildings_json(self.doc["summary"])))
+        self.assertEqual(json.loads(read("jsons/TileImprovements.json")),
+                         unciv.kept_numbers_json(play.tile_improvements_json(self.doc["summary"])))
         self.assertEqual(json.loads(read("jsons/Buildings.json"))[:-2], unciv.kept_numbers_json(
                          wonders.buildings_json(self.doc["summary"]["buildable_wonders"])))  # the wonders, the silo, the mill
         self.assertEqual(json.loads(read("jsons/Buildings.json"))[-2],
@@ -1658,7 +1661,8 @@ class NationsTest(unittest.TestCase):
             self.assertIn(n["resource"], unciv.RESOURCES)
             extra = (["[+10]% growth [in all cities]"] if "longevity" in n else []) + (
                 ["[+1 Happiness] [in all cities]"] if "wellbeing" in n else []) + list(
-                wonders.home_uniques(self.summary["buildable_wonders"], n["name"]))
+                wonders.home_uniques(self.summary["buildable_wonders"], n["name"])) + (
+                ["Mediterranean shore <hidden from users>"] if n["code"] in ("01", "04", "09", "10", "14") else [])
             self.assertEqual(j["uniques"], [unciv.NATION_UNIQUE.format(resource=n["resource"]), *extra])
             self.assertLessEqual(n["resource_tiles"], n["resource_map_tiles"])
             self.assertTrue(n["start_bias"] is None or n["start_bias"] in spain_unciv.BIAS_TERRAINS)

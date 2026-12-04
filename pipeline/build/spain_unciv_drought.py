@@ -328,8 +328,7 @@ def lock_conditions() -> str:
 def global_uniques(summary: dict) -> list[str]:
     d = summary["drought"]
     expr = expression(weights(d))
-    lines = [f"Triggers a [{WARNING}] event <upon turn start> {ev.MAJOR} <with [{p}]% chance> "
-             f"{ev.band_condition(expr, lo, hi)} {lock_conditions()} {ev.HIDDEN}" for p, lo, hi in bands()]
+    lines = ev.band_triggers(WARNING, expr, bands(), extra=f" {lock_conditions()}")
     return [*lines, ev.due_trigger(DROUGHT, DUE)]
 
 

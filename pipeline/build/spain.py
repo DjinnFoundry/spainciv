@@ -62,6 +62,7 @@ from . import spain_apellidos
 from . import spain_paraguas
 from . import spain_acuiferos
 from . import spain_balnearios
+from . import spain_torres
 from . import spain_aceite
 from . import lens_files
 from . import spain_listas_espera
@@ -89,6 +90,7 @@ PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain
                                        spain_cazador.FILE))
             ] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES + [spain_lens_units.INTERIM]
 REQUIRES += spain_deuda_anos.SOURCES
+REQUIRES += spain_torres.PRODUCES  # the coastal watchtowers (the _torres interim)
 PRODUCES += [f"{f}.json" for f in spain_deuda_anos.FILES]
 COUNTRIES = ("es",)
 
@@ -818,6 +820,7 @@ def build() -> None:
     lenses += spain_paraguas.lenses(world, proj, grid)
     lenses += spain_acuiferos.lenses(world, proj, grid)
     lenses += spain_balnearios.lenses(world, proj, grid, lau["municipalities"])
+    lenses += spain_torres.lenses(world)
     lenses += [spain_despensa.lens(world)]  # household purchases by community (group food; its own domain)
     lenses += spain_aceite.lenses(world)
     save_interim(spain_lens_units.INTERIM, spain_lens_units.take(lenses, world, weights, pops, year))

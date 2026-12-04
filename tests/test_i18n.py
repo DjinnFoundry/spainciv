@@ -501,6 +501,9 @@ class EnglishDataTest(unittest.TestCase):
         ("unciv.json", ".summary.starts[].city"), ("unciv.json", ".summary.map_name"),
         ("unciv.json", ".summary.not_placed_designations[]"),  # denomination names; their kind is checked as a suffix
         ("unciv.json", ".summary.nations[].name"), ("unciv.json", ".summary.nations[].cities[]"),  # communities, municipalities
+        # the first and last corsair raids, Wikidata's English labels (Spanish where it has none), which keep the Spanish
+        # names of their places («Monastery of San Ginés de la Jara raid»), like the lens's names
+        ("unciv.json", ".summary.coast_raids.sacks.first[]"), ("unciv.json", ".summary.coast_raids.sacks.last[]"),
         ("sources.json", "[].publisher"),  # bodies by their own names (Instituto Nacional de Estadística, ADEAC…)
         # military installations and their parts as OpenStreetMap names them
         ("military.json", ".installations[].name"), ("military.json", ".installations[].parts[]"),
