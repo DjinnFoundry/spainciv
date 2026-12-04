@@ -3759,6 +3759,28 @@ of INPRO's CSV, every country; `skipped` counts rows without a year or coordinat
            "repair", "repair_effect", "pedia", "pay_<gold>"}}
 ```
 
+The alerts by community (`pipeline/build/spain_unciv_alerts.py`, DECISIONS A310-A313) share `communities`: the 17
+community nations, each `{"code", "name", <figure>, "ratio", "chance"}`, the ratio to Spain rounded to two decimals and
+the chance `clip(round(base × ratio), min, max)` worked out from it; a community without a figure has `null` and chance
+0. `summary.strikes` (`spain_unciv_huelgas.summary`, A311), from `huelgas.json`: `{"years": [2019, 2025], "spain_rate":
+34.8, "base": 3, "min": 1, "max": 8, "era": "Industrial era", "penalty_pct": -15, "penalty_turns": 3, "communities":
+[… "rate" (strike days per 1,000 employees) …], "texts": {"name", "event", "negotiate", "negotiate_effect", "hold",
+"hold_effect", "pedia", "source", "pay_<gold>"}}`. `summary.earthquakes` (`spain_unciv_sismo.summary`, A312), from
+`sismo.json`: `{"spain_pga": 59.7 (thousandths of g), "every": 5, "base": 5, "min": 0, "max": 15, "penalties": {"fast":
+[-10, 2], "slow": [-25, 5]}, "building": {"name": Text, "tech": "Steel", "maintenance": 1, "cost_standard": 160,
+"pedia": [Text]}, "example": {"id", "date", "int"}, "communities": [… "pga" …], "texts": {"name", "event", "fast",
+"fast_effect", "slow", "slow_effect", "pedia", "source", "pay_<gold>"}}`. `summary.coastal_storms`
+(`spain_unciv_temporal.summary`, A313), from `avisos.json` and `world.json`: `{"years": [2019, 2025], "zones": 51,
+"spain_days": 10.7, "base": 2, "max": 6, "penalty_pct": -25, "turns": 3, "communities": [… "days", "zones" …],
+"texts": {"name", "event", "moor", "moor_effect", "pedia", "source"}}`.
+
+`summary.renewables` (`spain_unciv_renovables`, A314), from the lenses `wind_speed` and `solar_ghi` and `parque.json`:
+`{"wind" | "sun": {"times": 1.25 | 1.1, "spain_mean", "cutoff", "above" (tiles at or over the cut-off),
+"dropped_by_zoning" (of those, half or more of their zoned points in «máxima»), "tiles" (placed), "max_zoned": 0.5,
+"tech", "zoning_spain_pct", "resource": Text, "improvement": Text, "pedia": [Text]}}`. `summary.spas`
+(`spain_unciv_balnearios`, A315), from `balnearios.json`: `{"boe", "published", "spas": 76, "placed", "joined" (next to
+one already placed), "unplaced", "tech": "Construction", "resource": Text, "improvement": Text, "pedia": [Text]}`.
+
 Interim `miteco_repoblaciones` (DECISIONS F109): `{"updated": "2025-07-10", "years": {"2016": {"protective_ha",
 "productive_ha", "farmland_ha", "total_ha", "replacement_ha", "unreported": [INE community codes], "no_total": [INE
 community codes], "notes": [the sheet's notes], "rows_minus_total"?: {column: ha}}}}`, 2005-2022, the TOTAL row's figures (None for no figure; `farmland_ha` is None before 2014);
