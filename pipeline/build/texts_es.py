@@ -1085,6 +1085,22 @@ SOURCES = {
         "used_for": ["Mod de Unciv: la línea de la Civilopedia de la rogativa en la sequía, la página de jugar y el "
                      "README"],
     },
+    "miteco_calidad_zonal": {
+        "title": "Continuidad del suministro eléctrico: TIEPI y NIEPI por provincia, zona y causa (MITECO, GECOS)",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico, Subdirección General de Energía "
+        "Eléctrica",
+        "license": "Datos que el Ministerio ofrece para su libre descarga en el marco de la reutilización de la "
+        "información del sector público; reutilizables citando la fuente (Ley 37/2007, RD 1495/2011 art. 7; aviso legal "
+        "del MITECO). El MITECO no avala este mapa",
+        "description": "El TIEPI (horas) y el NIEPI (número de cortes) de cada provincia y zona (urbana, semiurbana, "
+        "rural concentrada, rural dispersa) cada año desde 2003, por causa (programadas: transporte, distribución; "
+        "imprevistas: generación, transporte, terceros, fuerza mayor, propias), con todas las distribuidoras juntas, y "
+        "España por año y zona. Se miden sobre la potencia instalada en media tensión y cuentan los cortes de más de "
+        "tres minutos (Orden ECO/797/2002). La aplicación CEL que enlaza el Ministerio se trasladó a GECOS, cuyas "
+        "páginas públicas son las que se leen.",
+        "used_for": ["Lente de cortes de luz", "Consejero de energía: cortes de luz",
+                     "Mod de Unciv: el evento del apagón"],
+    },
     "miteco_masas_subterraneas": {
         "title": "Estado de las masas de agua subterránea, planes hidrológicos 2022-2027 (shapefile y tabla WISE)",
         "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (Dirección General del Agua)",

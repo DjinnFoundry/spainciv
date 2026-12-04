@@ -130,6 +130,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `mapa_panel_hogares` | Ministerio de Agricultura, Pesca y Alimentación: Panel de consumo alimentario en hogares, the annual workbooks on the Censo 2021 base for 2022-2025 (sheets `CONSUMOXCÁPITA` and `VOLUMEN`; links found on the series page by name), kilos or litres per person for Spain and the 17 communities, from 12.500 households; no Ceuta or Melilla | Reuse without express authorisation citing the source and keeping the update date (MAPA legal notice, Ley 37/2007) | Pantry lens and panel; Prosperity advisor: household pantry; Expeditions |
 | `miteco_escasez` | MITECO, Observatorio Nacional de la Sequía: the Annex 3 tables of the eight November drought and scarcity reports 2019-2026 and of the June 2026 one (scenario by cell colour, read by hand with `tools/escasez_pdf.py`), and the Dirección General del Agua's scarcity-unit polygons (ArcGIS Online `ESCASEZ_UT_corr`, served by EMGRISA) | Public-sector information, citing the source and date (Ley 37/2007); the polygons' item states no licence and is reused as the AGE's public-sector information, citing MITECO and EMGRISA (F159) | Water scarcity lens; Land advisor; What's new; Unciv drought |
 | `inpro_rogativas` | INPRO, the International Pro pluvia Rogation database (Domínguez-Castro et al., of the Universidad de Zaragoza, the CSIC and other centres; *Scientific Data* 8, 186, 2021, doi 10.1038/s41597-021-00952-5): `INPROdataset_FDC.csv` from figshare (article 14054246 v1), 3,536 dated rogations for rain 1333-1949 with place and coordinates, Windows-1252, pinned by SHA256 | Dataset CC0; paper CC BY 4.0 | The Unciv drought's rogation: its Civilopedia line, the play page and the README count the 2,824 records at 79 places that fall in Spain (DECISIONS A228, A229, E528, E529, F214) |
+| `miteco_calidad_zonal` | MITECO, Subdirección General de Energía Eléctrica, GECOS public data (the CEL application the Ministry's page links moved there): one page a year of `ConsultaIndicesAgregados` by province (TIEPI and NIEPI by zone and cause, 2003-2021) and Spain's two files of `DescargaDatosIndices` | Public-sector information offered for free download under the reuse initiative, citing the source (Ley 37/2007, RD 1495/2011 art. 7; MITECO legal notice); MITECO does not endorse the map | Power cuts lens; Energy advisor; Unciv blackout |
 | `mivau_valor_tasado` | Ministerio de Vivienda, appraised value of free-market housing per m² (CSV VDP006_01), latest quarter with all 52 provinces | Public-sector information, citing the source | Home value lens, by province |
 | `simo_aceite` | MAPA, «Informe final de la situación de mercado del sector del aceite de oliva», campaign 2024/25 (Excel, closed 7 May 2026): SIMO, the census of olive oil installations run by MAPA through AICA. Mills (and those that declared), tonnes of oil made and bottlers by province or SIMO group («TODAS», «OTRAS»), Spain's balance. URL and campaign pinned (`CAMPAIGN`) | The file's notice: reuse in part or whole without express authorisation, citing the source | «Del olivo a la botella» lens, Commerce advisor (olive oil section and two voices), the Unciv olive mill's Civilopedia (DECISIONS A156, E425-E428, F161) |
 | `aeat_comercio_exterior_territorial` | AEAT, foreign trade statistics: the twelve monthly territorial files in euros (cents), chapters 01-24, October 2024 to September 2025 (fixed width, header checked; 2024 final, 2025 provisional). Olive oil (NC 1509) and, apart, pomace oil (NC 1510) shipped abroad, EU included, by province of origin: where the goods were obtained, made or processed or, failing that, where they were sold or shipped from (the AEAT's foreign trade methodology note; for the EU, Intrastat, BOE-A-2022-1361, 4.1.2.3). DataComex is not used: its province data needs a login | AEAT reuse conditions: any purpose, citing the source and its last update, without changing its meaning | «Del olivo a la botella» lens and the Commerce advisor (F161) |
@@ -1036,6 +1037,29 @@ Parecidos or Unciv (DECISIONS A252, A253, E552-E555, F226, F227). A new year com
     UV_FROZEN=1 uv run python -m pipeline fetch ine_matrimonios --country es --force
     UV_FROZEN=1 uv run python -m pipeline process ine_matrimonios --country es
     UV_FROZEN=1 uv run python -m pipeline build --country es
+
+## Power cuts
+
+The «Cortes de luz» / "Power cuts" lens (Energy, after the installed renewables; `#lens=cortes&cortes=RD.2021`) paints
+each province's TIEPI in minutes a year (hours × 60): the time its installed medium-voltage power went without
+electricity in cuts of more than three minutes, planned or not, with every distributor pooled (Orden ECO/797/2002). By
+default it shows the mean of the series' last five years, 2017-2021; the panel picks a zone (urban, semi-urban, rural
+clustered, rural scattered, RD 1955/2000 art. 99.4) and a year from 2003. A zone is a column of the province's figures,
+not a place on the map. A zone's colour scale ends at the hours of unplanned cuts that RD 1955/2000 art. 106.3 allows
+each distributor there, in minutes (urban 90 to rural scattered 540); all zones together have no legal reference and
+end at 270 minutes, a convention of this map. With a zone picked, the panel gives that zone's limit, says
+the pooled figure cannot tell whether any distributor broke it, and counts the provinces whose unplanned cuts pass it.
+The same file feeds the Energy advisor and the Unciv blackout, whose chance counts only the distributors' own faults
+(DECISIONS A284, A285, E584-E586, F242). `check` holds each community's pool of its provinces to GECOS's own
+community figures.
+
+The public series ends in 2021. When GECOS lists a newer year, `check --country es` says so; then
+
+    UV_FROZEN=1 uv run python -m pipeline fetch miteco_calidad_zonal --country es --force
+    UV_FROZEN=1 uv run python -m pipeline process miteco_calidad_zonal --country es
+    UV_FROZEN=1 uv run python -m pipeline build --country es
+
+and the mean moves to the new last five years.
 
 ## Publishing
 

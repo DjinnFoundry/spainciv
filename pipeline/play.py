@@ -5,7 +5,8 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   the hidden stockpiles of its event chains), jsons/Nations.json (the autonomous communities and cities),
   jsons/Events.json and jsons/GlobalUniques.json (the events of EVENT_FEATURES: the fire season and its aftermath,
   pipeline/build/spain_unciv_fire.py, the fiestas ladder, pipeline/build/spain_unciv_fiestas.py, the drought,
-  pipeline/build/spain_unciv_drought.py, and the rules of the royal drove roads, pipeline/build/spain_unciv_canadas.py),
+  pipeline/build/spain_unciv_drought.py, the rules of the royal drove roads, pipeline/build/spain_unciv_canadas.py, and
+  the blackout, pipeline/build/spain_unciv_cortes.py),
   jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py, the grain silo,
   pipeline/build/spain_unciv_silos.py, the olive mill, pipeline/build/spain_unciv_almazara.py, and the nursery school,
   pipeline/build/spain_unciv_escuela_infantil.py),
@@ -43,6 +44,7 @@ from typing import Callable
 from .build import spain_unciv, unciv, game_copy, unciv_events
 from .build import spain_unciv_canadas as canadas
 from .build import spain_unciv_drought as drought
+from .build import spain_unciv_cortes as cortes
 from .build import spain_unciv_fiestas as fiestas
 from .build import spain_unciv_fire as fire
 from .build import spain_unciv_silos as silos
@@ -84,7 +86,7 @@ TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translat
 UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Unciv's name for its translation file
 # The modules that add events to the mod (pipeline/build/unciv_events.py says what each offers); a new feature with
 # events joins this tuple.
-EVENT_FEATURES = (fire, fiestas, drought, canadas, raids)
+EVENT_FEATURES = (fire, fiestas, drought, cortes, canadas, raids)
 
 LICENSE = """The map in maps/, the nations in jsons/ and the images in Images/ are published under the Creative Commons
 Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Credit: spainciv
@@ -102,7 +104,9 @@ General del Agua, reused citing their source (Ley 37/2007); the rogation's recor
 Pro pluvia Rogation database (Domínguez-Castro et al., Scientific Data 8, 186, 2021; dataset CC0). The roads on the
 royal drove roads follow MITECO, Banco de Datos de la Naturaleza, Red General de Vías Pecuarias (2024), with the
 itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley 37/2007). The coastal
-watchtowers and the corsair raids come from Wikidata (CC0).
+watchtowers and the corsair raids come from Wikidata (CC0). The blackout's chances come from the continuity of
+supply indices (TIEPI) of the Ministerio para la Transición Ecológica y el Reto Demográfico (GECOS), reused citing
+their source (Ley 37/2007).
 """
 
 
@@ -799,7 +803,8 @@ CHOICE_LABELS = {"fire_pay": ("fire_season", "pay"), "fire_burn": ("fire_season"
                  "drought_dam": ("drought", "dam"), "drought_plant": ("drought", "plant"), "drought_wait": ("drought", "wait"),
                  "drought_rogation": ("drought", "rogation"),
                  "raids_warned": ("coast_raids", "warned"), "raids_pay": ("coast_raids", "pay"),
-                 "raids_keep": ("coast_raids", "keep")}
+                 "raids_keep": ("coast_raids", "keep"),
+                 "cortes_schedule": ("cortes", "schedule"), "cortes_wait": ("cortes", "wait")}
 
 
 def choice_labels(summary: dict, lang: str) -> dict[str, str]:
@@ -836,6 +841,20 @@ def canadas_fields(summary: dict, lang: str) -> dict:
     c = summary["canadas"]
     return {"canadas_tiles": num(c["tiles"], None, lang), "canadas_min_km": num(c["min_km"], None, lang),
             "canadas_pct": num(c["land_pct"], None, lang)}
+
+
+def cortes_fields(summary: dict, lang: str) -> dict:
+    """The blackout's numbers for the page and the README in `lang` (spain_unciv_cortes), and its table by community
+    as rows of cells (`cortes_rows`), the most hours first: TIEPI of the grid's own faults in hours, against Spain's,
+    chance a turn."""
+    c = summary["cortes"]
+    rows = [[x["name"], num(x["own_h"], 2, lang), num(x["ratio"], 2, lang), f"{x['chance']}"]
+            for x in sorted(c["communities"], key=lambda x: (-x["own_h"], x["name"]))]
+    return {"cortes_turns": cortes.COUNTDOWN, "cortes_penalty": -cortes.PENALTY_PCT,
+            "cortes_penalty_turns": cortes.PENALTY_TURNS, "cortes_cost": cortes.COSTS[0][2],
+            "cortes_base": cortes.BASE_PCT, "cortes_low": cortes.MIN_PCT, "cortes_high": cortes.MAX_PCT,
+            "cortes_from": c["mean"]["from"], "cortes_to": c["mean"]["to"], "cortes_spain": num(c["spain_h"], 2, lang),
+            "cortes_rows": rows}
 
 
 def wonder_fields(summary: dict, lang: str) -> dict:
@@ -934,10 +953,11 @@ def readme(country: Country, summary: dict) -> str:
 
     def fires(lang: str) -> dict:
         f = (fire_fields(summary, lang) | aftermath_fields(summary, lang) | fiesta_fields(summary, lang)
-             | drought_fields(summary, lang) | canadas_fields(summary, lang) | raids_fields(summary, lang)
-             | choice_labels(summary, lang))
+             | drought_fields(summary, lang) | canadas_fields(summary, lang) | cortes_fields(summary, lang)
+             | raids_fields(summary, lang) | choice_labels(summary, lang))
         del f["fire_examples"], f["drought_ai_rows"]  # the page's tables only
-        for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs", "drought_rows", "rogation_rows"):
+        for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs", "drought_rows", "rogation_rows",
+                      "cortes_rows"):
             f[table] = markdown_rows(f[table])
         return {f"{k}_{lang}": v for k, v in f.items()}
 
@@ -999,11 +1019,11 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
     }
     fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
              | silo_fields(s, lang) | nursery_fields(s, lang) | replant_fields(s, lang) | drought_fields(s, lang)
-             | canadas_fields(s, lang) | raids_fields(s, lang) | choice_labels(s, lang))
+             | canadas_fields(s, lang) | cortes_fields(s, lang) | raids_fields(s, lang) | choice_labels(s, lang))
     text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6)),  # the counts' sources; all but the cost
                     "rogation_rows": (0, 1)}
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))
               for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows",
-                        "drought_rows", "rogation_rows", "drought_ai_rows")}
+                        "drought_rows", "rogation_rows", "drought_ai_rows", "cortes_rows")}
     fields |= {k: escape(str(v)) for k, v in fires.items()} | tables | {"fiesta_shot": FIESTA_SHOT[lang][0]}
     return fill(f"jugar.{lang}.html", **fields).replace(" %", NBSP_PCT)  # a phone would wrap «35,9» / «% de sus años»

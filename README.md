@@ -117,6 +117,12 @@ lists the public data behind the map.
   both kinds together, patents only or utility models only. The year under way is for Spain only, against the same
   months of the year before. The knowledge advisor gives each community's figure
   ([#lens=patentes](https://spainciv.djinnfoundry.com/#lens=patentes)).
+- **Power cuts**: the minutes a year each province's installed medium-voltage power went without electricity (TIEPI,
+  from MITECO's GECOS), by default the 2017-2021 mean, by zone (urban to rural scattered) and year from 2003 to 2021,
+  with the share of each cause. The legal limit is per distributor, and the open data pool them by province, so the
+  map never says who broke it. The energy advisor adds that rural scattered zones go without power more than four
+  times as long as urban ones, and in the Unciv mod an unserviced grid ends in a blackout, more often in the
+  communities whose distributors have more faults of their own ([#lens=cortes](https://spainciv.djinnfoundry.com/#lens=cortes&cortes=RD)).
 - **Where would you move?**: weigh 15 criteria (climate, rent, income, unemployment, hospital, train to Madrid, age,
   education, size, fiestas, beaches, commerce) and the 86 large urban areas are ordered by the mean of their percentiles,
   each with its real values; a score is the map's convention, not advice

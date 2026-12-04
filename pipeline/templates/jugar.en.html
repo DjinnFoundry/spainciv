@@ -536,10 +536,39 @@ summary { cursor: pointer; color: var(--gold); }
       game starts, and each would take the place of a farm.</li>
   </ul>
 
+  <h2>Blackout</h2>
+  <p>Major civilizations only, once they discover Electricity. On any turn the warning <b>The grid needs servicing</b>
+  can come:</p>
+  <ul>
+    <li><b>$btn_cortes_schedule</b>: you pay $cortes_cost gold, the same as the fire crews in the Industrial era. No
+      blackout this time.</li>
+    <li><b>$btn_cortes_wait</b>: free. The blackout comes $cortes_turns turns later: −$cortes_penalty% production in all
+      your cities for $cortes_penalty_turns turns.</li>
+  </ul>
+  <p>What is data: the Ministry for the Ecological Transition publishes in GECOS the time without power of every
+  province (TIEPI: hours a year of the installed medium-voltage power, every distributor pooled) and the cause of each
+  cut. The game counts only faults in the grid itself, what servicing can prevent, and leaves out force majeure, third
+  parties and transmission and generation failures. Each community's figure is the $cortes_from to $cortes_to mean of
+  its provinces, each counted by its installed power; Spain's is $cortes_spain hours a year.</p>
+  <div class="scroll"><table>
+    <caption>Faults in the grid itself in each community, $cortes_from to $cortes_to mean, and its chance of a warning each turn.</caption>
+    <tr><th>Community</th><th class=n>Hours a year</th><th class=n>Against Spain</th><th class=n>Warning a turn (%)</th></tr>
+    $cortes_rows
+  </table></div>
+  <p>What is the game's:</p>
+  <ul>
+    <li>Convention: the chance of a warning is $cortes_base% times the community's time against Spain's, rounded and
+      between $cortes_low% and $cortes_high%; every other civilization takes $cortes_base%. A turn is not a year: how
+      many blackouts a game has is the game's, not the data's.</li>
+    <li>Convention: the blackout comes $cortes_turns turns after the warning, the penalty and the price. While a
+      blackout is announced or under way no other warning comes. When it can pay, the AI pays $fire_ai times in
+      $fire_ai_of.</li>
+  </ul>
+
   <h2>Credits</h2>
   <p>Map: <a href="$url/">$product</a>, with data from IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, IGME, INE and the Spanish Ministry of Agriculture; Statutes of Autonomy from the BOE; the fires from
-  EFFIS (Copernicus); the planting, the drove roads and the drought scenarios from the Ministry for the Ecological Transition; the fiestas from the Secretaría de
+  EFFIS (Copernicus); the planting, the drove roads, the drought scenarios and the power cuts from the Ministry for the Ecological Transition; the fiestas from the Secretaría de
   Estado de Turismo and the autonomous communities; the rogations from INPRO (Domínguez-Castro and others, 2021, CC0); the coastal watchtowers and the raids from Wikidata (CC0). The mod is published under the CC BY 4.0 licence.
   Unciv is by Yair Morgenstern and its contributors (MPL 2.0).</p>
 </main>

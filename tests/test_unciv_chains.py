@@ -414,7 +414,7 @@ class EventGraphTest(unittest.TestCase):
         self.assertEqual(triggered, set(self.events))  # and every event has a way in
 
     def test_every_state_is_a_declared_hidden_stockpile(self):
-        self.assertEqual(len(self.stockpiles), 11)  # the fire's 3, the fiestas' 3, the drought's 5
+        self.assertEqual(len(self.stockpiles), 13)  # the fire's 3, the fiestas' 3, the drought's 5, the blackout's 2
         used = set()
         for line in self.globals + self.choice_lines:
             if m := SET.match(line):
@@ -431,7 +431,7 @@ class EventGraphTest(unittest.TestCase):
 
     def test_due_events_always_offer_a_choice_and_every_choice_clears_the_due(self):
         due = [line for line in self.globals if "is more than [0]>" in line and "[turns] is more than [[" in line]
-        self.assertEqual(len(due), 4)  # the aftermath, the forest, the ruling and the drought
+        self.assertEqual(len(due), 5)  # the aftermath, the forest, the ruling, the drought and the blackout
         for line in due:
             self.assertIn("<for [Major] Civilizations>", line)
             self.assertTrue(line.endswith("<hidden from users>"))

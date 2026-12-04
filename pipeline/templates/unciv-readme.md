@@ -189,6 +189,20 @@ esas comunidades; y $raids_sacks_es saqueos de corsarios de $raids_first_year_es
 que solo da las palabras del aviso. Convención: $raids_per_turn_es desembarcos por turno en toda la costa
 mediterránea, repartidos entre sus $raids_m_es casillas de costa, en $raids_bands_es tramos de un 1 %; el rescate, la
 comida, la población, la tecnología y la cultura de la torre. El mapa no pone torres en las casillas.
+### Apagón
+
+Desde la Electricidad, una civilización mayor puede recibir el aviso de que la red pide revisión: programar el corte
+($cortes_cost_es de oro, el precio de las brigadas en la Era Industrial) o dejarlo para más adelante (el apagón llega
+$cortes_turns_es turnos después, −$cortes_penalty_es % de producción durante $cortes_penalty_turns_es turnos). Dato: el
+TIEPI de las averías propias de la red del Ministerio para la Transición Ecológica (GECOS), sin fuerza mayor, terceros
+ni fallos de transporte y generación, media de $cortes_from_es a
+$cortes_to_es de las provincias de cada comunidad, cada una según su potencia instalada; España, $cortes_spain_es horas al
+año. Convención: la probabilidad de aviso es $cortes_base_es % por el tiempo de la comunidad frente al de España, entre
+$cortes_low_es % y $cortes_high_es %; las demás civilizaciones, $cortes_base_es %; un apagón a la vez.
+
+| Comunidad | Horas al año | Frente a España | Aviso por turno (%) |
+|---|---|---|---|
+$cortes_rows_es
 
 ### Cañadas reales
 
@@ -381,6 +395,20 @@ from $raids_first_year_en to $raids_last_year_en, a sample that only gives the w
 $raids_per_turn_en landings a turn over the whole Mediterranean shore, shared among its $raids_m_en coastal tiles, in
 $raids_bands_en bands of 1%; the ransom, the food, the population, the tower's technology and culture. The map puts no
 towers on its tiles.
+### Blackout
+
+From Electricity on, a major civilization can get the warning that the grid needs servicing: schedule the outage
+($cortes_cost_en gold, the fire crews' price in the Industrial era) or leave it for later (the blackout comes
+$cortes_turns_en turns later, −$cortes_penalty_en% production for $cortes_penalty_turns_en turns). Data: the TIEPI of
+faults in the grid itself of the Ministry for the Ecological Transition (GECOS), without force majeure, third parties or
+transmission and generation failures, $cortes_from_en to $cortes_to_en mean of each
+community's provinces, each counted by its installed power; Spain, $cortes_spain_en hours a year. Convention: the chance
+of a warning is $cortes_base_en% times the community's time against Spain's, between $cortes_low_en% and
+$cortes_high_en%; every other civilization, $cortes_base_en%; one blackout at a time.
+
+| Community | Hours a year | Against Spain | Warning a turn (%) |
+|---|---|---|---|
+$cortes_rows_en
 
 ### Royal drove roads
 

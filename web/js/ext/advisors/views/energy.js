@@ -8,6 +8,7 @@ import { frameBox, focusPoint } from "../core/frame.js";
 import { glyph } from "../../../ui/icon.js";
 import { lang, t, usOr } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
+import { mountOutages } from "./energyOutages.js";
 
 const GROUPS = [
   { id: "thermal", types: ["nuclear", "coal_plant", "gas_plant", "oil_plant", "geothermal"] },
@@ -227,6 +228,7 @@ export function mount(ctx) {
 
   // --- wind, sun and installed renewables by province (Spain's energy lenses) ------------------------------------
   const renew = renewSection(el, { app, states, link, region }) || [];
+  mountOutages(ctx); // Spain's power cuts by province, where cortes.json exists
 
   // --- explainer ------------------------------------------------------------------------------------------------
   const eBody = section(el, { title: t("adv.energy.explain.title"), note: t("adv.energy.explain.note") });

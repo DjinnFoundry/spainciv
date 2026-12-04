@@ -66,6 +66,7 @@ from . import spain_unciv_fire as fire
 from . import spain_unciv_silos as silos
 from . import spain_unciv_escuela_infantil as nursery
 from . import spain_unciv_drought as drought
+from . import spain_unciv_cortes as cortes
 from . import spain_unciv_wonders as wonders
 from . import spain_unciv_caza as caza
 from .spain_cazador import province_km2
@@ -85,7 +86,8 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
-            "escasez.json", "inpro_rogativas", "_torres", spain_nombres.BABIES, *nursery.SOURCES, "patentes.json"]
+            "escasez.json", "inpro_rogativas", "_torres", spain_nombres.BABIES, *nursery.SOURCES, "patentes.json",
+            "cortes.json"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -701,6 +703,7 @@ def build() -> None:
         "fire_aftermath": fire.aftermath(load_interim("effis_incendios"), load_interim("miteco_repoblaciones")),
         "drought": drought.season(load_web("escasez.json"), tiles,
                                   drought.rogations(load_interim("inpro_rogativas"), list(munis.values()), proj)),
+        "cortes": cortes.season(load_web("cortes.json"), nation_list),
         "fiesta_chain": fiestas.chain(load_interim("fiestas_interes_turistico"), load_interim("fiestas_autonomicas"),
                                       load_interim("siane")),
         "canadas": drove_roads,
