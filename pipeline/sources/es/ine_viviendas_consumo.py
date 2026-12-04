@@ -1,5 +1,5 @@
 """Dwellings by how much they are used, from their electricity consumption (INE, Population and Housing Census 2021),
-for the lenses «Casas vacías» and «Casas de pocas semanas» (pipeline/build/spain_casas.py; DECISIONS F294, E692-E694).
+for the lenses «Casas vacías» and «Casas de poco uso» (pipeline/build/spain_casas.py; DECISIONS F294, E692-E694).
 
 One predefined census table, tpx 59531 «Viviendas según su intensidad de uso», data updated on the date its page
 states («Se han actualizado los datos de la tabla el 22/11/2024»). Each dwelling counted on 1 January 2021 is classed
@@ -38,7 +38,18 @@ CSV_FILE = f"{TABLE}.csv"
 PAGE_FILE = f"{TABLE}.htm"
 REFERENCE = "2021-01-01"
 CONSUMPTION_YEAR = 2020
-REST = "999"  # the municipality code PP999 is the province's municipalities of 1,000 inhabitants or fewer
+# The municipality code PP999 is the province's smaller municipalities together. INE lists those «de más de 1.000
+# habitantes» and pools the rest; where exactly 1,000 falls it does not say.
+REST = "999"
+# The study that calls the Lugo and Ourense rates «anómalas» and questions counting a dwelling on a communal contract
+# as empty (its point 4); cited by the «Casas vacías» lens and the source's description (DECISIONS E693).
+OBSERVATORIO = {
+    "publisher": "Observatorio Vasco de la Vivienda",
+    "title": "La vivienda vacía en España: el reciente estudio del INE y su comparativa con otras referencias "
+             "estadísticas",
+    "url": "https://observatoriovivienda.euskadi.eus/contenidos/documentacion/ovv_vv_estado_23/es_def/adjuntos/"
+           "INE_vivienda_vacia.pdf",
+}
 SPAIN = "Total Nacional"
 
 # INE's measures: the counts (key → label) and the median.
@@ -189,8 +200,9 @@ class IneViviendasConsumo(Source):
         "declarations): empty (no electricity contract, or less than an average home of its municipality would use in "
         "15 days), very low use (up to 250 kWh), sporadic use (251 to 750 kWh, in two halves) and eleven bands above "
         "750 kWh, with the median yearly consumption. For Spain, the communities, the provinces, the municipalities of "
-        "more than 1,000 inhabitants and, per province, the smaller municipalities together.",
-        used_for=["«Casas vacías» lens", "«Casas de pocas semanas» lens", "Expeditions"],
+        "more than 1,000 inhabitants and, per province, the smaller municipalities together. The lens also cites "
+        f"{OBSERVATORIO['publisher']}, «{OBSERVATORIO['title']}» (2023), {OBSERVATORIO['url']}.",
+        used_for=["«Casas vacías» lens", "«Casas de poco uso» lens", "Expeditions"],
     )
 
     def fetch(self, force=False):

@@ -88,6 +88,16 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(S.level([nat, "17 Rioja, La", "26 Rioja, La", "26999 Resto de Rioja,", "x", "1"]),
                          ("rest", "26999"))
 
+    def test_a_row_without_a_code_raises(self):
+        nat = S.SPAIN
+        for row in ([nat, "17 Rioja, La", "26 Rioja, La", "Logroño", "x", "1"],  # municipality with no code
+                    [nat, "17 Rioja, La", "26 Rioja, La", "2608 Logroño", "x", "1"],  # four digits
+                    [nat, "17 Rioja, La", "Rioja, La", "", "x", "1"],  # province with no code
+                    [nat, "Rioja, La", "", "", "x", "1"],  # community with no code
+                    ["Total", "", "", "", "x", "1"]):  # no geography at all
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                S.level(row)
+
     def test_a_missing_cell_raises(self):
         data = rows([S.SPAIN], counts())
         data[1][5] = ".."
@@ -137,6 +147,16 @@ class CheckTest(unittest.TestCase):
 
     def test_a_missing_province_raises(self):
         self.broken(lambda d: d["province"].pop("42"))
+
+    def test_communities_not_spain_raises(self):
+        def edit(d):  # one community moves a dwelling from empty to very low use and adds one: it adds up, Spain doesn't
+            c = d["community"]["07"]
+            c["bajo"] += 1
+            c["total"] += 1
+        self.broken(edit)
+
+    def test_a_missing_community_raises(self):
+        self.broken(lambda d: d["community"].pop("07"))
 
 
 class UpdatedTest(unittest.TestCase):

@@ -22,6 +22,7 @@ from ..sources.es.especies import ART12_PAGE
 from ..sources.es import imserso_termalismo as IMSERSO
 from ..sources.es.sisle import EARLIER as SISLE_EARLIER
 from ..sources.es.mapa_panel_hogares import METHOD as PANEL_METHOD
+from ..sources.es.ine_viviendas_consumo import OBSERVATORIO as VIVIENDA_VACIA
 from ..sources.es.pmp_eell import ORDINAL as PMP_ORDINAL, QUARTER as PMP_QUARTER, YEAR as PMP_YEAR
 
 # Spain's site is in Spanish and English (core/lang.py): every text here is a Text, the English written for Spain.
@@ -1771,8 +1772,9 @@ SOURCES = {
         "media de su municipio ocupada 15 días), de muy bajo consumo (hasta 250 kWh), de uso esporádico (de 251 a 750 "
         "kWh, en dos mitades) y once tramos por encima de 750 kWh, con la mediana del consumo anual. Para España, las "
         "comunidades, las provincias, los municipios de más de 1.000 habitantes y, por provincia, los más pequeños "
-        "juntos.",
-        "used_for": ["Lente «Casas vacías»", "Lente «Casas de pocas semanas»", "Expediciones"],
+        f"juntos. La lente cita también a {VIVIENDA_VACIA['publisher']}, «{VIVIENDA_VACIA['title']}» (2023), "
+        f"{VIVIENDA_VACIA['url']}.",
+        "used_for": ["Lente «Casas vacías»", "Lente «Casas de poco uso»", "Expediciones"],
     },
     "oepm_invenciones": {
         "title": "Solicitudes nacionales de patentes y de modelos de utilidad por provincia y mes (OEPM)",
