@@ -604,7 +604,8 @@ SOURCES = {
         "description": "Residentes de cada municipio a 1 de enero de cada año desde 1996, de la revisión anual del Padrón "
         "municipal. Las provincias y España son la suma de sus municipios.",
         "used_for": ["Población", "Tamaño de las ciudades", "Crecimiento de la población", "Lente de densidad",
-                     "Novedades", "Panel «¿Dónde te mudarías?»", "Juego «Tres ciudades»"],
+                     "Novedades", "Panel «¿Dónde te mudarías?»", "Juego «Tres ciudades»",
+                     "Lente «Radón en casa»: vecinos de la zona II del CTE"],
     },
     "ine_proyecciones": {
         "title": "Proyecciones de Población 2026-2076: provincias 2026-2041 y España 2026-2076, tablas 36725, 36752, "
@@ -1978,12 +1979,18 @@ SOURCES = {
     },
     "csn_radon": {
         "title": "«Mapa del potencial de radón de España» (geodatabase de ArcGIS)",
-        "license": "Aviso legal del CSN: los datos publicados pueden reproducirse íntegros y citando la fuente (Ley "
-        "37/2007, RD 1495/2011); cita que pide el CSN: «Mapa del Potencial de Radón de España CSN, 2017»",
+        "license": "Sin licencia abierta. El aviso legal del CSN prohíbe el uso sin su autorización expresa, salvo que "
+        "«los contenidos que sean considerados como datos abiertos en la Sede Electrónica y publicados según lo "
+        "previsto en el RD 1495/2011 [...] podrán ser objeto de reproducción siempre que los contenidos permanezcan "
+        "íntegros y sea citada la fuente de los mismos»; este mapa no tiene registro de datos abiertos. Se usa con las "
+        "condiciones generales de la Ley 37/2007, art. 8 (sin desnaturalizar su sentido, citando la fuente y la fecha "
+        "de la última actualización: versión 1.1 del fichero, 20-01-2023), según nuestra lectura, que el CSN aún no ha "
+        "confirmado; cita que pide el CSN: «Mapa del Potencial de Radón de España CSN, 2017»",
         "description": "Las cinco clases de potencial de radón del mapa del CSN de 2017: menos de 100, 101-200, "
         "201-300, 301-400 y más de 400 Bq/m³, el nivel de radón que supera uno de cada diez edificios en planta baja "
         "o primera. El CSN lo hizo con medidas en viviendas, el mapa MARNA de radiación gamma natural y el mapa "
-        "litoestratigráfico. Es una estimación por zonas: el CSN dice que nunca sustituye a medir una casa. Cita, "
+        "litoestratigráfico. Es una estimación por zonas: en sus preguntas frecuentes, el CSN dice que no sustituye a "
+        "medir una casa. Cita, "
         "como pide el CSN: «Mapa del Potencial de Radón de España CSN, 2017».",
         "used_for": ["Lente «Radón en casa»"],
     },
@@ -1994,8 +2001,8 @@ SOURCES = {
         "condiciones de reutilización del BOE (https://www.boe.es/informacion/aviso_legal/index.php#reutilizacion): "
         "reutilización citando «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» con un enlace a "
         "https://www.boe.es, sin dar a entender que la obra es oficial",
-        "description": "Los municipios donde el código técnico pide a los edificios nuevos protección frente al radón, "
-        "en zona I y zona II, como los lista el apéndice del DB HS 6 a partir de las medidas del CSN. La zona II es "
+        "description": "Los municipios donde el código técnico pide protección frente al radón en los edificios nuevos "
+        "y en algunas obras en edificios existentes, en zona I y zona II, como los lista el apéndice del DB HS 6 a partir de las medidas del CSN. La zona II es "
         "lo que la Instrucción IS-47 del CSN (2025) llama términos municipales de actuación prioritaria. Casados con "
         "los municipios de SIANE por nombre dentro de cada provincia.",
         "used_for": ["Lente «Radón en casa»: la zona del CTE de cada municipio en el tooltip"],

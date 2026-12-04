@@ -75,6 +75,7 @@ class MatchTest(unittest.TestCase):
         self.assertEqual(doc["rows"], 13)
         self.assertEqual([(x["name"], x["province"]) for x in doc["left_out"]], [("Los Baldios", "28")])
         self.assertEqual(doc["law"], "RD 732/2019 (BOE-A-2019-18528)")
+        self.assertEqual(doc["vintage"], "RD 732/2019 (BOE 27-12-2019)")  # the legend's date of the list, not another's
 
     def test_aliases_resolve(self):
         for (province, name), code in R.ALIASES.items():

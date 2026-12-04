@@ -42,6 +42,7 @@ PAGE = f"https://www.boe.es/buscar/act.php?id={LAW_ID}"
 XML = f"{LAW_ID}.xml"
 XML_SHA256 = "99eb5163ccb130aa75c64856770b920aef47e84ea5621d37613db9e6520aef3e"
 LAW = f"RD 732/2019 ({LAW_ID})"
+VINTAGE = "RD 732/2019 (BOE 27-12-2019)"  # the decree's publication; the BOE lists no later change of the appendix
 PRIORITY = "IS-47 (BOE-A-2025-8734)"
 CITATION_ES = "Basado en datos de la Agencia Estatal Boletín Oficial del Estado"
 APPENDIX = "APÉNDICE B"
@@ -203,7 +204,8 @@ def match(entries: list[tuple[str, str, int]], municipalities: list[dict]) -> tu
 def parse(xml: str, municipalities: list[dict]) -> dict:
     entries = listed(table_rows(xml))
     zones, left_out = match(entries, municipalities)
-    return {"law": LAW, "priority": PRIORITY, "zones": zones, "left_out": left_out, "rows": len(entries)}
+    return {"vintage": VINTAGE, "law": LAW, "priority": PRIORITY, "zones": zones, "left_out": left_out,
+            "rows": len(entries)}
 
 
 class CteRadon(Source):
@@ -216,8 +218,8 @@ class CteRadon(Source):
         license=f"Legal text, not subject to copyright («Ley de Propiedad Intelectual», art. 13); BOE reuse terms "
         f"(https://www.boe.es/informacion/aviso_legal/index.php#reutilizacion): reuse with the citation "
         f"«{CITATION_ES}» and a link to https://www.boe.es, without suggesting the work is official",
-        description="The municipalities where the building code asks new buildings for protection against radon, in "
-        "zone I and zone II, as the appendix of DB HS 6 lists them from the CSN's measurements. Zone II is what the "
+        description="The municipalities where the building code asks for protection against radon in new buildings "
+        "and in some works on existing ones, in zone I and zone II, as the appendix of DB HS 6 lists them from the CSN's measurements. Zone II is what the "
         "CSN's Instrucción IS-47 (2025) calls the municipalities of priority action. Matched to SIANE's municipalities "
         "by name within each province.",
         used_for=["«Radón en casa» lens: the CTE zone of each municipality in the tooltip"],
