@@ -853,6 +853,18 @@ class EndVoiceTest(unittest.TestCase):
         const gmPanel = () => String(h.dock.querySelector('#gm-panel').innerHTML);
     """
 
+    def test_the_turn_line_separates_the_year_from_the_cities_left(self):
+        # «Turno 1 de 10 · 2016 te quedan 3 ciudades» read as one clause; the year and what is left are two.
+        for lang, left in (("es", "te quedan 3 ciudades por fundar"), ("en", "3")):
+            html = G.run(self.DOCK + """
+                h.hashes.juego.set('partida');
+                let html = '';
+                for (let k = 0; k < 200 && !(html = gmPanel()).includes('pt-turn'); k++) await tick();
+                out(html.match(/<div class="pt-turn"><p>(.*?)<\\/p>/s)?.[1].replace(/\\s+/g, ' ') ?? html.slice(0, 300));
+            """, lang)
+            self.assertRegex(html, r"</b> · \d{4} · <span class=\"muted\">", lang)
+            self.assertIn(left, html, lang)
+
     def test_the_founding_comments_label_the_trait(self):
         for lang in ("es", "en"):
             got = G.run(self.DOCK + """

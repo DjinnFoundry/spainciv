@@ -1049,6 +1049,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **La línea del turno de «Tres ciudades».** Decía «Turno 1 de 10 · 2016 te quedan 3 ciudades por fundar», el año
+  pegado a la frase; ahora lleva su separador: «Turno 1 de 10 · 2016 · te quedan 3 ciudades por fundar».
 - **Botones de opción en dorado.** «Del día» y «Libre» de «Tres ciudades» y la casilla del rayado del clima salían
   con el azul del navegador; ahora llevan el dorado de los demás controles.
 - **Botones pequeños en el móvil.** El ✕ de los paneles (26 px), los botones de la leyenda (20 px) y los de la
