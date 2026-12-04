@@ -124,6 +124,23 @@ class RenderTest(unittest.TestCase):
         # The credits come before the lens dock: the CSS lifts the dock with `.map-credits ~ #lens-area`.
         self.assertLess(html.index('id="map-credits"'), html.index('id="lens-area"'))
 
+    def test_spain_preloads_the_data_of_the_first_paint(self):
+        """One preload per FIRST_DATA file, in cors mode like fetch() (crossorigin), before the stylesheet; no language
+        overlay (DECISIONS A305)."""
+        es = countries.COUNTRIES["es"]
+        html = site.render_index(TEMPLATE, es)
+        have = {p.stem for p in es.web_data_dir.glob("*.json")}
+        self.assertTrue(set(site.FIRST_DATA) <= have)
+        self.assertEqual(re.findall(r'<link rel="preload"[^>]*>', html),
+                         [f'<link rel="preload" href="data/{name}.json" as="fetch" crossorigin>' for name in site.FIRST_DATA])
+        self.assertLess(html.rindex('rel="preload"'), html.index('<link rel="stylesheet"'))
+        self.assertLess(html.index('id="country-page"'), html.index('rel="preload"'))
+
+    def test_first_data_is_what_main_loads_before_the_first_paint(self):
+        main = (WEB / "js" / "main.js").read_text(encoding="utf-8")
+        first = re.search(r"= await Promise\.all\(\[(.*?)\]\);", main, re.S).group(1)
+        self.assertEqual(tuple(re.findall(r'loadJSON\("([a-z_]+)"', first)), site.FIRST_DATA)
+
     def test_spain_says_who_makes_the_map(self):
         """One sentence in the help dialog's credits, in both languages (DECISIONS A184); not on the map's credit line."""
         es = countries.COUNTRIES["es"]

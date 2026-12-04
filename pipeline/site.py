@@ -19,7 +19,9 @@ web/index.html is written for the United States and is published as is for it. A
   `share_source: true` when the share image prints the lens's source (web/js/app/share.js), `author` when the
   help dialog's credits say who makes the map (web/js/app/help.js), in each language, and `explore`, the
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
-- the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map.
+- the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map;
+- a `<link rel="preload" as="fetch" crossorigin>` for each data file the first map paint waits for (FIRST_DATA) that
+  the country has, so they download while the scripts do instead of after them (DECISIONS A305).
 
 generated_files() lists what is written from code rather than copied from web/, for `serve` and `package` alike.
 
@@ -41,6 +43,10 @@ from .core.paths import WEB
 from .countries import Country, active
 
 USACIV_URL = "https://karpathy.ai/usaciv/"
+
+# The data files main.js loads before the first map paint, in the order of its first Promise.all (tests/test_site.py
+# keeps the two the same).
+FIRST_DATA = ("world", "cities", "nation", "lenses", "sources", "resources", "states")
 
 
 def _attr(value: str) -> str:
@@ -137,9 +143,14 @@ def render_index(html: str, country: Country | None = None) -> str:
         ("twitter:image:alt", page.image_alt),
     ):
         html = _meta(html, "name", name, value)
-    config = json.dumps(page_config(c), ensure_ascii=False).replace("</", "<\\/")
+    cfg = page_config(c)
+    config = json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")
     script = f'<script type="application/json" id="country-page">{config}</script>'
-    html = _set(html, r'<link rel="stylesheet" href="css/style.css">', lambda m: f"{script}\n  {m.group(0)}")
+    # crossorigin: fetch() asks in cors mode, and a preload only serves a request made in the same mode (else the file
+    # downloads twice). No overlay: the language is chosen in the browser.
+    preloads = "".join(f'<link rel="preload" href="data/{name}.json" as="fetch" crossorigin>\n  '
+                       for name in FIRST_DATA if name in cfg["data"])
+    html = _set(html, r'<link rel="stylesheet" href="css/style.css">', lambda m: f"{script}\n  {preloads}{m.group(0)}")
     return _set(html, r'<canvas id="map"[^>]*></canvas>', lambda m: m.group(0) + "\n  " + credits_html(c))
 
 
