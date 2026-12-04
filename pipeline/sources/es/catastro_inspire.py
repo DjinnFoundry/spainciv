@@ -53,8 +53,8 @@ class CatastroInspire(BuildingsSource):
         title="Buildings of the Dirección General del Catastro (INSPIRE Buildings download service)",
         publisher="Dirección General del Catastro (Ministerio de Hacienda), author and owner of the information",
         homepage=FEED,
-        license="Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del "
-        "Catastro (v1.0, 2016): free use, commercial included, of transformed information, naming the DG del Catastro "
+        license="«Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del "
+        "Catastro» (v1.0, 2016): free use, commercial included, of transformed information, naming the «DG del Catastro» "
         "as author and owner; " + LICENCE,
         description="Every building of the common-regime territory with its footprint polygon, the year of its oldest "
         "construction unit still standing, its use, dwellings and condition, one file per municipality. Only sums by "

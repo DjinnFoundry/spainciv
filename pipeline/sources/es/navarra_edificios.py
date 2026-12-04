@@ -17,7 +17,7 @@ FEED = ("https://filescartografia.navarra.es/2_CARTOGRAFIA_TEMATICA/2_7_CATASTRO
 class NavarraEdificios(BuildingsSource):
     info = SourceInfo(
         id="navarra_edificios",
-        title="Buildings of Navarra (INSPIRE Buildings, Registro de la Riqueza Territorial)",
+        title="Buildings of Navarra (INSPIRE Buildings, «Registro de la Riqueza Territorial»)",
         publisher="Gobierno de Navarra",
         homepage=FEED,
         license="CC BY 4.0, «Información geográfica propiedad del Gobierno de Navarra»",
