@@ -46,6 +46,35 @@ test("how each lens adds up", async () => {
   assert.equal(lensMethod(L.get("forest")), "hex_mean");
   assert.equal(lensMethod(L.get("languages")), "distribution");
   assert.equal(lensMethod(L.get("age")), "resident_mean");
+  assert.equal(lensMethod(L.get("livestock")), "hex_mean");
+  assert.equal(lensMethod(L.get("repoblacion")), "own_level");
+});
+
+// The check on every method: Spain put together from the hexes lands on the figure the website publishes, for every
+// lens that publishes one, or is refused (a figure that does not add up). A new lens whose figure does not add up the
+// way its method says fails here.
+test("Spain summed from the hexes is Spain's published figure, within 10 %", async () => {
+  const L = await sites("es").lenses();
+  const ids = [...L.values()].filter((l) => l.format !== "category" && l.national != null).map((l) => l.id);
+  const r = await bi.getValues({ places: ["España"], datasets: ids });
+  const off = [];
+  for (const id of ids) {
+    const v = r.spain.values[id];
+    if (v.value == null) { assert.equal(v.method, "own_level", id); continue; }
+    const ratio = v.value / L.get(id).national;
+    if (Math.abs(ratio - 1) > 0.1) off.push(`${id} ${v.method} ${v.value} vs ${L.get(id).national}`);
+  }
+  assert.deepEqual(off, []);
+});
+
+test("a figure that does not add up is given at its own level only", async () => {
+  const r = await bi.getValues({ places: ["Zamora", "Castilla y León"], datasets: ["repoblacion"] });
+  assert.ok(r.places[0].values.repoblacion.value > 0);
+  assert.equal(r.places[1].values.repoblacion.value, null);
+  assert.match(r.places[1].values.repoblacion.why_null, /does not add up/);
+  await assert.rejects(bi.queryPlaces({ level: "community", datasets: ["repoblacion"] }), /does not add up/);
+  await assert.rejects(bi.crossDatasets({ datasets: ["fragmentacion", "age"], level: "province" }), /does not add up/);
+  assert.ok((await bi.queryPlaces({ level: "municipality", datasets: ["fragmentacion"], limit: 1 })).rows.length);
 });
 
 test("describe_dataset finds the level the source gives", async () => {

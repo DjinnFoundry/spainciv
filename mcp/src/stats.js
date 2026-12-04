@@ -11,6 +11,18 @@ export function weightedMean(xs, ws) {
 export const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 export const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 
+/** The most common value of `xs` (on a tie, the one that got there first); null for none. */
+export function mode(xs) {
+  const counts = new Map();
+  let best = null, top = 0;
+  for (const x of xs) {
+    const c = (counts.get(x) || 0) + 1;
+    counts.set(x, c);
+    if (c > top) { top = c; best = x; }
+  }
+  return best;
+}
+
 /** The q-quantile (0..1) by linear interpolation between order statistics (type 7, R's default). */
 export function quantile(sorted, q) {
   if (!sorted.length) return null;

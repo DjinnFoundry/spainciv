@@ -12,6 +12,17 @@ import * as S from "./stats.js";
 const SUMS = new Set(["heritage", "museums", "castles", "bullrings", "beaches", "fiestas", "great_people", "wildfires", "renewables_mw"]);
 // Lens values that measure the land, not the people: every hex counts the same (they all have the same area).
 const AREA_BASES = new Set(["hexes", "hexes_land", "hexes_covered", "provinces_area"]);
+// Lenses of the land whose basis is the source's own figure: an area's denominations or dishes, livestock per km², the
+// irrigable share of farmland, the shares of land a plan classifies. Weighted by residents, Spain's livestock came out
+// at 27.5 UGT/km² and urban land at 17.5 % against the published 32.9 and 2.3 %; by land, at 32.8 and 2.2 %.
+const LAND_MEANS = new Set(["food", "dishes", "livestock", "irrigable", "suelo_urbano", "suelo_urbanizable"]);
+// Figures that do not add up over places: a ratio of totals the map does not carry (reforested over burnt hectares:
+// a mean of the provinces' ratios gave Spain 138 against the published 14) or an index of the whole vote (the
+// effective number of parties of a province is not a mean of its hexes'). They are given at their own level only.
+const OWN_LEVEL = new Set(["repoblacion", "fragmentacion"]);
+// Residents now over residents in 1900: a place's figure is Σ residents ÷ Σ (residents ÷ ratio), the residents'
+// harmonic mean, not the plain weighted mean (which leans to the hexes that grew most).
+const RESIDENT_RATIOS = new Set(["poblacion_1900"]);
 
 export const METHODS = Object.freeze({
   value: "the value of the hex itself",
@@ -20,6 +31,8 @@ export const METHODS = Object.freeze({
   land_density: "the place's residents over its land: each hex's land area is its residents over its density (a full hex where nobody lives), as Spain's published figure is worked out",
   hex_mean: "the plain mean of the hexes with a value: every hex has the same area, so it is the mean over the land",
   resident_mean: "the mean of the hexes' values weighted by their residents (INE Padrón 1 January 2025 shared among the hexes as the population lens shares it); hexes without residents do not count",
+  resident_ratio: "the place's residents over its residents then: Σ residents ÷ Σ (residents ÷ the hex's ratio)",
+  own_level: "a figure that does not add up over places (a ratio of totals the map does not carry, or an index of the whole): given at its own level only, as the most common figure of its hexes; above it the value is null and Spain's figure is the published one",
   distribution: "the share of residents and of hexes in each category; the value is the category with the most residents",
   municipal_sum: "the sum over the municipalities of the place (INE Padrón, each municipality whole)",
   municipal_change: "the change of the place's municipalities from the year before, over their residents then (INE Padrón)",
@@ -31,7 +44,9 @@ export function lensMethod(l) {
   if (SUMS.has(l.id)) return "sum";
   if (l.national_basis === "hexes_land") return "land_density";
   if (AREA_BASES.has(l.national_basis)) return "hex_mean";
-  if (l.id === "food" || l.id === "dishes") return "hex_mean"; // an area's denominations or dishes cover many hexes
+  if (LAND_MEANS.has(l.id)) return "hex_mean";
+  if (OWN_LEVEL.has(l.id)) return "own_level";
+  if (RESIDENT_RATIOS.has(l.id)) return "resident_ratio";
   return "resident_mean";
 }
 
@@ -186,6 +201,15 @@ export function createBI(site) {
       return { value: area ? S.sum(ws) / area : null, ...base };
     }
     if (ds.method === "resident_mean") return { value: S.weightedMean(xs, ws), ...base };
+    if (ds.method === "resident_ratio") {
+      let now = 0, then = 0;
+      xs.forEach((x, k) => { if (ws[k] > 0 && x > 0) { now += ws[k]; then += ws[k] / x; } });
+      return { value: then ? now / then : null, ...base };
+    }
+    if (ds.method === "own_level") {
+      if (levelOrder[p.level] > levelOrder[ds.native_level]) return { value: null, ...base, n: 0, not_additive: true };
+      return { value: S.mode(xs), ...base };
+    }
     // distribution
     const cats = ds.lens.categories;
     const res = new Array(cats.length).fill(0), hexes = new Array(cats.length).fill(0);
@@ -195,6 +219,16 @@ export function createBI(site) {
       hexes_share: S.round(hexes[k] / th, 3) })).filter((d) => d.hexes_share > 0).sort((a, b) => (b.residents_share ?? 0) - (a.residents_share ?? 0) || b.hexes_share - a.hexes_share);
     const top = tr ? res.indexOf(Math.max(...res)) : hexes.indexOf(Math.max(...hexes));
     return { value: top, distribution, ...base };
+  }
+
+  /** Refuses ranking or crossing `ds` at a level it does not have: finer than its source's, or (a figure that does
+   *  not add up) coarser than its own. */
+  function refuseLevel(ds, level) {
+    if (ds.kind !== "lens") return;
+    if (levelOrder[level] < levelOrder[ds.native_level])
+      throw new Error(`${ds.id} is given by ${ds.native_level}: at level ${level} every ${level} would repeat its ${ds.native_level}'s figure. Use level ${ds.native_level} or coarser.`);
+    if (ds.method === "own_level" && levelOrder[level] > levelOrder[ds.native_level] && level !== "municipality")
+      throw new Error(`${ds.id} does not add up over places (${METHODS.own_level}). Use level ${ds.native_level}${ds.native_level === "hex" ? " or municipality" : ""}.`);
   }
 
   const methodAt = (ds, p) => (ds.kind === "padron" ? ds.method : p.level === "hex" ? "value" : p.level === "municipality" ? "main_hex" : ds.method);
@@ -230,7 +264,7 @@ export function createBI(site) {
       if (m.distribution) out.distribution = m.distribution.slice(0, 6);
       if (p.level !== "hex" && p.level !== "municipality") out.coverage = { hexes_with_value: m.n, hexes: m.of, residents_share: m.residents_share };
       if (ds.kind === "padron") out.coverage = { municipalities_with_value: m.n, municipalities: m.of };
-      if (v == null) out.why_null = ds.lens?.null_label ?? "no data for this place in the source";
+      if (v == null) out.why_null = m.not_additive ? `${ds.id} does not add up over places: it is given at level ${ds.native_level} and finer` : ds.lens?.null_label ?? "no data for this place in the source";
       values[ds.id] = out;
     }
     return values;
@@ -337,10 +371,7 @@ export function createBI(site) {
       if (!LEVELS.includes(level)) throw new Error(`level must be one of ${LEVELS.join(", ")}`);
       const ids = [...new Set([...datasets, ...where.map((w) => w.dataset), ...(order_by ? [order_by] : [])])];
       const list = await datasetsFor(ids);
-      for (const ds of list) {
-        if (ds.kind === "lens" && levelOrder[level] < levelOrder[ds.native_level])
-          throw new Error(`${ds.id} is given by ${ds.native_level}: ranking or filtering at level ${level} would repeat the ${ds.native_level}'s figure on every ${level}. Use level ${ds.native_level} or coarser.`);
-      }
+      for (const ds of list) refuseLevel(ds, level);
       const inside = within ? (await place(within)).place : null;
       const speakNow = await site.speak();
       const byId = new Map(list.map((d) => [d.id, d]));
@@ -391,8 +422,7 @@ export function createBI(site) {
       const list = await datasetsFor(datasets);
       for (const ds of list) {
         if (ds.format === "category") throw new Error(`${ds.id} is categorical: filter by its categories with query_places instead`);
-        if (ds.kind === "lens" && levelOrder[level] < levelOrder[ds.native_level])
-          throw new Error(`${ds.id} is given by ${ds.native_level}; cross at level ${ds.native_level} or coarser, or the same figure repeats on every ${level}.`);
+        refuseLevel(ds, level);
       }
       const inside = within ? (await place(within)).place : null;
       const places = idx.all(level, inside);
