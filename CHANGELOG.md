@@ -1142,6 +1142,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Iconos de cuatro grupos de lentes.** «Hacienda pública», «Patrimonio», «Grandes personajes» y «Comida, bebida y
+  fiestas» salían con un «•» en el selector de lentes y en el Almanaque; ahora llevan las monedas con el euro, un
+  castillo, un busto y un tenedor con un cuchillo.
 - **La descripción de la página.** La que ven los buscadores y las tarjetas al compartir hablaba solo de lentes de
   población y renta y citaba fuentes que la línea de créditos no nombra, en más de 200 caracteres. Ahora, en 138:
   «España en hexágonos de 10 km con datos públicos del INE, el IGN y otras fuentes: más de 150 lentes, consejeros por

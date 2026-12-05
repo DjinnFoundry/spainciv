@@ -198,6 +198,12 @@ class LensesJsTest(unittest.TestCase):
             self.assertIn(lens, ids)
         self.assertEqual([i for i, ok in got if not ok], [])
 
+    def test_every_spanish_lens_group_has_an_svg_icon(self):
+        # The picker and the Almanac head each group with icon(g.icon || `g-${id}`): four groups showed a «•».
+        groups = read_web(ROOT / "sites/es/data", "lenses.json")["groups"]
+        got = self.run_js(f"{json.dumps(groups)}.filter((g) => !I.hasIcon(g.icon || `g-${{g.id}}`)).map((g) => g.id)")
+        self.assertEqual(got, [])
+
     def test_the_election_lenses_and_their_group_have_svg_icons(self):
         got = self.run_js("['l-ballot', 'l-turnout', 'l-fragment', 'g-government'].filter((id) => !I.hasIcon(id))")
         self.assertEqual(got, [])
