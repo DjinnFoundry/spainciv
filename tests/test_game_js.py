@@ -585,7 +585,6 @@ class GuessabilityTest(unittest.TestCase):
         self.assertGreaterEqual(got["allFirst"], 20)  # on any day of the pool (P.MIN_FIRST)
         self.assertGreater(m[0], m[1])
         self.assertGreater(m[1], m[2])
-        self.assertGreaterEqual(m[1], m[2])
         self.assertLess(got["pinnedBy3"], 355)  # clue 3 gives the answer away on fewer days than the rarest thing did
         self.assertEqual(m[3], 1)  # a named thing pins the hex by clue 4 on most days
         self.assertLessEqual(got["fifth"], 3)  # and on every day the last clue only confirms it
