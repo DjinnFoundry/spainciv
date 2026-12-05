@@ -6,6 +6,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Tu España.** El Diario empieza con un resumen: provincias del álbum, comunidades completas, la etapa del Camino, la tierra descubierta, días jugados, días seguidos jugando, cuántos de los últimos siete, la mejor racha acertando y la del nivel 2. Debajo, los días de esta semana que te perdiste, para jugarlos como reto. No guarda nada nuevo: lo lee del juego, el diario, el álbum, el Camino y la niebla (A450, E730).
+- **Retos de días anteriores.** `#juego=d7` juega el hexágono del día 7 si ya pasó, con una línea que dice qué día era y un botón para volver al de hoy. No cuenta para las rachas, el nivel, el álbum, el Camino ni el diario. Lo que compartes de una partida lleva su día en el enlace, así que un enlace viejo abre esa partida y no la de hoy (A451, E731).
+- **Metas cercanas.** El álbum dice qué comunidad tienes más cerca de completar, cuántas provincias le faltan y dentro de cuántos días puede salir la próxima, sin nombrarla. En el nivel 2, el final dice cuántos días seguidos llevas acertando en ese nivel y tu mejor racha en él, y la imagen del resultado lleva un marco propio (A452, E732, E733).
+- **Lo explorado se guarda aunque no veas la niebla.** Los intentos del hexágono y del encargo, los territorios de «Tres ciudades» y las expediciones despejan «España por descubrir» también con el interruptor apagado; el interruptor solo enseña u oculta la niebla (A453).
 - **Los enlaces del juego se presentan como juego.** Lo que compartes desde el juego enlaza a `/juego`, una página cuya vista previa dice que son los juegos del día y que abre el juego del enlace (A436).
 - **Copiar mi día.** Con dos o tres juegos del día acabados, el final de cada uno copia un texto con una línea por juego y el enlace, sin nombrar ningún sitio (A435).
 - **Un punto en «Juego».** Si ya has jugado algún día y el hexágono de hoy sigue sin acabar, el botón «Juego» lleva un punto, y su título dice cuántos días seguidos llevas acertando (A434).

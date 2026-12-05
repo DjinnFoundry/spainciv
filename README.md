@@ -198,7 +198,9 @@ lists the public data behind the map.
   think it is, with six tries, distance and direction after each, and a spoiler-free result to share as text or as an
   image; each win colours its province in an album of Spain's 50 provinces, community by community, and wins unlock
   two harder modes, "No relief" and "One clue"
-  ([spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego)).
+  ([spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego)). A shared result's link carries its
+  day: opened later, it plays that day's hex as a challenge that counts for no streak, album or level
+  ([#juego=d1](https://spainciv.djinnfoundry.com/#juego=d1)).
 - **Advisors' requests**: a second daily game in the same panel. An advisor asks for a hex that meets two or three
   thresholds on the map's lenses, elevation or climate ("more than 1000 m of mean elevation and at least one fiesta
   of national or international tourist interest"); the hex tooltip adds the climate figures no lens shows, five tries
@@ -305,8 +307,9 @@ que se pueden construir como maravillas
 ([jugar.html#wonders](https://spainciv.djinnfoundry.com/jugar.html#wonders)). Cada día hay un juego en el
 propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles
 que se desbloquean ganando («Sin relieve» y «Una pista»), un nivel 2 para quien lleva tres aciertos seguidos (un
-intento menos y sin el relieve en la segunda pista), el resultado para compartir en texto o en imagen y un
-diario de a bordo que apunta, solo en tu navegador, lo que jugaste cada día:
+intento menos y sin el relieve en la segunda pista), el resultado para compartir en texto o en imagen, retos con
+el hexágono de un día anterior que no cuentan para nada ([#juego=d1](https://spainciv.djinnfoundry.com/#juego=d1)) y
+un diario de a bordo que apunta, solo en tu navegador, lo que jugaste cada día y lo resume en «Tu España»:
 [spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego). En el mismo panel, la pestaña
 «Camino» recorre el Camino Francés: cada acierto anda una de sus 33 etapas, las de la FEAACS, y sella la credencial
 en el pueblo de llegada, con el 25 de julio del Año Santo de 2027 como meta (o el de 2032 si se sale después del 23 de
