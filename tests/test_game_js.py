@@ -785,12 +785,15 @@ class GameDockTest(unittest.TestCase):
         function harness() {
           const modes = {}, on = {}, els = new Map(), hashes = {}, overlays = new Map(), layers = [], covers = new Map(), toasts = [];
           const listeners = new Set();
+          // The top-bar button: its title, its attributes and its dot.
+          const button = { innerHTML: '', title: '', attrs: {}, classList: stub(), dot: { hidden: true },
+                           setAttribute(k, v) { this.attrs[k] = v; }, querySelector() { return this.dot; } };
           const dock = { innerHTML: '', classList: stub(), querySelectorAll: () => [],
                          querySelector: (s) => fixed.get(s) ?? (els.has(s) ? els : els.set(s, stub())).get(s),
                          addEventListener: (type, f) => listeners.add(f), removeEventListener: (type, f) => listeners.delete(f) };
           const app = { w, mode: null, data: { world, cities, states }, lensById: lenses, lensValues, state: {},
             cam: { scale: 1, moving: false, toScreen: () => [0, 0] },
-            ui: { addTopButton: () => null, dock: () => dock, undock() {}, toast: (m) => toasts.push(m) },
+            ui: { addTopButton: () => button, dock: () => dock, undock() {}, toast: (m) => toasts.push(m) },
             on: (e, f) => (on[e] ||= []).push(f), hash: { register: (k, x) => (hashes[k] = x) }, registerMode: (n, m) => (modes[n] = m),
             registerOverlay: (o) => (overlays.set(o.id, o), () => overlays.delete(o.id)), clearSelection() {}, requestDraw() {},
             setHighlight(m) { app.state.highlight = m; }, flyTo() {}, highlightBounds: () => null, fitBounds() {},
@@ -800,7 +803,7 @@ class GameDockTest(unittest.TestCase):
             setMode(n) { if (app.mode) modes[app.mode].exit(); app.mode = n; if (n) modes[n].enter(); } };
           install(app);
           return {
-            app, dock, hashes, overlays, layers, covers, toasts,
+            app, dock, button, hashes, overlays, layers, covers, toasts,
             choose: (value) => dock.querySelector('.gm-modes').onchange({ target: { value } }),
             async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
             close: () => app.setMode(null), click: (cell, ev = {}) => on.mapclick[0]({ ...ev, cell }),
@@ -874,6 +877,28 @@ class GameDockTest(unittest.TestCase):
         self.assertNotIn("Hoy te queda", got["none"])
         self.assertIn("Mañana, otro hexágono.", got["none"])
         self.assertEqual(got["closed"], 0)  # closing the game takes its listener off the dock
+
+    def test_the_button_has_a_dot_while_a_returning_players_hex_is_unplayed(self):
+        got = run(self.SETUP + """
+            const look = (h) => [h.button.dot.hidden, h.button.title];
+            const fresh = look(harness()); // never played: no dot
+            mem.set(KEY, JSON.stringify({ stats: { played: 4, won: 3, streak: 3, best: 3, lastDay: day - 1, lastWin: day - 1 } }));
+            const h = harness(), streak = look(h);
+            await h.open();
+            h.click(cell);
+            const won = look(h);
+            h.close();
+            mem.set(KEY, JSON.stringify({ stats: { played: 4, won: 1, streak: 1, best: 1, lastDay: day - 3, lastWin: day - 3 } }));
+            const lapsed = look(harness());
+            Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+            out({ fresh, streak, won, lapsed, blocked: look(harness()) });
+        """)
+        title = "Juego del día: adivina el hexágono"
+        self.assertEqual(got["fresh"], [True, title])
+        self.assertEqual(got["streak"], [False, "Juego del día: llevas 3 días seguidos acertando y el de hoy sigue sin jugar"])
+        self.assertEqual(got["won"], [True, title])  # the win takes the dot off at once
+        self.assertEqual(got["lapsed"], [False, "Juego del día: el hexágono de hoy sigue sin jugar"])
+        self.assertEqual(got["blocked"], [True, title])  # a dot that could never go away is worse than none (A62)
 
     def test_album_tab_ignores_map_clicks_and_every_opening_starts_on_today(self):
         got = run(self.SETUP + """

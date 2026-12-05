@@ -303,7 +303,7 @@ class FeedPanelTest(unittest.TestCase):
     def test_a_first_visit_has_no_dot_and_no_badges_and_a_later_build_badges_only_its_new_ids(self):
         body = """
             await go('');
-            const dotHidden = btn.querySelector('.nv-dot').hidden;
+            const dotHidden = btn.querySelector('.top-dot').hidden;
             await paste('#novedades=1');
             out({ dotHidden, badges: (dock.innerHTML.match(/class="nv-new"/g) || []).length, stored: JSON.parse(mem.get('spainciv.novedades')).seen.length });
         """

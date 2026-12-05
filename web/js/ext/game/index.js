@@ -128,7 +128,7 @@ export function install(app) {
         munis: entry.cells.map((c) => ids(c).muni) } : { ...entry, ...ids(entry.cell) };
       const ok = D.record(safeStorage(), diaryKey(), e, fipsSet);
       if (ok && e.won) keepStorage(); // a stored win: the player now has something to lose
-      markTabs(); // a daily just over (the request's and «Tres ciudades»'s panels draw only themselves)
+      markDone(); // a daily just over (the request's and «Tres ciudades»'s panels draw only themselves)
       if (ok && dock && game && tab === "diary") paintDiary();
       return ok;
     },
@@ -153,9 +153,21 @@ export function install(app) {
     id: "btn-game", label: t("game.button"), title: t("game.button.title"),
     onClick: () => app.setMode(app.mode === MODE ? null : MODE),
   });
-  if (btn) btn.innerHTML = `${ICON}<span class="lbl">${esc(t("game.button"))}</span>`;
+  if (btn) btn.innerHTML = `${ICON}<span class="lbl">${esc(t("game.button"))}</span><i class="top-dot" hidden></i>`;
+  btn?.classList.add("dot-btn");
   app.on("mode", ({ name }) => btn?.setAttribute("aria-pressed", String(name === MODE)));
   btn?.setAttribute("aria-pressed", "false");
+  // A dot while today's hex is unplayed by someone who has played it before (dailies.js reminder; none without storage,
+  // as A62's), and the streak at stake in the button's title.
+  function updateDot() {
+    if (!btn) return;
+    const due = canStore() ? DL.reminder(loadSaved().stats, P.dayNumber()) : null;
+    btn.querySelector(".top-dot").hidden = !due;
+    const title = !due ? t("game.button.title") : due.streak >= 2 ? t("game.button.streak", { n: due.streak }) : t("game.button.due");
+    btn.title = title;
+    btn.setAttribute("aria-label", title);
+  }
+  updateDot();
   app.hash.register(HASH_KEY, {
     get: () => (app.mode !== MODE ? null : tab === "request" ? REQUEST_HASH : tab === PARTIDA ? PARTIDA
       : tab === "camino" ? CAMINO_HASH : tab === VIDA ? VIDA : "1"),
@@ -359,7 +371,7 @@ export function install(app) {
     saved = { ...saved, ...loadSaved() };
     saved = { ...saved, ...change(saved) };
     save(saved);
-    markTabs();
+    markDone();
   }
 
   function persist() {
@@ -449,10 +461,11 @@ export function install(app) {
 
   // Which of the day's dailies are over (dailies.js), from what is stored; null without storage, which keeps none.
   const doneNow = () => (canStore() ? DL.doneToday({ game: loadSaved(), partida: loadSaved(PARTIDA) }, game?.day ?? P.dayNumber()) : null);
-  // A daily's tab is marked once it is over today (style.css .gm-tab.done).
-  function markTabs() {
+  // What is over today, marked: a daily's tab (style.css .gm-tab.done) and the top-bar button's dot.
+  function markDone() {
     const done = doneNow() ?? {};
     dock?.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("done", !!done[b.dataset.tab]));
+    updateDot();
   }
   // The end of a daily: the dailies still left today, each a button to its tab, then the line `next` (its «mañana»).
   const footer = (own, next) => {

@@ -6,6 +6,7 @@
 import { dateOfDay } from "../../day.js";
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
+import { currentStreak } from "./puzzle.js";
 
 export const DAILY_TABS = Object.freeze(["today", "request", "partida"]);
 
@@ -23,6 +24,13 @@ export function leftHtml(left) {
   if (!left.length) return "";
   const buttons = left.map((id) => `<button type="button" class="btn" data-goto="${id}">${esc(t(`game.left.${id}`))}</button>`);
   return `<p class="gm-left">${esc(t("game.left"))} ${buttons.join(" ")}</p>`;
+}
+
+/** The top-bar button's reminder for a player who has played the hex before and not today: {streak} (the wins in a
+ *  row that today's win would extend, 0 for none), or null. */
+export function reminder(stats, day) {
+  if (!(stats?.played > 0) || stats.lastDay === day) return null;
+  return { streak: currentStreak(stats, day) };
 }
 
 /** Whole minutes from `now` (ms) to the local midnight that starts day `day + 1`; 0 once it has passed. */

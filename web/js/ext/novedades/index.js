@@ -43,8 +43,8 @@ export function install(app) {
     id: "btn-novedades", label: t("novedades.button"), title: t("novedades.button.title"),
     onClick: () => app.setMode(app.mode === MODE ? null : MODE),
   });
-  if (btn) btn.innerHTML = `${ICON}<span class="lbl">${esc(t("novedades.button"))}</span><i class="nv-dot" hidden></i>`;
-  btn?.classList.add("nv-btn");
+  if (btn) btn.innerHTML = `${ICON}<span class="lbl">${esc(t("novedades.button"))}</span><i class="top-dot" hidden></i>`;
+  btn?.classList.add("dot-btn");
   btn?.setAttribute("aria-pressed", "false");
   app.on("mode", ({ name }) => btn?.setAttribute("aria-pressed", String(name === MODE)));
 
@@ -52,7 +52,7 @@ export function install(app) {
     if (!btn || !items) return;
     const seen = M.firstVisit(storage(), storeKey(), items, M.readSeen(storage(), storeKey()));
     const on = M.showDot(items, seen);
-    btn.querySelector(".nv-dot").hidden = !on;
+    btn.querySelector(".top-dot").hidden = !on;
     const n = M.newIds(items, seen.seen).length;
     const title = on ? t("novedades.button.unseen", { n }) : t("novedades.button.title");
     btn.title = title;
