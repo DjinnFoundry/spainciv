@@ -18,8 +18,9 @@ export function install(app) {
     b.type = "button";
     b.className = "btn btn-icon btn-lang";
     b.lang = lang;
-    b.textContent = lang.toUpperCase();
     b.title = OFFER[lang] ?? lang;
+    // The code on the bar; the whole offer too in the phone's «Más» menu (ui/topbarMenu.js), where buttons have names.
+    b.innerHTML = `${lang.toUpperCase()}<span class="lbl lbl-menu"> · ${b.title}</span>`;
     b.setAttribute("aria-label", b.title);
     b.addEventListener("click", () => switchLang(lang));
     host?.appendChild(b);

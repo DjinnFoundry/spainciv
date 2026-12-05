@@ -1094,6 +1094,26 @@ p > .ah-link { color: var(--gold-bright); }
 #topbar::before { order: -3; left: 0; margin-right: calc(-30px - var(--tb-gap)); background: linear-gradient(90deg, #1b2a3a 20%, rgba(27,42,58,0)); }
 #topbar::after { order: 99; right: 0; margin-left: calc(-30px - var(--tb-gap)); background: linear-gradient(270deg, #1b2a3a 20%, rgba(27,42,58,0)); }
 #topbar.more-l::before, #topbar.more-r::after { opacity: 1; }
+/* «Más» (ui/topbarMenu.js, DECISIONS E736): on a phone the top bar's buttons fold into a list under the bar, behind a
+   button that stays at the right edge while the yields scroll. A button's name shows in the list; .lbl-menu is a name
+   only the list shows (Help, the language switch). */
+.tb-more { display: none; }
+#topbar .btn .lbl-menu { display: none; }
+@media (max-width: 700px) {
+  #topbar .tb-more { display: inline-flex; position: sticky; right: 0; order: 98; z-index: 2; }
+  #topbar .tb-more .lbl { display: inline; }
+  #topbar .tb-buttons { display: none; }
+  #topbar.menu-open { z-index: 30; }
+  #topbar.menu-open .tb-buttons {
+    display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+    position: fixed; top: calc(var(--topbar-h) + 4px); right: 8px; width: max-content; min-width: 200px; max-width: calc(100vw - 16px);
+    max-height: calc(100vh - var(--topbar-h) - 16px); max-height: calc(100dvh - var(--topbar-h) - 16px); overflow-y: auto;
+    padding: 6px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 8px 24px rgba(0,0,0,.45);
+  }
+  #topbar.menu-open .tb-buttons .btn { justify-content: flex-start; min-height: 40px; padding: 6px 12px; font-size: 14px; }
+  #topbar.menu-open .tb-buttons .btn .lbl { display: inline; }
+}
 /* The "Turn" label is the first thing to go when the bar is short of room (it needs about 1360px). */
 @media (max-width: 1380px) { .turn { display: none; } }
 @media (max-width: 1200px) {

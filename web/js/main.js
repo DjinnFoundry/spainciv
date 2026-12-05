@@ -831,7 +831,7 @@ async function main() {
     return b;
   };
   setBtn("btn-share", `${icon("share", "🔗", { size: 15 })}<span class="lbl">${t("map.btn.share")}</span>`);
-  setBtn("btn-help", icon("help", "?", { size: 15 }));
+  setBtn("btn-help", `${icon("help", "?", { size: 15 })}<span class="lbl lbl-menu">${t("map.btn.help")}</span>`);
   setBtn("btn-pedia", `${icon("pedia", "📖", { size: 16 })}<span class="lbl">${t("map.btn.pedia")}</span>`);
   const searchIc = document.querySelector(".search-ic");
   if (searchIc) searchIc.innerHTML = icon("search", "🔍", { size: 14 });

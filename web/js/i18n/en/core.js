@@ -30,6 +30,8 @@ export default {
   // top bar
   "core.topbar.tip": "{name}: {description} Click for the report.",
   "core.topbar.aria": "{name}: {value}. Open the report",
+  "core.topbar.more": "More",
+  "core.topbar.more.title": "The bar's other buttons",
   "core.turn": "Turn <b>{year}</b> · {vintage}",
 
   // tooltips

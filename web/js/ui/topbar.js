@@ -2,6 +2,7 @@ import { esc } from "../format.js";
 import { icon, glyph } from "./icon.js";
 import { statDefs, fmtStat } from "./yieldReport.js";
 import { t } from "../i18n.js";
+import { initTopbarMenu } from "./topbarMenu.js";
 
 // The national stats are buttons: each opens its report (ui/yieldReport.js, wired in main.js).
 export function renderTopbar(nation) {
@@ -21,6 +22,7 @@ export function renderTopbar(nation) {
   if (typeof ResizeObserver === "function") new ResizeObserver(check).observe(el);
   check();
   watchBarOverflow(document.getElementById("topbar"));
+  initTopbarMenu(document.getElementById("topbar"));
   document.getElementById("turn").innerHTML = t("core.turn", { year: esc(nation.year ?? ""), vintage: esc(nation.vintage || "") });
 }
 

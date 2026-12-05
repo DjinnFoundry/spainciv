@@ -1,10 +1,9 @@
 """A small DOM for extensions that build their markup with createElement (tests/test_credits_js.py,
-tests/test_welcome_js.py): elements with classes, attributes, children, focus, events that go through the document's
-capture listeners, then bubble from the target to the document and the window, until one stops them
-(`fire(el, type, init)` returns the event, with `stopped` and `defaultPrevented`), and querySelector(All) for simple
-compound selectors (`tag`, `#id`, `.class`, `[attr]`, `[attr="v"]`, comma lists); `dataset` writes `data-*`
-attributes. Goes before the modules under test
-are imported."""
+tests/test_welcome_js.py, tests/test_topbar_js.py): elements with classes, attributes, children (appended or inserted
+before another), focus, events that go through the document's capture listeners, then bubble from the target to the
+document and the window, until one stops them (`fire(el, type, init)` returns the event, with `stopped` and
+`defaultPrevented`), and querySelector(All) for simple compound selectors (`tag`, `#id`, `.class`, `[attr]`,
+`[attr="v"]`, comma lists); `dataset` writes `data-*` attributes. Goes before the modules under test are imported."""
 
 DOM = """
 const docListeners = {}, docCapture = {}, winListeners = {};
@@ -30,6 +29,13 @@ class El {
   hasAttribute(k) { return this.getAttribute(k) != null; }
   removeAttribute(k) { delete this.attrs[k]; }
   appendChild(c) { c.remove(); c.parentNode = this; this.children.push(c); return c; }
+  insertBefore(c, ref) {
+    c.remove();
+    c.parentNode = this;
+    const k = ref ? this.children.indexOf(ref) : -1;
+    this.children.splice(k < 0 ? this.children.length : k, 0, c);
+    return c;
+  }
   append(...cs) { for (const c of cs) this.appendChild(typeof c === 'string' ? Object.assign(new El('#text'), { textContent: c }) : c); }
   remove() {
     const p = this.parentNode;
