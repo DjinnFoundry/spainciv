@@ -24,6 +24,9 @@ const pool = g.pool; // land hexes with things of their own, in cell order
 const own = (cell) => [w.raw.counties[w.raw.county[cell]].name, ...w.raw.states[w.raw.owner[cell]].name.split('/')];
 """
 
+# The puzzle module alone, for the tests of its pure functions (dates, points, share text): no game data to prepare.
+MODEL = LOAD + "const P = await import('./web/js/ext/game/puzzle.js');\n"
+
 
 def run(body: str, lang: str = "es", prelude: str = PRELUDE):
     """node_run, with a failing script as a test failure (node's stderr), not an error."""
@@ -33,10 +36,15 @@ def run(body: str, lang: str = "es", prelude: str = PRELUDE):
         raise AssertionError(str(err)) from None
 
 
+def model(body: str, lang: str = "es"):
+    """run() on MODEL: a fraction of the time of the whole game's prelude."""
+    return run(body, lang, MODEL)
+
+
 @unittest.skipUnless(NODE, "node is not installed")
 class DailyPickTest(unittest.TestCase):
     def test_day_number_follows_the_local_calendar_day(self):
-        got = run("out([P.dayNumber(new Date(2026, 10, 27, 0, 1)), P.dayNumber(new Date(2026, 10, 27, 23, 59)), "
+        got = model("out([P.dayNumber(new Date(2026, 10, 27, 0, 1)), P.dayNumber(new Date(2026, 10, 27, 23, 59)), "
                   "P.dayNumber(new Date(2026, 10, 28, 0, 0)), P.dayNumber(new Date(2026, 10, 26, 12)), P.dayNumber(new Date(2027, 10, 27))]);")
         self.assertEqual(got, [1, 1, 2, 0, 366])
 
@@ -156,7 +164,7 @@ class DailyPickTest(unittest.TestCase):
         self.assertEqual(got["leaks"], [])
 
     def test_a_game_saved_for_another_hex_starts_afresh(self):
-        got = run("""
+        got = model("""
             const saved = { today: { day: 1, cell: 16283, guesses: [9492], clues: 2 } };
             out([P.savedGame(saved, 1, 16283), P.savedGame(saved, 1, 14118), P.savedGame(saved, 2, 16283),
                  P.savedGame({ today: { day: 1, guesses: [9492], clues: 2 } }, 1, 16283), P.savedGame({}, 1, 16283), P.savedGame(null, 1, 1)]);
@@ -188,14 +196,14 @@ class DistanceAndPointsTest(unittest.TestCase):
         self.assertAlmostEqual(got[2], 1750, delta=30)  # Madrid–Las Palmas, not the inset's map distance
 
     def test_arrow_points_from_the_guess_to_the_hex_on_the_map(self):
-        got = run("""
+        got = model("""
             const hg = { cx: (i) => [0, 10, 0, -10, 10][i], cy: (i) => [0, 0, -10, 0, 10][i] };
             out([P.arrow(hg, 0, 1), P.arrow(hg, 0, 2), P.arrow(hg, 0, 3), P.arrow(hg, 0, 4), P.arrow(hg, 4, 0), P.arrow(hg, 0, 0)]);
         """)
         self.assertEqual(got, ["→", "↑", "←", "↘", "↖", ""])  # map y runs down
 
     def test_points_and_squares(self):
-        got = run("""out([[0, 25, 25.4, 312.5, 600, 900].map(P.distancePoints), P.score(10, 1), P.score(10, 3), P.score(200, 6),
+        got = model("""out([[0, 25, 25.4, 312.5, 600, 900].map(P.distancePoints), P.score(10, 1), P.score(10, 3), P.score(200, 6),
                          P.score(900, 6), [25, 26, 100, 101, 300, 301].map(P.square)]);""")
         self.assertEqual(got[0], [100, 100, 100, 50, 0, 0])
         self.assertEqual(got[1:5], [100, 80, 20, 0])
@@ -220,10 +228,10 @@ class ShareAndStatsTest(unittest.TestCase):
                    P.shareText({ day: 3, kms: [700, 650, 640, 630, 620, 610], won: false, clues: 6, url: 'u' })]);"""
 
     def test_share_text_in_both_languages_without_the_place(self):
-        es = run(self.BODY)
+        es = model(self.BODY)
         self.assertEqual(es[0], "Adivina el hexágono n.º 12 · 4/6 · 70 puntos\n🟥🟧🟨🟩\nPistas: 4/6\nhttps://x/#juego")
         self.assertEqual(es[1], "Adivina el hexágono n.º 3 · X/6 · 0 puntos\n🟥🟥🟥🟥🟥🟥\nPistas: 6/6\nu")
-        en = run(self.BODY, "en")
+        en = model(self.BODY, "en")
         self.assertEqual(en[0], "Guess the hex No. 12 · 4/6 · 70 points\n🟥🟧🟨🟩\nClues: 4/6\nhttps://x/#juego")
         self.assertIn("X/6 · 0 points", en[1])
 
@@ -232,12 +240,12 @@ class ShareAndStatsTest(unittest.TestCase):
                        P.shareText({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4, mode: 'flat', url: 'u' }),
                        P.shareText({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4, mode: 'normal', url: 'u' }),
                        P.bandsLegend()]);"""
-        es = run(body)
+        es = model(body)
         self.assertEqual(es[0], "Adivina el hexágono n.º 12 · Una pista · 4/6 · 100 puntos\n🟥🟧🟨🟩\nPistas: 1/6\nu")
         self.assertTrue(es[1].startswith("Adivina el hexágono n.º 12 · Sin relieve · 4/6 · 70 puntos\n"))
         self.assertEqual(es[2], "Adivina el hexágono n.º 12 · 4/6 · 70 puntos\n🟥🟧🟨🟩\nPistas: 4/6\nu")
         self.assertTrue(es[3].startswith("🟩 a 25 km o menos · 🟨 hasta 100 km · 🟧 hasta 300 km · 🟥 más lejos."))
-        en = run(body, "en")
+        en = model(body, "en")
         self.assertTrue(en[0].startswith("Guess the hex No. 12 · One clue · 4/6 · 100 points\n"))
         self.assertTrue(en[1].startswith("Guess the hex No. 12 · No relief · 4/6 · 70 points\n"))
         self.assertTrue(en[3].startswith("🟩 25 km or less · 🟨 up to 100 km · 🟧 up to 300 km · 🟥 farther."))
@@ -246,14 +254,14 @@ class ShareAndStatsTest(unittest.TestCase):
                 self.assertNotIn(word, text)
 
     def test_the_bands_drive_the_squares(self):
-        got = run("""out([P.BANDS, P.SQUARES, P.BANDS.map(P.square), P.BANDS.map((b) => P.square(b + 0.01)), Object.keys(P.SQUARE_COLOR)]);""")
+        got = model("""out([P.BANDS, P.SQUARES, P.BANDS.map(P.square), P.BANDS.map((b) => P.square(b + 0.01)), Object.keys(P.SQUARE_COLOR)]);""")
         self.assertEqual(got[0], [25, 100, 300])
         self.assertEqual(got[2], got[1][:3])
         self.assertEqual(got[3], got[1][1:])
         self.assertEqual(got[4], got[1])
 
     def test_streaks(self):
-        got = run("""
+        got = model("""
             let s = P.recordResult(undefined, 5, true);
             const a = s;
             s = P.recordResult(s, 6, true);
@@ -275,7 +283,7 @@ class ShareAndStatsTest(unittest.TestCase):
 @unittest.skipUnless(NODE, "node is not installed")
 class CluesTest(unittest.TestCase):
     def test_masker_hides_place_names_as_whole_words(self):
-        got = run("""const m = P.placeMasker(['Villaviciosa', 'Alicante/Alacant', 'Vic', 'Sella', 'Castro-Urdiales', "L'Hospitalet de Llobregat"], ['Vic']);
+        got = model("""const m = P.placeMasker(['Villaviciosa', 'Alicante/Alacant', 'Vic', 'Sella', 'Castro-Urdiales', "L'Hospitalet de Llobregat"], ['Vic']);
             out([m('Festival de la Manzana, Villaviciosa'), m('Hogueras de Alacant'), m('Salchichón de Vic'), m('Sellado de Vicente'),
                  m('Plaza de toros de Castro Urdiales'), m("Fira de l'Hospitalet de Llobregat"), m('VILLAVICIOSA y alicante'),
                  m('Miel de Villaviciosa (DOP)')]);""")
@@ -283,7 +291,7 @@ class CluesTest(unittest.TestCase):
                                "Plaza de toros de …", "", "", ""])  # a name that is mostly place says nothing: left out
 
     def test_readable_turns_hidden_places_into_prose(self):
-        got = run("""out([P.readable('El Cascamorras de … y …'), P.readable('Festival de la Manzana, …'), P.readable("Fira de l'…"),
+        got = model("""out([P.readable('El Cascamorras de … y …'), P.readable('Festival de la Manzana, …'), P.readable("Fira de l'…"),
                        P.readable('Cordero Segureño (IGP)'), P.readable('Plaza de toros de …'), P.readable('… de Pascua')]);""")
         self.assertEqual(got, ["El Cascamorras", "Festival de la Manzana", "Fira", "Cordero Segureño (IGP)", "Plaza de toros",
                                "Pascua"])
@@ -726,7 +734,7 @@ class AlbumTest(unittest.TestCase):
         self.assertTrue(got["granada"].endswith("won once"), got["granada"])
 
     def test_collected_chips_keep_their_text_readable(self):
-        got = run("""
+        got = model("""
             const { STATE_PALETTE, contrast, parseHex } = await import('./web/js/color.js');
             const { chipInk } = await import('./web/js/ext/game/albumPanel.js');
             const ratio = (c) => contrast(c, parseHex(chipInk(c)));
@@ -1523,7 +1531,7 @@ class ResultCardTest(unittest.TestCase):
 @unittest.skipUnless(NODE, "node is not installed")
 class MinimapCoversTest(unittest.TestCase):
     def test_named_covers_compose_by_z_and_the_one_argument_call_still_works(self):
-        got = run("""
+        got = model("""
             const log = [];
             const ctx = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: () => true });
             const canvas = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx(), addEventListener() {},
