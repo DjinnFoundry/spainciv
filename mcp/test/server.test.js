@@ -75,7 +75,7 @@ test("every tool answers through MCP", async () => {
   const p = await ok("tres_ciudades_start", { mode: "free" });
   assert.equal((await ok("tres_ciudades_play", { token: p.token, moves: [{ end_turn: true }] })).turn, 2);
   assert.equal((await ok("tres_ciudades_state", { token: p.token })).turn, 1);
-  assert.match((await ok("game_link", {})).hex_game, /#juego$/);
+  assert.match((await ok("game_link", {})).hex_game, /\/juego#juego$/);
   assert.equal((await ok("unciv_setup", {})).ok, "setup");
   assert.equal((await ok("unciv_server", { action: "status" })).a.action, "status");
   assert.equal((await ok("unciv_new_game", { civ: "Galicia" })).a.difficulty, "Prince");
