@@ -57,6 +57,8 @@ class Page:
     credits_fold: bool = False
     # The share image prints the lens's source and vintage, and puts the data credit over the map (web/js/app/share.js).
     share_source: bool = False
+    # A filter and a row of group chips over the lens picker's tiles (web/js/ui/lenses.js), for a map with many lenses.
+    lens_filter: bool = False
 
     def in_lang(self, lang: str) -> "Page":
         """The page with every text in `lang`."""

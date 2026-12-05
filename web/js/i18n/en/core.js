@@ -94,6 +94,10 @@ export default {
   "core.lens.choose": "Choose a lens",
   "core.lens.closePicker": "Close lens picker",
   "core.lens.baseMap": "Base map",
+  "core.lens.filter": "Find a lens",
+  "core.lens.filterLabel": "Filter the lenses by name or description (L)",
+  "core.lens.jump": "Go to a group of lenses",
+  "core.lens.noMatch": "No lens matches “{q}”",
   "core.lens.noData": "no data",
   "core.lens.perKm2": " /km²",
   "core.lens.minutes": "{n} min",
@@ -150,7 +154,7 @@ export default {
   "core.help.agentsLink": "Agents",
   // Almanac (ui/pedia.js)
   "core.pedia.about": "About this map",
-  "core.pedia.about.body": `<p>This is the real United States, drawn like a strategy game. Nothing is invented: every tile, city and
+  "core.pedia.about.body.us": `<p>This is the real United States, drawn like a strategy game. Nothing is invented: every tile, city and
       number comes from public data, listed under <i>Sources</i>.</p>
       <h4>How it's built</h4>
       <p>The lower 48 states are projected (Albers equal-area) and cut into {cols}×{rows}
@@ -160,6 +164,22 @@ export default {
       includes areas of roughly 65,000+ people, so a few now fall slightly below that), placed at their principal city. Their numbers cover the whole metro area, not just the city proper.</p>
       <h4>Controls</h4>
       <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a city or a state to open it ·
+      / or ⌘K to search · L to cycle lenses · R to show or hide resources · ? for all shortcuts · Esc to close.</p>
+      <p>The address bar always holds a link to what you're looking at (lens, selection and view); use <i>Share</i> to copy it
+      or to download a picture.</p>`,
+  // usOr: the US map's text above, the map of Spain's here (ui/pedia.js gives both sizes of a hex, {flat} and {km}).
+  "core.pedia.about.body": `<p>This is the real Spain, drawn like a strategy game. Nothing is invented: every hex, city and
+      number comes from public data, listed under <i>Sources</i>.</p>
+      <h4>How it's built</h4>
+      <p>Spain is projected with a Lambert azimuthal equal-area projection centred on the peninsula, with the Canary
+      Islands in an inset to the south-west, and cut into {cols}×{rows} hexes, each {flat} km across from side to side
+      ({km} km corner to corner). Each hex belongs to the province and municipality under its centre. Terrain comes from
+      elevation samples inside each hex.</p>
+      <p><b>Cities</b> are the 86 large urban areas of the Atlas Digital de las Áreas Urbanas (more than 50,000
+      residents), placed at the capital of their main municipality. Their numbers add up every municipality in the area,
+      not just the city's own.</p>
+      <h4>Controls</h4>
+      <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a city or a province to open it ·
       / or ⌘K to search · L to cycle lenses · R to show or hide resources · ? for all shortcuts · Esc to close.</p>
       <p>The address bar always holds a link to what you're looking at (lens, selection and view); use <i>Share</i> to copy it
       or to download a picture.</p>`,

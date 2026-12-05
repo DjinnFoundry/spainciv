@@ -128,10 +128,8 @@ WORKERS = tr("Residentes ocupados, contados donde viven (Censo anual de poblaci�
 YIELD_TEXT = {
     "food": WORKERS + tr(": agricultura, ganadería, silvicultura y pesca (sección A de la CNAE).",
                          ": agriculture, livestock, forestry and fishing (CNAE section A)."),
-    "production": WORKERS + tr(
-        ": industrias extractivas (B), industria manufacturera (C) y construcción (F), los tres sectores del mapa de "
-        "EE. UU.",
-        ": mining and quarrying (B), manufacturing (C) and construction (F), the three sectors of the US map."),
+    "production": WORKERS + tr(": industrias extractivas (B), industria manufacturera (C) y construcción (F).",
+                               ": mining and quarrying (B), manufacturing (C) and construction (F)."),
     "gold": tr(
         "Producto interior bruto a precios de mercado, en euros corrientes (Contabilidad Regional de España del INE). "
         "El INE lo publica hasta el nivel provincial, así que las ciudades no tienen oro propio.",
@@ -406,7 +404,8 @@ def income_lens(adrh_p: dict, geoids: list[str], weights: list) -> dict:
     values = wholes(_spread(weights, [by_code.get(g) for g in geoids], 0))
     meta = COUNTY_LENSES["income"][1]
     return {
-        "id": "income", **{k: meta[k] for k in ("group", "icon", "emoji", "scale", "higher_is", "ramp")},
+        # The euro sign, where usaciv's income lens has a dollar (web/js/icons.js l-income-eur).
+        "id": "income", **{k: meta[k] for k in ("group", "scale", "higher_is", "ramp")}, "icon": "l-income-eur", "emoji": "💶",
         "name": tr("Renta por persona", "Income per person"), "unit": tr("renta neta por persona, €", "net income per person, €"),
         "format": "eur", "source": "ine_adrh",
         "description": tr(

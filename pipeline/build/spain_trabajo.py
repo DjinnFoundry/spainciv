@@ -407,7 +407,7 @@ def wage_lenses(data: dict, payload: dict, geoids: list[str], pops: list, weight
     spain_share = sum(income[g] * fuentes["wage_share"][g] for g in income) / sum(income.values())
     nation = aeat["nation"]
     return [{
-        "id": "wage_share", "group": "prosperity", "name": tr("Peso del salario", "Wage share of income"), "icon": "l-income",
+        "id": "wage_share", "group": "prosperity", "name": tr("Peso del salario", "Wage share of income"), "icon": "l-income-eur",
         "emoji": "🧾",
         "unit": tr("% de la renta bruta de los residentes", "% of residents' gross income"), "format": "float",
         "decimals": 1, "scale": "linear", "higher_is": "neutral", "ramp": RAMPS["wage_share"], "source": "ine_adrh_fuentes",

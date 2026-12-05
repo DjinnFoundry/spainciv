@@ -113,6 +113,7 @@ export default {
   "map.aria.lens": "coloreado con la lente «{name}»",
   "map.aria.terrain": "con el terreno",
   "map.aria.selected": "seleccionado: {name}",
+  "map.aria.keys": "las flechas recorren los hexágonos e Intro abre el que se elige",
   "map.selectedCity": "Seleccionado: {name}. {full}",
   "map.selectedState": "Seleccionado: {name}.",
   "map.selectionClosed": "Selección cerrada.",

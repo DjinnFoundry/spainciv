@@ -15,8 +15,8 @@ export function renderTopbar(nation) {
   });
   const el = document.getElementById("yields");
   el.innerHTML = items.join("");
-  // When the bar is too narrow for every yield, the row scrolls on its own (search and buttons always fit);
-  // a fade on the right edge shows there is more.
+  // When the bar is too narrow for every yield, the row scrolls on its own (fitBar's last step); a fade on the right
+  // edge shows there is more.
   const check = () => el.classList.toggle("clipped", el.scrollWidth > el.clientWidth + 1);
   if (typeof ResizeObserver === "function") new ResizeObserver(check).observe(el);
   check();
@@ -24,14 +24,26 @@ export function renderTopbar(nation) {
   document.getElementById("turn").innerHTML = t("core.turn", { year: esc(nation.year ?? ""), vintage: esc(nation.vintage || "") });
 }
 
-// Phones scroll the whole bar sideways. Mark which ends have more to show (.more-l / .more-r) so CSS can fade
-// them: without a cue the yields look cut off after the second or third value.
+// Above the phone layout every button must show. While the bar overflows, step #topbar[data-fit] up (style.css says
+// what each step hides); the last step lets the yields row shrink, so the search and the buttons always fit.
+export const FIT_STEPS = 3;
+export function fitBar(bar, phone) {
+  let step = 0;
+  bar.dataset.fit = "0";
+  if (!phone) while (step < FIT_STEPS && bar.scrollWidth > bar.clientWidth + 1) bar.dataset.fit = String(++step);
+  return step;
+}
+
+// Phones scroll the whole bar sideways, and a desktop bar might still overflow. Mark which ends have more to show
+// (.more-l / .more-r) so CSS can fade them: without a cue the buttons past the edge look absent.
 function watchBarOverflow(bar) {
   if (!bar || bar.dataset.overflowWatch) return;
   bar.dataset.overflowWatch = "1";
+  const phone = typeof matchMedia === "function" ? matchMedia("(max-width: 700px)") : null;
   let raf = 0;
   const update = () => {
     raf = 0;
+    fitBar(bar, !!phone?.matches);
     const max = bar.scrollWidth - bar.clientWidth;
     bar.classList.toggle("more-l", max > 1 && bar.scrollLeft > 1);
     bar.classList.toggle("more-r", max > 1 && bar.scrollLeft < max - 1);
@@ -44,7 +56,7 @@ function watchBarOverflow(bar) {
     ro.observe(bar);
     for (const child of bar.children) ro.observe(child);
   }
-  // Extensions add top-bar buttons later.
-  if (typeof MutationObserver === "function") new MutationObserver(queue).observe(bar, { childList: true, subtree: true });
+  // Extensions add top-bar buttons, and the language switch rewrites their labels, later.
+  if (typeof MutationObserver === "function") new MutationObserver(queue).observe(bar, { childList: true, subtree: true, characterData: true });
   queue();
 }

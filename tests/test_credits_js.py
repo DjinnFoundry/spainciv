@@ -104,13 +104,16 @@ class CreditsFoldTest(unittest.TestCase):
             const open = vars['--credits-h'];
             rect = { top: 40, height: 31 }; btn.click(); observed[0]();
             const folded = vars['--credits-h'];
+            const footBefore = vars['--credits-foot-h'];
             rect = { top: 870, height: 28 }; observed[0]();
-            out([open, folded, vars['--credits-h']]);
+            out([open, folded, vars['--credits-h'], footBefore, vars['--credits-foot-h']]);
         """)
-        self.assertEqual(got, ["72px", "31px", "0px"])
+        # At the foot of a wide screen the height goes to --credits-foot-h: a left dock lifts the minimap above it.
+        self.assertEqual(got, ["72px", "31px", "0px", "0px", "28px"])
         css = (ROOT / "web/css/cityview.css").read_text() + (ROOT / "web/css/style.css").read_text()
         self.assertIn(".cv-maplegend { top: calc(var(--topbar-h) + var(--credits-h, 0px) + 6px);", css)
         self.assertIn(".map-cards { top: calc(var(--topbar-h) + var(--credits-h, 0px) + 6px);", css)
+        self.assertIn("bottom: calc(12px + min(var(--credits-foot-h, 0px), var(--dock-left, 0px)));", css)
 
     def test_nothing_without_the_flag_or_without_a_fold(self):
         got = run({"id": "us", "lang": "en"}, """

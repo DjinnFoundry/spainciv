@@ -198,6 +198,12 @@ class LensesJsTest(unittest.TestCase):
             self.assertIn(lens, ids)
         self.assertEqual([i for i, ok in got if not ok], [])
 
+    def test_every_spanish_lens_group_has_an_svg_icon(self):
+        # The picker and the Almanac head each group with icon(g.icon || `g-${id}`): four groups showed a «•».
+        groups = read_web(ROOT / "sites/es/data", "lenses.json")["groups"]
+        got = self.run_js(f"{json.dumps(groups)}.filter((g) => !I.hasIcon(g.icon || `g-${{g.id}}`)).map((g) => g.id)")
+        self.assertEqual(got, [])
+
     def test_the_election_lenses_and_their_group_have_svg_icons(self):
         got = self.run_js("['l-ballot', 'l-turnout', 'l-fragment', 'g-government'].filter((id) => !I.hasIcon(id))")
         self.assertEqual(got, [])
@@ -205,6 +211,41 @@ class LensesJsTest(unittest.TestCase):
         self.assertEqual([lenses[i]["icon"] for i in ("elecciones", "participacion", "fragmentacion")],
                          ["l-ballot", "l-turnout", "l-fragment"])
         self.assertTrue(all(lenses[i].get("emoji") for i in ("elecciones", "participacion", "fragmentacion")))
+
+    def test_the_picker_filter_matches_word_starts_of_the_name_or_the_description(self):
+        # The picker of 160 lenses had no search: «paro» must keep «Paro registrado» and not a lens that only says
+        # «amparo»; accents and case do not matter, and every word must match.
+        lenses = [{"id": l["id"], "name": l["name"], "description": l.get("description", "")}
+                  for l in read_web(ROOT / "sites/es/data", "lenses.json")["lenses"]]
+        got = self.run_js(f"""(() => {{ const L = {json.dumps(lenses)};
+            const ids = (q) => L.filter((l) => m.lensMatches(l, q)).map((l) => l.id);
+            return {{ paro: ids('paro'), PARO: ids('PÁRO'), renta: ids('renta persona'), none: ids('zzzz'), all: ids('  ').length,
+                     amparo: m.lensMatches({{ name: 'X', description: 'Con amparo legal' }}, 'paro'),
+                     desc: m.lensMatches({{ name: 'X', description: 'Personas en paro' }}, 'paro') }}; }})()""")
+        self.assertIn("registered_unemployment", got["paro"])
+        self.assertEqual(got["PARO"], got["paro"])
+        self.assertIn("income", got["renta"])
+        self.assertEqual(got["none"], [])
+        self.assertEqual(got["all"], len(lenses))
+        self.assertFalse(got["amparo"])
+        self.assertTrue(got["desc"])
+
+    def test_income_wears_the_currency_of_the_map(self):
+        # Spain's income lens, wage share and income rows drew usaciv's dollar sign beside amounts in euros.
+        lenses = {l["id"]: l for l in read_web(ROOT / "sites/es/data", "lenses.json")["lenses"]}
+        self.assertEqual([lenses[i]["icon"] for i in ("income", "wage_share")], ["l-income-eur", "l-income-eur"])
+        self.assertEqual(lenses["income"]["emoji"], "💶")
+        us = {l["id"]: l for l in json.loads((ROOT / "web/data/lenses.json").read_text())["lenses"]}
+        self.assertEqual((us["income"]["icon"], us["income"]["emoji"]), ("l-income", "💵"))
+        got = run_panel("""
+            const { setCountry } = await import('./web/js/app/country.js');
+            const { incomeIcon } = await import('./web/js/ui/icon.js');
+            const { hasIcon } = await import('./web/js/icons.js');
+            const out_ = [];
+            for (const currency of ['EUR', 'USD']) { setCountry({ country: { id: 'x', currency } }, null); out_.push(incomeIcon()); }
+            out([out_, hasIcon('l-income-eur')]);
+        """, "const out = (x) => console.log(JSON.stringify(x));")
+        self.assertEqual(got, [[["l-income-eur", "💶"], ["l-income", "💵"]], True])
 
     def test_category_helpers_match_the_legend_rule(self):
         got = self.run_js("""(() => {
@@ -326,6 +367,55 @@ class LensesJsTest(unittest.TestCase):
         self.assertEqual(got["after"], ["", "huelgas", "b", "a"])
         self.assertEqual(got["again"], got["after"])  # a lens nobody stored changes nothing
         self.assertEqual(got["stored"], [])  # and the stored list is left as it was
+
+    def test_a_quick_row_short_of_room_drops_its_recent_lenses_last_first(self):
+        # With a dock and a panel open the icon-only row still overflowed and cut the last button in half.
+        script = """
+          const btn = (id, active = false) => ({ dataset: { id }, hidden: false, classList: { contains: (c) => c === 'active' && active } });
+          const btns = [btn(''), btn('a'), btn('b'), btn('c')];
+          const quick = { innerHTML: '', classList: { remove() {}, toggle() {}, add() {} }, clientWidth: 100,
+            get scrollWidth() { return btns.filter((b) => !b.hidden).length * 40; },
+            querySelectorAll: () => btns,
+            setAttribute() {}, addEventListener() {}, querySelector: () => null };
+          const el = () => ({ innerHTML: '', hidden: false, title: '', classList: { add() {}, remove() {}, toggle() {} },
+            setAttribute() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] });
+          const els = { 'lens-quick': quick };
+          Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {} }, configurable: true });
+          globalThis.window = { addEventListener() {} };
+          globalThis.document = { getElementById: (id) => (els[id] ||= el()), addEventListener() {}, contains: () => false };
+          (await import('./web/js/app/country.js')).setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES' } }, null);
+          const { initLensDock } = await import('./web/js/ui/lenses.js');
+          const dock = initLensDock({ lenses: { groups: [], lenses: [] }, onPick() {}, onBand() {} });
+          dock.render(null);
+          console.log(JSON.stringify(btns.map((b) => b.hidden)));
+        """
+        out = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
+        if out.returncode:
+            raise AssertionError(out.stderr)
+        self.assertEqual(json.loads(out.stdout), [False, False, True, True])
+
+    def test_the_terrain_chip_shows_the_relief_where_the_layers_button_has_the_map(self):
+        # «Mapa» (the layers menu) and «Terreno» sat side by side with the same folded map. On a country's own map the
+        # Terreno chip shows the relief; the US map keeps usaciv's icon.
+        script = """
+          const el = () => ({ innerHTML: '', hidden: false, title: '', classList: { add() {}, remove() {}, toggle() {} },
+            setAttribute() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] });
+          const els = {};
+          Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {} }, configurable: true });
+          globalThis.window = { addEventListener() {} };
+          globalThis.document = { getElementById: (id) => (els[id] ||= el()), addEventListener() {}, contains: () => false };
+          const { setCountry } = await import('./web/js/app/country.js');
+          const { initLensDock } = await import('./web/js/ui/lenses.js');
+          const out = [];
+          for (const id of ['es', 'us']) {
+            setCountry({ country: { id, lang: 'es', locale: 'es-ES' } }, null);
+            initLensDock({ lenses: { groups: [], lenses: [] }, onPick() {}, onBand() {} }).render(null);
+            out.push(/class="icon icon-([\\w-]+)"/.exec(els['lens-quick'].innerHTML)?.[1]);
+          }
+          console.log(JSON.stringify(out));
+        """
+        out = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), ["relief", "terrain"])
 
     def test_a_quick_chip_without_an_svg_has_its_emoji_and_its_name_in_the_title(self):
         # When the row would not fit only the glyph shows (style.css .icons): the chip keeps the emoji glyph() writes

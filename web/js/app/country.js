@@ -1,8 +1,9 @@
 // The country the loaded data describes: world.json `country` (pipeline/countries), with the original usaciv values
 // for data that predates the block, and the page's own settings on top (<script id="country-page">, written by
-// pipeline/site.py when the site is served or packaged: lang, site_url, data_credit, notices, `play`, the Unciv page
-// of a country with an Unciv map, and `agents`, the page on its MCP server). The page's settings apply from the start, so the interface language is known before
-// the data loads; main.js calls setCountry(world) once; everything else reads country().
+// pipeline/site.py when the site is served or packaged: lang, site_url, title, data_credit, notices, `play`, the Unciv
+// page of a country with an Unciv map, and `agents`, the page on its MCP server). The page's settings apply from the
+// start, so the interface language is known before the data loads; main.js calls setCountry(world) once; everything
+// else reads country().
 //
 // A country published in several languages (page settings `langs`: {lang: number locale}, the first being the
 // language of its data files, `data_lang`) shows the one in the URL (#lang=en), else the one the visitor picked last
@@ -92,8 +93,18 @@ export function applyCountryChrome(doc = document) {
   const c = current;
   if (c.id === "us") return; // index.html is written for the United States
   doc.documentElement.lang = c.lang;
-  doc.title = `${c.product} — ${c.name}`;
+  // A country's page has its own title (pipeline/site.py), in each of its languages; the page itself is the fallback.
+  doc.title = c.title || `${c.product} — ${c.name}`;
+  const h1 = doc.getElementById("page-title");
+  if (h1) h1.textContent = doc.title;
   doc.body?.classList.toggle("phone-labels", !!c.phone_labels); // labels under the phone's bottom-bar icons (style.css)
+  // The map takes keyboard focus (main.js moves a cursor hex with the arrows); the top bar's scroller is no tab stop.
+  const map = doc.getElementById("map");
+  if (map) {
+    map.tabIndex = 0;
+    map.setAttribute("role", "application");
+  }
+  doc.getElementById("topbar")?.setAttribute("tabindex", "-1");
   if (c.lang !== c.data_lang) {
     if (c.description) doc.querySelector('meta[name="description"]')?.setAttribute("content", c.description);
     const credits = doc.getElementById("map-credits");

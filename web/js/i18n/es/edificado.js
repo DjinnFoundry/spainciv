@@ -55,7 +55,7 @@ export default {
   "edificado.note.reform": "La antigüedad cuenta desde la construcción, la reconstrucción o la rehabilitación integral (Real Decreto 1020/1993, norma 13): algunos edificios llevan el año de su gran reforma.",
   "edificado.note.lag": "Los últimos años salen cortos: un edificio nuevo tarda en llegar al registro.",
   "edificado.note.ground": "Cuenta el suelo que pisan los edificios, no sus plantas.",
-  "edificado.note.gipuzkoa": "El catastro de Gipuzkoa solo da año a la mitad de sus edificios: sus hexágonos cuentan esa mitad, sin la regla de abajo, y el tooltip dice qué parte de su suelo edificado tiene año. Por sus datos, este fichero se publica con licencia CC BY-SA 4.0.",
+  "edificado.note.gipuzkoa": "El catastro de Gipuzkoa solo da año a la mitad de sus edificios: sus hexágonos cuentan esa mitad, sin la regla de abajo, y al pasar el ratón por un hexágono se ve qué parte de su suelo edificado tiene año. Por sus datos, este fichero se publica con licencia CC BY-SA 4.0.",
   "edificado.partial": "solo cuenta el {pct} % de su suelo edificado, el que tiene año",
   "edificado.note.coverage": "Un hexágono sale sin datos cuando menos del {pct} % de su suelo edificado tiene año (una convención).",
   "edificado.note.half": "«La mitad» solo se dice con al menos {n} edificios con año en el hexágono (una convención).",

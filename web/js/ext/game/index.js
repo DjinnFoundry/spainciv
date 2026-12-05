@@ -594,9 +594,10 @@ export function install(app) {
       return `<li><span class="gm-sq" aria-hidden="true">${P.square(km)}</span>${esc(t("game.guess", {
         place: placeOf(g), km: t("game.km", { n: int(km) }), arrow: P.arrow(w.grid, g, game.cell) }))}${trend}</li>`;
     }).join("");
+    // How to play comes first; the level and the modes (what the next wins open, E245) follow it.
     dock.innerHTML = head() + panel(`
-      ${levelLine(s)}${modes(s)}
       ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t(game.mode === "one" ? "game.rules.one" : "game.rules", { max }))}</p>`}
+      ${levelLine(s)}${modes(s)}
       ${s.over ? end(s) : ""}
       ${guesses ? `<h3 class="gm-sub">${esc(t("game.guesses"))} <span class="muted">${game.guesses.length}/${max}</span></h3><ol class="gm-guesses">${guesses}</ol>` : ""}
       ${s.over ? "" : `<div class="gm-actions">

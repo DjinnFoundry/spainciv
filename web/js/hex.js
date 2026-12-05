@@ -48,6 +48,15 @@ export function makeGrid({ radius: R, cols, rows }) {
   };
 }
 
+// The hex an arrow key moves a keyboard cursor to from cell i, or -1 off the grid. Left and right go W and E; up and
+// down take NE / SE from an even row and NW / SW from an odd one, so holding a key runs straight instead of drifting.
+const ARROWS = { ArrowRight: [0, 0], ArrowLeft: [3, 3], ArrowUp: [5, 4], ArrowDown: [1, 2] };
+export function arrowStep(grid, i, key) {
+  const d = ARROWS[key];
+  if (!d || i < 0) return -1;
+  return grid.neighbour(i, d[((i / grid.cols) | 0) & 1]);
+}
+
 // Cheap deterministic per-cell pseudo-random in [0, 1).
 export function hash01(i, salt = 0) {
   let h = (i * 374761393 + salt * 668265263) | 0;

@@ -1213,9 +1213,11 @@ class GameDockTest(unittest.TestCase):
             h.close();
             out({ chooser: html.includes('gm-modes'), radios: html.includes('type="radio"'), mode: saved().today?.mode ?? 'normal',
                   line: html.includes('Con 7 victorias se abre el modo «Sin relieve»: te falta 1. Es una regla del juego.'),
-                  clue: /class="gm-clue" data-clue="0"/.test(html) });
+                  clue: /class="gm-clue" data-clue="0"/.test(html),
+                  rulesFirst: html.indexOf('gm-rules') >= 0 && html.indexOf('gm-rules') < html.indexOf('gm-mode-note') });
         """)
         self.assertFalse(got["chooser"] or got["radios"])  # nothing to choose yet, so clue 1 sits near the top
+        self.assertTrue(got["rulesFirst"])  # a newcomer reads how to play before what the wins unlock
         self.assertTrue(got["line"] and got["clue"])
         self.assertEqual(got["mode"], "normal")  # a saved mode that is still locked opens as Normal
 

@@ -162,6 +162,30 @@ class TablesTest(unittest.TestCase):
                     found.append(f"{k}: {re.search(us, e).group(0)!r} in {e[:90]!r}")
         self.assertEqual(found, [], "\n".join(found))
 
+    def test_the_spanish_map_cell_is_a_hexagono(self):
+        # «Recursos en las casillas» sat next to «cada hexágono enseña su recurso»: the map's cell has one name. The
+        # Unciv mod's own texts (play.*) speak of Unciv's tiles and are left out.
+        text = lambda v: " ".join(v.values()) if isinstance(v, dict) else str(v)
+        found = [k for k, v in self.es.items() if not k.startswith("play.") and re.search(r"\bcasillas?\b", text(v), re.I)]
+        self.assertEqual(found, [])
+
+    def test_spanish_says_tooltip_in_spanish(self):
+        # «…y el tooltip dice qué parte…»: the Spanish copy says «al pasar el ratón». (Code comments are not strings.)
+        found = [k for k, v in self.es.items() if re.search(r"\btooltips?\b", str(v), re.I)]
+        self.assertEqual(found, [])
+
+    def test_three_cities_has_one_name_and_english_quotes_it(self):
+        # The tab said «3 ciudades» / "3 cities" while the game and the diary said «Tres ciudades»; the English diary
+        # wrote the name bare ("your Three cities city"), which read as a typo.
+        for table, quoted in ((self.es, "«{}»"), (self.en, "“{}”")):
+            name = table["game.pt.name"]
+            self.assertEqual(table["game.tab.partida"], name)
+            for k, v in table.items():
+                if k.startswith("game.diary.") and not k.startswith("game.diary.exact."):
+                    for text in (v.values() if isinstance(v, dict) else [v]):
+                        if name in text:
+                            self.assertIn(quoted.format(name), text, k)
+
     def test_page_strings_match_index_html(self):
         """index.html is written in English for the US: the English table must say exactly what it says."""
         out = node("""

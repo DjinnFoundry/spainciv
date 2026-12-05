@@ -237,6 +237,16 @@ const RAW = {
       D('M3.6 15.4l2.6-2.4 2.6 1.6 3.4-4.2 2.6 1.4 3.6-3.6', 1.1),
     ],
   },
+  // The bare land, no lens: two peaks with snow. The «Terreno» chip on a country's own map, so it does not wear the
+  // folded map of the «Mapa» layers button next to it (ui/lenses.js).
+  relief: {
+    bg: '#4e6a2e',
+    paths: [
+      T('M11.4 21 16.6 11.2 22.6 21Z'),
+      F('M1.4 21 8.6 6.4 15.8 21Z'),
+      D('M6.6 10.4l2 1.4 1.8-1.5', 1.1),
+    ],
+  },
   layers: {
     paths: [
       F('M12 2.6L22 7.8 12 13 2 7.8Z'),
@@ -295,6 +305,11 @@ const RAW = {
       S('M16.4 7.4c-.8-1.5-2.4-2.2-4.4-2.2-2.5 0-4.3 1.3-4.3 3.2s1.8 2.7 4.3 3.3 4.3 1.5 4.3 3.5-1.9 3.2-4.3 3.2c-2.1 0-3.7-.8-4.6-2.4', 2.4),
       S('M12 2.4v19.2', 2.4),
     ],
+  },
+  // Income on a euro map: usaciv's dollar sign would sit next to amounts in euros.
+  'l-income-eur': {
+    bg: '#2f6b3a',
+    paths: [F(euro(13.2, 12, 8.2, 2.5, { h: 2, gap: 1.6, out: 2.2 }))],
   },
   'l-home': {
     bg: '#6b4a2f',
@@ -1297,6 +1312,34 @@ const RAW = {
       D('M11 15.8v-1.8a1 1 0 0 1 2 0v1.8M8.4 19h7.2', 1),
     ],
   },
+  'g-heritage': {
+    bg: '#7a5a32',
+    paths: [
+      // a castle: two crenellated towers, the wall between them and an arched gate
+      F(poly([[2.6, 22], [2.6, 5], [4.2, 5], [4.2, 7], [5.8, 7], [5.8, 5], [7.4, 5], [7.4, 10], [9.4, 10], [9.4, 8.4],
+        [11, 8.4], [11, 10], [13, 10], [13, 8.4], [14.6, 8.4], [14.6, 10], [16.6, 10], [16.6, 5], [18.2, 5], [18.2, 7],
+        [19.8, 7], [19.8, 5], [21.4, 5], [21.4, 22]]) + 'M9.8 22v-4.2a2.2 2.2 0 0 1 4.4 0V22Z'),
+      D('M5 11.4v2.4M19 11.4v2.4', 1.2),
+    ],
+  },
+  'g-great_people': {
+    bg: '#5e4a7a',
+    paths: [
+      // a bust on a plinth
+      F(circle(12, 6.8, 4.2)),
+      F('M4.2 18.4c0-4.4 3.5-7.2 7.8-7.2s7.8 2.8 7.8 7.2Z'),
+      T(rrect(3.6, 19.4, 16.8, 2.8, 0.5)),
+    ],
+  },
+  'g-food': {
+    bg: '#7a3e2f',
+    paths: [
+      // a fork and a knife
+      S('M7 9.4v12.2', 2.2),
+      S('M4.4 2.4v4.8a2.6 2.6 0 0 0 5.2 0V2.4M7 2.4v4.4', 1.6),
+      F('M15.4 2.2c3.2 1.4 4.4 5.4 4 10h-2.2v9.4a.9.9 0 0 1-1.8 0Z'),
+    ],
+  },
   'g-hazards': {
     bg: '#5a4a6a',
     paths: [
@@ -1314,6 +1357,7 @@ const RAW = {
 // Aliases: id variants used by data files or other modules.
 export const ALIASES = {
   'g-energy': 'r-wind',
+  'g-hacienda': 'l-town-taxes', // public finance: the coins with a euro of the municipal taxes lens
   'l-longevity': 'g-longevity',
   'l-people': 'pop',
   'l-density': 'pop',

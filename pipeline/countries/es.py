@@ -56,11 +56,12 @@ COUNTRY = Country(
     page=Page(
         title=tr("spainciv — España como mapa de un juego de estrategia", "spainciv — Spain as a strategy game map"),
         card_title=tr("España como mapa de un juego de estrategia", "Spain as a strategy game map"),
+        # At most about 155 characters, what a search result shows whole (tests/test_site.py).
         description=tr(
-            "La España real dibujada como un mapa de estrategia 4X: terreno en hexágonos, ciudades, provincias y lentes"
-            " de población y renta, con datos públicos del INE, el IGN, Copernicus, la NOAA y Natural Earth.",
-            "The real Spain drawn as a 4X strategy map: hex terrain, cities, provinces and lenses of population and"
-            " income, from public data by INE, IGN, Copernicus, NOAA and Natural Earth.",
+            "España en hexágonos de 10 km con datos públicos del INE, el IGN y otras fuentes: más de 150 lentes,"
+            " consejeros por temas y juegos diarios.",
+            "Spain in 10 km hexes from public data by INE, IGN and other sources: more than 150 lenses, advisors by"
+            " topic and daily games.",
         ),
         image_alt=tr("Mapa de hexágonos de España con los rótulos de sus ciudades, al estilo de un juego de estrategia",
                      "Hex map of Spain with its cities labelled, in the style of a strategy game"),
@@ -93,6 +94,7 @@ COUNTRY = Country(
         phone_labels=True,
         credits_fold=True,
         share_source=True,
+        lens_filter=True,
         # The fog of war counts what is explored by autonomous community (their provinces are the map's regions).
         explore=tuple((COMMUNITY_NAMES[code], tuple(provs)) for code, (_, provs) in COMMUNITIES.items()),
     ),

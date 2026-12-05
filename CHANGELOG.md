@@ -12,6 +12,21 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - **Cuánto falta para el siguiente.** El final de cada juego del día dice cuánto falta para medianoche, cuando salen los nuevos, y se actualiza mientras el juego está abierto (A433).
 - **Lo que te queda hoy.** Al acabar el hexágono, el encargo o la partida del día de «Tres ciudades», el final dice cuáles de los otros dos siguen sin jugar y lleva a ellos; la pestaña de cada juego acabado hoy lleva una ✓ (A432).
 - **Llevar mi progreso.** El Diario tiene un pliegue para descargar en un fichero todo lo que el sitio guarda en este navegador (el juego, el diario, el álbum, el Camino, las expediciones y lo descubierto del mapa) y abrirlo en otro navegador o en otro móvil. La primera victoria de cada visita pide al navegador que no borre ese almacenamiento al hacer sitio (A431).
+- **Buscadores y enlaces compartidos.** El sitio publica `robots.txt` y `sitemap.xml` (el mapa y la página de Unciv en
+  los dos idiomas), y la portada lleva un bloque JSON-LD de schema.org que dice qué es y en qué se basa. Las páginas
+  «Jugar en Unciv» y "Play in Unciv" tienen tarjeta para redes, con la imagen del mapa, y enlazan su versión en el
+  otro idioma con hreflang.
+- **El mapa, con teclado.** El mapa recibe el foco con el tabulador: las flechas mueven un hexágono marcado, su
+  recuadro sale como al pasar el ratón y el lector de pantalla lo lee, e Intro o la barra espaciadora hacen lo mismo
+  que un clic ahí (abrir la provincia o la ciudad, o la acción de un juego). Tras un clic en el mapa, las flechas lo
+  siguen desplazando, sin hexágono marcado ni recuadro alrededor. La página tiene un título h1 y una zona
+  principal para los lectores de pantalla, sin dibujarlos, y la barra de arriba deja de ser una parada del tabulador.
+  La página de EE. UU. no cambia.
+- **Buscar una lente.** El selector de lentes tiene arriba un buscador y una fila con los grupos. El buscador deja las
+  lentes cuyo nombre o descripción tiene una palabra que empieza por lo escrito («paro» deja «Paro registrado», no
+  «Amparo»); un grupo pulsado lleva a sus lentes. Con ratón, el cursor se pone en el buscador al abrir el selector, y
+  L lo vuelve a llevar allí; Abajo pasa a la primera lente y Enter la elige. Es un ajuste de la página
+  (`lens_filter`): el mapa de EE. UU. no cambia.
 - **Voto por candidatura: el centro y el tooltip.** El centro (UCD, CDS, Ciudadanos, UPyD) queda como cuarto bloque, junto a izquierda, derecha y nacionalistas y regionalistas (E610). El panel deja de decir «Cargando» cuando llega el mapa de una elección, y el tooltip ya no repite el partido en listas como «PSE-EE (PSOE)» o «SUMAR - ECP». La vista de los bloques por familia europea, que se probó en esta tanda, no sale: David la descartó (E611).
 - **Seis mecánicas nuevas en el mod de Unciv.** Tres avisos cuya probabilidad sigue la cifra de cada comunidad frente a la de España: una huelga desde la Era Industrial (jornadas de huelga por asalariado del Ministerio de Trabajo, 2019-2025; negociar cuesta oro y no ceder, producción), un terremoto cada cinco turnos (la aceleración del suelo del IGN; la «Construcción sismorresistente», un edificio nuevo, libra a la ciudad del castigo) y un temporal en la costa (días con aviso costero naranja o rojo de AEMET, 2019-2025; el Puerto libra a la ciudad). Y dos en el mapa, colocadas las últimas en casillas libres: el recurso eólico y el solar, en las casillas que llegan a 1,25 y 1,10 veces el viento y la irradiación media de España y no tienen la mitad de su tierra en la sensibilidad ambiental máxima de MITECO, con su parque eólico y su huerto solar; y las aguas de balneario, un lujo donde están los 76 balnearios del programa del Imserso, con su balneario. Y los grandes personajes llevan nombres de su tierra: un gran científico, ingeniero, artista, comerciante, profeta o general de Andalucía se llama como alguien nacido en lo que hoy es Andalucía cuando la comunidad tiene lista propia en ese grupo (10 nombres o más, 20 listas), y como alguien nacido en España si no; salen de los fallecidos de la lente «Grandes personajes» (Wikidata) con 15 enlaces o más a otras wikis, el mismo corte para todos, sin vetar ninguna categoría: los militares son generales, y un rey, un rebelde o un conquistador va por su otra categoría; la comunidad sale de la cadena administrativa del lugar de nacimiento en Wikidata; los profetas, solo santos y beatos. La lista de España sustituye a la de Unciv en esos seis grupos; los almirantes conservan los de Unciv. El temporal en la costa tiene al menos un 1 % por turno en toda comunidad con costa, y la página lleva un índice de sus secciones. La página «Jugar en Unciv» y el README dicen en cada una qué es dato y qué es convención, con una tabla por comunidad (A310-A315).
 - **Niveles en «Adivina el hexágono».** Quien acierta tres días seguidos juega al día siguiente en el nivel 2: cinco intentos en vez de seis, el mapa sin relieve y la segunda pista sin él hasta que acaba la partida, y la última pista solo se abre comprándola. Un fallo o un día sin acertar devuelve al nivel 1. El hexágono y las pistas son los mismos para todos; el nivel sale en el panel, en el texto para compartir, en la imagen y en el diario. Los umbrales son reglas del juego y el panel lo dice (A340, E650, E651).
@@ -1153,6 +1168,47 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - **Dos ciudades con el mismo nombre en «Tres ciudades».** Dos ciudades fundadas en hexágonos del mismo municipio se
   llamaban igual («Madrid, Madrid, Fuenlabrada») en las fichas, la tabla de puntos, el registro y las frases de los
   consejeros; la segunda y la tercera llevan ahora un ordinal: «Madrid, Madrid II, Fuenlabrada».
+- **La barra de lentes y el minimapa con paneles abiertos.** Con los consejeros y una provincia abiertos a la vez, la
+  barra cortaba el último botón por la mitad: ahora deja fuera las lentes recientes que no caben, que siguen en el
+  selector. El minimapa se ocultaba bajo la línea de créditos al abrir un panel a la izquierda; ahora se apoya encima,
+  y se oculta cuando los dos paneles dejan menos de 700 px de mapa.
+- **«Adivina el hexágono» empieza por cómo se juega.** La primera línea del panel para quien juega por primera vez era
+  la de los modos que se abren con victorias; ahora va primero «Todas las pistas hablan del mismo hexágono…» y después
+  esa línea, que sigue diciendo que la cifra es una regla del juego (E245).
+- **Sin la fila vacía de la vivienda.** Todos los paneles de provincia y de ciudad acababan en «Valor mediano de la
+  vivienda –», un dato que el INE no publica; una cifra que no hay ni para el sitio ni para España ya no tiene fila.
+- **«Mapa» y «Terreno», con iconos distintos.** Los dos botones vecinos de la barra de lentes llevaban el mismo mapa
+  plegado; «Terreno» lleva ahora dos montañas y «Mapa», el de las capas, sigue con el mapa. El mapa de EE. UU. no
+  cambia.
+- **Iconos de cuatro grupos de lentes.** «Hacienda pública», «Patrimonio», «Grandes personajes» y «Comida, bebida y
+  fiestas» salían con un «•» en el selector de lentes y en el Almanaque; ahora llevan las monedas con el euro, un
+  castillo, un busto y un tenedor con un cuchillo.
+- **La descripción de la página.** La que ven los buscadores y las tarjetas al compartir hablaba solo de lentes de
+  población y renta y citaba fuentes que la línea de créditos no nombra, en más de 200 caracteres. Ahora, en 138:
+  «España en hexágonos de 10 km con datos públicos del INE, el IGN y otras fuentes: más de 150 lentes, consejeros por
+  temas y juegos diarios.»
+- **«Tres ciudades», con un solo nombre.** La pestaña del juego decía «3 ciudades» y el resto «Tres ciudades»; ahora
+  todas dicen «Tres ciudades» ("Three cities" en inglés), y el diario en inglés pone el nombre entre comillas, como el
+  castellano.
+- **Un solo tamaño de hexágono.** La bienvenida y el juego hablan de hexágonos de 10 km y el Almanaque decía «11,5 km
+  de vértice a vértice»; ahora el Almanaque da las dos medidas: «10 km de lado a lado (11,5 km de vértice a vértice)».
+- **«Tooltip» en castellano.** La nota de Gipuzkoa en la lente de lo edificado decía «el tooltip dice»; ahora, «al
+  pasar el ratón por un hexágono se ve».
+- **Hexágono, no casilla.** Cuatro textos llamaban «casilla» a lo que los otros 357 llaman «hexágono» (el botón de
+  Recursos, su título y dos párrafos del Almanaque); ahora todos dicen «hexágono».
+- **La renta, con el signo del euro.** La lente «Renta por persona», el «Peso del salario» y las filas de renta de los
+  paneles llevaban el signo del dólar de usaciv junto a cifras en euros; ahora llevan un euro, también en el emoji
+  de respaldo. EE. UU. conserva su dólar.
+- **La Producción ya no remite al mapa de EE. UU.** La definición de la Producción en la barra de arriba, el Almanaque
+  y su informe terminaba en «…los tres sectores del mapa de EE. UU.», un mapa que quien visita spainciv no tiene;
+  ahora acaba en «construcción (F)».
+- **El título de la pestaña.** Al cargar, la página cambiaba su título por «spainciv — España»; ahora conserva el
+  suyo, «spainciv — España como mapa de un juego de estrategia», y en inglés el inglés.
+- **La barra de arriba cabe en los portátiles.** A 1280, 1366 y 1440 px el botón del Almanaque y el cambio ES/EN
+  quedaban fuera de la pantalla, sin nada que lo indicara. Mientras la barra no cabe, se quitan por pasos el turno y
+  los textos de los botones de extensiones, luego los textos de todos los botones y el nombre del país, y al final la
+  fila de cifras se encoge y se desplaza sola. Si aun así la barra se desplaza, un degradado en cada borde lo indica,
+  en cualquier anchura.
 - **La línea del turno de «Tres ciudades».** Decía «Turno 1 de 10 · 2016 te quedan 3 ciudades por fundar», el año
   pegado a la frase; ahora lleva su separador: «Turno 1 de 10 · 2016 · te quedan 3 ciudades por fundar».
 - **Botones de opción en dorado.** «Del día» y «Libre» de «Tres ciudades» y la casilla del rayado del clima salían

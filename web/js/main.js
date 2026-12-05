@@ -1,4 +1,5 @@
 import { Camera } from "./camera.js";
+import { arrowStep } from "./hex.js";
 import { prepareWorld, applyLens, stateIndex } from "./world.js";
 import * as mapRender from "./render/map.js";
 import { drawBanners } from "./render/banners.js";
@@ -701,6 +702,7 @@ async function main() {
 
   function describeCanvas() {
     const parts = [t("map.aria"), state.lens ? t("map.aria.lens", { name: state.lens.name }) : t("map.aria.terrain")];
+    if (canvas.tabIndex >= 0) parts.push(t("map.aria.keys"));
     if (state.selectedCity) parts.push(t("map.aria.selected", { name: state.selectedCity.name }));
     else if (state.selectedState != null) parts.push(t("map.aria.selected", { name: stateName(state.selectedState) }));
     canvas.setAttribute("aria-label", parts.join(", "));
@@ -1126,6 +1128,54 @@ async function main() {
     if (events.has("hover")) emitHover(cell, city || w.cityByCell.get(cell) || null, hitResource(mx, my), mx, my, lh);
   }
 
+  // What a click at a screen point (css px) does, resolved now and run when called: a static layer's, a mode's or an
+  // extension's own click, else the city, the region or nothing. pointerType: "mouse", "touch", "pen" or "keyboard".
+  function clickAt(mx, my, pointerType) {
+    const cell = cellAt(mx, my);
+    const { banner, lh } = hitTop(mx, my);
+    const city = banner || w.cityByCell.get(cell);
+    const owner = cell >= 0 ? w.raw.owner[cell] : -1;
+    const resource = hitResource(mx, my);
+    return () => {
+      // Extensions (e.g. a mode) may take the click: a "mapclick" handler that returns true consumes it.
+      const ev = {
+        cell, city: city || null, resource, state: owner >= 0 ? owner : null, x: mx, y: my, pointerType,
+        layer: lh?.layer.id ?? null, item: lh?.item ?? null,
+      };
+      // "tap": every click, before a layer, a mode or the default takes it; listeners only watch (e.g. ext/explore).
+      events.emit("tap", ev);
+      // A static layer's click(item, ev) returning true consumes the click (e.g. opening its own card). It goes
+      // before the "mapclick" handlers, except while a mode (City View, advisors) is active: the mode owns clicks.
+      const layerClick = () => {
+        if (!lh || typeof lh.layer.click !== "function") return false;
+        try {
+          return lh.layer.click(lh.item, ev) === true;
+        } catch (err) {
+          layerError(lh.layer, "click", err);
+          return false;
+        }
+      };
+      if (!modes.mode && layerClick()) return;
+      if (events.emit("mapclick", ev)) return;
+      if (modes.mode && layerClick()) return;
+      // A lens with touch_details: on a touch screen the first tap on a hex shows its tooltip, what a mouse gets by
+      // hovering (a zone's name, a hex's municipalities); a second tap on the same hex does what a tap does.
+      if (pointerType !== "mouse" && pointerType !== "keyboard" && state.lens?.touch_details && !banner && owner >= 0 && touchTip !== cell) {
+        touchTip = cell;
+        state.hoverCell = cell;
+        showCellTooltip(mx, my, w, cell, state.lens, state.showResources, true);
+        requestDraw();
+        return;
+      }
+      touchTip = -1;
+      if (city) selectCity(city);
+      else if (owner >= 0) {
+        // On phones the bottom sheet would hide the state, so bring it into the visible part of the map.
+        if (owner !== state.selectedState) selectState(owner, { fly: isMobile() });
+      } else if (state.selectedCity || state.selectedState != null) clearSelection();
+    };
+  }
+
   canvas.addEventListener("pointerdown", (e) => {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
@@ -1192,50 +1242,9 @@ async function main() {
     }
     lastTap = { t: now, x: mx, y: my };
     // Resolve the target from the release position now; act once we know it was not a double click.
-    const cell = cellAt(mx, my);
-    const { banner, lh } = hitTop(mx, my);
-    const city = banner || w.cityByCell.get(cell);
-    const owner = cell >= 0 ? w.raw.owner[cell] : -1;
-    const resource = hitResource(mx, my);
+    const act = clickAt(mx, my, e.pointerType);
     clearTimeout(pendingTap);
-    pendingTap = setTimeout(() => {
-      // Extensions (e.g. a mode) may take the click: a "mapclick" handler that returns true consumes it.
-      const ev = {
-        cell, city: city || null, resource, state: owner >= 0 ? owner : null, x: mx, y: my, pointerType: e.pointerType,
-        layer: lh?.layer.id ?? null, item: lh?.item ?? null,
-      };
-      // "tap": every click, before a layer, a mode or the default takes it; listeners only watch (e.g. ext/explore).
-      events.emit("tap", ev);
-      // A static layer's click(item, ev) returning true consumes the click (e.g. opening its own card). It goes
-      // before the "mapclick" handlers, except while a mode (City View, advisors) is active: the mode owns clicks.
-      const layerClick = () => {
-        if (!lh || typeof lh.layer.click !== "function") return false;
-        try {
-          return lh.layer.click(lh.item, ev) === true;
-        } catch (err) {
-          layerError(lh.layer, "click", err);
-          return false;
-        }
-      };
-      if (!modes.mode && layerClick()) return;
-      if (events.emit("mapclick", ev)) return;
-      if (modes.mode && layerClick()) return;
-      // A lens with touch_details: on a touch screen the first tap on a hex shows its tooltip, what a mouse gets by
-      // hovering (a zone's name, a hex's municipalities); a second tap on the same hex does what a tap does.
-      if (e.pointerType !== "mouse" && state.lens?.touch_details && !banner && owner >= 0 && touchTip !== cell) {
-        touchTip = cell;
-        state.hoverCell = cell;
-        showCellTooltip(mx, my, w, cell, state.lens, state.showResources, true);
-        requestDraw();
-        return;
-      }
-      touchTip = -1;
-      if (city) selectCity(city);
-      else if (owner >= 0) {
-        // On phones the bottom sheet would hide the state, so bring it into the visible part of the map.
-        if (owner !== state.selectedState) selectState(owner, { fly: isMobile() });
-      } else if (state.selectedCity || state.selectedState != null) clearSelection();
-    }, DOUBLE_MS);
+    pendingTap = setTimeout(act, DOUBLE_MS);
     // A click changes what is on screen (a panel, a mode, a flight), so drop the tooltip until the pointer moves again.
     hideTooltip();
   });
@@ -1261,6 +1270,59 @@ async function main() {
     requestDraw();
   }, { passive: false });
   canvas.addEventListener("dblclick", (e) => e.preventDefault()); // handled in pointerup
+
+  // A focusable map (app/country.js gives #map a tabindex on a country's own page): while it has keyboard focus, the
+  // arrows move a cursor hex (hex.js arrowStep), its tooltip shows as on hover and is read out, and Enter or Space does
+  // what a click there does. The view pans to keep the cursor inside the visible part of the map. Only while the focus
+  // came from the keyboard (.key-nav, which also draws the outline in style.css): a click focuses the map too, and then
+  // the arrows keep panning it (the window's handler) and the mouse keeps its own hover.
+  let keyCell = -1;
+  const keyNav = (on) => canvas.classList.toggle("key-nav", on);
+  const cellScreen = (cell) => cam.toScreen(w.grid.cx(cell), w.grid.cy(cell));
+  function moveCursor(cell) {
+    keyCell = cell;
+    let [sx, sy] = cellScreen(cell);
+    const a = visibleArea(), m = Math.max(24, 2 * w.grid.R * cam.scale);
+    const dx = sx < a.x0 + m ? a.x0 + m - sx : sx > a.x1 - m ? a.x1 - m - sx : 0;
+    const dy = sy < a.y0 + m ? a.y0 + m - sy : sy > a.y1 - m ? a.y1 - m - sy : 0;
+    if (dx || dy) {
+      cam.panBy(dx, dy);
+      moved();
+      [sx, sy] = cellScreen(cell);
+    }
+    hover(sx, sy);
+    requestDraw();
+    const tip = document.getElementById("tooltip");
+    // innerText keeps the tooltip's line breaks, which become pauses.
+    if (tip && !tip.hidden) announce((tip.innerText || tip.textContent).split(/\s*\n\s*/).filter(Boolean).join(". "));
+  }
+  canvas.addEventListener("focus", () => {
+    if (!keyNav(canvas.matches(":focus-visible"))) return;
+    if (keyCell < 0) {
+      const a = visibleArea();
+      keyCell = cellAt((a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2);
+    }
+    if (keyCell >= 0) moveCursor(keyCell);
+  });
+  canvas.addEventListener("pointerdown", () => keyNav(false));
+  canvas.addEventListener("blur", () => {
+    if (!canvas.classList.contains("key-nav")) return;
+    keyNav(false);
+    state.hoverCell = -1;
+    hideTooltip();
+    requestDraw();
+  });
+  canvas.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || !canvas.classList.contains("key-nav")) return;
+    if (e.key.startsWith("Arrow")) {
+      e.preventDefault(); // the window's handler would pan
+      const next = keyCell < 0 ? cellAt(cam.w / 2, cam.h / 2) : arrowStep(w.grid, keyCell, e.key);
+      if (next >= 0) moveCursor(next);
+    } else if ((e.key === "Enter" || e.key === " ") && keyCell >= 0) {
+      e.preventDefault();
+      clickAt(...cellScreen(keyCell), "keyboard")();
+    }
+  });
 
   // Keyboard: held arrows / WASD pan smoothly; +/- zoom with easing.
   const PAN_SPEED = 750; // px per second
@@ -1312,6 +1374,7 @@ async function main() {
       updatePan();
     } else if (k === "+" || k === "=") { cam.zoomBy(cam.w / 2, cam.h / 2, 1.5); moved(); requestDraw(); }
     else if (k === "-" || k === "_") { cam.zoomBy(cam.w / 2, cam.h / 2, 1 / 1.5); moved(); requestDraw(); }
+    else if (k === "l" && dock.pickerOpen && dock.focusFilter()) e.preventDefault(); // L in the open picker: its filter
     else if (k === "l") {
       const all = [null, ...lensFile.lenses];
       const step = e.shiftKey ? -1 : 1;

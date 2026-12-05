@@ -115,6 +115,7 @@ export default {
   "map.aria.lens": "coloured by the {name} lens",
   "map.aria.terrain": "showing terrain",
   "map.aria.selected": "{name} selected",
+  "map.aria.keys": "arrow keys move between hexes and Enter opens one",
   "map.selectedCity": "{name} selected. {full}",
   "map.selectedState": "{name} selected.",
   "map.selectionClosed": "Selection closed.",

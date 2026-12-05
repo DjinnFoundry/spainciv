@@ -8,7 +8,7 @@ web/index.html is written for the United States and is published as is for it. A
 - a credit line on the map: its data sources, the licence notices its sources require, and usaciv's credit; the
   sources and usaciv's credit are wrapped in `<span class="mc-more">`, which the phone fold hides once the
   visitor has used the map (the notices never);
-- `<script id="country-page">`: lang, site_url, data_credit and notices as JSON, which web/js/app/country.js lays over
+- `<script id="country-page">`: lang, site_url, title, data_credit and notices as JSON, which web/js/app/country.js lays over
   the world.json `country` block (so a new address or credit needs no data rebuild), and `play` when the country has
   an Unciv map, and `data`, the names of its data files; a country in several languages adds `langs` (each language's
   number locale) and `texts`, the page's texts in every language but the first; `game: true` when the country
@@ -16,10 +16,12 @@ web/index.html is written for the United States and is published as is for it. A
   its legend compares (web/js/ext/compare), `welcome: true` when it shows «Por dónde empezar» (web/js/ext/welcome),
   `phone_labels: true` when the phone's bottom bar labels its icons (web/css/style.css), `credits_fold: true` when the
   phone's credit line folds after the first interaction with the map (web/js/ext/credits),
-  `share_source: true` when the share image prints the lens's source (web/js/app/share.js), `author` when the
+  `share_source: true` when the share image prints the lens's source (web/js/app/share.js), `lens_filter: true` when
+  the lens picker has a filter and group chips (web/js/ui/lenses.js), `author` when the
   help dialog's credits say who makes the map (web/js/app/help.js), in each language, and `explore`, the
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
-- the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map;
+- the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map, each page with the map's card;
+- robots.txt and sitemap.xml, and a schema.org WebSite block (JSON-LD) in the head;
 - the «Agentes» page (pipeline/agents.py) when it has the MCP server's data (Spain);
 - `juego.html`, the daily game's share page, when the page has a `game_card` (`game_page` in the page settings): the
   game's shared links point there (Pages serves it at /juego), so a link preview gets the game's title and
@@ -103,7 +105,7 @@ def page_config(country: Country) -> dict:
 
     def texts(lang: str) -> dict:
         page = country.page.in_lang(lang)
-        out = {"data_credit": page.data_credit, "notices": list(page.notices)}
+        out = {"title": page.title, "data_credit": page.data_credit, "notices": list(page.notices)}
         if page.author:
             out["author"] = page.author
         if page.explore is not None:
@@ -117,7 +119,7 @@ def page_config(country: Country) -> dict:
     # The data files the site has, so the browser does not ask for the US-only ones (and log a 404 for each).
     data = sorted(p.stem for p in country.web_data_dir.glob("*.json") if "." not in p.stem)
     config = {"lang": country.lang, "site_url": country.site_url, **texts(country.lang), "data": data}
-    flags = ("game", "sunset", "compare", "welcome", "phone_labels", "credits_fold", "share_source")
+    flags = ("game", "sunset", "compare", "welcome", "phone_labels", "credits_fold", "share_source", "lens_filter")
     config |= {flag: True for flag in flags if getattr(country.page, flag)}
     if country.page.game and country.page.game_card:
         config["game_page"] = GAME_PAGE
@@ -163,8 +165,17 @@ def render_index(html: str, country: Country | None = None) -> str:
     # downloads twice). No overlay: the language is chosen in the browser.
     preloads = "".join(f'<link rel="preload" href="data/{name}.json" as="fetch" crossorigin>\n  '
                        for name in FIRST_DATA if name in cfg["data"])
+    # What the page is, for search engines (schema.org WebSite): its name, address, languages and what it is based on.
+    about = {"@context": "https://schema.org", "@type": "WebSite", "name": c.product, "url": url,
+            "description": page.description, "inLanguage": list(c.langs),
+            "isBasedOn": {"@type": "WebSite", "name": "usaciv", "url": USACIV_URL}}
+    ld = json.dumps(about, ensure_ascii=False).replace("</", "<\\/")
+    script += f'\n  <script type="application/ld+json">{ld}</script>'
     html = _set(html, r'<link rel="stylesheet" href="css/style.css">', lambda m: f"{script}\n  {preloads}{m.group(0)}")
-    return _set(html, r'<canvas id="map"[^>]*></canvas>', lambda m: m.group(0) + "\n  " + credits_html(c))
+    # A heading and a main landmark for screen readers: the page is a map, so both are there but not drawn.
+    html = _set(html, r"<body>", f'<body>\n  <h1 id="page-title" class="sr-only">{escape(page.title)}</h1>')
+    return _set(html, r'<canvas id="map"[^>]*></canvas>',
+                lambda m: f'<main class="map-main">{m.group(0)}</main>\n  ' + credits_html(c))
 
 
 def game_html(country: Country) -> str:
@@ -222,10 +233,30 @@ HEADERS = """/js/*
 """
 
 
+def robots_txt(country: Country) -> str:
+    """Every page may be crawled; the sitemap says which there are."""
+    return f"User-agent: *\nAllow: /\nSitemap: https://{country.site_url}/sitemap.xml\n"
+
+
+def sitemap_xml(country: Country) -> str:
+    """The map and the Unciv page in each language (each version names the others, hreflang)."""
+    url = f"https://{country.site_url}/"
+    entries: list[tuple[str, tuple[tuple[str, str], ...]]] = [(url, ())]
+    if play.load(country) is not None:
+        versions = tuple((lang, url + play.PAGES[lang]) for lang in country.langs)
+        entries += [(href, versions) for _, href in versions]
+    body = "".join(f"  <url>\n    <loc>{loc}</loc>\n"
+                   + "".join(f'    <xhtml:link rel="alternate" hreflang="{lang}" href="{href}"/>\n' for lang, href in alts)
+                   + "  </url>\n" for loc, alts in entries)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            f'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n{body}</urlset>\n')
+
+
 def generated_files(country: Country | None = None) -> dict[str, Callable[[], bytes]]:
-    """Site files made from code, by path in the site: index.html, og-image.png and the Pages `_headers` for a country
-    with a `page` (the US keeps web/og-image.png), juego.html for one whose page has a `game_card`, the Unciv page and
-    downloads of a country with an Unciv map (pipeline/play.py), and the «Agentes» page (pipeline/agents.py)."""
+    """Site files made from code, by path in the site: index.html, og-image.png, the Pages `_headers`, robots.txt and
+    sitemap.xml for a country with a `page` (the US keeps web/og-image.png), juego.html for one whose page has a
+    `game_card`, the Unciv page and downloads of a country with an Unciv map (pipeline/play.py), and the «Agentes» page
+    (pipeline/agents.py)."""
     c = country or active()
     files = {"index.html": lambda: index_bytes(c)}
     if c.page is not None:
@@ -233,6 +264,8 @@ def generated_files(country: Country | None = None) -> dict[str, Callable[[], by
         if c.page.game and c.page.game_card:
             files[f"{GAME_PAGE}.html"] = lambda: game_html(c).encode("utf-8")
         files["_headers"] = lambda: HEADERS.encode("utf-8")
+        files["robots.txt"] = lambda: robots_txt(c).encode("utf-8")
+        files["sitemap.xml"] = lambda: sitemap_xml(c).encode("utf-8")
         files |= play.files(c)
         files |= agents.files(c)
     return files

@@ -1,7 +1,8 @@
 """The Almanac's «Fuentes» page (web/js/ui/pedia.js) in node: with Spain's sources.json, which leaves each source's
 files to sources/files.json, it asks for that file the first time «Fuentes» opens (no other page asks), says it is
 loading the list meanwhile, shows the files once they arrive and says so when they could not be loaded (DECISIONS
-A306); with the files inline (the United States' shape) it asks for nothing."""
+A306); with the files inline (the United States' shape) it asks for nothing. And «Sobre este mapa» gives the size of a
+hex both ways on Spain's map."""
 
 import unittest
 
@@ -79,6 +80,25 @@ class SourcesPageTest(unittest.TestCase):
         """)
         self.assertEqual(got["loading"], False)
         self.assertEqual(got["codes"], got["n"])
+
+
+
+@unittest.skipUnless(js_app.NODE, "node is not installed")
+class AboutPageTest(unittest.TestCase):
+    def test_spain_gives_the_hex_both_sizes_and_the_us_keeps_its_text(self):
+        # The welcome and the game say «hexágonos de 10 km» (side to side); the Almanac said only «11,5 km de vértice a
+        # vértice», so a reader saw two sizes. It now gives both; the US map's text, with its one size, is unchanged.
+        got = run("""
+            const about = () => { const pedia = initPedia({ world, sources }); pedia.open('About this map'); const html = body(); pedia.close(); return html; };
+            const es = about();
+            const usWorld = JSON.parse(readFileSync('web/data/world.json', 'utf8'));
+            setCountry({ country: { ...usWorld.country, id: 'us', lang: 'en', locale: 'en-US' } }, null);
+            const pedia = initPedia({ world: usWorld, sources: [] }); pedia.open('About this map');
+            out({ es, us: body() });
+        """)
+        self.assertIn("hexágonos de 10 km de lado a lado (11,5 km de\n      vértice a vértice)", got["es"])
+        self.assertIn("hexes, each 50 km corner to corner.", got["us"])
+        self.assertNotIn("side to side", got["us"])
 
 
 if __name__ == "__main__":

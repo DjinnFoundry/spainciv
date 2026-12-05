@@ -24,6 +24,9 @@ svg.icon { display: inline-block; flex: none; }
 
 #map { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; display: block; touch-action: none; }
 #map.dragging { cursor: grabbing; }
+#map:focus { outline: none; }
+#map.key-nav:focus { outline: 2px solid var(--gold-bright); outline-offset: -2px; } /* focus from the keyboard (main.js) */
+.map-main { display: contents; } /* the main landmark around the map (pipeline/site.py), no box of its own */
 
 .panel {
   background: linear-gradient(180deg, var(--panel-2), var(--panel));
@@ -43,7 +46,7 @@ svg.icon { display: inline-block; flex: none; }
 /* ---------- top bar ---------- */
 #topbar {
   position: fixed; top: 0; left: 0; right: 0; height: var(--topbar-h); z-index: 10;
-  display: flex; align-items: center; gap: 16px; padding: 0 12px;
+  display: flex; align-items: center; --tb-gap: 16px; gap: var(--tb-gap); padding: 0 12px;
   background: linear-gradient(180deg, #24364a, #131e2a);
   border-bottom: 1px solid var(--gold);
   box-shadow: 0 2px 10px rgba(0,0,0,.5), inset 0 -3px 0 rgba(0,0,0,.25);
@@ -668,6 +671,10 @@ body.sn-open #minimap-wrap, body.sn-open .minimap-toggle { display: none; }
 .pj-scen th[scope="row"] { text-align: left; font-weight: normal; }
 .pj-central-row th, .pj-central-row td { color: var(--gold-bright); }
 
+/* A dock and a province panel open at once leave under 700px of map up to 1600px: the minimap goes too. */
+@media (max-width: 1600px) and (min-width: 701px) {
+  body.dock-open.panel-open #minimap-wrap { display: none; }
+}
 @media (max-width: 1360px) and (min-width: 701px) {
   body.dock-open #minimap-wrap { display: none; }
   body.dock-open #lens-area { left: calc(12px + var(--dock-left, 0px)); }
@@ -764,6 +771,7 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   .lens-quick .lens-btn:not(.active) span:not(.emoji), .res-toggle span { display: none; }
 }
 .lens-quick.icons .lens-btn:not(.active) span:not(.emoji) { display: none; }
+.lens-quick .lens-btn[hidden] { display: none; } /* a recent lens fitQuick (ui/lenses.js) leaves out */
 .lens-dock { display: flex; align-items: center; gap: 4px; padding: 5px; max-width: 100%; min-width: 0; }
 .lens-quick { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .lens-quick::-webkit-scrollbar { display: none; }
@@ -788,6 +796,18 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .lp-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 6px 14px; border-bottom: 1px solid var(--line);
   font-family: var(--serif); color: var(--gold-bright); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
 .lp-body { overflow-y: auto; padding: 6px 10px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; }
+/* The filter and the group chips (page setting lens_filter, ui/lenses.js): the tiles, groups and chips it leaves out
+   take the hidden attribute, which their display rules would otherwise override. */
+.lp-find { flex: none; padding: 8px 10px 6px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.lp-filter { width: 100%; box-sizing: border-box; padding: 6px 10px; border-radius: 4px; border: 1px solid rgba(201,164,92,.45);
+  background: rgba(0,0,0,.3); color: var(--ink); font: 13px var(--sans); }
+.lp-filter:focus { outline: none; border-color: var(--gold-bright); }
+.lp-jump { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.lp-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 12px; cursor: pointer;
+  background: rgba(0,0,0,.25); border: 1px solid rgba(201,164,92,.3); color: var(--gold); font-size: 11px; white-space: nowrap; }
+.lp-chip:hover, .lp-chip:focus-visible { border-color: var(--gold); color: var(--gold-bright); }
+.lp-none { margin: 0; padding: 12px 14px; color: var(--ink-dim); font-size: 13px; }
+.lp-tile[hidden], .lp-group[hidden], .lp-chip[hidden], .lp-none[hidden] { display: none; }
 .lp-group h4 { margin: 8px 0 5px; display: flex; align-items: center; gap: 6px; font: normal 11px var(--serif); letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
 .lp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .lp-tile {
@@ -904,7 +924,12 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 }
 
 /* ---------- minimap ---------- */
-#minimap-wrap { position: fixed; left: calc(12px + var(--dock-left, 0px)); bottom: 12px; z-index: 11; padding: 5px; }
+/* A left dock pushes the minimap over the credit line, which starts 280px from the left: it then sits on top of the line
+   (min() is 0 without a left dock; --credits-foot-h, the line's height at the foot, is set by web/js/ext/credits). */
+#minimap-wrap {
+  position: fixed; left: calc(12px + var(--dock-left, 0px)); bottom: calc(12px + min(var(--credits-foot-h, 0px), var(--dock-left, 0px)));
+  z-index: 11; padding: 5px;
+}
 /* Map credits (pipeline/site.py writes them for countries whose sources require a visible notice): a line along the
    bottom right, with the lens dock lifted above it. */
 .map-credits {
@@ -1047,10 +1072,32 @@ p > .ah-link { color: var(--gold-bright); }
 /* ---------- narrower desktops ---------- */
 #topbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 #topbar::-webkit-scrollbar { display: none; }
+/* When the bar still overflows, ui/topbar.js steps #topbar[data-fit] up until every button shows: 1 drops the turn and
+   the extension buttons' labels, 2 every button label and the brand text, 3 lets the yields row shrink and scroll on
+   its own (.clipped fades its end). Phones scroll the whole bar instead. */
+#topbar:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .turn,
+#topbar:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .btn-ext .lbl,
+#topbar:is([data-fit="2"], [data-fit="3"]) .btn .lbl,
+#topbar:is([data-fit="2"], [data-fit="3"]) .brand-text { display: none; }
+#topbar:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .btn-ext,
+#topbar:is([data-fit="2"], [data-fit="3"]) .btn { padding: 4px 7px; }
+#topbar[data-fit="3"] .yields { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+#topbar[data-fit="3"] .yields::-webkit-scrollbar { display: none; }
+#topbar[data-fit="3"] .yields.clipped { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+/* Fades at the ends of the bar when it scrolls (ui/topbar.js sets .more-l / .more-r), at every width. Sticky
+   pseudo-elements stay at the visible edges; the negative margins cancel their width and the flex gap so they add
+   no scroll width. */
+#topbar::before, #topbar::after {
+  content: ""; position: sticky; flex: none; align-self: stretch; width: 30px; z-index: 1; pointer-events: none;
+  opacity: 0; transition: opacity .15s;
+}
+#topbar::before { order: -3; left: 0; margin-right: calc(-30px - var(--tb-gap)); background: linear-gradient(90deg, #1b2a3a 20%, rgba(27,42,58,0)); }
+#topbar::after { order: 99; right: 0; margin-left: calc(-30px - var(--tb-gap)); background: linear-gradient(270deg, #1b2a3a 20%, rgba(27,42,58,0)); }
+#topbar.more-l::before, #topbar.more-r::after { opacity: 1; }
 /* The "Turn" label is the first thing to go when the bar is short of room (it needs about 1360px). */
 @media (max-width: 1380px) { .turn { display: none; } }
 @media (max-width: 1200px) {
-  #topbar { gap: 12px; }
+  #topbar { --tb-gap: 12px; }
   .yields { gap: 10px; }
   .yield { font-size: 13px; }
   .btn .lbl { display: none; }
@@ -1060,7 +1107,7 @@ p > .ah-link { color: var(--gold-bright); }
 @media (max-width: 1000px) and (min-width: 701px) {
   .brand-text { display: none; }
   .lp-body { grid-template-columns: 1fr; }
-  #topbar { gap: 10px; padding: 0 10px; }
+  #topbar { --tb-gap: 10px; padding: 0 10px; }
   .yields { gap: 8px; }
   .yield { font-size: 12.5px; gap: 4px; }
   .search { flex: 0 1 150px; min-width: 112px; }
@@ -1068,33 +1115,16 @@ p > .ah-link { color: var(--gold-bright); }
   body.panel-open #minimap-wrap { display: none; }
   body.panel-open #lens-area { left: calc(12px + var(--dock-left, 0px)); }
 }
-/* The yields row gives way first when the bar is short of room (topbar.js marks it .clipped). Phones scroll the
-   whole bar instead. */
-@media (max-width: 1000px) and (min-width: 701px) {
-  .yields { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .yields::-webkit-scrollbar { display: none; }
-  .yields.clipped { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
-}
 
 /* ---------- phones ---------- */
 @media (max-width: 700px) {
-  #topbar { gap: 10px; padding: 0 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  #topbar::-webkit-scrollbar { display: none; }
+  #topbar { --tb-gap: 10px; padding: 0 8px; -webkit-overflow-scrolling: touch; }
   .brand-text { display: none; }
   .spacer { display: none; }
   .search { flex: 0 0 160px; min-width: 160px; order: -1; margin-left: 4px; }
   .brand { order: -2; }
   .search-kbd { display: none; }
   .yields { gap: 10px; }
-  /* Fades at the ends of the scrolling bar (ui/topbar.js sets .more-l / .more-r). Sticky pseudo-elements stay at
-     the visible edges; the negative margins cancel their width and the 10px flex gap so they add no scroll width. */
-  #topbar::before, #topbar::after {
-    content: ""; position: sticky; flex: none; align-self: stretch; width: 30px; z-index: 1; pointer-events: none;
-    opacity: 0; transition: opacity .15s;
-  }
-  #topbar::before { order: -3; left: 0; margin-right: -40px; background: linear-gradient(90deg, #1b2a3a 20%, rgba(27,42,58,0)); }
-  #topbar::after { order: 99; right: 0; margin-left: -40px; background: linear-gradient(270deg, #1b2a3a 20%, rgba(27,42,58,0)); }
-  #topbar.more-l::before, #topbar.more-r::after { opacity: 1; }
 
   #lens-area { left: 0; right: 0; bottom: 0; gap: 6px; align-items: stretch; z-index: 13; }
   body.panel-open #lens-area { right: 0; }

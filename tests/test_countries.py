@@ -12,6 +12,7 @@ from unittest import mock
 import pipeline.__main__ as cli
 from pipeline import countries
 from pipeline.build import BUILDERS, builders_for, requires
+from pipeline.core.lang import pick
 from pipeline.core.paths import ROOT
 from pipeline.sources import sources_for
 from pipeline.sources.es.provinces import COMMUNITIES, PROVINCES, community_name, display_name
@@ -243,6 +244,14 @@ class SpainBuilderTest(unittest.TestCase):
         self.assertEqual([y["key"] for y in ys], [y["key"] for y in YIELDS])
         self.assertEqual({y["key"]: y["unit"] for y in ys}["gold"], "eur")
         self.assertTrue(all("ACS" not in y["description"] for y in ys))
+
+    def test_yield_texts_never_send_a_visitor_to_the_us_map(self):
+        # The Production tooltip ended «…los tres sectores del mapa de EE. UU.»: spainciv's visitors have no US map.
+        from pipeline.build import spain
+
+        for text in spain.YIELD_TEXT.values():
+            for lang in ("es", "en"):
+                self.assertNotRegex(pick(text, lang), r"EE\. UU\.|\bUS\b")
 
     def test_econ_never_invents(self):
         from pipeline.build import spain

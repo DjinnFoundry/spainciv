@@ -1,7 +1,8 @@
 // The Almanac: what every number means and exactly where it comes from.
 import { resolveTables } from "../terrain.js";
 import { esc, fixed, localeNum, plain } from "../format.js";
-import { t } from "../i18n.js";
+import { t, usOr } from "../i18n.js";
+import { SQRT3 } from "../hex.js";
 import { country } from "../app/country.js";
 import { parseHex, luminance } from "../color.js";
 import { icon, glyph } from "./icon.js";
@@ -58,12 +59,13 @@ export function initPedia(data) {
 
   const h2 = (ic, fb, text) => `<h2>${icon(ic, fb, { size: 24 })}<span>${esc(text)}</span></h2>`;
 
+  const oneDecimal = (x) => plain(Math.round(x * 10) / 10);
   // Page ids are stable (pedia.open("Yields"), data-pedia="Sources"); the labels and texts are in the tables.
   const g = data.world.grid;
   const pages = {
     "About this map": () => `
       ${h2("pedia", "📖", t("core.pedia.about"))}
-      ${t("core.pedia.about.body", { cols: g.cols, rows: g.rows, km: plain(Math.round(g.radius * 20) / 10) })}`,
+      ${usOr("core.pedia.about.body", { cols: g.cols, rows: g.rows, km: oneDecimal(g.radius * 2), flat: oneDecimal(g.radius * SQRT3) })}`,
     Yields: () => `
       ${h2("y-production", "⚙️", t("core.pedia.yields"))}
       ${t("core.pedia.yields.intro")}
