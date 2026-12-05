@@ -582,25 +582,31 @@ class ShareLinkJsTest(unittest.TestCase):
         """], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_each_written_entry_carries_the_apps_mark(self):
-        # opts.entry() is the state of every entry the hash state pushes or replaces (main.js: the saved language, A476).
+    def test_each_entry_carries_the_apps_mark(self):
+        # opts.entry() is the state of every entry the hash state pushes or replaces, and of one it applies that has
+        # none (a link opened or pasted); an entry with a state keeps it (main.js: the saved language, A476).
         result = subprocess.run([NODE, "--input-type=module", "-e", """
             import assert from 'node:assert/strict';
             import { createHashState } from './web/js/app/api.js';
             globalThis.window = { addEventListener() {} };
-            globalThis.location = new URL('https://example.com/');
+            globalThis.location = new URL('https://example.com/#lens=a');
             const states = [];
-            const write = (_s, _t, href) => { states.push(_s); location.href = new URL(href, location.href); };
-            globalThis.history = { pushState: write, replaceState: write };
+            const write = (s, _t, href) => { states.push(s); history.state = s; location.href = new URL(href, location.href); };
+            globalThis.history = { state: null, pushState: write, replaceState: write };
             let lens = 'a', n = 0;
-            const url = createHashState({ read: () => ({ lens }), entry: () => ({ n: ++n }) });
-            url.flush();
+            const url = createHashState({ read: () => ({ lens }), apply() {}, entry: () => ({ n: ++n }) });
+            url.applyCurrent(true);  // a link: adopted, the hash untouched
+            assert.equal(location.hash, '#lens=a');
             lens = 'b';
             url.flush();
             assert.deepEqual(states, [{ n: 1 }, { n: 2 }]);
-            const plain = createHashState({ read: () => ({ lens: 'c' }) });
+            url.applyCurrent();  // Back to an entry it wrote: its mark stays
+            assert.equal(states.length, 2);
+            const plain = createHashState({ read: () => ({ lens: 'c' }), apply() {} });
+            history.state = null;
+            plain.applyCurrent(true);
             plain.flush();
-            assert.equal(states.at(-1), null);
+            assert.deepEqual(states.slice(2), [null]);
         """], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
