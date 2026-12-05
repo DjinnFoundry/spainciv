@@ -5,7 +5,10 @@ lenses.json loads with the map, so everything in it is paid on every visit. A co
 lens in lenses.json says `"values_from": "lenses/<id>"` in their place; the browser fetches the file the first time
 something reads the lens (web/js/app/lensValues.js). The rule is data: a lens goes to its own file when its values
 take more than `min_gzip` bytes gzipped and it is not in `eager`. A lens with `values_by: "state"` keeps its one value
-per state in the file too. The values are numbers, the same in every language, so a lens file has no overlay.
+per state in the file too. The lens's `labels` (the indices into `names` of each hex's tooltip lines) go with the values,
+`{"values": [...], "labels": [...]}`, unless another lens reads them through `labels_from`: whatever reads a lens's
+lines awaits its values first. The values and labels are numbers, the same in every language, so a lens file has no
+overlay; `names`, text, stay in lenses.json and its overlays.
 
 Every builder reads lenses.json through store.read_web (load(), load_web), which puts the values back: the split is a matter of
 how the site downloads, not of what the data says. A country without `lens_files` (the United States) writes
@@ -44,15 +47,18 @@ def is_lazy(lens: dict, cfg) -> bool:
     return cfg is not None and lens["id"] not in cfg.eager and values_gzip(lens["values"]) > cfg.min_gzip
 
 
-def split(doc: dict, cfg) -> tuple[dict, dict[str, list]]:
-    """(lenses.json as written, {lens id: values} of the lenses whose values go to their own file)."""
-    files: dict[str, list] = {}
+def split(doc: dict, cfg) -> tuple[dict, dict[str, dict]]:
+    """(lenses.json as written, {lens id: its file, {values, labels?}} of the lenses whose values go to their own file)."""
+    files: dict[str, dict] = {}
+    shared = {lens.get("labels_from") for lens in doc["lenses"]}
     lenses = []
     for lens in doc["lenses"]:
         if is_lazy(lens, cfg):
-            files[lens["id"]] = lens["values"]
+            moved = {"values", *(("labels",) if "labels" in lens and lens["id"] not in shared else ())}
+            files[lens["id"]] = {k: lens[k] for k in ("values", "labels") if k in moved}
             ref = f"{FOLDER}/{lens['id']}"  # in the place of values, so the keys keep their order
-            lens = {("values_from" if k == "values" else k): (ref if k == "values" else v) for k, v in lens.items()}
+            lens = {("values_from" if k == "values" else k): (ref if k == "values" else v)
+                    for k, v in lens.items() if k == "values" or k not in moved}
         lenses.append(lens)
     return {**doc, "lenses": lenses}, files
 
@@ -67,10 +73,10 @@ def write(doc: dict) -> None:
     for stale in sorted(folder.glob("*.json")) if folder.exists() else []:
         if stale.stem not in files:
             stale.unlink()
-    for lid, values in files.items():
-        atomic_write_text(folder / f"{lid}.json", _dump({"values": values}))
+    for lid, body in files.items():
+        atomic_write_text(folder / f"{lid}.json", _dump(body))
     if files:
-        kb = sum(values_gzip(v) for v in files.values()) / 1e3
+        kb = sum(gzip_size(_dump(body).encode()) for body in files.values()) / 1e3
         print(f"    → {web_dir().name}/{FOLDER}/ ({len(files)} lens files, {kb:.0f} kB gzipped)")
 
 
@@ -114,10 +120,12 @@ def check(web_dir_) -> list[tuple[str, str]]:
             out.append(("FAIL", f"{ref}.json: missing, and lens {lid} reads its values from it"))
             continue
         body = f.read_bytes()
-        values = json.loads(body).get("values")
-        if not isinstance(values, list):
+        content = json.loads(body)
+        if not isinstance(content.get("values"), list):
             out.append(("FAIL", f"{ref}.json: no list of values"))
             continue
+        if "labels" in content and ("labels" in lens or not isinstance(content["labels"], list)):
+            out.append(("FAIL", f"{ref}.json: labels that are not a list, or that lenses.json also has"))
         size = gzip_size(body)
         sizes.append(size)
         if cfg is not None and size > cfg.file_gzip:

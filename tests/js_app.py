@@ -23,7 +23,7 @@ NODE = shutil.which("node")
 # (DECISIONS A178), the whole file as the builders see it (store.read_web). For tests of a model on built data; an
 # extension under test gets its values through app.lensValues, as on the map.
 READ_LENSES = ("((dir = 'sites/es/data') => { const f = (p) => JSON.parse(readFileSync(`${dir}/${p}.json`, 'utf8'));"
-               " const doc = f('lenses'); for (const l of doc.lenses) if (l.values_from) l.values = f(l.values_from).values;"
+               " const doc = f('lenses'); for (const l of doc.lenses) if (l.values_from) Object.assign(l, f(l.values_from));"
                " return doc; })")
 
 APP = """

@@ -138,9 +138,13 @@ def read_web(folder: Path, name: str, langs: tuple[str, ...] = (), optional: boo
 
 
 def with_lens_values(doc: Any, folder: Path) -> Any:
-    """Put back, in place, the values of every lens of a lenses.json doc that reads them from a file of its own
-    (`"values_from": "lenses/<id>"`, pipeline/build/lens_files.py). Raises FileNotFoundError when a file is missing."""
+    """Put back, in place, the values (and labels, when the file has them) of every lens of a lenses.json doc that reads
+    them from a file of its own (`"values_from": "lenses/<id>"`, pipeline/build/lens_files.py). Raises
+    FileNotFoundError when a file is missing."""
     for lens in doc.get("lenses", []) if isinstance(doc, dict) else []:
         if isinstance(lens, dict) and "values_from" in lens:
-            lens["values"] = json.loads((Path(folder) / f"{lens['values_from']}.json").read_text(encoding="utf-8"))["values"]
+            body = json.loads((Path(folder) / f"{lens['values_from']}.json").read_text(encoding="utf-8"))
+            lens["values"] = body["values"]
+            if "labels" in body:
+                lens["labels"] = body["labels"]
     return doc
