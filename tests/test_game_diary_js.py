@@ -619,6 +619,30 @@ class ProgressTest(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "node is not installed")
+class MyDayTest(unittest.TestCase):
+    """«Copiar mi día» (web/js/ext/game/dailies.js dayText): the day's share heads from the diary, no place."""
+
+    def test_the_days_heads_from_the_diary_once_two_dailies_are_logged(self):
+        for lang, want in (
+                ("es", ["Adivina el hexágono n.º 9 · Nivel 2 · 3/5 · 92 puntos", "Encargo 9 · X/5",
+                        "Tres ciudades n.º 9 · Victoria de Patrimonio", "https://x/#juego"]),
+                ("en", ["Guess the hex No. 9 · Level 2 · 3/5 · 92 points", "Request 9 · X/5",
+                        "Three cities No. 9 · Heritage victory", "https://x/#juego"])):
+            got = diary("""
+                const DL = await import('./web/js/ext/game/dailies.js');
+                const req = { k: 'req', day: 9, id: 'r', conds: ['alto', 'seco'], asker: 'explorer', won: false, tries: 5, cell: -1 };
+                const all = [hex(8), hex(9, pool[9], { level: 2 }), req, pt(9, undefined, { won: true }), pt(10)];
+                out({ all: DL.dayText(all, 9, 'https://x/#juego'), one: DL.dayText([hex(9), pt(10)], 9, 'u'),
+                      two: DL.dayText([hex(9), pt(9)], 9, 'u'), names: [pool[9], pool[10], pool[11]].map(placeOf) });
+            """, lang)
+            self.assertEqual(got["all"].split("\n"), want, lang)
+            self.assertIsNone(got["one"])  # one daily is its own share
+            self.assertEqual(got["two"].split("\n")[1], "Tres ciudades n.º 9" if lang == "es" else "Three cities No. 9")
+            for name in got["names"]:
+                self.assertNotIn(name.split(" (")[0], got["all"])  # no place (E246)
+
+
+@unittest.skipUnless(NODE, "node is not installed")
 class DockTest(unittest.TestCase):
     """The tab and the hooks as the page runs them, in test_game_js's stand-in app (test_game_requests_js's setup)."""
 

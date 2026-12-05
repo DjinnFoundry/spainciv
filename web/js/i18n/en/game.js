@@ -112,6 +112,8 @@ export default {
   "game.clock.h": "{h} h",
   "game.clock.m": "{m} min",
   "game.clock.now": "A new day has started: close the game and open it again to play the new ones.",
+  "game.myday": "Copy my day",
+  "game.myday.copied": "Day copied",
   "game.unavailable": "The game has no hexes with this data.",
   "game.loading": "Getting today's hex ready…",
   "game.share.head": "Guess the hex No. {n} · {tries}/{max} · {points}",

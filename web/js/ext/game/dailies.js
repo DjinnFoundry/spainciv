@@ -6,7 +6,9 @@
 import { dateOfDay } from "../../day.js";
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
-import { currentStreak } from "./puzzle.js";
+import { guessesOf } from "./levels.js";
+import { currentStreak, shareHead as hexHead } from "./puzzle.js";
+import { shareHead as requestHead } from "./requests.js";
 
 export const DAILY_TABS = Object.freeze(["today", "request", "partida"]);
 
@@ -31,6 +33,19 @@ export function leftHtml(left) {
 export function reminder(stats, day) {
   if (!(stats?.played > 0) || stats.lastDay === day) return null;
   return { streak: currentStreak(stats, day) };
+}
+
+/** «Copiar mi día»: the day's share heads, one line per daily the diary logged for day `day` (diary.js entries), in
+ *  DAILY_TABS order, then `url`; null with fewer than two. The heads name no place (E246). */
+export function dayText(entries, day, url) {
+  const of = (k) => entries.find((e) => e.k === k && e.day === day);
+  const hex = of("hex"), req = of("req"), pt = of("pt");
+  const lines = [
+    hex && hexHead({ day, tries: hex.tries, won: hex.won, points: hex.points, max: guessesOf(hex.level ?? 1), mode: hex.mode, level: hex.level ?? 1 }),
+    req && requestHead({ day, tries: req.tries, won: req.won }),
+    pt && (pt.won ? `${t("game.pt.share.daily", { n: day })} · ${t("game.pt.victory")}` : t("game.pt.share.daily", { n: day })),
+  ].filter(Boolean);
+  return lines.length >= 2 ? [...lines, url].join("\n") : null;
 }
 
 /** Whole minutes from `now` (ms) to the local midnight that starts day `day + 1`; 0 once it has passed. */

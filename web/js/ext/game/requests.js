@@ -211,8 +211,11 @@ export function standing({ req, tries, check }) {
 
 /** The share text: the request's number, tries (and a mark when the advisor gave a hint, E402), a square per condition
  *  per try, the link; no place. */
+/** The share text's first line, «Encargo 8 · 2/5»; also the request's line in «Copiar mi día» (dailies.js). */
+export const shareHead = ({ day, tries, won }) => t("game.req.share.head", { n: day, tries: won ? tries : "X", max: MAX_TRIES });
+
 export function shareText({ day, marks, won, url, hint = false }) {
-  const head = t("game.req.share.head", { n: day, tries: won ? marks.length : "X", max: MAX_TRIES });
+  const head = shareHead({ day, tries: marks.length, won });
   return [
     hint ? t("game.req.share.hint", { head }) : head,
     marks.map((m) => m.map((p) => (p ? "🟩" : "🟥")).join("")).join(" "),

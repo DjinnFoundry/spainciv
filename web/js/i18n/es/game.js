@@ -112,6 +112,8 @@ export default {
   "game.clock.h": "{h} h",
   "game.clock.m": "{m} min",
   "game.clock.now": "Ya es otro día: cierra el juego y vuelve a abrirlo para jugar los nuevos.",
+  "game.myday": "Copiar mi día",
+  "game.myday.copied": "Día copiado",
   "game.unavailable": "El juego no tiene hexágonos con estos datos.",
   "game.loading": "Preparando el hexágono del día…",
   "game.share.head": "Adivina el hexágono n.º {n} · {tries}/{max} · {points}",

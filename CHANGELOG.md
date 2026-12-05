@@ -6,6 +6,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Copiar mi día.** Con dos o tres juegos del día acabados, el final de cada uno copia un texto con una línea por juego y el enlace, sin nombrar ningún sitio (A435).
 - **Un punto en «Juego».** Si ya has jugado algún día y el hexágono de hoy sigue sin acabar, el botón «Juego» lleva un punto, y su título dice cuántos días seguidos llevas acertando (A434).
 - **Cuánto falta para el siguiente.** El final de cada juego del día dice cuánto falta para medianoche, cuando salen los nuevos, y se actualiza mientras el juego está abierto (A433).
 - **Lo que te queda hoy.** Al acabar el hexágono, el encargo o la partida del día de «Tres ciudades», el final dice cuáles de los otros dos siguen sin jugar y lleva a ellos; la pestaña de cada juego acabado hoy lleva una ✓ (A432).

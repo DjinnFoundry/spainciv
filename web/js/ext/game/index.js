@@ -467,14 +467,21 @@ export function install(app) {
     dock?.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("done", !!done[b.dataset.tab]));
     updateDot();
   }
-  // The end of a daily: the dailies still left today, each a button to its tab, then the line `next` (its «mañana»).
+  // The end of a daily: the dailies still left today, each a button to its tab; «Copiar mi día» once the diary has two
+  // of today's; then the line `next` (its «mañana»).
+  const playDay = () => game?.day ?? P.dayNumber();
+  const myDay = () => DL.dayText(D.read(safeStorage(), diaryKey(), fipsSet), playDay(), shareUrl());
   const footer = (own, next) => {
     const done = doneNow();
-    return DL.leftHtml(done ? DL.leftToday(done, TABS, own) : []) + DL.nextLine(own, next, game?.day ?? P.dayNumber());
+    const copy = myDay() ? `<div class="gm-buttons"><button type="button" class="btn" data-myday>${esc(t("game.myday"))}</button></div>` : "";
+    return DL.leftHtml(done ? DL.leftToday(done, TABS, own) : []) + copy + DL.nextLine(own, next, playDay());
   };
-  function goto(e) {
+  // The footer's buttons, on whichever panel drew it.
+  async function goto(e) {
     const id = e.target?.closest?.("[data-goto]")?.dataset.goto;
-    if (id && TABS.includes(id)) showTab(id);
+    if (id && TABS.includes(id)) return showTab(id);
+    const text = e.target?.closest?.("[data-myday]") && myDay();
+    if (text) app.ui.toast(t((await copyText(text)) ? "game.myday.copied" : "game.copyFailed"));
   }
 
   // The header, with the tabs when there is an album: one panel, labelled by the selected tab (roving tabindex).

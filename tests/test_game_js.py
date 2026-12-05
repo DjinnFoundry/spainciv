@@ -810,7 +810,7 @@ class GameDockTest(unittest.TestCase):
             key: (key) => dock.querySelector('.gm-tabs').onkeydown({ key, preventDefault() {} }),
             // A click on an end screen's «Hoy te queda» button for tab `id`, as the dock's listener gets it.
             goto: (id) => listeners.forEach((f) => f({ target: { closest: () => ({ dataset: { goto: id } }) } })),
-            listening: () => listeners.size,
+            listening: () => listeners.size, listeners: () => listeners,
             selected: () => /aria-labelledby="gm-tab-(\\w+)"/.exec(dock.innerHTML)?.[1],
             // What each overlay draws now: {id: [[number, the hex's colour] per numbered hex]}.
             marks() {
