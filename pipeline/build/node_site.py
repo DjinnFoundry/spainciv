@@ -35,9 +35,10 @@ const { mapProjection } = await import('./web/js/geo.js');
 const cities = load('cities');
 const w = prepareWorld(world, cities, {});
 const lenses = new Map(load('lenses').lenses.map((l) => [l.id, l]));
-// Lenses as the map has them: some without values until app.lensValues fetches their file (DECISIONS A178).
+// Lenses as the map has them: some without values until app.lensValues fetches their file (DECISIONS A178), with
+// its overlay as main.js loads it (app.loadData): a lens file's names in the page's language (A466).
 const { createLensValues } = await import('./web/js/app/lensValues.js');
-const lensValues = createLensValues({ fetchJSON: async (path) => file(path), owner: world.owner, byId: (id) => lenses.get(id) });
+const lensValues = createLensValues({ fetchJSON: async (path) => load(path), owner: world.owner, byId: (id) => lenses.get(id) });
 const proj = mapProjection(world.country.projection);
 const out = (x) => console.log(JSON.stringify(x));
 """
