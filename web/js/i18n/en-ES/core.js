@@ -22,20 +22,6 @@ export default {
   "core.help.search": "Search cities, provinces and people",
 
   // Almanac
-  "core.pedia.about.body": `<p>This is the real Spain, drawn like a strategy game. Nothing is invented: every tile, city and
-      number comes from public data, listed under <i>Sources</i>.</p>
-      <h4>How it's built</h4>
-      <p>Spain is projected with a Lambert azimuthal equal-area projection centred on the peninsula, with the Canary
-      Islands in an inset to the south-west, and cut into {cols}×{rows} hexes, each {km} km corner to corner. Each hex
-      belongs to the province and municipality under its centre. Terrain comes from elevation samples inside each hex.</p>
-      <p><b>Cities</b> are the 86 large urban areas of the Atlas Digital de las Áreas Urbanas (more than 50,000
-      residents), placed at the capital of their main municipality. Their numbers add up every municipality in the area,
-      not just the city's own.</p>
-      <h4>Controls</h4>
-      <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a city or a province to open it ·
-      / or ⌘K to search · L to cycle lenses · R to show or hide resources · ? for all shortcuts · Esc to close.</p>
-      <p>The address bar always holds a link to what you're looking at (lens, selection and view); use <i>Share</i> to copy it
-      or to download a picture.</p>`,
   "core.pedia.states.body": `<p>Click any land hex without a city to open its province. A province's numbers are the
       provincial totals from the same sources as the cities ({vintage}{gdp}), not the sum of its cities, so rural areas
       count too.</p>

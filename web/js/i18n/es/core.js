@@ -157,7 +157,8 @@ export default {
       cifra sale de datos públicos, que se citan en <i>Fuentes</i>.</p>
       <h4>Cómo está hecho</h4>
       <p>España se proyecta con una azimutal equivalente de Lambert centrada en la península, con Canarias en un recuadro
-      al suroeste, y se divide en {cols}×{rows} hexágonos de {km} km de vértice a vértice. Cada hexágono pertenece a la
+      al suroeste, y se divide en {cols}×{rows} hexágonos de {flat} km de lado a lado ({km} km de
+      vértice a vértice). Cada hexágono pertenece a la
       provincia y al municipio que hay bajo su centro. El terreno sale de las muestras de altitud de cada hexágono.</p>
       <p>Las <b>ciudades</b> son las 86 grandes áreas urbanas del Atlas Digital de las Áreas Urbanas (más de 50.000
       habitantes), situadas en la capital de su municipio principal. Sus cifras suman todos los municipios del área, no
