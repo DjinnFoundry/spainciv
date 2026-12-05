@@ -63,7 +63,7 @@ export function resultCard({ day, kms, won, clues, mode = "normal", level = 1 })
 
   ctx.fillStyle = "#f3e6c4";
   ctx.font = `26px ${SERIF}`;
-  ctx.fillText(fit(ctx, t("game.card.result", { points: t("game.points", { n: score(best, clues) }), tries: kms.length,
+  ctx.fillText(fit(ctx, t("game.card.result", { points: t("game.points", { n: score({ kms, won, clues }) }), tries: kms.length,
     max, clues, cluesMax: CLUES.length }), width), x, 364);
 
   // What each colour means.

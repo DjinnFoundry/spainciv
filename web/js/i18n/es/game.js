@@ -124,7 +124,7 @@ export default {
   "game.mode.flat": "Sin relieve",
   "game.mode.one": "Una pista",
   "game.mode.flat.about": "El mapa de España en un solo color mientras juegas, sin relieve ni paisaje. Los ríos, las fronteras, las ciudades y las lentes siguen ahí, y al pasar el ratón cada hexágono sigue diciendo su terreno y su altitud.",
-  "game.mode.one.about": "Juegas toda la partida con la primera pista: los fallos no abren otras y no se pueden pedir más.",
+  "game.mode.one.about": "Juegas toda la partida con la primera pista: los fallos no abren otras y no se pueden pedir más, pero cada uno resta {cost} puntos.",
   "game.mode.locked": { one: "Se desbloquea con {wins} victorias: te falta {n}.", other: "Se desbloquea con {wins} victorias: te faltan {n}." },
   "game.mode.rule": "Las victorias que pide cada modo son una regla del juego. Cuentan las de cualquier modo.",
   "game.mode.fixed": "El modo se elige antes del primer intento o de pedir otra pista, y queda fijo para el día. El hexágono y las pistas son los mismos en todos.",

@@ -64,6 +64,17 @@ test("a miss gives distance, direction and the next clue; clues cost points", as
   assert.equal(s.points, 80); // 100, less 10 for each clue after the first
 });
 
+test("in mode «one» a miss opens no clue and still costs its points (E721)", async () => {
+  let s = await G.hexStart({ day: 1, mode: "one" });
+  assert.match(s.rules, /per missed guess/);
+  s = await G.hexGuess({ token: s.token, guess: "Lugo" });
+  assert.equal(s.clues_shown, 1);
+  s = await G.hexGuess({ token: s.token, guess: "16283" });
+  assert.equal(s.won, true);
+  assert.equal(s.points, 90);
+  assert.match(s.share_text, /Una pista · 2\/6 · 90 puntos/);
+});
+
 test("seeds are reproducible, future days refused, mode one has one clue", async () => {
   const a = await G.hexStart({ seed: 99 }), b = await G.hexStart({ seed: 99 });
   assert.deepEqual(a.clues, b.clues);

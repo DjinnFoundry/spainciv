@@ -124,7 +124,7 @@ export default {
   "game.mode.flat": "No relief",
   "game.mode.one": "One clue",
   "game.mode.flat.about": "Spain's map in one colour while you play, with no relief or landscape. Rivers, borders, cities and the lenses stay, and hovering a hex still tells its terrain and elevation.",
-  "game.mode.one.about": "You play the whole game with the first clue: misses open no others and you cannot ask for more.",
+  "game.mode.one.about": "You play the whole game with the first clue: misses open no others and you cannot ask for more, but each one costs {cost} points.",
   "game.mode.locked": { one: "Unlocked with {wins} wins: {n} to go.", other: "Unlocked with {wins} wins: {n} to go." },
   "game.mode.rule": "The wins each mode asks for are a rule of the game. Wins in any mode count.",
   "game.mode.fixed": "The mode is chosen before the first guess or clue bought, and stays for the day. The hex and the clues are the same in every mode.",

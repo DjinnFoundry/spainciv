@@ -219,11 +219,29 @@ class DistanceAndPointsTest(unittest.TestCase):
         self.assertEqual(got, ["→", "↑", "←", "↘", "↖", ""])  # map y runs down
 
     def test_points_and_squares(self):
-        got = model("""out([[0, 25, 25.4, 312.5, 600, 900].map(P.distancePoints), P.score(10, 1), P.score(10, 3), P.score(200, 6),
-                         P.score(900, 6), [25, 26, 100, 101, 300, 301].map(P.square)]);""")
+        got = model("""out([[0, 25, 25.4, 312.5, 600, 900].map(P.distancePoints), [25, 26, 100, 101, 300, 301].map(P.square)]);""")
         self.assertEqual(got[0], [100, 100, 100, 50, 0, 0])
-        self.assertEqual(got[1:5], [100, 80, 20, 0])
-        self.assertEqual(got[5], ["🟩", "🟨", "🟨", "🟧", "🟧", "🟥"])
+        self.assertEqual(got[1], ["🟩", "🟨", "🟨", "🟧", "🟧", "🟥"])
+
+    def test_every_miss_costs_and_a_loss_scores_under_every_win(self):
+        # E721: CLUE_COST for every clue after the first or every missed try, whichever are more; a loss at most LOST_MAX.
+        got = model("""
+            const s = (kms, won, clues, over = true) => P.score({ kms, won, clues, over });
+            const miss = (n) => Array(n).fill(700);
+            out({ first: s([10], true, 1), third: s([...miss(2), 10], true, 3), bought: s([10], true, 4),
+                  oneClue: s([...miss(3), 10], true, 1), oneLoss: s([...miss(5), 30], false, 1), normalLoss: s([...miss(5), 200], false, 6),
+                  level2Loss: s([...miss(4), 26], false, 5), far: s(miss(6), false, 6), playing: s([...miss(1), 26], false, 3, false),
+                  worstWin: s([...miss(5), 10], true, 6), max: P.LOST_MAX, cost: P.CLUE_COST });
+        """)
+        self.assertEqual((got["first"], got["third"], got["bought"]), (100, 80, 70))  # Normal wins score as before
+        self.assertEqual(got["oneClue"], 70)  # «Una pista»: three misses cost 30 with no clue opened
+        self.assertEqual(got["oneLoss"], 39)  # 99 for 30 km, less six misses (it scored 99 before E721)
+        self.assertEqual(got["normalLoss"], 10)  # 70 for 200 km, less six misses
+        self.assertEqual(got["worstWin"], 50)
+        self.assertEqual(got["max"], got["worstWin"] - 1)
+        self.assertEqual(got["level2Loss"], got["max"])  # 100 less five misses would tie the worst win
+        self.assertEqual(got["far"], 0)
+        self.assertEqual(got["playing"], 80)  # a game still on is not capped
 
     def test_standing_wins_within_hit_km_and_ends_after_six_guesses(self):
         got = run("""
@@ -257,12 +275,12 @@ class ShareAndStatsTest(unittest.TestCase):
                        P.shareText({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4, mode: 'normal', url: 'u' }),
                        P.bandsLegend()]);"""
         es = model(body)
-        self.assertEqual(es[0], "Adivina el hexágono n.º 12 · Una pista · 4/6 · 100 puntos\n🟥🟧🟨🟩\nPistas: 1/6\nu")
+        self.assertEqual(es[0], "Adivina el hexágono n.º 12 · Una pista · 4/6 · 70 puntos\n🟥🟧🟨🟩\nPistas: 1/6\nu")
         self.assertTrue(es[1].startswith("Adivina el hexágono n.º 12 · Sin relieve · 4/6 · 70 puntos\n"))
         self.assertEqual(es[2], "Adivina el hexágono n.º 12 · 4/6 · 70 puntos\n🟥🟧🟨🟩\nPistas: 4/6\nu")
         self.assertTrue(es[3].startswith("🟩 a 25 km o menos · 🟨 hasta 100 km · 🟧 hasta 300 km · 🟥 más lejos."))
         en = model(body, "en")
-        self.assertTrue(en[0].startswith("Guess the hex No. 12 · One clue · 4/6 · 100 points\n"))
+        self.assertTrue(en[0].startswith("Guess the hex No. 12 · One clue · 4/6 · 70 points\n"))
         self.assertTrue(en[1].startswith("Guess the hex No. 12 · No relief · 4/6 · 70 points\n"))
         self.assertTrue(en[3].startswith("🟩 25 km or less · 🟨 up to 100 km · 🟧 up to 300 km · 🟥 farther."))
         for text in en:
@@ -1696,7 +1714,7 @@ class ResultCardTest(unittest.TestCase):
         got = self.card("""out(draw({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 1, mode: 'one' }).texts);""", "en")
         self.assertIn("Guess the hex", got)
         self.assertIn("No. 12 · One clue", got)
-        self.assertIn("100 points · 4 of 6 tries · Clues: 1/6", got)
+        self.assertIn("70 points · 4 of 6 tries · Clues: 1/6", got)
         self.assertIn("Distance of each colour: a rule of the game", got)
         for text in got:
             for word in ("puntos", "Pistas", "intentos", "Una pista", "N.º"):

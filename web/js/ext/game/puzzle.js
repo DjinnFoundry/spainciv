@@ -20,7 +20,7 @@ export { EPOCH, dayNumber } from "../../day.js";
 export const MAX_GUESSES = 6;
 export const HIT_KM = 25; // a guess this close to the hex's centre wins
 export const ZERO_KM = 600; // a guess this far or farther scores nothing
-export const CLUE_COST = 10; // points per clue after the first
+export const CLUE_COST = 10; // points per clue after the first, or per missed try when those are more (E721)
 export const FAME = 3000; // a native is notable among the FAME most famous (personajes.json lists people by fame)
 export const DISTINCT = 10; // a named thing is distinctive when its name, as shown, is on DISTINCT land hexes or fewer
 export const MIN_KINDS = 2; // a hex enters the pool with distinctive things of this many kinds
@@ -97,8 +97,15 @@ export function compass([lon1, lat1], [lon2, lat2]) {
 /** 100 within HIT_KM, falling evenly to 0 at ZERO_KM. */
 export const distancePoints = (km) => Math.round(Math.max(0, Math.min(100, (100 * (ZERO_KM - km)) / (ZERO_KM - HIT_KM))));
 
-/** The game's points: the best guess's distance points, less CLUE_COST for every clue after the first. */
-export const score = (bestKm, clues) => Math.max(0, distancePoints(bestKm) - CLUE_COST * Math.max(0, clues - 1));
+/** The game's points (E721), from standing() or {kms, won, clues, over}: the best guess's distance points, less
+ *  CLUE_COST for every clue after the first or for every missed try, whichever are more (a miss in Normal opens the
+ *  clue it pays for; in «Una pista» it opens none and still costs). A lost game scores at most LOST_MAX, under every
+ *  win. */
+export function score({ kms, won, clues, over = true }) {
+  const misses = kms.length - (won ? 1 : 0);
+  const points = Math.max(0, distancePoints(Math.min(...kms)) - CLUE_COST * Math.max(clues - 1, misses));
+  return over && !won ? Math.min(points, LOST_MAX) : points;
+}
 
 /** The km limits of the share squares, a rule of the game (DECISIONS E246): a hit, then 🟨, 🟧; beyond the last, 🟥. */
 export const BANDS = Object.freeze([HIT_KM, 100, 300]);
@@ -132,7 +139,7 @@ export function shareHead({ day, tries, won, points, max = MAX_GUESSES, mode = "
  *  out of `max` (the level's), points, a square per guess and the clues used, no place. */
 export function shareText({ day, kms, won, clues, url, mode = "normal", level = 1, max = MAX_GUESSES }) {
   return [
-    shareHead({ day, tries: kms.length, won, points: score(Math.min(...kms), clues), max, mode, level }),
+    shareHead({ day, tries: kms.length, won, points: score({ kms, won, clues }), max, mode, level }),
     kms.map(square).join(""),
     t("game.share.clues", { n: clues, max: CLUES.length }),
     url,
@@ -520,6 +527,9 @@ export const CLUES = [
     ];
   }],
 ].map(([id, make]) => ({ id, make }));
+
+/** The most a lost game scores: a point under the worst win, on the last try with every clue (E721). */
+export const LOST_MAX = distancePoints(HIT_KM) - CLUE_COST * (Math.max(CLUES.length, MAX_GUESSES) - 1) - 1;
 
 /**
  * The day's clues for `cell`: [{id, title, facts: [{label, value, same, num}]}], in the order they are revealed.

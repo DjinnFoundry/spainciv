@@ -426,7 +426,7 @@ export function install(app) {
   // The finished game in the diary (once a day: diary.js keys it by day).
   function logHex() {
     const s = now();
-    app.game.log({ k: "hex", day: game.day, cell: game.cell, won: s.won, tries: s.kms.length, best: Math.round(s.best), points: P.score(s.best, s.clues), clues: s.clues, mode: game.mode, level: game.level });
+    app.game.log({ k: "hex", day: game.day, cell: game.cell, won: s.won, tries: s.kms.length, best: Math.round(s.best), points: P.score(s), clues: s.clues, mode: game.mode, level: game.level });
   }
 
   function guess(cell) {
@@ -665,7 +665,7 @@ export function install(app) {
     }
     const option = ({ id, wins }) => {
       const on = open.includes(id);
-      const about = id === "normal" ? "" : on ? t(`game.mode.${id}.about`) : t("game.mode.locked", { wins, n: M.winsLeft({ wins }, st) });
+      const about = id === "normal" ? "" : on ? t(`game.mode.${id}.about`, { cost: P.CLUE_COST }) : t("game.mode.locked", { wins, n: M.winsLeft({ wins }, st) });
       return `<label class="gm-mode${on ? "" : " locked"}"><input type="radio" name="gm-mode" value="${id}"${id === game.mode ? " checked" : ""}${on ? "" : " disabled"}>
         <span><b>${esc(name(id))}</b>${about ? ` <span class="muted">${esc(about)}</span>` : ""}</span></label>`;
     };
@@ -938,7 +938,7 @@ export function install(app) {
 
   function end(s) {
     const st = saved.stats || P.NO_STATS;
-    const points = t("game.points", { n: P.score(s.best, s.clues) });
+    const points = t("game.points", { n: P.score(s) });
     return `<section class="gm-end">
       <p class="gm-verdict">${esc(s.won ? t("game.won", { km: t("game.km", { n: int(s.best) }) }) : t("game.lost"))}</p>
       <p class="gm-answer">${esc(t("game.answer", { place: placeOf(game.cell) }))}</p>
