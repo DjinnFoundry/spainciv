@@ -33,9 +33,12 @@ def modules() -> list[str]:
 
 
 def changed_since(ref: str) -> list[str]:
-    out = subprocess.run(["git", "diff", "--name-only", f"{ref}...HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    dirty = subprocess.run(["git", "diff", "--name-only", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    return sorted({line for line in (out + dirty).splitlines() if line})
+    """Files changed from REF to HEAD, plus uncommitted changes, plus new files git does not track yet."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    out = git("diff", "--name-only", f"{ref}...HEAD") + git("diff", "--name-only", "HEAD")
+    out += git("ls-files", "--others", "--exclude-standard")
+    return sorted({line for line in out.splitlines() if line})
 
 
 def _module_file(name: str) -> str | None:

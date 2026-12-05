@@ -1,7 +1,11 @@
 """tests/par.py, the parallel runner: which modules --since picks, which files count as changed, and the skip count."""
 from __future__ import annotations
 
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import par
 
@@ -28,6 +32,22 @@ class Affected(unittest.TestCase):
 
     def test_a_changed_test_module_is_picked(self):
         self.assertIn("test_par", par.affected(self.mods, ["tests/test_par.py"]))
+
+
+class ChangedSince(unittest.TestCase):
+    def test_new_untracked_files_count_as_changed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, capture_output=True)  # noqa: E731
+            git("init", "-q")
+            git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "base")
+            (root / ".gitignore").write_text("ignored.py\n")
+            (root / "new_test.py").write_text("")
+            (root / "ignored.py").write_text("")
+            with mock.patch.object(par, "ROOT", root):
+                changed = par.changed_since("HEAD")
+        self.assertIn("new_test.py", changed)
+        self.assertNotIn("ignored.py", changed)
 
 
 if __name__ == "__main__":
