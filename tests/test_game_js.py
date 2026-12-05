@@ -1057,6 +1057,34 @@ class GameDockTest(unittest.TestCase):
         self.assertEqual(got["played"], 1)
         self.assertEqual(got["last"], m)  # A's tab knows the game is over: no seventh try
 
+    def test_a_clue_or_a_mode_in_a_tab_behind_the_other_joins_its_game_first(self):
+        # One game per browser and day (DECISIONS E755): a bought clue and a chosen mode join the stored game before they
+        # count, as a guess does, so a tab opened before the other's moves neither buys the same clue twice nor
+        # changes a mode the other's guess has fixed.
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 } }));
+            const a = harness(), b = harness();
+            await a.open();
+            await b.open();
+            a.dock.querySelector('.gm-more').onclick();
+            b.dock.querySelector('.gm-more').onclick();  // B still shows one clue: it buys the third, not the second again
+            const clues = saved().today.clues;
+            a.close(); b.close();
+            mem.set(KEY, JSON.stringify({ stats: saved().stats }));
+            const c = harness(), d = harness();
+            await c.open();
+            await d.open();
+            c.click(misses[0]);
+            d.choose('flat');  // D has no guess yet, but the stored game has C's
+            const mode = saved().today.mode, chooser = d.dock.innerHTML.includes('gm-modes');
+            c.close(); d.close();
+            out({ clues, mode, chooser, guesses: saved().today.guesses.length });
+        """)
+        self.assertEqual(got["clues"], 3)
+        self.assertEqual(got["mode"], "normal")
+        self.assertFalse(got["chooser"])
+        self.assertEqual(got["guesses"], 1)
+
     def test_a_guess_written_over_by_the_other_tab_is_saved_again(self):
         got = run(self.SETUP + """
             const heard = [];
