@@ -119,6 +119,7 @@ export default {
   "map.selectionClosed": "Selección cerrada.",
   "map.btn.share": "Compartir",
   "map.btn.pedia": "Almanaque",
+  "map.btn.help": "Ayuda",
   "map.btn.resources": "Recursos",
   "map.searchKey": "Pulsa / o Ctrl K para buscar",
   "map.minimap.hide": "Ocultar el minimapa",

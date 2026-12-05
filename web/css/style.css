@@ -799,6 +799,7 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 @media (prefers-reduced-motion: reduce) { .lens-btn.busy, .lp-tile.busy { animation: none; opacity: 0.7; } }
 .lens-more { font-family: var(--serif); color: var(--gold-bright); border-color: rgba(201,164,92,.6); background: linear-gradient(180deg, #33465c, #1d2b3a); }
 .lens-more .caret { font-size: 10px; opacity: .8; }
+.lens-btn .lens-short { display: none; } /* the phone's label (body.phone-labels, below) */
 .lens-more[aria-expanded="true"] .caret { display: inline-block; transform: rotate(180deg); }
 .res-toggle { color: var(--ink-dim); margin-right: 4px; }
 .res-toggle.active { color: var(--gold-bright); border-color: var(--gold-bright); }
@@ -830,6 +831,12 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .lp-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #1b2838; border: 1px solid rgba(201,164,92,.55); color: var(--gold-bright); }
 /* Two lines before an ellipsis: a long name ("Quebrantahuesos", "Spanish imperial eagle") is read whole. */
 .lp-nm { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
+/* A technical name keeps its official words and gets plain ones under it (ui/lenses.js lensSubtitle, DECISIONS E738). */
+.lp-sub { grid-column: 2; font-size: 11px; line-height: 1.2; color: var(--ink-dim); }
+.lp-tile.active .lp-sub { color: inherit; opacity: .8; }
+.lp-tile:has(.lp-sub) .lp-ic { grid-row: span 2; }
+/* That name is the official one the subtitle explains («Superficie construida (CORINE)»): it is read whole, never cut. */
+.lp-tile:has(.lp-sub) .lp-nm { display: block; overflow: visible; -webkit-line-clamp: none; }
 .lp-ramp { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; border-radius: 2px; }
 .lp-ramp.terrain { background: linear-gradient(90deg, #2d6d97, #4f7a35, #a8a05a, #8a7a64, #e6e6e6); }
 
@@ -1001,7 +1008,9 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .welcome-card { width: min(560px, 100%); max-height: 90vh; max-height: 90dvh; overflow-y: auto; padding: 22px 24px 18px; position: relative; }
 .welcome-card h2 { margin: 0 36px 6px 0; font: normal 22px var(--serif); letter-spacing: .1em; text-transform: uppercase; color: var(--gold-bright); }
 .wc-close { position: absolute; top: 12px; right: 12px; }
-.wc-lead { margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+.wc-lead { margin: 0 0 8px; font-size: 14px; line-height: 1.5; }
+.wc-how { margin: 0 0 14px; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--ink-dim); }
+.wc-how b { color: var(--ink); font-weight: 600; }
 .wc-doors { display: grid; gap: 8px; }
 .wc-door {
   display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "ic title" "ic body"; column-gap: 12px; row-gap: 2px;
@@ -1105,6 +1114,26 @@ p > .ah-link { color: var(--gold-bright); }
 #topbar::before { order: -3; left: 0; margin-right: calc(-30px - var(--tb-gap)); background: linear-gradient(90deg, #1b2a3a 20%, rgba(27,42,58,0)); }
 #topbar::after { order: 99; right: 0; margin-left: calc(-30px - var(--tb-gap)); background: linear-gradient(270deg, #1b2a3a 20%, rgba(27,42,58,0)); }
 #topbar.more-l::before, #topbar.more-r::after { opacity: 1; }
+/* «Más» (ui/topbarMenu.js, DECISIONS E736): on a phone the top bar's buttons fold into a list under the bar, behind a
+   button that stays at the right edge while the yields scroll. A button's name shows in the list; .lbl-menu is a name
+   only the list shows (Help, the language switch). */
+.tb-more { display: none; }
+#topbar .btn .lbl-menu { display: none; }
+@media (max-width: 700px) {
+  #topbar .tb-more { display: inline-flex; position: sticky; right: 0; order: 98; z-index: 2; }
+  #topbar .tb-more .lbl { display: inline; }
+  #topbar .tb-buttons { display: none; }
+  #topbar.menu-open { z-index: 30; }
+  #topbar.menu-open .tb-buttons {
+    display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+    position: fixed; top: calc(var(--topbar-h) + 4px); right: 8px; width: max-content; min-width: 200px; max-width: calc(100vw - 16px);
+    max-height: calc(100vh - var(--topbar-h) - 16px); max-height: calc(100dvh - var(--topbar-h) - 16px); overflow-y: auto;
+    padding: 6px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 8px 24px rgba(0,0,0,.45);
+  }
+  #topbar.menu-open .tb-buttons .btn { justify-content: flex-start; min-height: 40px; padding: 6px 12px; font-size: 14px; }
+  #topbar.menu-open .tb-buttons .btn .lbl { display: inline; }
+}
 /* The "Turn" label is the first thing to go when the bar is short of room (it needs about 1360px). */
 @media (max-width: 1380px) { .turn { display: none; } }
 @media (max-width: 1200px) {
@@ -1173,25 +1202,27 @@ p > .ah-link { color: var(--gold-bright); }
   body.minimap-on .minimap-toggle { bottom: auto; top: 50px; }
   body.panel-open .minimap-toggle, body.panel-open #minimap-wrap { display: none; }
 
-  /* body.phone-labels (page setting phone_labels, DECISIONS E329): every bottom-bar button is a column with its icon
-     over a label of at most two lines, and the row shares the width, so nothing scrolls sideways. The full name stays
-     in the button's text for screen readers. The selectors outrank the rules above that leave icons only. */
+  /* body.phone-labels (page setting phone_labels, DECISIONS E329, E737): every bottom-bar button is a column with its
+     icon over a label of at most two lines, and the row shares the width, so nothing scrolls sideways. A lens with a
+     short label (.has-short, ui/lenses.js lensShort) shows it, and its full name stays in the button's text for screen
+     readers. Labels wrap at spaces only: a word wider than its column takes a smaller font (ui/lenses.js
+     fitDockLabels), never a hyphen or «…». The selectors outrank the rules above that leave icons only. */
   body.phone-labels .lens-dock { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: stretch; }
   body.phone-labels .lens-quick { display: contents; } /* its buttons take their own columns of the dock's grid */
   body.phone-labels .lens-dock .lens-btn {
     min-width: 0; margin: 0; position: relative; flex-direction: column; justify-content: center; gap: 2px;
-    padding: 4px 1px; font-size: 10px; line-height: 1.15; white-space: normal;
+    padding: 4px 0; font-size: 10px; line-height: 1.15; white-space: normal;
   }
   body.phone-labels .lens-quick .lens-btn span:not(.emoji),
   body.phone-labels .lens-quick.icons .lens-btn:not(.active) span:not(.emoji),
   body.phone-labels .res-toggle span:not(.emoji),
   body.phone-labels .lens-more span:not(.caret):not(.emoji) {
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%;
-    text-align: center; -webkit-hyphens: auto; hyphens: auto; text-overflow: ellipsis;
+    text-align: center; -webkit-hyphens: manual; hyphens: manual;
   }
-  /* A word too wide for its column ends in «…», never split without a hyphen. Chrome hyphenates English words but not
-     capitalised ones («Resources», «Population»), so English labels do not hyphenate at all and read the same. */
-  body.phone-labels .lens-dock .lens-btn span:lang(en):not(.emoji):not(.caret) { -webkit-hyphens: manual; hyphens: manual; }
+  body.phone-labels .lens-dock .lens-btn.has-short > .lens-name {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
   body.phone-labels .lens-more .caret { position: absolute; top: 2px; right: 3px; font-size: 8px; }
   body.phone-labels .map-layers-btn .ml-count {
     position: absolute; top: 2px; left: calc(50% + 4px); min-width: 13px; height: 13px; padding: 0 2px; font-size: 9px; line-height: 13px;

@@ -221,6 +221,7 @@ const RAW = {
     ],
   },
   close: { paths: [S('M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5', 3.2)] },
+  more: { paths: [F(circle(4.6, 12, 2.4)), F(circle(12, 12, 2.4)), F(circle(19.4, 12, 2.4))] }, // «Más», the phone's top-bar menu
   resources: {
     bg: '#2c5f6b',
     paths: [

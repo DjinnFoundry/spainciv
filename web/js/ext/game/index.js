@@ -54,7 +54,7 @@ const MARK_Z = 110; // the numbered hexes go over the city banners (drawn betwee
 const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a hex about 14 px across)
 const FLAT_COVER_Z = -1; // the flat land under «Por descubrir»'s fog on the minimap (z 0), as the fog overlay is on the map
 const FONT = '-apple-system, "Segoe UI", system-ui, sans-serif';
-const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 20.7 7v10L12 22l-8.7-5V7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>`;
+const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.3" fill="currentColor"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 const diaryKey = () => storeKey(D.KEY);
 
@@ -168,10 +168,10 @@ export function install(app) {
 
   // --- top-bar button and URL ---------------------------------------------------------------------------------
   const btn = app.ui.addTopButton({
-    id: "btn-game", label: t("game.button"), title: t("game.button.title"),
+    id: "btn-game", label: t("game.title"), title: t("game.button.title"),
     onClick: () => app.setMode(app.mode === MODE ? null : MODE),
   });
-  if (btn) btn.innerHTML = `${ICON}<span class="lbl">${esc(t("game.button"))}</span><i class="top-dot" hidden></i>`;
+  if (btn) btn.innerHTML = `${ICON}<span class="lbl">${esc(t("game.title"))}</span><i class="top-dot" hidden></i>`;
   btn?.classList.add("dot-btn");
   app.on("mode", ({ name }) => btn?.setAttribute("aria-pressed", String(name === MODE)));
   btn?.setAttribute("aria-pressed", "false");

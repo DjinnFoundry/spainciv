@@ -100,6 +100,6 @@ export default {
   "expedicion.novedad": "Novedad de los datos: {title}",
   "expedicion.novedad.line": "En el mapa: {line}",
   "expedicion.open": "Abrir en Novedades",
-  "expedicion.spoiler": "Esta expedición pasa cerca del hexágono de hoy del juego. Termina la partida para verla.",
+  "expedicion.spoiler": "Esta expedición pasa cerca del hexágono de hoy de «Adivina el hexágono». Termina la partida para verla.",
   "expedicion.fog": "Cada expedición despeja la niebla donde llega. Con «{explore}» encendido lo ves en el mapa, y el cronista elige la siguiente por lo que te queda por ver.",
 };

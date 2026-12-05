@@ -2,7 +2,7 @@
 files to sources/files.json, it asks for that file the first time «Fuentes» opens (no other page asks), says it is
 loading the list meanwhile, shows the files once they arrive and says so when they could not be loaded (DECISIONS
 A306); with the files inline (the United States' shape) it asks for nothing. And «Sobre este mapa» gives the size of a
-hex both ways on Spain's map."""
+hex both ways on Spain's map. The Glossary quotes the airports' rule of infrastructure.json once it loads (A455)."""
 
 import unittest
 
@@ -99,6 +99,33 @@ class AboutPageTest(unittest.TestCase):
         self.assertIn("hexágonos de 10 km de lado a lado (11,5 km de\n      vértice a vértice)", got["es"])
         self.assertIn("hexes, each 50 km corner to corner.", got["us"])
         self.assertNotIn("side to side", got["us"])
+
+
+@unittest.skipUnless(js_app.NODE, "node is not installed")
+class GlossaryPageTest(unittest.TestCase):
+    def test_hub_is_explained_with_the_maps_own_airport_rule(self):
+        got = run("""
+            const asked = [];
+            let arrive = null;
+            const pedia = initPedia({ world, nation, sources, loadData: (n) => (asked.push(n), new Promise((r) => (arrive = r))) });
+            pedia.open('Yields');
+            const before = asked.length;
+            pedia.open('Glossary');
+            const first = body();
+            const infra = read('infrastructure');
+            arrive(infra);
+            await tick();
+            out({ before, asked, first: [first.includes('Hub (aeropuertos)'), first.includes('En este mapa:')], loaded: body(),
+                  rule: infra.rules.airports, vintage: infra.vintage.airports,
+                  nav: els['pedia-nav'].innerHTML.includes('data-page="Glossary">Glosario<') });
+        """)
+        self.assertEqual(got["before"], 0)  # the other pages ask for nothing
+        self.assertEqual(got["asked"], ["infrastructure"])
+        self.assertEqual(got["first"], [True, False])
+        self.assertIn(f"En este mapa: {got['rule']}", got["loaded"])
+        self.assertIn(f"· {got['vintage']}</span>", got["loaded"])  # the vintage has its own parentheses («(final)»)
+        self.assertIn("1 %", got["rule"])  # the classes' cut-offs come from the data, not from the tables
+        self.assertTrue(got["nav"])
 
 
 if __name__ == "__main__":

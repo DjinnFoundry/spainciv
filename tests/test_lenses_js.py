@@ -212,6 +212,54 @@ class LensesJsTest(unittest.TestCase):
                          ["l-ballot", "l-turnout", "l-fragment"])
         self.assertTrue(all(lenses[i].get("emoji") for i in ("elecciones", "participacion", "fragmentacion")))
 
+    def test_the_phone_label_and_the_subtitle_come_from_the_maps_own_table(self):
+        # E737, E738: on the map of Spain a quick chip carries its short label beside the name (style.css shows one or
+        # the other), the picker writes the plain words under a technical name and the filter finds them; the US map,
+        # whose «developed» lens is another one, takes none of Spain's.
+        script = """
+          import { readFileSync } from 'node:fs';
+          const el = () => ({ innerHTML: '', hidden: false, title: '', classList: { add() {}, remove() {}, toggle() {} },
+            setAttribute() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] });
+          const els = {};
+          Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => '["irpf","developed"]', setItem() {} }, configurable: true });
+          globalThis.window = { addEventListener() {} };
+          globalThis.document = { getElementById: (id) => (els[id] ||= el()), addEventListener() {}, contains: () => false };
+          const { setCountry } = await import('./web/js/app/country.js');
+          const L = await import('./web/js/ui/lenses.js');
+          const lens = (id, name) => ({ id, name, emoji: '·', group: 'g', domain: null, ramp: ['#000', '#fff'], values: [] });
+          const lenses = [lens('irpf', 'IRPF por declaración'), lens('developed', 'Superficie construida (CORINE)'), lens('wolf', 'Lobo')];
+          const out = {};
+          for (const id of ['es', 'us']) {
+            setCountry({ country: { id, lang: 'es', locale: 'es-ES' } }, null);
+            const dock = L.initLensDock({ lenses: { groups: [{ id: 'g', name: 'G' }], lenses }, onPick() {}, onBand() {} });
+            dock.render(null);
+            dock.openPicker?.();
+            out[id] = { quick: [...els['lens-quick'].innerHTML.matchAll(/<button class="([^"]*)"[^>]*data-id="(\\w+)"[\\s\\S]*?<\\/button>/g)]
+                          .map(([b, cls, lid]) => [lid, /has-short/.test(cls), /<span class="lens-short" aria-hidden="true">([^<]*)</.exec(b)?.[1] ?? null,
+                                                   /<span class="lens-name">([^<]*)</.exec(b)?.[1]]),
+                        short: lenses.map(L.lensShort), sub: lenses.map(L.lensSubtitle),
+                        finds: L.lensMatches(lenses[0], 'impuesto renta') };
+          }
+          out.field = L.lensShort({ id: 'x', short: 'Propio' });
+          console.log(JSON.stringify(out));
+        """
+        out = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
+        if out.returncode:
+            raise AssertionError(out.stderr)
+        got = json.loads(out.stdout)
+        self.assertEqual(got["es"]["quick"], [["irpf", True, "IRPF", "IRPF por declaración"],
+                                              ["developed", True, "Construido", "Superficie construida (CORINE)"],
+                                              ["wolf", False, None, "Lobo"]])
+        self.assertEqual(got["es"]["short"], ["IRPF", "Construido", None])
+        self.assertEqual(got["es"]["sub"][0], "Impuesto sobre la renta que paga cada declaración")
+        self.assertIsNone(got["es"]["sub"][2])
+        self.assertTrue(got["es"]["finds"])
+        self.assertEqual(got["us"]["quick"], [["irpf", False, None, "IRPF por declaración"],
+                                              ["developed", False, None, "Superficie construida (CORINE)"],
+                                              ["wolf", False, None, "Lobo"]])
+        self.assertEqual((got["us"]["short"], got["us"]["sub"], got["us"]["finds"]), ([None] * 3, [None] * 3, False))
+        self.assertEqual(got["field"], "Propio")
+
     def test_the_picker_filter_matches_word_starts_of_the_name_or_the_description(self):
         # The picker of 160 lenses had no search: «paro» must keep «Paro registrado» and not a lens that only says
         # «amparo»; accents and case do not matter, and every word must match.

@@ -123,6 +123,20 @@ class WelcomeCardTest(unittest.TestCase):
         self.assertEqual((got["actions"], got["again"]), (1, "Ver otra vez «Por dónde empezar»"))
         self.assertEqual(got["stored"], 0)  # shown is not seen: only closing marks it
 
+    def test_before_the_doors_two_lines_say_how_the_lenses_and_the_panel_work(self):
+        # E327 as revised: the card named three doors but never said what a lens or the panel is.
+        for lang, first in (("es", "<b>Lentes</b>: la barra de abajo"), ("en", "<b>Lenses</b>: the bar at the bottom")):
+            got = run("""
+                const app = makeApp();
+                W.install(app);
+                app.emit('extensions', []);
+                const c = card();
+                out({ order: c.children.map((x) => x.className || x.tagName), how: c.querySelector('.wc-how').children.map((li) => li.innerHTML) });
+            """, lang)
+            self.assertEqual(got["order"][2:5], ["wc-lead", "wc-how", "wc-doors"])
+            self.assertEqual(len(got["how"]), 2)
+            self.assertTrue(got["how"][0].startswith(first), got["how"][0])
+
     def test_escape_closes_keeps_the_key_from_the_map_and_marks_it_seen(self):
         got = run("""
             const app = makeApp();

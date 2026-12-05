@@ -121,6 +121,7 @@ export default {
   "map.selectionClosed": "Selection closed.",
   "map.btn.share": "Share",
   "map.btn.pedia": "Almanac",
+  "map.btn.help": "Help",
   "map.btn.resources": "Resources",
   "map.searchKey": "Press / or Ctrl K to search",
   "map.minimap.hide": "Hide the minimap",

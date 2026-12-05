@@ -29,7 +29,16 @@ export default {
 
   // top bar
   "core.topbar.tip": "{name}: {description} Click for the report.",
+  "core.topbar.tipUnit": "{name}, in {unit}: {description} Click for the report.",
+  "core.unit.people": "residents",
+  "core.unit.workers": "workers",
+  "core.unit.eur": "euros",
+  "core.unit.usd": "dollars",
+  "core.unit.rate": "% of the labour force",
+  "core.unit.es.science": "full-time equivalent R&D staff",
   "core.topbar.aria": "{name}: {value}. Open the report",
+  "core.topbar.more": "More",
+  "core.topbar.more.title": "The bar's other buttons",
   "core.turn": "Turn <b>{year}</b> · {vintage}",
 
   // tooltips
@@ -238,6 +247,10 @@ export default {
   "core.pedia.cat.agri": "Agriculture",
   "core.pedia.source": "Source: {name}",
   "core.pedia.sources": "Sources",
+  "core.pedia.glossary": "Glossary",
+  "core.pedia.glossary.hub": "Hub (airports)",
+  "core.pedia.glossary.hub.body": "An airport's class by its share of the country's passengers: large, medium or small hub, or no hub class. It is the FAA's classification of the airports of the United States, and each airport's box on the map gives it.",
+  "core.pedia.glossary.rule": "On this map: {rule}",
   "core.pedia.homepage": "homepage",
   "core.pedia.sources.loading": "Loading the list of files…",
   "core.pedia.sources.failed": "The list of files could not be loaded; it will be asked for again when this page opens again.",

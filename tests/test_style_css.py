@@ -21,6 +21,19 @@ class QuickRowIconsTest(unittest.TestCase):
 
 
 
+class LensSubtitleTest(unittest.TestCase):
+    def test_a_technical_name_with_a_subtitle_is_never_clamped(self):
+        # E738: the picker keeps the official name («Superficie construida (CORINE)») and writes plain words under it;
+        # the two-line clamp of .lp-nm cut it to «Superficie construida…», the very word the subtitle explains.
+        body = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+        rules = [(sel.strip(), decl) for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body)]
+        self.assertTrue(any(sel == ".lp-nm" and "-webkit-line-clamp: 2" in decl for sel, decl in rules))
+        whole = [decl for sel, decl in rules if sel == ".lp-tile:has(.lp-sub) .lp-nm"]
+        self.assertEqual(len(whole), 1)
+        self.assertIn("-webkit-line-clamp: none", whole[0])
+        self.assertIn("display: block", whole[0])
+
+
 class CompactLegendTest(unittest.TestCase):
     def test_the_compact_legend_hides_the_comparison_lines(self):
         # With the dock open the legend shrinks to its ramp (body.dock-open #legend:not(.expanded)); the comparative
@@ -84,17 +97,20 @@ class PhoneLabelsTest(unittest.TestCase):
         self.assertNotIn(".foldable", top)
         self.assertTrue(any(sel == ".mc-toggle" and re.search(r"display:\s*none", decl) for sel, decl in self.rules(top)))
 
-    def test_labels_hyphenate_on_every_engine_and_never_split_a_word_without_a_hyphen(self):
+    def test_labels_break_only_at_spaces_and_never_end_in_an_ellipsis(self):
+        # E737 revises E329: hyphenation gave «Densi-dad d…»; the short labels fit, and a word too wide for its
+        # column shrinks (ui/lenses.js fitDockLabels) instead of being hyphenated or cut with «…».
         labels = [decl for sels, decl in self.rules(self.PHONE) if "phone-labels" in sels and "-webkit-line-clamp: 2" in decl]
         self.assertEqual(len(labels), 1)
-        self.assertIn("-webkit-hyphens: auto", labels[0])  # iOS Safari before 17
-        self.assertRegex(labels[0], r"(?<!-webkit-)hyphens: auto")
+        self.assertIn("-webkit-hyphens: manual", labels[0])  # iOS Safari before 17
+        self.assertRegex(labels[0], r"(?<!-webkit-)hyphens: manual")
         self.assertNotIn("overflow-wrap", labels[0])  # it broke «Resources» as «Resource / s» in English
         self.assertNotIn("word-break", labels[0])
-        self.assertIn("text-overflow: ellipsis", labels[0])  # a word wider than its column ends in «…»
-        english = [decl for sels, decl in self.rules(self.PHONE) if ":lang(en)" in sels]
-        self.assertEqual(len(english), 1)
-        self.assertIn("hyphens: manual", english[0])
+        self.assertNotIn("text-overflow", labels[0])
+        self.assertEqual([decl for sels, decl in self.rules(self.PHONE) if ":lang(en)" in sels], [])
+        hidden = [decl for sels, decl in self.rules(self.PHONE) if ".has-short > .lens-name" in sels]
+        self.assertEqual(len(hidden), 1)  # the full name stays for screen readers, out of sight
+        self.assertIn("clip", hidden[0])
 
     def test_the_minimap_clears_the_labelled_bar_and_the_home_indicator(self):
         for sel in ("body.phone-labels .minimap-toggle", "body.phone-labels #minimap-wrap"):
