@@ -158,19 +158,19 @@ export function createGames(site, { timeZone } = {}) {
       game: "tres_ciudades", token: tokenOf(game), code: T.encode(game), mode: game.mode, ...(game.day ? { day: game.day } : {}),
       region: game.region ? { code: game.region, name: regionName(game.region) } : null,
       turn: Math.min(game.turn + 1, T.TURNS), turns: T.TURNS, year, over: game.over, governor: game.governor,
-      score: { total: sc.total, unit: "‱ (ten-thousandths) of Spain's yields and residents, summed over the turns", parts: round1(sc.parts),
+      score: { total: sc.total, unit: "‱ (ten-thousandths) of Spain's yields summed over the turns; the residents part is the square root of their ‱ (in 1900, each hex's growth in ‱ from the first census to the last)", parts: round1(sc.parts),
         cities: sc.cities.map((c) => ({ name: c.name, total: Math.round(c.total) })) },
       cities: game.cities.map((c, k) => {
-        const best = T.frontier(game, k).map((x) => ({ x, gain: T.hexGain(game, x) })).sort((a, b) => b.gain - a.gain).slice(0, 5);
+        const best = T.frontier(game, k).map((x) => ({ x, gain: T.hexGain(game, x, k) })).sort((a, b) => b.gain - a.gain).slice(0, 5);
         return { city: k, name: c.name, hex: c.cell, founded_turn: c.founded + 1, hexes: c.cells.length, pick: game.picks[k] ?? null,
           default_pick: game.over ? null : T.defaultPick(game, k, new Set(game.picks.filter((p) => p != null))),
           best_border_hexes: game.over ? [] : best.map(({ x, gain }) => ({ ...hexBrief(x), gain_per_turn: +gain.toFixed(2) })) };
       }),
       wonders: T.wondersIn(data, T.territory(game)).map((wd) => wd.name),
-      heritage_victory: T.heritageVictory(data, T.territory(game)),
+      heritage_victory: T.heritageVictory(game),
       can: game.over ? [] : [
-        game.cities.length < T.CITIES && !T.exploredThisTurn(game) ? "found" : null,
-        game.cities.length && !T.exploredThisTurn(game) ? "pick" : null,
+        game.cities.length < T.CITIES && !T.turnSpent(game) ? "found" : null,
+        game.cities.length && !T.turnSpent(game) ? "pick" : null,
         !T.scoutTurnError(game) ? "explore" : null,
         !T.governError(game) ? "govern" : null, "end_turn",
       ].filter(Boolean),
@@ -239,7 +239,7 @@ export function createGames(site, { timeZone } = {}) {
         if (!Number.isInteger(day) || day < 1 || day > last) throw new Error(`day must be from 1 to ${last}, the latest that has begun somewhere (today is ${today()} here)`);
       } else if (mode !== "free") throw new Error("mode must be daily or free");
       const game = T.newGame(ctx.data, mode, mode === "daily" ? day : null);
-      return partidaView(ctx, game, { rules: `Found ${T.CITIES} cities on the real map and grow them for ${T.TURNS} turns, the Padrón years ${T.FIRST_YEAR}-${T.yearOf(T.TURNS - 1)}. Each turn every city takes one border hex (your pick, else the one with the most heritage) and scores its Food, Production, Science and Culture workers and its residents in ten-thousandths of Spain's, plus ${T.ENTORNO_PCT} % per river, coast or wonder beside it. Wonders of ${T.VICTORY_CLASSES} of the 4 classes win a Heritage victory. The scout reveals hexes but uses the turn; an advisor can govern the rest of the game. Moves: found, pick, explore, govern, end_turn.` });
+      return partidaView(ctx, game, { rules: `Found ${T.CITIES} cities on the real map and grow them for ${T.TURNS} turns, the Padrón years ${T.FIRST_YEAR}-${T.yearOf(T.TURNS - 1)}. Each turn every city takes one border hex (your pick, else the one with the most heritage) and scores its Food, Production, Science and Culture workers in ten-thousandths of Spain's, the square root of its residents' ten-thousandths, plus ${T.ENTORNO_PCT} % per river, coast or wonder beside it. In the daily game the cities never grow out of the community of the day. Wonders of ${T.VICTORY_CLASSES} of the 4 classes win a Heritage victory (in the daily game, of every class the community has when it has fewer: see heritage_victory.need). The scout reveals hexes but uses the turn, except before the first city; an advisor can govern the rest of the game. Moves: found, pick, explore, govern, end_turn.` });
     },
     async partidaState({ token }) {
       const ctx = await partida();

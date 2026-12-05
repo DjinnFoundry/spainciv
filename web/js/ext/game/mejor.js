@@ -1,7 +1,8 @@
 // The best «Tres ciudades» game the search finds in a community (or in all of Spain, for the free game), the reference
 // a finished game is compared with (nota.js; DECISIONS A208, E508). It only plays games through partida.js, the same
 // rules the tab plays, so it copies none of them: pipeline/build/spain_partida_mejor.py runs it in node and keeps each
-// community's game code in partida_mejor.json.
+// community's game code in partida_mejor.json. A community's games are daily games of its first day (P.regionDay), so
+// they grow inside it as the daily game does (A446, E725); the free game's are free games.
 //
 // A heuristic, not an optimum: all three cities are founded in turn 1 (a later founding always scores less, E373); each
 // turn every city takes the border hex a chooser names; the founding hexes come from the best single-city games, the
@@ -76,10 +77,11 @@ export function rawPoints(game) {
   return P.PARTS.reduce((s, p) => s + parts[p], 0);
 }
 
-/** A free game with cities founded on `founders` in turn 1, in that order, played by `choose`: {game, raw}, or null
- *  when a founding is refused (a hex another city already holds). */
-export function play(data, founders, choose) {
-  const game = P.newGame(data, "free");
+/** A game of community `region` (a daily game of P.regionDay; null: a free game) with cities founded on `founders` in
+ *  turn 1, in that order, played by `choose`: {game, raw}, or null when a founding is refused (a hex another city
+ *  already holds). */
+export function play(data, founders, choose, region = null) {
+  const game = region == null ? P.newGame(data, "free") : P.newGame(data, "daily", P.regionDay(region));
   for (const c of founders) if (P.found(game, c)) return null;
   autoplay(game, choose);
   return { game, raw: rawPoints(game) };
@@ -88,11 +90,11 @@ export function play(data, founders, choose) {
 /** The hexes a city may be founded on: the community's land (`region`, an INE code), or all land when null. */
 export const candidates = (data, region) => data.part.cells.filter((c) => region == null || data.regionOf(c) === region);
 
-/** One single-city game per candidate hex: [{cell, raw, cells (its territory, a Set)}], the most points first (then the
- *  lower cell). */
-export function soloGames(data, cells, choose) {
+/** One single-city game of community `region` (null: free) per candidate hex: [{cell, raw, cells (its territory, a
+ *  Set)}], the most points first (then the lower cell). */
+export function soloGames(data, cells, choose, region = null) {
   return cells.map((cell) => {
-    const r = play(data, [cell], choose);
+    const r = play(data, [cell], choose, region);
     return { cell, raw: r.raw, cells: P.territory(r.game) };
   }).sort((a, b) => b.raw - a.raw || a.cell - b.cell);
 }
@@ -135,16 +137,16 @@ export function bestGame(data, region = null) {
     if (!best || r.raw > best.raw + EPS || (Math.abs(r.raw - best.raw) <= EPS && P.encode(r.game) < P.encode(best.game))) best = r;
   };
   for (const choose of Object.values(CHOOSERS)) {
-    const solo = soloGames(data, cells, choose);
+    const solo = soloGames(data, cells, choose, region);
     const disjoint = bestDisjoint(solo);
-    if (disjoint) consider(play(data, disjoint.cells, choose));
+    if (disjoint) consider(play(data, disjoint.cells, choose, region));
     // Sequential: city 1 the best on its own, then each next one the best with the ones before (none when every
     // pick is refused).
     const seq = solo.length ? [solo[0].cell] : [];
     for (let m = 1; seq.length === m && m < P.CITIES; m++) {
       let pickBest = null;
       for (const x of solo.slice(0, SEQ_POOL)) {
-        const r = play(data, [...seq, x.cell], choose);
+        const r = play(data, [...seq, x.cell], choose, region);
         if (r && (!pickBest || r.raw > pickBest.r.raw)) pickBest = { cell: x.cell, r };
       }
       if (!pickBest) break;
@@ -153,11 +155,11 @@ export function bestGame(data, region = null) {
     }
     const top = solo.slice(0, TOP).map((x) => x.cell);
     for (let i = 0; i < top.length; i++) {
-      for (let j = i + 1; j < top.length; j++) for (let k = j + 1; k < top.length; k++) consider(play(data, [top[i], top[j], top[k]], choose));
+      for (let j = i + 1; j < top.length; j++) for (let k = j + 1; k < top.length; k++) consider(play(data, [top[i], top[j], top[k]], choose, region));
     }
     // Local search from the best so far: each founding hex moved to a neighbour in the community, in four orders.
     if (!best) continue;
-    let cur = play(data, best.game.cities.map((c) => c.cell), choose);
+    let cur = play(data, best.game.cities.map((c) => c.cell), choose, region);
     let founders = best.game.cities.map((c) => c.cell);
     for (let round = 0, improved = true; improved && round < ROUNDS; round++) {
       improved = false;
@@ -167,7 +169,7 @@ export function bestGame(data, region = null) {
           const f = [...founders];
           f[m] = j;
           for (const order of [f, [f[1], f[0], f[2]], [f[2], f[1], f[0]], [f[0], f[2], f[1]]]) {
-            const r = play(data, order, choose);
+            const r = play(data, order, choose, region);
             if (r && (!cur || r.raw > cur.raw + EPS)) {
               [cur, founders, improved] = [r, order, true];
               consider(r);

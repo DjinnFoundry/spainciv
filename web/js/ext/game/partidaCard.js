@@ -10,7 +10,7 @@ import { int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { landBox } from "./albumPanel.js";
 import { CARD_H, CARD_W, DIM_GOLD, GOLD, cardSite, frameCard, hexagon, newCard } from "./card.js";
-import { COLORS, EMOJI, heritageVictory, objective, partsOf, territory } from "./partida.js";
+import { COLORS, EMOJI, heritageVictory, objective, partsOf } from "./partida.js";
 
 const SEA = "#0d2a47";
 const LAND = "rgb(78,74,62)";
@@ -42,7 +42,7 @@ export function fitSize(ctx, text, maxW, font, { max = 110, step = 6, min = 40 }
  *  mark (nota.js notaShare; none without a reference). */
 export function partidaCard(game, s, w, region = "", nota = "") {
   const { cv, ctx } = newCard();
-  const v = heritageVictory(game.data, territory(game)), sc = game.data.scenario;
+  const v = heritageVictory(game), sc = game.data.scenario;
   const free = game.mode !== "daily";
 
   if (free) {
@@ -102,7 +102,7 @@ export function partidaCard(game, s, w, region = "", nota = "") {
   ctx.font = `17px ${SANS}`;
   ctx.fillStyle = "#d8cba8";
   ctx.fillText(fit(ctx, v.classes.map((c) => t(`game.pt.class.${c}`)).join(" · "), width), x, y0 + 38); // the classes reached
-  const parts = partsOf(game.data);
+  const parts = partsOf(game.data, game.rules);
   if (parts.length > 1) { // a scenario's one part is the score itself
     ctx.font = `22px ${SANS}`;
     ctx.fillStyle = "#f3e6c4";

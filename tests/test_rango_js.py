@@ -44,7 +44,7 @@ class LadderTest(unittest.TestCase):
                   check: g.cities.map((c, k) => R.ladder(rd, g, k).map((l) => people(
                     l.turn == null ? c.cells.slice(0, c.start) : R.cellsAt(g, k, l.turn), l.year))),
                   points: g.points.map((turn) => turn.map((p) => p.people)),
-                  shares: g.points.map((turn, t) => turn.map((_, k) => P.perMyriad(people(R.cellsAt(g, k, t), P.yearOf(t)), d.spainPop(P.yearOf(t))))) });
+                  shares: g.points.map((turn, t) => turn.map((_, k) => Math.sqrt(P.perMyriad(people(R.cellsAt(g, k, t), P.yearOf(t)), d.spainPop(P.yearOf(t)))))) });
         """)
         ranks = [[l["rank"] for l in lad] for lad in got["ladders"]]
         self.assertEqual(ranks[0], [1] * 7 + [2] * 4)  # Alcañiz: villa, ciudad from 2022
@@ -58,7 +58,7 @@ class LadderTest(unittest.TestCase):
         self.assertEqual(got["changes"], [{"turn": 6, "k": 0, "from": 1, "to": 2}])
         # The ladder's residents are the city card's (territoryYields) for the cells and year of each turn…
         self.assertEqual([[l["people"] for l in lad] for lad in got["ladders"]], got["check"])
-        # …and cellsAt is the territory the turn scored: its ‱ of residents is the one in game.points.
+        # …and cellsAt is the territory the turn scored: the square root of its ‱ of residents (E726) is game.points'.
         for turn, shares in zip(got["points"], got["shares"]):
             self.assertEqual(turn, shares[:len(turn)])
 
@@ -122,7 +122,7 @@ class LadderTest(unittest.TestCase):
             out({ same: JSON.stringify(P.score(a)) === JSON.stringify(before) && JSON.stringify(before) === JSON.stringify(P.score(scripted())),
                   code: P.encode(a) === code, version: P.VERSION });
         """)
-        self.assertEqual(got, {"same": True, "code": True, "version": "P3"})
+        self.assertEqual(got, {"same": True, "code": True, "version": "P4"})
 
     def test_a_decoded_code_climbs_the_same_ladder(self):
         got = run("""
