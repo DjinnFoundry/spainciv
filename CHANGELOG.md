@@ -6,6 +6,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Los enlaces del juego se presentan como juego.** Lo que compartes desde el juego enlaza a `/juego`, una página cuya vista previa dice que son los juegos del día y que abre el juego del enlace (A436).
 - **Copiar mi día.** Con dos o tres juegos del día acabados, el final de cada uno copia un texto con una línea por juego y el enlace, sin nombrar ningún sitio (A435).
 - **Un punto en «Juego».** Si ya has jugado algún día y el hexágono de hoy sigue sin acabar, el botón «Juego» lleva un punto, y su título dice cuántos días seguidos llevas acertando (A434).
 - **Cuánto falta para el siguiente.** El final de cada juego del día dice cuánto falta para medianoche, cuando salen los nuevos, y se actualiza mientras el juego está abierto (A433).

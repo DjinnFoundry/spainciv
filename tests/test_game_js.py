@@ -900,6 +900,23 @@ class GameDockTest(unittest.TestCase):
         self.assertEqual(got["lapsed"], [False, "Juego del día: el hexágono de hoy sigue sin jugar"])
         self.assertEqual(got["blocked"], [True, title])  # a dot that could never go away is worse than none (A62)
 
+    def test_shared_links_go_to_the_game_page_where_the_site_has_one(self):
+        got = run(self.SETUP + """
+            const share = async (page) => {
+              setCountry({ country: { ...world.country, lang: LANG, locale: 'es-ES', game: true, site_url: 'spainciv.example',
+                                      data: ['personajes', 'wonders', 'resources', 'infrastructure'], ...page } }, null);
+              mem.clear();
+              const h = harness();
+              await h.open();
+              h.click(cell);
+              const text = /<pre class="gm-share">([^<]*)</.exec(h.dock.innerHTML)[1];
+              h.close();
+              return text.split('\\n').at(-1);
+            };
+            out([await share({ game_page: 'juego' }), await share({})]);
+        """)
+        self.assertEqual(got, ["https://spainciv.example/juego#juego", "https://spainciv.example/#juego"])
+
     def test_album_tab_ignores_map_clicks_and_every_opening_starts_on_today(self):
         got = run(self.SETUP + """
             const h = harness();

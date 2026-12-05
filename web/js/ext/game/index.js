@@ -450,11 +450,13 @@ export function install(app) {
   }
 
   // --- the dock ---------------------------------------------------------------------------------------------------
+  // A shared link goes to the game's share page where the site has one (page settings `game_page`, pipeline/site.py),
+  // whose preview names the game; it opens the map on the link's hash.
   function shareUrl(value = null, extra = {}) {
     const c = country();
     const lang = c.data_lang && c.lang !== c.data_lang ? `&lang=${c.lang}` : "";
     const more = Object.entries(extra).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("");
-    return `https://${c.site_url}/#${HASH_KEY}${value ? `=${value}` : ""}${more}${lang}`;
+    return `https://${c.site_url}/${c.game_page ?? ""}#${HASH_KEY}${value ? `=${value}` : ""}${more}${lang}`;
   }
 
   const view = () => A.albumView({ album: album(), states, raw: w.raw, pool: data.pool, firstFits: data.firstFits, stats: saved.stats });
