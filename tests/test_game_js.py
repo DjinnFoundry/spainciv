@@ -276,6 +276,27 @@ class ShareAndStatsTest(unittest.TestCase):
         self.assertEqual(got[3], got[1][1:])
         self.assertEqual(got[4], got[1])
 
+    def test_the_end_says_how_long_until_midnight(self):
+        for lang, want, ticked in (
+                ("es", ["Faltan 3 h 12 min para medianoche.", "Falta 1 h para medianoche.", "Faltan 2 h para medianoche.",
+                        "Falta 1 min para medianoche.", "Faltan 59 min para medianoche.", "Ya es otro día"], "Falta 1 h 1 min para medianoche."),
+                ("en", ["3 h 12 min to midnight.", "1 h to midnight.", "2 h to midnight.", "1 min to midnight.",
+                        "59 min to midnight.", "A new day has started"], "1 h 1 min to midnight.")):
+            got = run("""
+                const DL = await import('./web/js/ext/game/dailies.js');
+                const { dateOfDay } = await import('./web/js/day.js');
+                const day = 9, midnight = dateOfDay(day + 1).getTime(), min = 6e4;
+                const lines = [192, 60, 120, 0.2, 58.5, -1].map((m) => DL.clockText(DL.minutesToNext(day, midnight - m * min)));
+                const span = { dataset: { clock: String(day) }, textContent: '' };
+                DL.tickClocks({ querySelectorAll: () => [span] }, midnight - 61 * min);
+                out({ lines, ticked: span.textContent, html: DL.nextLine('today', 'game.next', day), alone: DL.nextLine('today', 'game.next') });
+            """, lang)
+            for line, start in zip(got["lines"], want):
+                self.assertTrue(line.startswith(start), (lang, line))
+            self.assertEqual(got["ticked"], ticked)
+            self.assertIn('data-clock="9"', got["html"])
+            self.assertNotIn("data-clock", got["alone"])  # a panel made on its own: the «mañana» line alone
+
     def test_streaks(self):
         got = model("""
             let s = P.recordResult(undefined, 5, true);
@@ -787,11 +808,16 @@ class GameDockTest(unittest.TestCase):
         const { install } = await import('./web/js/ext/game/index.js');
         function harness() {
           const modes = {}, on = {}, els = new Map(), hashes = {}, overlays = new Map(), layers = [], covers = new Map(), toasts = [];
+          const listeners = new Set();
+          // The top-bar button: its title, its attributes and its dot.
+          const button = { innerHTML: '', title: '', attrs: {}, classList: stub(), dot: { hidden: true },
+                           setAttribute(k, v) { this.attrs[k] = v; }, querySelector() { return this.dot; } };
           const dock = { innerHTML: '', classList: stub(), querySelectorAll: () => [],
-                         querySelector: (s) => fixed.get(s) ?? (els.has(s) ? els : els.set(s, stub())).get(s) };
+                         querySelector: (s) => fixed.get(s) ?? (els.has(s) ? els : els.set(s, stub())).get(s),
+                         addEventListener: (type, f) => listeners.add(f), removeEventListener: (type, f) => listeners.delete(f) };
           const app = { w, mode: null, data: { world, cities, states }, lensById: lenses, lensValues, state: {},
             cam: { scale: 1, moving: false, toScreen: () => [0, 0] },
-            ui: { addTopButton: () => null, dock: () => dock, undock() {}, toast: (m) => toasts.push(m) },
+            ui: { addTopButton: () => button, dock: () => dock, undock() {}, toast: (m) => toasts.push(m) },
             on: (e, f) => (on[e] ||= []).push(f), hash: { register: (k, x) => (hashes[k] = x) }, registerMode: (n, m) => (modes[n] = m),
             registerOverlay: (o) => (overlays.set(o.id, o), () => overlays.delete(o.id)), clearSelection() {}, requestDraw() {},
             setHighlight(m) { app.state.highlight = m; }, flyTo() {}, highlightBounds: () => null, fitBounds() {},
@@ -801,11 +827,14 @@ class GameDockTest(unittest.TestCase):
             setMode(n) { if (app.mode) modes[app.mode].exit(); app.mode = n; if (n) modes[n].enter(); } };
           install(app);
           return {
-            app, dock, hashes, overlays, layers, covers, toasts,
+            app, dock, button, hashes, overlays, layers, covers, toasts,
             choose: (value) => dock.querySelector('.gm-modes').onchange({ target: { value } }),
             async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
             close: () => app.setMode(null), click: (cell, ev = {}) => on.mapclick[0]({ ...ev, cell }),
             key: (key) => dock.querySelector('.gm-tabs').onkeydown({ key, preventDefault() {} }),
+            // A click on an end screen's «Hoy te queda» button for tab `id`, as the dock's listener gets it.
+            goto: (id) => listeners.forEach((f) => f({ target: { closest: () => ({ dataset: { goto: id } }) } })),
+            listening: () => listeners.size, listeners: () => listeners,
             selected: () => /aria-labelledby="gm-tab-(\\w+)"/.exec(dock.innerHTML)?.[1],
             // What each overlay draws now: {id: [[number, the hex's colour] per numbered hex]}.
             marks() {
@@ -841,6 +870,76 @@ class GameDockTest(unittest.TestCase):
             self.assertFalse(any(re.search(r"\d+/\d+", x) for x in got["tabs"]), got["tabs"])
             self.assertTrue(all(len(x) <= 10 for x in got["tabs"]), got["tabs"])
             self.assertRegex(got["album"], r"\d+ (de|of) \d+ (provincias|provinces)")
+
+    def test_the_end_says_which_dailies_are_left_and_the_tabs_mark_those_over(self):
+        got = run(self.SETUP + """
+            const h = harness();
+            await h.open();
+            const before = h.dock.innerHTML;
+            h.click(cell);
+            const won = h.dock.innerHTML;
+            h.goto('request');
+            const went = h.selected(), listening = h.listening();
+            h.close();
+            // The request already over today: nothing is left, the line says «mañana» alone.
+            mem.set(KEY, JSON.stringify({ ...saved(), today: null, stats: null, requestStats: { played: 1, won: 0, lastDay: day } }));
+            const again = harness();
+            await again.open();
+            again.click(cell);
+            const none = again.dock.innerHTML;
+            again.close();
+            out({ before, won, went, listening, none, closed: again.listening() });
+        """)
+        self.assertNotIn("gm-tab done", got["before"])
+        self.assertIn('class="gm-tab done" id="gm-tab-today"', got["won"])
+        self.assertIn('Hoy te queda: <button type="button" class="btn" data-goto="request">el encargo</button>', got["won"])
+        self.assertNotIn('data-goto="today"', got["won"])
+        self.assertIn("Mañana, otro hexágono.", got["won"])
+        self.assertRegex(got["won"], r'Mañana, otro hexágono\. <span class="gm-clock" data-clock="\d+">Faltan? .+ para medianoche\.</span>')
+        self.assertEqual((got["went"], got["listening"]), ("request", 1))
+        self.assertIn('class="gm-tab done" id="gm-tab-request"', got["none"])
+        self.assertNotIn("Hoy te queda", got["none"])
+        self.assertIn("Mañana, otro hexágono.", got["none"])
+        self.assertEqual(got["closed"], 0)  # closing the game takes its listener off the dock
+
+    def test_the_button_has_a_dot_while_a_returning_players_hex_is_unplayed(self):
+        got = run(self.SETUP + """
+            const look = (h) => [h.button.dot.hidden, h.button.title];
+            const fresh = look(harness()); // never played: no dot
+            mem.set(KEY, JSON.stringify({ stats: { played: 4, won: 3, streak: 3, best: 3, lastDay: day - 1, lastWin: day - 1 } }));
+            const h = harness(), streak = look(h);
+            await h.open();
+            h.click(cell);
+            const won = look(h);
+            h.close();
+            mem.set(KEY, JSON.stringify({ stats: { played: 4, won: 1, streak: 1, best: 1, lastDay: day - 3, lastWin: day - 3 } }));
+            const lapsed = look(harness());
+            Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+            out({ fresh, streak, won, lapsed, blocked: look(harness()) });
+        """)
+        title = "Juego del día: adivina el hexágono"
+        self.assertEqual(got["fresh"], [True, title])
+        self.assertEqual(got["streak"], [False, "Juego del día: llevas 3 días seguidos acertando y el de hoy sigue sin jugar"])
+        self.assertEqual(got["won"], [True, title])  # the win takes the dot off at once
+        self.assertEqual(got["lapsed"], [False, "Juego del día: el hexágono de hoy sigue sin jugar"])
+        self.assertEqual(got["blocked"], [True, title])  # a dot that could never go away is worse than none (A62)
+
+    def test_shared_links_go_to_the_game_page_where_the_site_has_one(self):
+        got = run(self.SETUP + """
+            const share = async (page) => {
+              setCountry({ country: { ...world.country, lang: LANG, locale: 'es-ES', game: true, site_url: 'spainciv.example',
+                                      data: ['personajes', 'wonders', 'resources', 'infrastructure'], ...page } }, null);
+              mem.clear();
+              const h = harness();
+              await h.open();
+              h.click(cell);
+              const text = /<pre class="gm-share">([^<]*)</.exec(h.dock.innerHTML)[1];
+              h.close();
+              return text.split('\\n').at(-1);
+            };
+            out([await share({ game_page: 'juego' }), await share({})]);
+        """)
+        self.assertEqual(got, ["https://spainciv.example/juego#juego", "https://spainciv.example/#juego"])
 
     def test_album_tab_ignores_map_clicks_and_every_opening_starts_on_today(self):
         got = run(self.SETUP + """

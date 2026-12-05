@@ -503,6 +503,7 @@ class WeekCardTest(unittest.TestCase):
         const ca = cellIn('Cádiz');
         const entries = [hex(15, te), hex(today - 1, ca), hex(today, gr),
           { k: 'req', day: today, id: 'r', conds: ['alto', 'seco'], asker: 'explorer', won: true, tries: 1, cell: gr },
+          pt(today - 3, undefined, { won: true }), pt(today - 2),
           ...Array.from({ length: 7 }, (_, k) => xp(18, k + 1))];
         const album = { [fipsOf('Teruel')]: [15], [fipsOf('Granada')]: [today], [fipsOf('Soria')]: [16] };
         const v = view(album, { won: 3 });
@@ -515,7 +516,7 @@ class WeekCardTest(unittest.TestCase):
             const raw = D.weekRows(d.days, today);
             const cv = diaryCard(rows);
             const { t } = await import('./web/js/i18n.js');
-            const legend = ['won', 'lost', 'unplayed', 'reqWon', 'reqLost', 'xp'].map((k) => t(`game.diary.card.${k}`, { km: t('game.km', { n: 25 }) }));
+            const legend = ['won', 'lost', 'unplayed', 'reqWon', 'reqLost', 'ptWon', 'ptPlayed', 'xp'].map((k) => t(`game.diary.card.${k}`, { km: t('game.km', { n: 25 }) }));
             out({ raw, rows: rows.map((r) => [r.date, r.text, r.xp]), texts, size: [cv.width, cv.height], gr: placeOf(gr),
                   names: [gr, ca].map((c) => w.raw.counties[w.raw.county[c]].name), legend });
         """)
@@ -527,8 +528,10 @@ class WeekCardTest(unittest.TestCase):
             self.assertEqual((row["cell"], row["muni"], row["fips"], row["fresh"]), (None, None, None, False))
             self.assertEqual(row["hex"], {"won": True})
         self.assertEqual(today["req"], {"won": True})
+        # The daily «Tres ciudades» gets its own mark (A343): won with the Heritage victory, or only played.
+        self.assertEqual([r["pt"] for r in raw], [None, None, None, {"won": True}, {"won": False}, None, None])
         self.assertEqual([r[1] for r in got["rows"]][1:], ["Nueva en el álbum: Teruel", "Nueva en el álbum: Soria", "", "", "Ayer", "Hoy"])
-        self.assertEqual(len(got["legend"]), 6)
+        self.assertEqual(len(got["legend"]), 8)
         for label in got["legend"]:
             self.assertIn(label, got["texts"])  # every legend entry drawn whole, none cut short with «…»
         self.assertEqual(got["rows"][4][2], 7)
@@ -552,6 +555,91 @@ class WeekCardTest(unittest.TestCase):
         self.assertEqual(got["row"]["text"], f"Found in {got['place']}")
         self.assertEqual(got["lost"], f"Got away: {got['place']}")
         self.assertNotIn("{", got["row"]["date"])
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class ProgressTest(unittest.TestCase):
+    """«Llevar mi progreso» (web/js/ext/game/progress.js): the file holds every entry the site keeps in this browser,
+    and opening it writes them back, each read again through its module's own normalize()."""
+
+    PRELUDE = """
+        const G = await import('./web/js/ext/game/progress.js');
+        const storage = (init = {}) => {
+          const m = new Map(Object.entries(init));
+          return { m, get length() { return m.size; }, key: (k) => [...m.keys()][k] ?? null, getItem: (k) => m.get(k) ?? null,
+                   setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+        };
+    """
+
+    def test_the_file_holds_this_sites_entries_and_comes_back_whole(self):
+        got = diary(self.PRELUDE + """
+            const from = storage({ 'spainciv.game': '{"stats":{"played":3}}', [KEY]: '{"v":1,"entries":[]}',
+              'spainciv.explore': '[1,2]', 'spainciv.game.probe': '1', 'usaciv.game': '{}', 'civusa.recentLenses': '[]' });
+            const doc = G.collect(from, 'spainciv');
+            const text = JSON.stringify(doc), to = storage({ 'spainciv.game': 'old', 'spainciv.welcome': '1' });
+            const items = G.parse(text, 'spainciv'), n = G.restore(to, 'spainciv', items);
+            out({ doc, n, to: Object.fromEntries(to.m), otherSite: G.parse(text, 'usaciv') });
+        """)
+        self.assertEqual(got["doc"], {"product": "spainciv", "format": 1, "items": {
+            "game": '{"stats":{"played":3}}', "diario": '{"v":1,"entries":[]}', "explore": "[1,2]"}})
+        self.assertEqual(got["n"], 3)
+        self.assertEqual(got["to"], {"spainciv.game": '{"stats":{"played":3}}', "spainciv.welcome": "1",
+                                     "spainciv.diario": '{"v":1,"entries":[]}', "spainciv.explore": "[1,2]"})
+        self.assertIsNone(got["otherSite"])
+
+    def test_a_file_that_is_not_progress_is_refused_and_odd_items_left_out(self):
+        got = diary(self.PRELUDE + """
+            const doc = (x) => JSON.stringify({ product: 'spainciv', format: 1, ...x });
+            out({ bad: ['{', 'null', '[]', doc({ format: 2, items: { game: '{}' } }), doc({ items: 'x' }), doc({ items: {} }),
+                        doc({ items: { game: 3 } }), 'x'.repeat(G.MAX_CHARS + 1), null].map((x) => G.parse(x, 'spainciv')),
+                  some: G.parse(doc({ items: { game: '{}', 'a/b': '1', '': '1', 'game.probe': '1', n: 1, ok: 'x' } }), 'spainciv') });
+        """)
+        self.assertEqual(got["bad"], [None] * 9)
+        self.assertEqual(got["some"], {"game": "{}", "ok": "x"})
+
+    def test_a_tampered_file_is_cleaned_when_it_is_read(self):
+        # Every module reads its entry through its own normalize(): a tampered diary in a file is cleaned like a
+        # tampered entry in localStorage.
+        got = diary(self.PRELUDE + """
+            const s = storage();
+            const tampered = JSON.stringify({ v: 1, entries: [hex(4), { ...hex(5), tries: 99 }, { k: 'favor', day: 3 }, 'x'] });
+            G.restore(s, 'spainciv', G.parse(JSON.stringify({ product: 'spainciv', format: 1, items: { diario: tampered } }), 'spainciv'));
+            out(D.read(s, KEY, fipsSet).map((e) => [e.k, e.day]));
+        """)
+        self.assertEqual(got, [["hex", 4]])
+
+    def test_a_refused_write_stops_and_says_how_many_went_in(self):
+        got = diary(self.PRELUDE + """
+            const s = storage();
+            let left = 1;
+            const full = { ...s, setItem: (k, v) => { if (!left--) throw new Error('QuotaExceededError'); s.setItem(k, v); } };
+            out(G.restore(full, 'spainciv', { a: '1', b: '2', c: '3' }));
+        """)
+        self.assertEqual(got, 1)
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class MyDayTest(unittest.TestCase):
+    """«Copiar mi día» (web/js/ext/game/dailies.js dayText): the day's share heads from the diary, no place."""
+
+    def test_the_days_heads_from_the_diary_once_two_dailies_are_logged(self):
+        for lang, want in (
+                ("es", ["Adivina el hexágono n.º 9 · Nivel 2 · 3/5 · 92 puntos", "Encargo 9 · X/5",
+                        "Tres ciudades n.º 9 · Victoria de Patrimonio", "https://x/#juego"]),
+                ("en", ["Guess the hex No. 9 · Level 2 · 3/5 · 92 points", "Request 9 · X/5",
+                        "Three cities No. 9 · Heritage victory", "https://x/#juego"])):
+            got = diary("""
+                const DL = await import('./web/js/ext/game/dailies.js');
+                const req = { k: 'req', day: 9, id: 'r', conds: ['alto', 'seco'], asker: 'explorer', won: false, tries: 5, cell: -1 };
+                const all = [hex(8), hex(9, pool[9], { level: 2 }), req, pt(9, undefined, { won: true }), pt(10)];
+                out({ all: DL.dayText(all, 9, 'https://x/#juego'), one: DL.dayText([hex(9), pt(10)], 9, 'u'),
+                      two: DL.dayText([hex(9), pt(9)], 9, 'u'), names: [pool[9], pool[10], pool[11]].map(placeOf) });
+            """, lang)
+            self.assertEqual(got["all"].split("\n"), want, lang)
+            self.assertIsNone(got["one"])  # one daily is its own share
+            self.assertEqual(got["two"].split("\n")[1], "Tres ciudades n.º 9" if lang == "es" else "Three cities No. 9")
+            for name in got["names"]:
+                self.assertNotIn(name.split(" (")[0], got["all"])  # no place (E246)
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -700,6 +788,32 @@ class DockTest(unittest.TestCase):
             out({ loading });
         """)
         self.assertIn("Abriendo el diario…", got["loading"])
+
+    def test_the_progress_fold_shows_on_an_empty_diary_and_a_stored_win_asks_to_keep_the_storage(self):
+        got = RQ.run(self.SETUP + """
+            const asked = [];
+            Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { storage: {
+              persisted: async () => (asked.push('persisted'), false), persist: async () => (asked.push('persist'), true) } } });
+            const h = harness();
+            await h.open();
+            await openDiary(h);
+            const empty = diaryEl.innerHTML;
+            h.key('Home');
+            h.click(far);
+            await tick();
+            const afterMiss = [...asked];
+            h.click(cell);
+            h.app.game.log({ k: 'pt', day, cells: [far], gov: null, won: true });
+            await tick();
+            h.close();
+            out({ empty, afterMiss, asked });
+        """)
+        self.assertIn("Todavía no hay nada apuntado", got["empty"])
+        self.assertIn('data-fold="progress"', got["empty"])
+        self.assertIn("Llevar mi progreso", got["empty"])
+        self.assertIn("Descargar mi progreso", got["empty"])
+        self.assertEqual(got["afterMiss"], [])  # nothing to keep before a win
+        self.assertEqual(got["asked"], ["persisted", "persist"])  # once a page, not again on the next win
 
     def test_without_storage_the_tab_says_so(self):
         got = RQ.run(self.SETUP + """

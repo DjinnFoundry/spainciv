@@ -32,3 +32,18 @@ export function canStore() {
     return false;
   }
 }
+
+// Asks the browser to keep this site's storage when it clears space (navigator.storage.persist): once a page, after a
+// win is stored, when the player has something to lose. A browser that says no, asks the player or has no such call
+// changes nothing; the answer is not read.
+let kept = false;
+export function keepStorage() {
+  if (kept) return;
+  kept = true;
+  try {
+    const s = globalThis.navigator?.storage;
+    s?.persisted?.().then((on) => on || s.persist?.()).catch(() => {});
+  } catch {
+    /* no StorageManager */
+  }
+}

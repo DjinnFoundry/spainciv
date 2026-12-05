@@ -114,7 +114,7 @@ class RenderTest(unittest.TestCase):
                                     "author": page.author,
                                     "explore": groups(page), "play": "jugar.html", "agents": "agentes.html", "langs": {"es": "es-ES", "en": "en-IE"}, "texts": {"en": english},
                                     "data": sorted(p.stem for p in es.web_data_dir.glob("*.json") if "." not in p.stem),
-                                    "game": True, "sunset": True, "compare": True,
+                                    "game": True, "game_page": "juego", "sunset": True, "compare": True,
                                     "welcome": True, "phone_labels": True, "credits_fold": True, "share_source": True})
         self.assertIn("habitantes", h.config["data"])  # the comparative legend's residents, loaded lazily
         self.assertIn("lenses", h.config["data"])
@@ -203,7 +203,8 @@ class GeneratedFilesTest(unittest.TestCase):
     def test_spain_draws_its_card_and_ships_its_unciv_map(self):
         es = countries.COUNTRIES["es"]
         files = site.generated_files(es)
-        self.assertEqual(set(files), {"index.html", "og-image.png", "_headers"} | set(play.files(es)) | set(agents.files(es)))
+        self.assertEqual(set(files), {"index.html", "og-image.png", "_headers", "juego.html"} | set(play.files(es))
+                         | set(agents.files(es)))
         self.assertEqual(set(agents.files(es)), set(agents.PAGES.values()))
         self.assertIn("/js/*\n  Cache-Control: public, max-age=0, must-revalidate", files["_headers"]().decode())
         self.assertTrue(set(play.PAGES.values()) <= set(files))
@@ -211,6 +212,26 @@ class GeneratedFilesTest(unittest.TestCase):
         with mock.patch.object(site, "card_png", return_value=b"card") as card:
             self.assertEqual(files["og-image.png"](), b"card")
         card.assert_called_once_with(es)
+
+    def test_spains_game_page_names_the_game_and_opens_it(self):
+        """Shared game links go to /juego (Pages serves juego.html): its preview says it is the daily game, then the
+        page goes on to the map with the link's hash."""
+        es = countries.COUNTRIES["es"]
+        page = es.page.in_lang("es")
+        title, description = page.game_card
+        html = site.generated_files(es)["juego.html"]().decode()
+        h = Head(html)
+        url = "https://spainciv.djinnfoundry.com/"
+        self.assertEqual((h.lang, h.title, h.links["canonical"]), ("es", title, url + "juego"))
+        for k in ("og:title", "twitter:title"):
+            self.assertEqual(h.meta[k], title)
+        for k in ("description", "og:description", "twitter:description"):
+            self.assertEqual(h.meta[k], description)
+        self.assertEqual((h.meta["og:url"], h.meta["og:image"], h.meta["twitter:image"]), (url + "juego", url + "og-image.png", url + "og-image.png"))
+        self.assertEqual((h.meta["og:image:alt"], h.meta["twitter:card"]), (page.image_alt, "summary_large_image"))
+        self.assertNotEqual(title, page.card_title)
+        self.assertIn('<meta http-equiv="refresh" content="0; url=./#juego">', html)
+        self.assertIn('location.replace("./" + (location.hash || "#juego"));', html)
 
     def test_no_card_is_committed(self):
         # The card is drawn from the data when the site is served or packaged; a stale copy must not shadow it.

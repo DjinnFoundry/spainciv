@@ -82,6 +82,11 @@ COUNTRY = Country(
         author=tr("Quien hace este mapa es de la familia que lleva el Balneario de Cofrentes.",
                   "The author of this map is from the family that runs the Balneario de Cofrentes."),
         game=True,
+        game_card=(tr("Los juegos del día de spainciv", "spainciv's daily games"),
+                   tr("Tres juegos nuevos cada día sobre el mapa de España: adivina un hexágono con pistas de datos"
+                      " públicos, cumple el encargo de un consejero y funda tres ciudades.",
+                      "Three new games every day on the map of Spain: guess a hex from clues of public data, meet an"
+                      " advisor's request and found three cities.")),
         sunset=True,
         compare=True,
         welcome=True,

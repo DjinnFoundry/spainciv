@@ -246,7 +246,8 @@ kbd {
 .gm-tab:focus-visible { outline-offset: -2px; }
 @media (max-width: 340px) { .gm-tabs { gap: 0; } .gm-tab { padding: 5px 1px; font-size: 11px; } }
 .gm-tab[aria-selected="true"] { color: var(--gold-bright); border-color: var(--line); background: var(--panel-2); }
-.gm-album-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.gm-tab.done::after { content: " ✓"; color: #4fa85a; } /* a daily over today (dailies.js) */
+.gm-album-line, .gm-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 /* the advisors' request (ext/game/requestsPanel.js) */
 .gm-req-ask { margin: 4px 0 8px; font-family: var(--serif); font-size: 15px; line-height: 1.4; }
 .gm-req-conds, .gm-req-tries, .gm-req-try ul { list-style: none; margin: 0; padding: 0; }
@@ -397,8 +398,9 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .fc-undated { margin: 14px 0 0; font-size: 12px; }
 
 /* ---------- what's new in the data (ext/novedades), in the left dock ---------- */
-.nv-btn { position: relative; }
-.nv-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #e0873a; box-shadow: 0 0 0 1.5px var(--panel); }
+/* A top-bar button's dot: unseen novedades (A62), today's hex unplayed (A434). */
+.dot-btn { position: relative; }
+.top-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #e0873a; box-shadow: 0 0 0 1.5px var(--panel); }
 .nv-dock { padding: 12px 16px 18px; font-size: 13px; line-height: 1.4; }
 .nv-intro { margin: 6px 0 10px; font-size: 12px; color: var(--ink-dim); }
 .nv-list { list-style: none; margin: 0; padding: 0; }

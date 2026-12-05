@@ -18,6 +18,7 @@ import { lensSourceLine } from "../../ui/lenses.js";
 import { addCellTipLines, showCellTooltip } from "../../ui/tooltip.js";
 import { fileOf, hasVoice } from "../advisors/core/voice.js";
 import * as K from "./caracter.js";
+import { nextLine } from "./dailies.js";
 import { dayNumber } from "./puzzle.js";
 import * as R from "./requests.js";
 import { dropMark } from "../../app/flyToCells.js";
@@ -25,10 +26,11 @@ import { dropMark } from "../../app/flyToCells.js";
 /**
  * The tab's controller for day `day`, from the requests' data (loadRequests; null: no request). opts: {isLand(cell),
  * placeOf(cell), saved() (what is stored now), store(change) (index.js: writes over what is stored now),
- * shareUrl(hashValue), states (states.json when index.js has checked it against world.json, else null: no hint)}. Returns {day, render(el), click(cell, ev) → handled?, over(), tries(), pending(), allPass(k),
+ * shareUrl(hashValue), states (states.json when index.js has checked it against world.json, else null: no hint),
+ * footer(own, next) (index.js: the dailies left today and the line `next`)}. Returns {day, render(el), click(cell, ev) → handled?, over(), tries(), pending(), allPass(k),
  * enter(), leave()}.
  */
-export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, states = null }, day = dayNumber()) {
+export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, states = null, footer = nextLine }, day = dayNumber()) {
   const req = g && R.dailyRequest(g.pool, day);
   const kept = req && R.savedRequest(saved(), day, req.id);
   const tries = (kept?.tries || []).filter(isLand).slice(0, R.MAX_TRIES);
@@ -202,7 +204,7 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
       <pre class="gm-share">${esc(text(s))}</pre>
       <div class="gm-buttons"><button type="button" class="btn gm-copy">${esc(t("game.copy"))}</button>
         ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-native">${esc(t("game.share"))}</button>` : ""}</div>
-      <p class="muted">${esc(t("game.req.next"))}</p></section>`;
+      ${footer("request", "game.req.next")}</section>`;
   }
 
   function render(into = el) {

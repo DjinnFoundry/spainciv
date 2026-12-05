@@ -38,6 +38,9 @@ class Page:
     # Who makes the map, one sentence in the help dialog's credits (web/js/app/help.js). Never data (DECISIONS A184).
     author: str | None = None
     game: bool = False  # the daily game "Adivina el hexágono" (web/js/ext/game) in the top bar
+    # (og:title, og:description) of the game's own share page, <site_url>/juego (pipeline/site.py game_html): the game's
+    # shared links go there, so their previews say it is the daily game, and it opens the game. None: links to the map.
+    game_card: tuple[str, str] | None = None
     sunset: bool = False  # the sun lens "Sol y reloj" (web/js/ext/sun): the country's clocks are in web/js/ext/sun/solar.js
     # The comparative legend (web/js/ext/compare): the hovered hex, the country's own figure (lens `national`), the
     # histogram by residents (data/habitantes.json) and a selected region against the country.

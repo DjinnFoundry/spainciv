@@ -6,6 +6,7 @@
 // expediciones.json (and wonders.json, novedades.json for their words) through the expeditions' own loader
 // (ext/expedicion/model.js loadDeck), only when the diary has one.
 import { country } from "../../app/country.js";
+import { downloadBlob } from "../../app/share.js";
 import { safeStorage } from "../../app/storage.js";
 import { dropMark, FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
 import { esc, int } from "../../format.js";
@@ -16,6 +17,7 @@ import { dateText, days, hexPlace, province, weekRows } from "./diary.js";
 import { diaryCard } from "./diaryCard.js";
 import { CLUES } from "./puzzle.js";
 import { guessesOf } from "./levels.js";
+import * as G from "./progress.js";
 import { CONDITIONS, MAX_TRIES, askList } from "./requests.js";
 
 const COND = new Map(CONDITIONS.map((c) => [c.id, c]));
@@ -201,8 +203,17 @@ export function renderDiary(el, app, o) {
 function diaryHtml(d, c, open) {
   const head = `<h3 class="gm-diary-title">${esc(t("game.diary.title"))}</h3>`;
   if (!c.storageOk) return `<section class="gm-diary">${head}<p class="muted">${esc(t("game.diary.noStorage"))}</p></section>`;
+  const fold = (id, summary, html) => `<details class="gm-diary-fold" data-fold="${id}"${open.has(id) ? " open" : ""}>
+    <summary>${esc(summary)}</summary>${html}</details>`;
+  const paras = (lines) => lines.map((l) => `<p>${esc(l)}</p>`).join("");
+  // Also on an empty diary: a new browser is where a file is opened.
+  const progress = fold("progress", t("game.progress.title"), `${paras([t("game.progress.about")])}
+    <div class="gm-buttons"><button type="button" class="btn gm-progress-save">${esc(t("game.progress.save"))}</button>
+      <button type="button" class="btn gm-progress-open">${esc(t("game.progress.open"))}</button></div>
+    <input type="file" class="gm-progress-file" accept=".json,application/json" hidden>
+    <p class="muted">${esc(t("game.progress.replace"))}</p>`);
   const undated = undatedLines(d.undated);
-  if (!d.days.length && !undated.lines.length) return `<section class="gm-diary">${head}<p class="muted">${esc(t("game.diary.empty"))}</p></section>`;
+  if (!d.days.length && !undated.lines.length) return `<section class="gm-diary">${head}<p class="muted">${esc(t("game.diary.empty"))}</p>${progress}</section>`;
   c.marks = [];
   const lineHtml = (x) => {
     if (!x) return "";
@@ -217,9 +228,6 @@ function diaryHtml(d, c, open) {
     const xp = x.xp ? `<button type="button" class="gm-diary-xp" data-xp="${x.xp}" aria-label="${esc(label("open"))}">${esc(label("label"))}</button> ` : "";
     return `<li>${xp}${body}</li>`;
   };
-  const fold = (id, summary, html) => `<details class="gm-diary-fold" data-fold="${id}"${open.has(id) ? " open" : ""}>
-    <summary>${esc(summary)}</summary>${html}</details>`;
-  const paras = (lines) => lines.map((l) => `<p>${esc(l)}</p>`).join("");
   const dayHtml = ({ day, items }) => {
     const xp = items.filter((x) => x.k === "xp"), rest = items.filter((x) => x.k !== "xp");
     const shown = [...rest, ...xp.slice(0, XP_SHOWN)], more = xp.slice(XP_SHOWN), exact = exactLines(items);
@@ -235,6 +243,7 @@ function diaryHtml(d, c, open) {
   return `<section class="gm-diary">${head}
     ${d.days.length ? `<p class="gm-diary-count muted">${esc(t("game.diary.count", { n: d.days.length }))}</p>` : ""}
     ${fold("about", t("game.diary.about"), paras(about))}
+    ${progress}
     ${d.days.length ? `<div class="gm-buttons"><button type="button" class="btn gm-diary-image">${esc(t("game.image"))}</button></div>` : ""}
     <ol class="gm-diary-days">${d.days.map(dayHtml).join("")}</ol>
     ${undated.lines.length ? `<section class="gm-diary-undated"><h4>${esc(t("game.diary.before.title"))}</h4>
@@ -251,7 +260,32 @@ function wire(el, app, d, c) {
     c.onCard?.();
     location.hash = openHash(location.hash, { expedicion: b.dataset.xp });
   }));
+  wireProgress(el, app, c.today);
   const image = el.querySelector(".gm-diary-image");
   if (image) image.onclick = () => c.onImage(image, () => diaryCard(cardRows(d.days, c.today, c)),
     t("game.diary.imageName", { product: country().product, n: c.today }));
+}
+
+// «Llevar mi progreso»: the file holds every entry the site keeps in this browser (progress.js); opening one writes
+// its entries over this browser's, once the player confirms, and reloads the page so every module reads them.
+function wireProgress(el, app, today) {
+  const product = country().product, storage = safeStorage();
+  const save = el.querySelector(".gm-progress-save"), file = el.querySelector(".gm-progress-file");
+  if (save) save.onclick = () => {
+    const doc = storage && G.collect(storage, product);
+    const ok = !!doc && !!Object.keys(doc.items).length && downloadBlob(new Blob([JSON.stringify(doc)], { type: "application/json" }),
+      t("game.progress.fileName", { product, n: today }));
+    if (!ok) app.ui.toast(t("game.progress.nothing"));
+  };
+  const open = el.querySelector(".gm-progress-open");
+  if (open && file) open.onclick = () => file.click();
+  if (file) file.onchange = async () => {
+    const f = file.files?.[0];
+    file.value = "";
+    const items = f && G.parse(await f.text().catch(() => null), product);
+    if (!items) return app.ui.toast(t("game.progress.bad"));
+    if (!globalThis.confirm?.(t("game.progress.confirm", { n: Object.keys(items).length }))) return;
+    if (G.restore(storage, product, items) < Object.keys(items).length) return app.ui.toast(t("game.progress.failed"));
+    location.reload();
+  };
 }

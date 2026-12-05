@@ -451,6 +451,54 @@ class RequestTabTest(unittest.TestCase):
         self.assertTrue(got["won"] and got["answers"] and got["share"])
         self.assertFalse(got["afterEnd"])  # a finished request lets the map open its panels
 
+    def test_the_end_points_to_todays_hex_while_it_is_left(self):
+        got = run(self.SETUP + """
+            // The tab row, as wide as the dock until the request's ✓ widens it.
+            const on = new Set(), tabs = { scrollLeft: 0, clientWidth: 300, scrollWidth: 300, querySelector: () => null,
+                                           classList: { toggle: (c, v) => (v ? on.add(c) : on.delete(c)) } };
+            fixed.set('.gm-tabs', tabs);
+            const h = harness();
+            await h.open();
+            await openRequest(h);
+            const fits = [...on];
+            tabs.scrollWidth = 316;
+            h.click(answer);
+            const html = panel(h);
+            h.close();
+            out({ html, fits, wider: [...on] });
+        """)
+        self.assertIn('Hoy te queda: <button type="button" class="btn" data-goto="today">el hexágono</button>', got["html"])
+        self.assertIn("Mañana, otro encargo.", got["html"])
+        # The request's panel redraws only itself: the row that now scrolls gets its faded edge all the same.
+        self.assertEqual((got["fits"], got["wider"]), ([], ["gm-more-end"]))
+
+    def test_the_second_daily_over_offers_to_copy_the_day(self):
+        got = run(self.SETUP + """
+            let copied = null;
+            Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async (x) => { copied = x; } } } });
+            const h = harness();
+            await h.open();
+            h.click(cell);
+            const one = h.dock.innerHTML;
+            await openRequest(h);
+            h.click(answer);
+            const html = panel(h);
+            const click = async (closest) => { for (const f of [...h.listeners()]) await f({ target: { closest } }); };
+            await click(() => null); // a click elsewhere on the dock copies nothing
+            const before = copied;
+            await click((sel) => (sel === '[data-myday]' ? {} : null));
+            h.close();
+            out({ one, html, before, copied, toasts: h.toasts });
+        """)
+        self.assertNotIn("data-myday", got["one"])  # one daily over: its own share is the day's
+        self.assertIn('data-myday>Copiar mi día</button>', got["html"])
+        self.assertIsNone(got["before"])
+        lines = got["copied"].split("\n")
+        self.assertTrue(lines[0].startswith("Adivina el hexágono n.º "), lines)
+        self.assertRegex(lines[1], r"^Encargo \d+ · 1/5$")
+        self.assertEqual(lines[2], "https://spainciv.example/#juego")
+        self.assertEqual(got["toasts"][-1], "Día copiado")
+
     def test_a_map_without_the_ministries_files_asks_for_none_and_shows_no_character(self):
         # Like the US: country().data lists no consejeros_* file, so the tab never loads one (DECISIONS A216, E516).
         got = run(self.SETUP + """

@@ -21,6 +21,9 @@ web/index.html is written for the United States and is published as is for it. A
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
 - the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map;
 - the «Agentes» page (pipeline/agents.py) when it has the MCP server's data (Spain);
+- `juego.html`, the daily game's share page, when the page has a `game_card` (`game_page` in the page settings): the
+  game's shared links point there (Pages serves it at /juego), so a link preview gets the game's title and
+  description, and the page opens the game with the link's hash;
 - a `<link rel="preload" as="fetch" crossorigin>` for each data file the first map paint waits for (FIRST_DATA) that
   the country has, so they download while the scripts do instead of after them (DECISIONS A305).
 
@@ -44,6 +47,7 @@ from .core.paths import WEB
 from .countries import Country, active
 
 USACIV_URL = "https://karpathy.ai/usaciv/"
+GAME_PAGE = "juego"  # the daily game's share page, juego.html, served by Pages at /juego
 
 # The data files main.js loads before the first map paint, in the order of its first Promise.all (tests/test_site.py
 # keeps the two the same).
@@ -115,6 +119,8 @@ def page_config(country: Country) -> dict:
     config = {"lang": country.lang, "site_url": country.site_url, **texts(country.lang), "data": data}
     flags = ("game", "sunset", "compare", "welcome", "phone_labels", "credits_fold", "share_source")
     config |= {flag: True for flag in flags if getattr(country.page, flag)}
+    if country.page.game and country.page.game_card:
+        config["game_page"] = GAME_PAGE
     if len(country.langs) > 1:
         config["langs"] = dict(country.locales)
         config["texts"] = {lang: texts(lang) | {"description": country.page.in_lang(lang).description,
@@ -161,6 +167,46 @@ def render_index(html: str, country: Country | None = None) -> str:
     return _set(html, r'<canvas id="map"[^>]*></canvas>', lambda m: m.group(0) + "\n  " + credits_html(c))
 
 
+def game_html(country: Country) -> str:
+    """The game's share page: the map's head with the game's title and description, then straight on to the game with
+    the link's hash (#juego=encargo, #partida=…), or #juego. A crawler reads the head and never runs the script."""
+    page = country.page.in_lang(country.lang)
+    title, description = page.game_card
+    url = f"https://{country.site_url}/"
+    metas = "\n  ".join(
+        f'<meta {attr}="{name}" content="{_attr(value)}">' for attr, name, value in (
+            ("name", "description", description),
+            ("property", "og:type", "website"),
+            ("property", "og:site_name", country.product),
+            ("property", "og:title", title),
+            ("property", "og:description", description),
+            ("property", "og:url", url + GAME_PAGE),
+            ("property", "og:image", url + "og-image.png"),
+            ("property", "og:image:width", "1200"),
+            ("property", "og:image:height", "630"),
+            ("property", "og:image:alt", page.image_alt),
+            ("name", "twitter:card", "summary_large_image"),
+            ("name", "twitter:title", title),
+            ("name", "twitter:description", description),
+            ("name", "twitter:image", url + "og-image.png"),
+            ("name", "twitter:image:alt", page.image_alt),
+        ))
+    return f"""<!doctype html>
+<html lang="{_attr(country.lang)}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{escape(title)}</title>
+  <link rel="canonical" href="{_attr(url + GAME_PAGE)}">
+  {metas}
+  <meta http-equiv="refresh" content="0; url=./#juego">
+  <script>location.replace("./" + (location.hash || "#juego"));</script>
+</head>
+<body><p><a href="./#juego">{escape(title)}</a></p></body>
+</html>
+"""
+
+
 def index_bytes(country: Country | None = None) -> bytes:
     """The country's index.html, ready to serve or package."""
     return render_index((WEB / "index.html").read_text(encoding="utf-8"), country).encode("utf-8")
@@ -178,12 +224,14 @@ HEADERS = """/js/*
 
 def generated_files(country: Country | None = None) -> dict[str, Callable[[], bytes]]:
     """Site files made from code, by path in the site: index.html, og-image.png and the Pages `_headers` for a country
-    with a `page` (the US keeps web/og-image.png), and the Unciv page and downloads of a country with an Unciv map
-    (pipeline/play.py), and the «Agentes» page (pipeline/agents.py)."""
+    with a `page` (the US keeps web/og-image.png), juego.html for one whose page has a `game_card`, the Unciv page and
+    downloads of a country with an Unciv map (pipeline/play.py), and the «Agentes» page (pipeline/agents.py)."""
     c = country or active()
     files = {"index.html": lambda: index_bytes(c)}
     if c.page is not None:
         files["og-image.png"] = lambda: card_png(c)
+        if c.page.game and c.page.game_card:
+            files[f"{GAME_PAGE}.html"] = lambda: game_html(c).encode("utf-8")
         files["_headers"] = lambda: HEADERS.encode("utf-8")
         files |= play.files(c)
         files |= agents.files(c)
