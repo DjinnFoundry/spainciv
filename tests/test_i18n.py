@@ -186,6 +186,22 @@ class TablesTest(unittest.TestCase):
                         if name in text:
                             self.assertIn(quoted.format(name), text, k)
 
+    def test_guess_the_hex_has_one_name(self):
+        # The top-bar button said «Juego», its title «Juego del día», the panel «Adivina el hexágono» and the fog's hint
+        # «el juego del día»: one game under three names (DECISIONS E735). The button and its titles say the name, and
+        # «Tres ciudades», a daily game too, keeps «partida del día» (Spanish) and its "daily game" (its own keys, .pt).
+        for table, quoted in ((self.es, "«{}»"), (self.en, "“{}”")):
+            name = table["game.title"]
+            self.assertNotIn("game.button", table)
+            for k in ("game.button.title", "game.button.due", "game.button.streak"):
+                self.assertTrue(table[k].startswith(f"{name}: "), k)
+            for k in ("explore.hint", "explore.hint.touch", "expedicion.spoiler"):
+                self.assertIn(quoted.format(name), table[k], k)
+        text = lambda v: " ".join(v.values()) if isinstance(v, dict) else str(v)
+        self.assertEqual([k for k, v in self.es.items() if re.search(r"juego del día", text(v), re.I)], [])
+        self.assertEqual([k for k, v in self.en.items()
+                          if not re.search(r"\.pt(\.|$)", k) and re.search(r"\bdaily game\b", text(v), re.I)], [])
+
     def test_page_strings_match_index_html(self):
         """index.html is written in English for the US: the English table must say exactly what it says."""
         out = node("""

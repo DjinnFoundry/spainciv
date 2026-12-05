@@ -1,10 +1,9 @@
 // English strings of the daily game, "Guess the hex" (web/js/ext/game; see web/js/i18n.js).
 export default {
   "game.title": "Guess the hex",
-  "game.button": "Game",
-  "game.button.title": "Daily game: guess the hex",
-  "game.button.due": "Daily game: today's hex is still unplayed",
-  "game.button.streak": "Daily game: {n} days in a row guessed, and today's is still unplayed",
+  "game.button.title": "Guess the hex: a new hex every day",
+  "game.button.due": "Guess the hex: today's is still unplayed",
+  "game.button.streak": "Guess the hex: {n} days in a row guessed, and today's is still unplayed",
   "game.day": "No. {n}",
   "game.close": "Close the game (Esc)",
   "game.rules": "Every clue describes the same 10 km hex. Click the map where you think it is: you have {max} tries and each miss opens a clue. The map's lenses can help.",

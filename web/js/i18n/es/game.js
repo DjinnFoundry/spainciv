@@ -1,10 +1,9 @@
 // Spanish strings of the daily game, «Adivina el hexágono» (web/js/ext/game; see web/js/i18n.js).
 export default {
   "game.title": "Adivina el hexágono",
-  "game.button": "Juego",
-  "game.button.title": "Juego del día: adivina el hexágono",
-  "game.button.due": "Juego del día: el hexágono de hoy sigue sin jugar",
-  "game.button.streak": "Juego del día: llevas {n} días seguidos acertando y el de hoy sigue sin jugar",
+  "game.button.title": "Adivina el hexágono: un hexágono nuevo cada día",
+  "game.button.due": "Adivina el hexágono: el de hoy sigue sin jugar",
+  "game.button.streak": "Adivina el hexágono: llevas {n} días seguidos acertando y el de hoy sigue sin jugar",
   "game.day": "N.º {n}",
   "game.close": "Cerrar el juego (Esc)",
   "game.rules": "Todas las pistas hablan del mismo hexágono de 10 km. Pincha en el mapa donde creas que está: tienes {max} intentos y cada fallo abre una pista. Las lentes del mapa sirven de ayuda.",
