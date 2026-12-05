@@ -1610,6 +1610,7 @@ class MinimapCoversTest(unittest.TestCase):
         self.assertEqual(got["again"], got["shown"])
         self.assertEqual(got["after"]["paints"], 2)
 
+
 @unittest.skipUnless(NODE, "node is not installed")
 class ModesTest(unittest.TestCase):
     """The modes that wins unlock (web/js/ext/game/modes.js), without the DOM."""
