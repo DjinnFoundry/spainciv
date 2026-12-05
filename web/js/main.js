@@ -1310,6 +1310,7 @@ async function main() {
       updatePan();
     } else if (k === "+" || k === "=") { cam.zoomBy(cam.w / 2, cam.h / 2, 1.5); moved(); requestDraw(); }
     else if (k === "-" || k === "_") { cam.zoomBy(cam.w / 2, cam.h / 2, 1 / 1.5); moved(); requestDraw(); }
+    else if (k === "l" && dock.pickerOpen && dock.focusFilter()) e.preventDefault(); // L in the open picker: its filter
     else if (k === "l") {
       const all = [null, ...lensFile.lenses];
       const step = e.shiftKey ? -1 : 1;

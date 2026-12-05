@@ -113,7 +113,8 @@ class RenderTest(unittest.TestCase):
                                     "explore": groups(page), "play": "jugar.html", "langs": {"es": "es-ES", "en": "en-IE"}, "texts": {"en": english},
                                     "data": sorted(p.stem for p in es.web_data_dir.glob("*.json") if "." not in p.stem),
                                     "game": True, "sunset": True, "compare": True,
-                                    "welcome": True, "phone_labels": True, "credits_fold": True, "share_source": True})
+                                    "welcome": True, "phone_labels": True, "credits_fold": True, "share_source": True,
+                                    "lens_filter": True})
         self.assertIn("habitantes", h.config["data"])  # the comparative legend's residents, loaded lazily
         self.assertIn("lenses", h.config["data"])
         self.assertNotIn("lenses.en", h.config["data"])
@@ -183,7 +184,7 @@ class RenderTest(unittest.TestCase):
         self.assertNotIn("game", Head(html).config)  # the daily game, the sun lens and the fog of war are the page's choice
         self.assertNotIn("sunset", Head(html).config)
         self.assertNotIn("compare", Head(html).config)
-        for flag in ("welcome", "phone_labels", "credits_fold", "share_source"):
+        for flag in ("welcome", "phone_labels", "credits_fold", "share_source", "lens_filter"):
             self.assertNotIn(flag, Head(html).config)
         self.assertNotIn("explore", Head(html).config)
 

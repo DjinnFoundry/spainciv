@@ -88,6 +88,7 @@ COUNTRY = Country(
         phone_labels=True,
         credits_fold=True,
         share_source=True,
+        lens_filter=True,
         # The fog of war counts what is explored by autonomous community (their provinces are the map's regions).
         explore=tuple((COMMUNITY_NAMES[code], tuple(provs)) for code, (_, provs) in COMMUNITIES.items()),
     ),

@@ -16,7 +16,8 @@ web/index.html is written for the United States and is published as is for it. A
   its legend compares (web/js/ext/compare), `welcome: true` when it shows «Por dónde empezar» (web/js/ext/welcome),
   `phone_labels: true` when the phone's bottom bar labels its icons (web/css/style.css), `credits_fold: true` when the
   phone's credit line folds after the first interaction with the map (web/js/ext/credits),
-  `share_source: true` when the share image prints the lens's source (web/js/app/share.js), `author` when the
+  `share_source: true` when the share image prints the lens's source (web/js/app/share.js), `lens_filter: true` when
+  the lens picker has a filter and group chips (web/js/ui/lenses.js), `author` when the
   help dialog's credits say who makes the map (web/js/app/help.js), in each language, and `explore`, the
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
 - the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map;
@@ -106,7 +107,7 @@ def page_config(country: Country) -> dict:
     # The data files the site has, so the browser does not ask for the US-only ones (and log a 404 for each).
     data = sorted(p.stem for p in country.web_data_dir.glob("*.json") if "." not in p.stem)
     config = {"lang": country.lang, "site_url": country.site_url, **texts(country.lang), "data": data}
-    flags = ("game", "sunset", "compare", "welcome", "phone_labels", "credits_fold", "share_source")
+    flags = ("game", "sunset", "compare", "welcome", "phone_labels", "credits_fold", "share_source", "lens_filter")
     config |= {flag: True for flag in flags if getattr(country.page, flag)}
     if len(country.langs) > 1:
         config["langs"] = dict(country.locales)

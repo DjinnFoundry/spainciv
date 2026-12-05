@@ -206,6 +206,24 @@ class LensesJsTest(unittest.TestCase):
                          ["l-ballot", "l-turnout", "l-fragment"])
         self.assertTrue(all(lenses[i].get("emoji") for i in ("elecciones", "participacion", "fragmentacion")))
 
+    def test_the_picker_filter_matches_word_starts_of_the_name_or_the_description(self):
+        # The picker of 160 lenses had no search: «paro» must keep «Paro registrado» and not a lens that only says
+        # «amparo»; accents and case do not matter, and every word must match.
+        lenses = [{"id": l["id"], "name": l["name"], "description": l.get("description", "")}
+                  for l in read_web(ROOT / "sites/es/data", "lenses.json")["lenses"]]
+        got = self.run_js(f"""(() => {{ const L = {json.dumps(lenses)};
+            const ids = (q) => L.filter((l) => m.lensMatches(l, q)).map((l) => l.id);
+            return {{ paro: ids('paro'), PARO: ids('PÁRO'), renta: ids('renta persona'), none: ids('zzzz'), all: ids('  ').length,
+                     amparo: m.lensMatches({{ name: 'X', description: 'Con amparo legal' }}, 'paro'),
+                     desc: m.lensMatches({{ name: 'X', description: 'Personas en paro' }}, 'paro') }}; }})()""")
+        self.assertIn("registered_unemployment", got["paro"])
+        self.assertEqual(got["PARO"], got["paro"])
+        self.assertIn("income", got["renta"])
+        self.assertEqual(got["none"], [])
+        self.assertEqual(got["all"], len(lenses))
+        self.assertFalse(got["amparo"])
+        self.assertTrue(got["desc"])
+
     def test_category_helpers_match_the_legend_rule(self):
         got = self.run_js("""(() => {
           const cats = [{name: 'A', color: '#111'}, {name: 'B'}, {name: 'C'}];

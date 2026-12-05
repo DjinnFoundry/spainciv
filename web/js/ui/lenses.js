@@ -5,6 +5,8 @@ import { t } from "../i18n.js";
 import { lensScale } from "../world.js";
 import { rampColor, parseHex } from "../color.js";
 import { icon, glyph } from "./icon.js";
+import { country } from "../app/country.js";
+import { norm } from "../app/search.js";
 
 export { glyph };
 
@@ -184,6 +186,15 @@ export function rampPosition(lens, v) {
   return { t: Math.max(0, Math.min(1, t)), side: t < 0 ? -1 : t > 1 ? 1 : 0 };
 }
 
+/** Whether a lens answers the picker's filter: every word of `q` starts a word of its name or description (so «paro»
+ *  finds «Paro registrado» and not «Amparo»). An empty filter keeps every lens. */
+export function lensMatches(lens, q) {
+  const words = norm(q).split(" ").filter(Boolean);
+  if (!words.length) return true;
+  const hay = ` ${norm(lens.name)} ${norm(lens.description)}`;
+  return words.every((word) => hay.includes(` ${word}`));
+}
+
 const TERRAIN = { id: null, icon: "terrain", emoji: "🗺️", get name() { return t("core.lens.terrain"); } };
 const RECENT_KEY = "civusa.recentLenses";
 const DEFAULT_RECENT = ["density", "income", "bachelors"];
@@ -282,22 +293,68 @@ export function initLensDock(opts) {
   const area = document.getElementById("lens-area");
   if (area && typeof ResizeObserver === "function") new ResizeObserver(() => fitQuick()).observe(area);
 
+  // A page with `lens_filter` (pipeline/site.py) puts a filter and a row of group chips over the picker's tiles.
+  const filterOn = !!country().lens_filter;
+  let query = "";
+
   function renderPicker() {
     const groups = [...(lensFile?.groups || [])];
     const known = new Set(groups.map((g) => g.id));
     if (lenses.some((l) => !known.has(l.group))) groups.push({ id: "__other", name: t("core.lens.other") });
+    const sections = [{ g: { id: "base", name: t("core.lens.baseMap"), icon: "terrain" }, items: [TERRAIN] },
+      ...groups.map((g) => ({ g, items: lenses.filter((l) => (g.id === "__other" ? !known.has(l.group) : l.group === g.id)) }))]
+      .filter((x) => x.items.length);
     const tile = (l) => `<button class="lp-tile ${isActive(l) ? "active" : ""}${busy(l)}" data-id="${esc(l.id ?? "")}" aria-pressed="${isActive(l)}"
         title="${esc(l.description || l.name)}">
         <span class="lp-ic">${glyph(l, 20)}</span><span class="lp-nm">${esc(l.name)}</span>
         ${l.ramp ? `<i class="lp-ramp" style="background:linear-gradient(90deg, ${rampStops(l)})"></i>` : `<i class="lp-ramp terrain"></i>`}
       </button>`;
-    const sec = (g, items) => !items.length ? "" : `<section class="lp-group"><h4>${icon(g.icon || `g-${g.id}`, "", { size: 14 })}${esc(g.name)}</h4>
+    const sec = ({ g, items }) => `<section class="lp-group" data-group="${esc(g.id)}"><h4>${icon(g.icon || `g-${g.id}`, "", { size: 14 })}${esc(g.name)}</h4>
         <div class="lp-tiles">${items.map(tile).join("")}</div></section>`;
-    picker.innerHTML = `<div class="lp-head"><span>${t("core.lens.choose")}</span><button class="icon-btn lp-close" aria-label="${t("core.lens.closePicker")}">${icon("close", "✕", { size: 12 })}</button></div>
-      <div class="lp-body">
-      ${sec({ id: "base", name: t("core.lens.baseMap"), icon: "terrain" }, [TERRAIN])}
-      ${groups.map((g) => sec(g, lenses.filter((l) => (g.id === "__other" ? !known.has(l.group) : l.group === g.id)))).join("")}
-      </div>`;
+    const head = `<div class="lp-head"><span>${t("core.lens.choose")}</span><button class="icon-btn lp-close" aria-label="${t("core.lens.closePicker")}">${icon("close", "✕", { size: 12 })}</button></div>`;
+    const body = sections.map(sec).join("");
+    if (!filterOn) {
+      picker.innerHTML = `${head}<div class="lp-body">${body}</div>`;
+      return;
+    }
+    // The head and the filter are written once, so a re-render (a lens loads while the picker is open) keeps what the
+    // visitor is typing and where the caret is.
+    if (!picker.querySelector(".lp-filter")) {
+      picker.innerHTML = `${head}<div class="lp-find"><input type="search" class="lp-filter" placeholder="${esc(t("core.lens.filter"))}"
+        aria-label="${esc(t("core.lens.filterLabel"))}" autocomplete="off" spellcheck="false"><nav class="lp-jump" aria-label="${esc(t("core.lens.jump"))}"></nav></div>
+      <div class="lp-body"></div><p class="lp-none" role="status" hidden></p>`;
+    }
+    picker.querySelector(".lp-body").innerHTML = body;
+    picker.querySelector(".lp-jump").innerHTML = sections.map(({ g }) => `<button type="button" class="lp-chip" data-jump="${esc(g.id)}">${icon(g.icon || `g-${g.id}`, "", { size: 13 })}<span>${esc(g.name)}</span></button>`).join("");
+    applyFilter();
+  }
+
+  // Hide the tiles the filter leaves out, then the groups (and their chips) left empty; say so when nothing is left.
+  function applyFilter() {
+    let shown = 0;
+    for (const section of picker.querySelectorAll(".lp-group")) {
+      let here = 0;
+      for (const tile of section.querySelectorAll(".lp-tile")) {
+        tile.hidden = !lensMatches(byId.get(tile.dataset.id) || TERRAIN, query);
+        if (!tile.hidden) here++;
+      }
+      shown += here;
+      section.hidden = !here;
+      const chip = picker.querySelector(`.lp-chip[data-jump="${section.dataset.group}"]`);
+      if (chip) chip.hidden = !here;
+    }
+    const none = picker.querySelector(".lp-none");
+    none.hidden = shown > 0;
+    none.textContent = shown ? "" : t("core.lens.noMatch", { q: query.trim() });
+  }
+  const visibleTiles = () => [...picker.querySelectorAll(".lp-tile")].filter((el) => !el.hidden && !el.closest(".lp-group")?.hidden);
+
+  /** Put the caret in the picker's filter, when it has one: true if it did. */
+  function focusFilter() {
+    const input = picker.hidden ? null : picker.querySelector(".lp-filter");
+    input?.focus();
+    input?.select();
+    return !!input;
   }
 
   function pick(id, fromPicker) {
@@ -321,6 +378,15 @@ export function initLensDock(opts) {
   };
   picker.onclick = (e) => {
     if (e.target.closest(".lp-close")) return closePicker();
+    const chip = e.target.closest(".lp-chip");
+    if (chip) {
+      const body = picker.querySelector(".lp-body");
+      const section = picker.querySelector(`.lp-group[data-group="${chip.dataset.jump}"]`);
+      if (!section) return;
+      body.scrollTop += section.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      section.querySelector(".lp-tile:not([hidden])")?.focus({ preventScroll: true });
+      return;
+    }
     const b = e.target.closest("button[data-id]");
     if (!b) return;
     pick(b.dataset.id, true);
@@ -330,8 +396,19 @@ export function initLensDock(opts) {
   document.addEventListener("pointerdown", (e) => {
     if (!picker.hidden && !picker.contains(e.target) && !moreBtn.contains(e.target)) closePicker(false);
   });
+  picker.addEventListener("input", (e) => {
+    if (!e.target.classList?.contains("lp-filter")) return;
+    query = e.target.value;
+    applyFilter();
+  });
   picker.addEventListener("keydown", (e) => {
-    const tiles = [...picker.querySelectorAll(".lp-tile")];
+    const tiles = visibleTiles();
+    // From the filter, Down goes to the first tile and Enter picks it.
+    if (e.target.classList?.contains("lp-filter")) {
+      if (e.key === "ArrowDown" && tiles.length) { e.preventDefault(); tiles[0].focus(); }
+      else if (e.key === "Enter" && tiles.length) { e.preventDefault(); tiles[0].click(); }
+      return;
+    }
     const i = tiles.indexOf(document.activeElement);
     if (i < 0) return;
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -342,12 +419,17 @@ export function initLensDock(opts) {
   });
 
   function openPicker() {
+    query = "";
+    const input = picker.querySelector(".lp-filter");
+    if (input) input.value = "";
     renderPicker();
     restoreFocus = document.activeElement;
     picker.hidden = false;
     legend.classList.add("behind");
     moreBtn.setAttribute("aria-expanded", "true");
-    (picker.querySelector(".lp-tile.active") || picker.querySelector(".lp-tile"))?.focus();
+    // With a mouse the caret goes to the filter; on a touch screen it would pop up the keyboard over the tiles.
+    const fine = typeof matchMedia === "function" && matchMedia("(pointer: fine)").matches;
+    if (!(fine && focusFilter())) (picker.querySelector(".lp-tile.active") || picker.querySelector(".lp-tile"))?.focus();
   }
   function closePicker(restore = true) {
     if (picker.hidden) return;
@@ -763,6 +845,7 @@ export function initLensDock(opts) {
     },
     openPicker,
     closePicker,
+    focusFilter,
     setCompare,
     clearBand() { setBand(null); },
     get pickerOpen() { return !picker.hidden; },
