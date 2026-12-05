@@ -397,7 +397,7 @@ class LoadTest(unittest.TestCase):
     def test_the_ranks_come_only_with_their_data_file(self):
         src = (GAME / "partidaPanel.js").read_text()
         self.assertIn('country().data?.includes("rangos")', src)
-        self.assertIn('import("./rangoPanel.js").catch(() => null)', src)  # a failed load leaves the tab as it was
+        self.assertIn('fresh(import("./rangoPanel.js")).catch(() => null)', src)  # a failed load leaves the tab as it was
         self.assertIn("const sections = [data.recetario, data.rango].filter(Boolean);", src)
         self.assertFalse((ROOT / "web" / "data" / "rangos.json").exists())  # the US has no such file
 

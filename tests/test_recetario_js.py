@@ -173,7 +173,7 @@ class CollectionTest(unittest.TestCase):
     def test_the_recetario_comes_only_with_its_data_file(self):
         src = (GAME / "partidaPanel.js").read_text()
         self.assertIn('country().data?.includes("recetario")', src)
-        self.assertIn('import("./recetarioPanel.js").catch(() => null)', src)  # a failed load leaves the tab as it was
+        self.assertIn('fresh(import("./recetarioPanel.js")).catch(() => null)', src)  # a failed load leaves the tab as it was
         self.assertFalse((ROOT / "web" / "data" / "recetario.json").exists())  # the US has no such file
 
 
