@@ -31,11 +31,13 @@ export function install() {
 
   // The strip's height where a phone puts it under the top bar, as --credits-h on <html>: what a phone pins under the
   // top bar (the city view's key, the map cards) goes below the strip instead of over its credits. 0 on wider
-  // screens, where the strip sits at the bottom.
+  // screens, where the strip sits at the bottom and its height is --credits-foot-h instead (the minimap clears it).
   const measure = () => {
     const r = strip.getBoundingClientRect?.();
-    const h = r?.height && r.top < (globalThis.innerHeight ?? Infinity) / 2 ? Math.round(r.height) : 0;
-    document.documentElement?.style.setProperty("--credits-h", `${h}px`);
+    const top = r?.height && r.top < (globalThis.innerHeight ?? Infinity) / 2;
+    const h = r?.height ? Math.round(r.height) : 0;
+    document.documentElement?.style.setProperty("--credits-h", `${top ? h : 0}px`);
+    document.documentElement?.style.setProperty("--credits-foot-h", `${top ? 0 : h}px`);
   };
   if (globalThis.ResizeObserver) new ResizeObserver(measure).observe(strip); // opening, folding, a new width
   else window.addEventListener("resize", measure);

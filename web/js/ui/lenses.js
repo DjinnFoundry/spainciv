@@ -291,10 +291,19 @@ export function initLensDock(opts) {
   }
 
   // When the quick row does not fit its dock (a panel open beside it), the lenses that are not active show their
-  // icon only, instead of the last button being cut off. Measured with the labels shown; nothing changes when it fits.
+  // icon only, instead of the last button being cut off; if even that does not fit (a dock and a panel open at once),
+  // the recent lenses that are not active go, the last first: they stay in the picker. Measured with everything shown;
+  // nothing changes when it fits.
   function fitQuick() {
+    const over = () => quick.scrollWidth > quick.clientWidth + 1;
+    const recents = [...quick.querySelectorAll(".lens-btn[data-id]:not(.active)")].filter((b) => b.dataset.id);
+    for (const b of recents) b.hidden = false;
     quick.classList.remove("icons");
-    quick.classList.toggle("icons", quick.scrollWidth > quick.clientWidth + 1);
+    quick.classList.toggle("icons", over());
+    for (const b of recents.reverse()) {
+      if (!over()) break;
+      b.hidden = true;
+    }
   }
   const area = document.getElementById("lens-area");
   if (area && typeof ResizeObserver === "function") new ResizeObserver(() => fitQuick()).observe(area);

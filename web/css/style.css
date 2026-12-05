@@ -669,6 +669,10 @@ body.sn-open #minimap-wrap, body.sn-open .minimap-toggle { display: none; }
 .pj-scen th[scope="row"] { text-align: left; font-weight: normal; }
 .pj-central-row th, .pj-central-row td { color: var(--gold-bright); }
 
+/* A dock and a province panel open at once leave under 700px of map up to 1600px: the minimap goes too. */
+@media (max-width: 1600px) and (min-width: 701px) {
+  body.dock-open.panel-open #minimap-wrap { display: none; }
+}
 @media (max-width: 1360px) and (min-width: 701px) {
   body.dock-open #minimap-wrap { display: none; }
   body.dock-open #lens-area { left: calc(12px + var(--dock-left, 0px)); }
@@ -765,6 +769,7 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   .lens-quick .lens-btn:not(.active) span:not(.emoji), .res-toggle span { display: none; }
 }
 .lens-quick.icons .lens-btn:not(.active) span:not(.emoji) { display: none; }
+.lens-quick .lens-btn[hidden] { display: none; } /* a recent lens fitQuick (ui/lenses.js) leaves out */
 .lens-dock { display: flex; align-items: center; gap: 4px; padding: 5px; max-width: 100%; min-width: 0; }
 .lens-quick { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .lens-quick::-webkit-scrollbar { display: none; }
@@ -917,7 +922,12 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 }
 
 /* ---------- minimap ---------- */
-#minimap-wrap { position: fixed; left: calc(12px + var(--dock-left, 0px)); bottom: 12px; z-index: 11; padding: 5px; }
+/* A left dock pushes the minimap over the credit line, which starts 280px from the left: it then sits on top of the line
+   (min() is 0 without a left dock; --credits-foot-h, the line's height at the foot, is set by web/js/ext/credits). */
+#minimap-wrap {
+  position: fixed; left: calc(12px + var(--dock-left, 0px)); bottom: calc(12px + min(var(--credits-foot-h, 0px), var(--dock-left, 0px)));
+  z-index: 11; padding: 5px;
+}
 /* Map credits (pipeline/site.py writes them for countries whose sources require a visible notice): a line along the
    bottom right, with the lens dock lifted above it. */
 .map-credits {

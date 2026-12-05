@@ -1142,6 +1142,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **La barra de lentes y el minimapa con paneles abiertos.** Con los consejeros y una provincia abiertos a la vez, la
+  barra cortaba el último botón por la mitad: ahora deja fuera las lentes recientes que no caben, que siguen en el
+  selector. El minimapa se ocultaba bajo la línea de créditos al abrir un panel a la izquierda; ahora se apoya encima,
+  y se oculta cuando los dos paneles dejan menos de 700 px de mapa.
 - **«Adivina el hexágono» empieza por cómo se juega.** La primera línea del panel para quien juega por primera vez era
   la de los modos que se abren con victorias; ahora va primero «Todas las pistas hablan del mismo hexágono…» y después
   esa línea, que sigue diciendo que la cifra es una regla del juego (E245).
