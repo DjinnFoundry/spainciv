@@ -15,7 +15,9 @@
 // app.game.log. The "Camino" tab (#juego=camino, where the site has camino.json) walks the Camino Francés a stage per
 // win (camino.js, drawn by caminoPanel.js, loaded the first time it is needed; DECISIONS A146). The «Una vida» tab
 // (#juego=vida, a life's code in #vida=…, where the site has vida.json) tells a life drawn from INE's rates (vida.js,
-// drawn by vidaPanel.js, loaded the first time it opens; DECISIONS A355).
+// drawn by vidaPanel.js, loaded the first time it opens; DECISIONS A355). An earlier day's hex plays again in the
+// "today" tab as a «reto» (#juego=d<N>, the day a shared game's link carries; goals.js): it counts for no stats, streak,
+// level, album, Camino or diary, and its tries are kept apart, in `reto` (DECISIONS A451).
 import { country } from "../../app/country.js";
 import { retrying } from "../../app/data.js";
 import { safeStorage } from "../../app/storage.js";
@@ -33,6 +35,7 @@ import * as D from "./diary.js";
 import * as V from "./visits.js";
 import * as C from "./camino.js";
 import * as DL from "./dailies.js";
+import * as G from "./goals.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 import { resultCard } from "./resultCard.js";
@@ -77,6 +80,8 @@ export function install(app) {
 
   let saved = loadSaved();
   let game = null; // {day, cell, mode (modes.js), level (levels.js), guesses: [cell], clues: n, list: buildClues()}
+  let reto = null; // an earlier day's game, shaped as `game` with reto: true, while the "today" tab plays it
+  let retoWanted = null; // the day of a reto asked for before the game's data had loaded
   let gameData = null; // a promise of P.gameData(), made the first time the game opens
   let data = null; // what it resolved to
   let tab = "today"; // the dock's tab (TABS); every opening starts on "today", or on "request" from its link
@@ -114,7 +119,10 @@ export function install(app) {
   const TABS = ["today", "request", ...(partidaOn ? [PARTIDA] : []), ...(albumOn ? ["album"] : []),
     ...(caminoOn ? ["camino"] : []), ...(vidaOn ? [VIDA] : []), "diary"];
   const ownTab = () => tab === "request" || tab === PARTIDA || tab === VIDA; // a tab that draws its own marks and takes the clicks
-  const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues, max: L.guessesOf(game.level) });
+  const cur = () => reto ?? game; // the game the "today" tab plays
+  const standingOf = (x) => P.standing({ grid: w.grid, proj, cell: x.cell, guesses: x.guesses, clues: x.clues, max: L.guessesOf(x.level) });
+  const now = () => standingOf(cur());
+  const daily = () => standingOf(game); // today's game, whatever the tab plays
   // For the expeditions (ext/expedicion): whether some of `cells` lies within P.HIT_KM of today's hex while today's game
   // is on and not over, so a card would give the answer away. A game is on from its first guess, clue or mode (what is
   // stored) or while its panel holds it.
@@ -178,17 +186,21 @@ export function install(app) {
   updateDot();
   app.hash.register(HASH_KEY, {
     get: () => (app.mode !== MODE ? null : tab === "request" ? REQUEST_HASH : tab === PARTIDA ? PARTIDA
-      : tab === "camino" ? CAMINO_HASH : tab === VIDA ? VIDA : "1"),
+      : tab === "camino" ? CAMINO_HASH : tab === VIDA ? VIDA : reto && tab === "today" ? G.dayValue(reto.day) : "1"),
     // Back and Forward set every key again: only a change to or from a tab with its own value (the request, «Tres
     // ciudades», the Camino) moves the tab, so the album and the diary (#juego=1, like "today") stay where they are.
     set: (v) => {
       const want = v === REQUEST_HASH ? "request" : v === PARTIDA && partidaOn ? PARTIDA
         : v === CAMINO_HASH && caminoOn ? "camino" : v === VIDA && vidaOn ? VIDA : "today";
       const own = (x) => x === "request" || x === PARTIDA || x === "camino" || x === VIDA;
+      const day = G.retoDay(v, game?.day ?? P.dayNumber()); // an earlier day: a reto in the "today" tab
       if (v != null && app.mode !== MODE) {
         opening = want;
+        retoWanted = day;
         app.setMode(MODE);
-      } else if (v != null && want !== tab && (own(want) || own(tab))) showTab(want);
+      } else if (day) showReto(day);
+      else if (v != null && want !== tab && (own(want) || own(tab))) showTab(want);
+      else if (v != null && reto && tab === "today") leaveReto(); // Back to the plain #juego
       else if (v == null && app.mode === MODE) app.setMode(null);
     },
   });
@@ -249,7 +261,7 @@ export function install(app) {
     draw(ctx, cam) {
       if (!game || ownTab()) return;
       const { kms } = now();
-      markHexes(ctx, cam, game.guesses, (k) => P.SQUARE_COLOR[P.square(kms[k])]);
+      markHexes(ctx, cam, cur().guesses, (k) => P.SQUARE_COLOR[P.square(kms[k])]);
     },
   };
   // The request's tries, green when they met everything, and the hex a first tap picked on a touch screen, outlined.
@@ -270,7 +282,7 @@ export function install(app) {
   // «Sin relieve»: the flat land while today's game is on and no lens is (the reveal shows the real map), in that mode
   // or on a level that flattens the map (levels.js, E651). The request tab, whose conditions can ask for elevation,
   // always shows the real map.
-  const flatGame = () => game?.mode === "flat" || L.flattens(game?.level);
+  const flatGame = () => cur()?.mode === "flat" || L.flattens(cur()?.level);
   const flatOn = () => app.mode === MODE && !ownTab() && flatGame() && !now().over && !app.state.lens;
   app.registerStaticLayer(flatLayer(flatOn));
   const cover = flatCover(w, flatOn);
@@ -309,7 +321,7 @@ export function install(app) {
       dock?.removeEventListener?.("click", goto);
       clearInterval(clock);
       mark = dropMark(app, mark);
-      game = null;
+      game = reto = retoWanted = null;
       app.minimap?.setCover(null, "game");
       dock?.classList.remove("game-dock");
       app.ui.undock("left");
@@ -345,20 +357,42 @@ export function install(app) {
     // Today's level, fixed when today's game is created (a game saved before the levels is on level 1); without storage,
     // level 1 (no streak is kept).
     const level = canStore() ? (L.validLevel(today?.level) ?? (today ? 1 : L.levelFor(saved.stats, day))) : 1;
-    game = {
-      day, cell, level,
-      // Today's mode once chosen, else the last one chosen; without storage, Normal (no wins are kept to unlock one).
-      mode: canStore() ? M.validMode(today?.mode ?? saved.mode, saved.stats) : "normal",
-      guesses: (today?.guesses || []).filter(isLand).slice(0, L.guessesOf(level)),
-      clues: Math.max(1, Math.min(P.CLUES.length, today?.clues | 0)),
-      list: P.buildClues(data, cell),
-    };
-    if (now().won) recordWin(); // a game won before the album existed, or in another tab
-    if (now().over) logHex(); // a game finished before the diary existed, or in another tab
+    // Today's mode once chosen, else the last one chosen; without storage, Normal (no wins are kept to unlock one).
+    game = puzzleOf(day, cell, today, canStore() ? M.validMode(today?.mode ?? saved.mode, saved.stats) : "normal", level);
+    if (retoWanted) reto = retoOf(retoWanted);
+    retoWanted = null;
+    if (daily().won) recordWin(); // a game won before the album existed, or in another tab
+    if (daily().over) logHex(); // a game finished before the diary existed, or in another tab
     render();
     if (now().over && tab === "today") reveal();
     minimapFlat();
     app.requestDraw();
+  }
+
+  // A game of puzzle `day` on hex `cell`, with the tries and clues `kept` saved for it (savedGame's, or null).
+  function puzzleOf(day, cell, kept, mode, level) {
+    return { day, cell, level, mode, guesses: (kept?.guesses || []).filter(isLand).slice(0, L.guessesOf(level)),
+      clues: Math.max(1, Math.min(P.CLUES.length, kept?.clues | 0)), list: P.buildClues(data, cell) };
+  }
+  // An earlier day's game as a reto: Normal, level 1, with its tries if it is the reto last played here.
+  function retoOf(day) {
+    const cell = P.dailyCell(data.pool, day);
+    return { ...puzzleOf(day, cell, P.savedGame({ today: loadSaved().reto }, day, cell), "normal", 1), reto: true };
+  }
+  // Play puzzle `day` (an earlier one) as a reto in the "today" tab; the game's data loads first when it has to.
+  function showReto(day) {
+    if (!game) return void (retoWanted = day);
+    if (reto?.day !== day) {
+      mark = dropMark(app, mark);
+      reto = retoOf(day);
+    }
+    showTab("today");
+  }
+  // Back to today's game.
+  function leaveReto() {
+    reto = null;
+    mark = dropMark(app, mark);
+    showTab("today");
   }
 
   app.on("mapclick", (ev) => {
@@ -382,7 +416,8 @@ export function install(app) {
   }
 
   function persist() {
-    store(() => ({ today: { day: game.day, cell: game.cell, mode: game.mode, level: game.level, guesses: game.guesses, clues: game.clues } }));
+    const x = cur();
+    store(() => ({ [reto ? "reto" : "today"]: { day: x.day, cell: x.cell, mode: x.mode, level: x.level, guesses: x.guesses, clues: x.clues } }));
   }
 
   // Today's game as another tab saved it, joined into this one (P.joinToday) before a guess, a clue or a mode, and
@@ -397,12 +432,12 @@ export function install(app) {
     const mode = M.validMode(stored.mode, saved.stats) === stored.mode ? stored.mode : null;
     const theirs = (stored.guesses || []).filter(isLand);
     Object.assign(game, P.joinToday(game, { ...stored, mode, guesses: theirs }, L.guessesOf(game.level)));
-    if (game.guesses.some((c) => !theirs.includes(c)) || game.clues > (stored.clues | 0)) persist();
+    if (!reto && (game.guesses.some((c) => !theirs.includes(c)) || game.clues > (stored.clues | 0))) persist();
     if (JSON.stringify([game.guesses, game.clues, game.mode]) === before) return false;
-    if (now().over) {
-      if (now().won) recordWin();
+    if (daily().over) {
+      if (daily().won) recordWin();
       logHex();
-      if (tab === "today") reveal();
+      if (tab === "today" && !reto) reveal();
       minimapFlat();
     }
     render();
@@ -425,23 +460,28 @@ export function install(app) {
 
   // The finished game in the diary (once a day: diary.js keys it by day).
   function logHex() {
-    const s = now();
+    const s = daily();
     app.game.log({ k: "hex", day: game.day, cell: game.cell, won: s.won, tries: s.kms.length, best: Math.round(s.best), points: P.score(s.best, s.clues), clues: s.clues, mode: game.mode, level: game.level });
   }
 
   function guess(cell) {
-    if (syncToday() && now().over) return;
+    if (!reto && syncToday() && now().over) return;
     if (!isLand(cell)) return app.ui.toast(t("game.notLand"));
-    if (game.guesses.includes(cell)) return app.ui.toast(t("game.again"));
-    game.guesses.push(cell);
+    const g = cur();
+    if (g.guesses.includes(cell)) return app.ui.toast(t("game.again"));
+    g.guesses.push(cell);
+    app.emit?.("reveal", { cell }); // «España por descubrir» keeps it, the fog shown or not (A453)
     const s = now();
     // The guess that ends the game opens no clue: a lost level-2 game keeps the five it played with (E650).
-    if (!s.over) game.clues = M.cluesAfterGuess(game.mode, game.clues, game.guesses.length, s.won);
+    if (!s.over) g.clues = M.cluesAfterGuess(g.mode, g.clues, g.guesses.length, s.won);
     persist();
     if (s.over) {
-      store((x) => ({ stats: P.recordResult(x.stats, game.day, s.won) }));
-      if (s.won) recordWin();
-      logHex();
+      // A reto counts for nothing: only the day's own game moves the stats, the album, the Camino and the diary.
+      if (!reto) {
+        store((x) => ({ stats: P.recordResult(x.stats, game.day, s.won) }));
+        if (s.won) recordWin();
+        logHex();
+      }
       reveal();
       minimapFlat();
     }
@@ -450,18 +490,19 @@ export function install(app) {
   }
 
   function moreClue() {
-    syncToday();
-    if (!game || now().over || !M.canBuyClue(game.mode, game.clues)) return;
-    game.clues++;
+    if (!reto) syncToday();
+    const g = cur();
+    if (!g || now().over || !M.canBuyClue(g.mode, g.clues)) return;
+    g.clues++;
     persist();
     render();
-    dock?.querySelector(`[data-clue="${game.clues - 1}"]`)?.scrollIntoView({ block: "nearest" });
+    dock?.querySelector(`[data-clue="${g.clues - 1}"]`)?.scrollIntoView({ block: "nearest" });
   }
 
   // Before the first guess or bought clue: a mode the wins have unlocked, kept for today and as the next default.
   function chooseMode(id) {
     syncToday();
-    if (!game || !M.canChoose(game, now().over)) return;
+    if (!game || reto || !M.canChoose(game, now().over)) return;
     game.mode = M.validMode(id, saved.stats);
     store(() => ({ mode: game.mode }));
     persist();
@@ -473,8 +514,8 @@ export function install(app) {
 
   // The answer flies into view with its outline and its map tooltip.
   function reveal() {
-    const x = w.grid.cx(game.cell), y = w.grid.cy(game.cell);
-    mark = { cells: new Set([game.cell]) };
+    const { cell } = cur(), x = w.grid.cx(cell), y = w.grid.cy(cell);
+    mark = { cells: new Set([cell]) };
     app.setHighlight(mark);
     app.flyTo(x, y, Math.max(app.cam.scale, ANSWER_SCALE), 900);
     const my = token, until = performance.now() + 4000;
@@ -482,7 +523,7 @@ export function install(app) {
       if (my !== token) return;
       if (app.cam.moving) return performance.now() < until && setTimeout(tip, 150); // once the flight lands
       const [sx, sy] = app.cam.toScreen(x, y);
-      showCellTooltip(sx, sy, w, game.cell, app.state.lens, app.state.showResources);
+      showCellTooltip(sx, sy, w, cell, app.state.lens, app.state.showResources);
     };
     setTimeout(tip, 950);
   }
@@ -519,16 +560,23 @@ export function install(app) {
   // The end of a daily: the dailies still left today, each a button to its tab; «Copiar mi día» once the diary has two
   // of today's; then the line `next` (its «mañana»).
   const playDay = () => game?.day ?? P.dayNumber();
-  const myDay = () => DL.dayText(D.read(safeStorage(), diaryKey(), fipsSet), playDay(), shareUrl());
+  const myDay = () => DL.dayText(D.read(safeStorage(), diaryKey(), fipsSet), playDay(), shareUrl(G.dayValue(playDay())));
   const footer = (own, next) => {
     const done = doneNow();
     const copy = myDay() ? `<div class="gm-buttons"><button type="button" class="btn" data-myday>${esc(t("game.myday"))}</button></div>` : "";
     return DL.leftHtml(done ? DL.leftToday(done, TABS, own) : []) + copy + DL.nextLine(own, next, playDay());
   };
-  // The footer's buttons, on whichever panel drew it.
+  // The footer's buttons, on whichever panel drew it, and the reto's: «Volver al hexágono de hoy» (data-reto="") and a
+  // day the Diario offers to play again (data-reto="<day>").
   async function goto(e) {
     const id = e.target?.closest?.("[data-goto]")?.dataset.goto;
+    if (id === "today" && reto) return leaveReto();
     if (id && TABS.includes(id)) return showTab(id);
+    const back = e.target?.closest?.("[data-reto]")?.dataset.reto;
+    if (back != null) {
+      const day = G.retoDay(G.dayValue(back), playDay());
+      return day ? showReto(day) : leaveReto();
+    }
     const text = e.target?.closest?.("[data-myday]") && myDay();
     if (text) app.ui.toast(t((await copyText(text)) ? "game.myday.copied" : "game.copyFailed"));
   }
@@ -541,7 +589,7 @@ export function install(app) {
     const label = { today: t("game.tab.today"), request: t("game.tab.request"), [PARTIDA]: t("game.tab.partida"),
       album: t("game.tab.album"), camino: t("game.tab.camino"), [VIDA]: t("game.tab.vida"), diary: t("game.tab.diary") };
     return `
-      <header class="gm-head"><h2>${esc(t("game.title"))} <span class="gm-day">${esc(t("game.day", { n: game.day }))}</span></h2>
+      <header class="gm-head"><h2>${esc(t("game.title"))} <span class="gm-day">${esc(t("game.day", { n: (tab === "today" ? cur() : game).day }))}</span></h2>
         <button type="button" class="icon-btn gm-close" data-close aria-label="${esc(t("game.close"))}">✕</button></header>
       ${TABS.length > 1 ? `<div class="gm-tabs" role="tablist" aria-label="${esc(t("game.tabs"))}">${TABS.map((id) => tabBtn(id, label[id])).join("")}</div>` : ""}`;
   }
@@ -575,12 +623,12 @@ export function install(app) {
     if (tab === "camino") return renderCaminoTab();
     if (tab === VIDA) return renderVidaTab();
     if (tab === "diary") return renderDiaryTab();
-    const s = now(), max = L.guessesOf(game.level);
-    const shown = s.over ? P.CLUES.length : game.clues;
+    const x = cur(), s = now(), max = L.guessesOf(x.level);
+    const shown = s.over ? P.CLUES.length : x.clues;
     // «Una pista» lists clue 1 alone while the game is on: the others never open in it. A level hides its facts until
     // the end.
-    const all = L.visibleClues(game.list, game.level, s.over);
-    const list = s.over || game.mode !== "one" ? all : all.slice(0, 1);
+    const all = L.visibleClues(x.list, x.level, s.over);
+    const list = s.over || x.mode !== "one" ? all : all.slice(0, 1);
     const clues = list.map((c, k) => {
       const n = `<span class="gm-n">${esc(t("game.clue", { n: k + 1 }))}</span>`;
       return k < shown ? `
@@ -588,20 +636,20 @@ export function install(app) {
         <dl>${c.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join("")}</dl></li>`
       : `<li class="gm-clue locked" aria-hidden="true"><h3>${n}</h3></li>`;
     }).join("");
-    const guesses = game.guesses.map((g, k) => {
+    const guesses = x.guesses.map((g, k) => {
       const km = s.kms[k], prev = s.kms[k - 1];
       const trend = k && km > P.HIT_KM ? ` · ${esc(t(km < prev ? "game.warmer" : "game.colder"))}` : "";
       return `<li><span class="gm-sq" aria-hidden="true">${P.square(km)}</span>${esc(t("game.guess", {
-        place: placeOf(g), km: t("game.km", { n: int(km) }), arrow: P.arrow(w.grid, g, game.cell) }))}${trend}</li>`;
+        place: placeOf(g), km: t("game.km", { n: int(km) }), arrow: P.arrow(w.grid, g, x.cell) }))}${trend}</li>`;
     }).join("");
     // How to play comes first; the level and the modes (what the next wins open, E245) follow it.
     dock.innerHTML = head() + panel(`
-      ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t(game.mode === "one" ? "game.rules.one" : "game.rules", { max }))}</p>`}
-      ${levelLine(s)}${modes(s)}
+      ${x.guesses.length ? "" : `<p class="gm-rules muted">${esc(t(x.mode === "one" ? "game.rules.one" : "game.rules", { max }))}</p>`}
+      ${x.reto ? retoLine() : levelLine(s) + modes(s)}
       ${s.over ? end(s) : ""}
-      ${guesses ? `<h3 class="gm-sub">${esc(t("game.guesses"))} <span class="muted">${game.guesses.length}/${max}</span></h3><ol class="gm-guesses">${guesses}</ol>` : ""}
+      ${guesses ? `<h3 class="gm-sub">${esc(t("game.guesses"))} <span class="muted">${x.guesses.length}/${max}</span></h3><ol class="gm-guesses">${guesses}</ol>` : ""}
       ${s.over ? "" : `<div class="gm-actions">
-        ${game.mode === "one" ? "" : `<button type="button" class="btn gm-more"${M.canBuyClue(game.mode, game.clues) ? "" : " disabled"}>${esc(t("game.moreClue", { cost: P.CLUE_COST }))}</button>`}
+        ${x.mode === "one" ? "" : `<button type="button" class="btn gm-more"${M.canBuyClue(x.mode, x.clues) ? "" : " disabled"}>${esc(t("game.moreClue", { cost: P.CLUE_COST }))}</button>`}
         <p class="gm-prompt">${esc(t("game.prompt"))}</p></div>`}
       <ol class="gm-clues">${clues}</ol>`);
     wireHead();
@@ -616,8 +664,8 @@ export function install(app) {
     const copy = dock.querySelector(".gm-copy");
     if (copy) copy.onclick = async () => app.ui.toast(t((await copyText(text(s))) ? "game.copied" : "game.copyFailed"));
     const image = dock.querySelector(".gm-image");
-    if (image) image.onclick = () => downloadCard(image, () => resultCard({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode, level: game.level }),
-      t("game.imageName", { product: country().product, n: game.day }));
+    if (image) image.onclick = () => downloadCard(image, () => resultCard({ day: x.day, kms: s.kms, won: s.won, clues: s.clues, mode: x.mode, level: x.level, reto: !!x.reto }),
+      t("game.imageName", { product: country().product, n: x.day }));
     const native = dock.querySelector(".gm-native");
     if (native) native.onclick = () => navigator.share({ text: text(s) }).catch(() => {});
     const open = dock.querySelector(".gm-album");
@@ -698,7 +746,7 @@ export function install(app) {
     dock.innerHTML = head() + panel("");
     wireHead();
     renderAlbum(dock.querySelector("#gm-panel"), v, {
-      w, g: data, storageOk: canStore(), from: game.day + (now().over ? 1 : 0), canShare: typeof navigator.share === "function",
+      w, g: data, storageOk: canStore(), from: game.day + (daily().over ? 1 : 0), today: game.day, canShare: typeof navigator.share === "function",
       onCopy: async () => app.ui.toast(t((await copyText(albumText())) ? "game.album.copied" : "game.copyFailed")),
       onShare: () => navigator.share({ text: albumText() }).catch(() => {}),
       onImage: (e) => downloadCard(e.currentTarget, () => albumCard(v, w), t("game.album.imageName", { product: country().product })),
@@ -820,6 +868,7 @@ export function install(app) {
         m.renderDiary(dock.querySelector("#gm-panel"), app, {
           w, view: v, storageOk: canStore(), entries: D.read(safeStorage(), diaryKey(), fipsSet),
           stats: saved.stats, requestStats: saved.requestStats, today: game.day, placeOf, isLand, onImage: downloadCard,
+          camino: caminoOn ? C.normalize(saved.camino) : null, explored: app.explore?.explored?.() ?? null, // «Tu España»
           onCard: () => (opening = "diary"), // an expedition's card closes the game; the next opening comes back here
         });
       })
@@ -843,8 +892,8 @@ export function install(app) {
         camino ||= m.caminoTab(app, doc, {
           w, shown: () => app.mode === MODE && tab === "camino", day: () => game?.day ?? P.dayNumber(),
           state: () => C.normalize((saved = { ...saved, ...loadSaved() }).camino),
-          puzzle: () => ({ won: now().won, over: now().over }),
-          begin: (giveUp) => store((x) => ({ camino: C.begin(C.normalize(x.camino), game.day, { won: now().won, over: now().over }, giveUp) })),
+          puzzle: () => ({ won: daily().won, over: daily().over }),
+          begin: (giveUp) => store((x) => ({ camino: C.begin(C.normalize(x.camino), game.day, { won: daily().won, over: daily().over }, giveUp) })),
           storageOk: canStore, shareUrl, downloadCard,
         });
         if (tab === "camino" && dock) render();
@@ -918,8 +967,22 @@ export function install(app) {
     return `<p class="gm-album-line">${esc(line)} <button type="button" class="btn gm-album">${esc(t("game.album.open"))}</button></p>`;
   }
 
-  const text = (s) => P.shareText({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode, level: game.level,
-    max: L.guessesOf(game.level), url: shareUrl() });
+  // The link carries the game's day: opened on a later day, it plays that day's hex as a reto.
+  const text = (s, x = cur()) => P.shareText({ day: x.day, kms: s.kms, won: s.won, clues: s.clues, mode: x.mode, level: x.level,
+    max: L.guessesOf(x.level), reto: !!x.reto, url: shareUrl(G.dayValue(x.day)) });
+
+  // Above a reto: which day it is, that it counts for nothing, and the way back to today's game.
+  const retoLine = () => `<div class="gm-reto"><p><b>${esc(t("game.reto.head", { date: D.dateText(reto.day, game.day) }))}</b>
+    ${esc(t("game.reto.rules"))}</p><div class="gm-buttons"><button type="button" class="btn" data-reto="">${esc(t("game.reto.back"))}</button></div></div>`;
+
+  // At the end of a game on the top level (goals.js): the run of wins on it that today's extends, and the best one.
+  function topLine(s) {
+    if (game.level < G.TOP_LEVEL || !canStore()) return "";
+    const { at, best } = G.levelStreaks(D.read(safeStorage(), diaryKey(), fipsSet), game.day);
+    const lines = [s.won && at ? t("game.level.run", { n: at }) : "",
+      best > at ? t("game.level.best", { n: best }) : at > 1 ? t("game.level.record") : ""].filter(Boolean);
+    return lines.length ? `<p class="gm-level">${esc(lines.join(" "))}</p>` : "";
+  }
 
   // At the end, tomorrow's level when it is not today's (only where storage keeps the streak).
   function tomorrowLine() {
@@ -934,22 +997,24 @@ export function install(app) {
     return id ? `<p class="gm-unlock">${esc(t("game.mode.unlocked", { mode: t(`game.mode.${id}`) }))}</p>` : "";
   }
 
+  // The end of the game the tab plays; a reto's leaves out what it does not count for (the album, the Camino, the
+  // modes, the stats and the level) and offers today's hex while it is still to play.
   function end(s) {
-    const st = saved.stats || P.NO_STATS;
+    const x = cur(), st = saved.stats || P.NO_STATS;
     const points = t("game.points", { n: P.score(s.best, s.clues) });
+    const counted = x.reto ? "" : `${s.won ? albumLine() + caminoLine() : ""}${unlockLine()}`;
     return `<section class="gm-end">
       <p class="gm-verdict">${esc(s.won ? t("game.won", { km: t("game.km", { n: int(s.best) }) }) : t("game.lost"))}</p>
-      <p class="gm-answer">${esc(t("game.answer", { place: placeOf(game.cell) }))}</p>
-      ${s.won ? albumLine() + caminoLine() : ""}
-      ${unlockLine()}
-      <p>${esc(t("game.result", { points, tries: s.kms.length, max: L.guessesOf(game.level), clues: s.clues, cluesMax: P.CLUES.length }))}</p>
-      <p class="muted">${esc(t("game.stats", { played: st.played, won: st.won, streak: P.currentStreak(st, game.day), best: st.best }))}</p>
-      ${tomorrowLine()}
+      <p class="gm-answer">${esc(t("game.answer", { place: placeOf(x.cell) }))}</p>
+      ${counted}
+      <p>${esc(t("game.result", { points, tries: s.kms.length, max: L.guessesOf(x.level), clues: s.clues, cluesMax: P.CLUES.length }))}</p>
+      ${x.reto ? "" : `<p class="muted">${esc(t("game.stats", { played: st.played, won: st.won, streak: P.currentStreak(st, game.day), best: st.best }))}</p>
+      ${topLine(s)}${tomorrowLine()}`}
       <pre class="gm-share">${esc(text(s))}</pre>
       <p class="gm-bands muted">${esc(P.bandsLegend())}</p>
       <div class="gm-buttons"><button type="button" class="btn gm-copy">${esc(t("game.copy"))}</button>
         ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-native">${esc(t("game.share"))}</button>` : ""}
         <button type="button" class="btn gm-image">${esc(t("game.image"))}</button></div>
-      ${footer("today", "game.next")}</section>`;
+      ${footer(x.reto ? null : "today", "game.next")}</section>`;
   }
 }

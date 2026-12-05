@@ -1,4 +1,5 @@
-// The «Diario» / "Logbook" tab of the game dock (DECISIONS E393-E396): the days with something logged, newest first,
+// The «Diario» / "Logbook" tab of the game dock (DECISIONS E393-E396): «Tu España» on top (goals.js, E730), with the
+// days of this week whose hex can still be played as a reto; then the days with something logged, newest first,
 // one sentence per line in the game's voice (one figure at most, the exact figures in a closed fold), the lines with no
 // date at the bottom, and «Descargar imagen» for the week (diaryCard.js). A place in a line flies the map to it; an
 // expedition's button opens its card (#expedicion=n), and only while card n is still the card that was dealt. The model
@@ -9,7 +10,7 @@ import { country } from "../../app/country.js";
 import { downloadBlob } from "../../app/share.js";
 import { safeStorage } from "../../app/storage.js";
 import { dropMark, FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
-import { esc, int } from "../../format.js";
+import { esc, int, pct } from "../../format.js";
 import { t } from "../../i18n.js";
 import { cardFor, cardPrint, cardText, contextOf, loadDeck, placeCells, placeOf as cardPlace, readCounter } from "../expedicion/model.js";
 import { openHash } from "../novedades/model.js";
@@ -17,6 +18,7 @@ import { dateText, days, hexPlace, province, weekRows } from "./diary.js";
 import { diaryCard } from "./diaryCard.js";
 import { CLUES } from "./puzzle.js";
 import { guessesOf } from "./levels.js";
+import { TOP_LEVEL, missedDays, yourSpain } from "./goals.js";
 import * as G from "./progress.js";
 import { CONDITIONS, MAX_TRIES, askList } from "./requests.js";
 
@@ -150,6 +152,28 @@ export function cardRows(list, today, c) {
   });
 }
 
+/** A row of «Tu España» (goals.js yourSpain) as {label, value}: the album's counts as «12/50», the Camino's stage and
+ *  the week as a phrase, the share explored as the fog's panel shows it, the rest as days. */
+export function yoursRow(r) {
+  const label = t(`game.yours.${r.id}`, { level: TOP_LEVEL });
+  const value = r.id === "explored" ? pct(r.n, r.d)
+    : r.id === "camino" || r.id === "week" ? t(`game.yours.${r.id}.value`, { n: r.n, total: r.total })
+    : r.total != null ? `${int(r.n)}/${int(r.total)}` : t("game.yours.days", { n: r.n });
+  return { label, value };
+}
+
+// «Tu España»: its rows, and the days of this week whose hex can still be played as a reto (index.js takes the click,
+// data-reto, on the dock).
+function yoursHtml(d, c) {
+  const rows = yourSpain({ view: c.view, list: d.days, entries: c.entries, stats: c.stats, camino: c.camino ?? null,
+    explored: c.explored ?? null, today: c.today }).map(yoursRow);
+  const missed = missedDays(d.days, c.today).map((day) => `<button type="button" class="btn" data-reto="${day}">${esc(dateText(day, c.today,
+    { weekday: "short", day: "numeric", month: "short" }))}</button>`);
+  return `<section class="gm-yours" aria-labelledby="gm-yours-title"><h4 id="gm-yours-title">${esc(t("game.yours.title"))}</h4>
+    <dl>${rows.map((r) => `<div><dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd></div>`).join("")}</dl>
+    ${missed.length ? `<p class="gm-left">${esc(t("game.yours.retos"))} ${missed.join(" ")}</p><p class="muted">${esc(t("game.reto.rules"))}</p>` : ""}</section>`;
+}
+
 // --- the tab ------------------------------------------------------------------------------------------------------
 
 let mark = null; // the place a line flew to
@@ -175,7 +199,8 @@ export function leaveDiary(app) {
 
 /**
  * Draw the tab into `el`. o: {w, view (albumView or null), storageOk, entries (diary.js read()), stats, requestStats,
- * today, placeOf, isLand, onImage(button, draw, fileName), onCard() (an expedition's card is about to open)}. A repaint (a line logged while the tab is open) keeps the
+ * today, placeOf, isLand, onImage(button, draw, fileName), onCard() (an expedition's card is about to open), camino
+ * (camino.js normalize()d, or null), explored (the fog's shownShare, or null)}. A repaint (a line logged while the tab is open) keeps the
  * folds that were open and where the dock was scrolled.
  */
 export function renderDiary(el, app, o) {
@@ -241,6 +266,7 @@ function diaryHtml(d, c, open) {
   const about = [...(d.first ? [t("game.diary.since", { date: dateText(d.first, c.today) }), ...totalLines(d.dated)] : []),
     t("game.diary.local")];
   return `<section class="gm-diary">${head}
+    ${d.days.length ? yoursHtml(d, c) : ""}
     ${d.days.length ? `<p class="gm-diary-count muted">${esc(t("game.diary.count", { n: d.days.length }))}</p>` : ""}
     ${fold("about", t("game.diary.about"), paras(about))}
     ${progress}

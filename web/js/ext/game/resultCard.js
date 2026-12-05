@@ -1,4 +1,5 @@
-// The day's result as a 1200 × 630 card for «Descargar imagen»: the puzzle number, the mode, the level above 1, the best distance in a
+// The day's result as a 1200 × 630 card for «Descargar imagen»: the puzzle number, «Reto» for an earlier day played
+// again, the mode, the level above 1 (with its own frame, DECISIONS E733), the best distance in a
 // large hexagon, a hexagon per guess in its square's colour, the points, tries and clues, what each colour means (and
 // that those distances are a rule of the game) and the site. It takes no hex and draws no map, so the picture cannot give today's answer away to anyone yet to play
 // (DECISIONS E246).
@@ -7,13 +8,13 @@ import { int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { BANDS, CLUES, LOST, SQUARES, SQUARE_COLOR, score, square } from "./puzzle.js";
 import { guessesOf } from "./levels.js";
-import { CARD_H, CARD_W, DIM_GOLD, GOLD, cardSite, frameCard, hexagon, newCard } from "./card.js";
+import { CARD_H, CARD_W, DIM_GOLD, GOLD, cardSite, frameCard, hexagon, levelFrame, newCard } from "./card.js";
 
 const INK = "#14100a";
 const EMPTY = "rgba(201,164,92,.45)"; // a try not used
 
-/** The card for a finished game: {day, kms (one per guess), won, clues (shown), mode, level (levels.js)}. */
-export function resultCard({ day, kms, won, clues, mode = "normal", level = 1 }) {
+/** The card for a finished game: {day, kms (one per guess), won, clues (shown), mode, level (levels.js), reto}. */
+export function resultCard({ day, kms, won, clues, mode = "normal", level = 1, reto = false }) {
   const { cv, ctx } = newCard();
   const max = guessesOf(level);
   const best = Math.min(...kms);
@@ -42,7 +43,8 @@ export function resultCard({ day, kms, won, clues, mode = "normal", level = 1 })
   ctx.fillStyle = GOLD;
   ctx.font = `44px ${SERIF}`;
   const number = t("game.day", { n: day });
-  const label = [number, ...(mode === "normal" ? [] : [t(`game.mode.${mode}`)]), ...(level > 1 ? [t("game.level.name", { n: level })] : [])];
+  const label = [number, ...(reto ? [t("game.reto.label")] : []), ...(mode === "normal" ? [] : [t(`game.mode.${mode}`)]),
+    ...(level > 1 ? [t("game.level.name", { n: level })] : [])];
   ctx.fillText(fit(ctx, label.join(" · "), width), x, 166);
   ctx.fillStyle = DIM_GOLD;
   ctx.fillRect(x, 190, width, 2);
@@ -86,5 +88,6 @@ export function resultCard({ day, kms, won, clues, mode = "normal", level = 1 })
   ctx.textBaseline = "alphabetic";
   cardSite(ctx, x, CARD_H - 60, width);
   frameCard(ctx);
+  if (level > 1) levelFrame(ctx);
   return cv;
 }

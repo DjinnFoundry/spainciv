@@ -937,9 +937,10 @@ class GameDockTest(unittest.TestCase):
               h.close();
               return text.split('\\n').at(-1);
             };
-            out([await share({ game_page: 'juego' }), await share({})]);
+            out({ urls: [await share({ game_page: 'juego' }), await share({})], day });
         """)
-        self.assertEqual(got, ["https://spainciv.example/juego#juego", "https://spainciv.example/#juego"])
+        # The link carries the day (A451): opened on a later day, it plays this one as a reto.
+        self.assertEqual(got["urls"], [f"https://spainciv.example/juego#juego=d{got['day']}", f"https://spainciv.example/#juego=d{got['day']}"])
 
     def test_album_tab_ignores_map_clicks_and_every_opening_starts_on_today(self):
         got = run(self.SETUP + """
