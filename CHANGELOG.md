@@ -6,6 +6,13 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **«Más» en la barra de arriba del móvil.** Los botones que se salían de la pantalla (los juegos, Compartir, Ayuda, el Almanaque, el idioma) van en una lista tras «Más», con su nombre cada uno. Esc la cierra y el foco vuelve a «Más» (E736).
+- **Etiquetas cortas en la barra de abajo del móvil.** Cada lente de nombre largo tiene una de 10 caracteres o menos («Densidad», «IRPF», «Paro»), y ninguna etiqueta se parte con guion ni acaba en «…»: la palabra que no cabe baja de letra. El nombre entero sigue para los lectores de pantalla (E737).
+- **Palabras llanas bajo los nombres técnicos.** En el selector de lentes, el IRPF, el periodo medio de pago (PMP), los cortes de luz (TIEPI), CORINE, los BIC, el valor catastral y los contaminantes por su fórmula llevan debajo una línea que dice qué son, y el buscador también la lee (E738).
+- **Unidades en la barra de arriba.** El título de cada cifra dice en qué va: personas ocupadas, euros, % de la población activa o, en Ciencia, personal en I+D a jornada completa equivalente (E739).
+- **Glosario en el Almanaque.** Su primera entrada explica qué es un hub de aeropuerto y cita la regla con que el mapa clasifica los de AENA (A455).
+- **«Por dónde empezar» explica el mapa.** Dos líneas dicen qué hacen las lentes y el panel, y la puerta del juego cuenta cómo se juega (E327).
+
 - **Los enlaces del juego se presentan como juego.** Lo que compartes desde el juego enlaza a `/juego`, una página cuya vista previa dice que son los juegos del día y que abre el juego del enlace (A436).
 - **Copiar mi día.** Con dos o tres juegos del día acabados, el final de cada uno copia un texto con una línea por juego y el enlace, sin nombrar ningún sitio (A435).
 - **Un punto en «Juego».** Si ya has jugado algún día y el hexágono de hoy sigue sin acabar, el botón «Juego» lleva un punto, y su título dice cuántos días seguidos llevas acertando (A434).
@@ -1099,6 +1106,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **Un solo nombre para el juego del hexágono.** El botón de la barra dice «Adivina el hexágono» / "Guess the hex" en vez de «Juego», con una diana en vez del interrogante, que se leía como ayuda; sus títulos y los textos que lo citan dicen el mismo nombre (E735).
 - **Menos trabajo al cambiar de lente y al mover el mapa.** El minimapa no se pinta mientras está oculto (en el móvil,
   o con un panel encima) y se rehace al mostrarse; su miniatura se escribe por píxeles en vez de con una llamada por
   hexágono. Un banderín sujeto al borde de la pantalla ya no se vuelve a dibujar en cada fotograma de un arrastre.
