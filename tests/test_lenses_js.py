@@ -342,11 +342,11 @@ class LensesJsTest(unittest.TestCase):
     def test_a_quick_row_short_of_room_drops_its_recent_lenses_last_first(self):
         # With a dock and a panel open the icon-only row still overflowed and cut the last button in half.
         script = """
-          const btn = (id, active = false) => ({ dataset: { id }, hidden: false, active });
+          const btn = (id, active = false) => ({ dataset: { id }, hidden: false, classList: { contains: (c) => c === 'active' && active } });
           const btns = [btn(''), btn('a'), btn('b'), btn('c')];
           const quick = { innerHTML: '', classList: { remove() {}, toggle() {}, add() {} }, clientWidth: 100,
             get scrollWidth() { return btns.filter((b) => !b.hidden).length * 40; },
-            querySelectorAll: () => btns.filter((b) => b.dataset.id && !b.active),
+            querySelectorAll: () => btns,
             setAttribute() {}, addEventListener() {}, querySelector: () => null };
           const el = () => ({ innerHTML: '', hidden: false, title: '', classList: { add() {}, remove() {}, toggle() {} },
             setAttribute() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] });

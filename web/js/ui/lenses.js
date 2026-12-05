@@ -296,7 +296,7 @@ export function initLensDock(opts) {
   // nothing changes when it fits.
   function fitQuick() {
     const over = () => quick.scrollWidth > quick.clientWidth + 1;
-    const recents = [...quick.querySelectorAll(".lens-btn[data-id]:not(.active)")].filter((b) => b.dataset.id);
+    const recents = [...quick.querySelectorAll(".lens-btn")].filter((b) => b.dataset.id && !b.classList.contains("active"));
     for (const b of recents) b.hidden = false;
     quick.classList.remove("icons");
     quick.classList.toggle("icons", over());
