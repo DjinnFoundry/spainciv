@@ -1142,6 +1142,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Sin la fila vacía de la vivienda.** Todos los paneles de provincia y de ciudad acababan en «Valor mediano de la
+  vivienda –», un dato que el INE no publica; una cifra que no hay ni para el sitio ni para España ya no tiene fila.
 - **«Mapa» y «Terreno», con iconos distintos.** Los dos botones vecinos de la barra de lentes llevaban el mismo mapa
   plegado; «Terreno» lleva ahora dos montañas y «Mapa», el de las capas, sigue con el mapa. El mapa de EE. UU. no
   cambia.

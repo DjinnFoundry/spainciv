@@ -31,7 +31,10 @@ export function yieldGrid(nation, yields, ranks = null, rankOf = 0) {
 }
 
 // One "value ▲ US value" row. higherIsGood: true / false / null (neutral).
+// A row whose figure the country has neither here nor nationally (Spain's median home value: the INE does not publish
+// it) is left out rather than shown as a bare «–».
 export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood) {
+  if (v == null && nv == null) return "";
   let cmp = "";
   if (v != null && nv != null && nv !== 0) {
     const ratio = v / nv;

@@ -111,7 +111,8 @@ function citizens(m) {
   const series = popSeries(c);
   const ch = series.length >= 2 ? series.at(-1).value / series[0].value - 1 : null;
   // sub: the line beside the value, usually the national figure when available.
-  const row = (ic, fb, label, v, national, fmt, better, max, sub = national != null ? t("cv.national", { v: fmt(national) }) : "", tick = national) => `
+  // A figure missing here and nationally (Spain's median home value) has no row, as in the panels (infoPanel statRow).
+  const row = (ic, fb, label, v, national, fmt, better, max, sub = national != null ? t("cv.national", { v: fmt(national) }) : "", tick = national) => v == null && national == null ? "" : `
     <div class="cv-stat">
       <div class="cv-stat-top"><span class="sl">${icon(ic, fb, { size: 14 })}${esc(label)}</span>
         <span class="sv"><b>${v == null ? "–" : fmt(v)}</b>${sub ? `<small>${sub}</small>` : ""}</span></div>
