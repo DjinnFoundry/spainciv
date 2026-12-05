@@ -701,7 +701,7 @@ Production, Science, Culture, the Entorno, gold and the Heritage victory are off
 grows by the border hex that grew most, the one whose label on the map is highest (today's heritage lists would be an
 anachronism). The goal, a game convention, is «Crecer más que España»: at the end, the share of Spain living in the
 final territory in 1991 against the share the same hexes held in 1900, said in one rounded sentence with the exact
-shares in the fold. Since `P4` the score measures the goal; a `P3` code still scores each census's residents (A447). The scenario plays in the day's community or free, keeps its games apart (`partida1900` in the
+shares in the fold. Since `P4` the score rewards the hexes that gain a share of Spain, which is what the goal asks for; a `P3` code still scores each census's residents (A447). The scenario plays in the day's community or free, keeps its games apart (`partida1900` in the
 browser), counts in no stats and has no reference game, advisors' games, hand-over or advisors' lines. Its code is
 `#juego=partida&partida1900=P4-<id>-<d<day>|l>-<turns>`, with partida_1900.json's id (its own key: clima's future
 mode already reads `#escenario`); one made on other data is refused, a scenario code pasted under `#partida` opens on
