@@ -91,7 +91,7 @@ export function createGames(site, { timeZone } = {}) {
     return { data, w, idx: await placeIndex(site), speakNow, states };
   })().catch((err) => { partData = null; throw err; }));
 
-  const link = (hash) => `${site.base}/${hash}${site.lang === "en" ? "&lang=en" : ""}`;
+  const link = (hash) => `${site.base}/juego${hash}${site.lang === "en" ? "&lang=en" : ""}`;
 
   // --- «Adivina el hexágono» ---------------------------------------------------------------------------------------
   /** The answer of a game: the day's hex (P.dailyCell), or a seeded free game's (the pool shuffled with `seed`). */
