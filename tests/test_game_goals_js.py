@@ -335,7 +335,7 @@ class TuEspanaTest(unittest.TestCase):
             for text in texts:
                 self.assertTrue(text and "{" not in text and not re.search(r"\bgame\.\w", text), text)
             if lang == "es":
-                self.assertEqual([r["value"] for r in got["rows"]], ["3/50", "1/17", "etapa 5 de 33", "3,4\xa0%", "1 día", "4 días",
+                self.assertEqual([r["value"] for r in got["rows"]], ["3/50", "1/17", "5 de 33 etapas", "3,4\xa0%", "1 día", "4 días",
                                                                      "5 de 7 días", "0 días", "2 días"])
                 self.assertEqual(got["rows"][-1]["label"], "Mejor racha en el nivel 2")
             else:

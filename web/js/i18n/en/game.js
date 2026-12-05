@@ -335,7 +335,7 @@ export default {
   "game.yours.provinces": "Provinces in the album",
   "game.yours.communities": "Communities complete",
   "game.yours.camino": "Camino de Santiago",
-  "game.yours.camino.value": "stage {n} of {total}",
+  "game.yours.camino.value": "{n} of {total} stages",
   "game.yours.explored": "Land explored",
   "game.yours.played": "Days played",
   "game.yours.run": "Days in a row playing",

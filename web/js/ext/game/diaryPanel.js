@@ -152,8 +152,8 @@ export function cardRows(list, today, c) {
   });
 }
 
-/** A row of «Tu España» (goals.js yourSpain) as {label, value}: the album's counts as «12/50», the Camino's stage and
- *  the week as a phrase, the share explored as the fog's panel shows it, the rest as days. */
+/** A row of «Tu España» (goals.js yourSpain) as {label, value}: the album's counts as «12/50», the Camino's stages
+ *  («5 de 33 etapas») and the week as phrases, the share explored as the fog's panel shows it, the rest as days. */
 export function yoursRow(r) {
   const label = t(`game.yours.${r.id}`, { level: TOP_LEVEL });
   const value = r.id === "explored" ? pct(r.n, r.d)
