@@ -375,7 +375,7 @@ class WordsTest(unittest.TestCase):
 
     def test_three_cities_lines_in_english(self):
         got = diary(self.PT, "en")
-        self.assertEqual(got["text"][1], f"You founded your first Three cities city in {got['place']} and left the rest to the Surveyor General.")
+        self.assertEqual(got["text"][1], f"You founded your first city in “Three cities” in {got['place']} and left the rest to the Surveyor General.")
         self.assertEqual(got["exact"][0], "Three cities: 3 cities · governed by: — · Heritage victory: no")
         for text in got["text"] + got["exact"] + got["totals"]:
             self.assertTrue("{" not in text and not re.search(r"\b(game|adv)\.\w", text), text)

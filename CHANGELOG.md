@@ -1138,6 +1138,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **«Tres ciudades», con un solo nombre.** La pestaña del juego decía «3 ciudades» y el resto «Tres ciudades»; ahora
+  todas dicen «Tres ciudades» ("Three cities" en inglés), y el diario en inglés pone el nombre entre comillas, como el
+  castellano.
 - **Un solo tamaño de hexágono.** La bienvenida y el juego hablan de hexágonos de 10 km y el Almanaque decía «11,5 km
   de vértice a vértice»; ahora el Almanaque da las dos medidas: «10 km de lado a lado (11,5 km de vértice a vértice)».
 - **«Tooltip» en castellano.** La nota de Gipuzkoa en la lente de lo edificado decía «el tooltip dice»; ahora, «al
