@@ -35,7 +35,7 @@ from ..sources.es.names import title_es
 from ..sources.es import osrm_contraste as osrm
 from ..sources.es.sanidad import CNH_YEAR, stale
 from . import lens_files
-from .lenses import places_file
+from .lenses import _spread, places_file, wholes
 from .spain_daily import SPREAD, share_text
 from .spain_longevity import held_units
 from .spain_transit import RAMP
@@ -132,12 +132,7 @@ def shares(values: dict[str, int | None], pops: dict[str, float], cuts: tuple[in
 
 def hex_minutes(weights: list, geoids: list[str], values: dict[str, int | None]) -> list:
     """Population-weighted mean of each hex's municipalities, in whole minutes (None where none has a value)."""
-    out = []
-    for parts in weights:
-        vals = [(values.get(geoids[k]), w) for k, w in parts if values.get(geoids[k]) is not None]
-        wsum = sum(w for _, w in vals)
-        out.append(round(sum(v * w for v, w in vals) / wsum) if wsum else None)
-    return out
+    return wholes(_spread(weights, [values.get(g) for g in geoids], 0))
 
 
 def hex_labels(weights: list, geoids: list[str], label_of: dict[str, int]) -> list:

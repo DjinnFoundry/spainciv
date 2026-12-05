@@ -155,8 +155,8 @@ def check_on_map(codes, geoids: list[str], what: str) -> None:
 
 
 def small_name(province: str) -> Text:
-    """'Toledo, municipios de hasta 1.000 hab.' (AEAT's group of the small municipalities of a province)."""
-    return tr("{p}, municipios de hasta 1.000 hab.", "{p}, municipalities of up to 1,000").format(
+    """'Toledo, municipios de hasta 1000 hab.' (AEAT's group of the small municipalities of a province)."""
+    return tr("{p}, municipios de hasta 1000 hab.", "{p}, municipalities of up to 1,000").format(
         p=display_name(PROVINCES[province][1]))
 
 
@@ -247,8 +247,8 @@ def irpf_lenses(irpf: dict, names: dict[str, str], geoids: list[str], weights: l
         "AEAT, Estadística de los declarantes del IRPF por municipios, tax year {year}, pages of {updated}").format(
         year=str(year), updated=date_text(date.fromisoformat(irpf["updated"])))
     how = tr(
-        "Los {n} municipios de más de 1.000 habitantes (Padrón de 1 de enero de {next}) tienen su propia cifra; cada "
-        "uno de los demás toma la del grupo de municipios de hasta 1.000 habitantes de su provincia, que la AEAT "
+        "Los {n} municipios de más de 1000 habitantes (Padrón de 1 de enero de {next}) tienen su propia cifra; cada "
+        "uno de los demás toma la del grupo de municipios de hasta 1000 habitantes de su provincia, que la AEAT "
         "publica aparte, así que en el campo se ve sobre todo la cifra de ese grupo, un color por provincia. "
         "La cuota suma la parte estatal y la autonómica del impuesto, así que cada comunidad pesa "
         "también por su propia tarifa; en Ceuta y Melilla es la que queda tras la deducción del 60 % del artículo "

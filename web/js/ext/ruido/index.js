@@ -11,7 +11,7 @@
 // ruido.json loads the first time the lens opens. Its values swap in through refreshLens() only: no layer of its own,
 // so A18 and A26 stay intact. The rules live in model.js.
 import { country } from "../../app/country.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
@@ -115,8 +115,7 @@ export function install(app) {
   });
 
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function fly(key, hash = true) {
     const u = M.unitByKey(doc, key);

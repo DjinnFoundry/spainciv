@@ -715,9 +715,6 @@ export function shoreRegions(w) {
   return { water: G.waterRegion, land: G.landRegion };
 }
 
-/** Older name of the shore pass (it used to stroke the hex edges before the land); same as drawShore(). */
-export const drawCoastFoam = (ctx, w, opts = {}) => drawShore(ctx, w, opts.cells, opts);
-
 // --- rivers ------------------------------------------------------------------------------------------------------
 // Each river is drawn as a filled ribbon whose width grows from source to mouth (the end that lies lower, or in
 // water), over a darker bank ribbon, with a lighter centre line on top. Rivers outside the canvas are skipped.

@@ -20,11 +20,11 @@
 // sismo.json loads the first time the panel opens. A cut change replaces the houses lens's `values` and repaints with
 // refreshLens() only, so A18 and A26 stay intact. The rules live in model.js.
 import { country } from "../../app/country.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { dotsOverlay } from "../timeline/dots.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
-import { esc, fixed, int, pct } from "../../format.js";
+import { esc, fixed, int, isoDate, pct } from "../../format.js";
 import * as M from "./model.js";
 
 const FILE = "sismo";
@@ -170,8 +170,7 @@ export function install(app) {
   });
 
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
 
   // --- the dock ----------------------------------------------------------------------------------------------------
@@ -248,8 +247,7 @@ export function install(app) {
 
   // A row leads with the map's municipality; the catalogue's own place («NE LORCA.MU») follows, as it writes it.
   const quakeRow = (qk) => {
-    const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-      .format(new Date(qk.date + "T00:00:00Z"));
+    const day = isoDate(qk.date, undefined, locale);
     return `<li><button type="button" class="wk-row" data-cell="${qk.cell}" title="${esc(t("sismo.quake.show"))}">
       <span class="wk-name">${esc(hexName(qk.cell))}</span><span class="wk-val">${esc(qk.int)}</span>
       <span class="wk-amt muted">${esc(day)}${esc(magText(qk))} · ${esc(t("sismo.quake.place", { place: qk.place }))}</span></button></li>`;

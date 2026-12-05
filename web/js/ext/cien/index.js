@@ -20,8 +20,9 @@
 // (app.loadData forgets it, app/data.js loadOnce). A slice replaces the lens's values and repaints with refreshLens()
 // only, so A18 and A26 stay intact. The rules live in model.js.
 import { country } from "../../app/country.js";
+import { retryable } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { flyToCells, phoneCover } from "../../app/flyToCells.js";
+import { dropMark, flyToCells, phoneCover } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
 import { esc, int, longDate } from "../../format.js";
 import * as M from "./model.js";
@@ -52,7 +53,7 @@ export function install(app) {
   let town = null; // the county index «Tu ayuntamiento» shows
   let hexTowns = []; // the municipalities of the last hex tapped
   let side = slice.side; // the side the slice list shows
-  let mark = null, el = {}, loading = null;
+  let mark = null, el = {};
   const bySize = (k) => towns?.get(k)?.residents ?? 0; // search results: the bigger town halls first
 
   // --- the lens ----------------------------------------------------------------------------------------------------
@@ -95,7 +96,7 @@ export function install(app) {
   }
   // The map paints from the first file (230 kB gzipped); the second (322 kB) is for the search, the taps and the
   // tooltip's town halls. A failed load is forgotten, so the next opening of the lens or the panel tries again.
-  const load = () => (loading ??= (() => {
+  const load = retryable(() => {
     if (!doc) Object.assign(lens, { description: t("cien.loading"), heading: t("cien.loading") });
     return Promise.all([
       app.loadData(FILE).catch(() => null).then(gotSlices),
@@ -103,15 +104,15 @@ export function install(app) {
     ]).then(() => {
       failed = !(doc && towns);
       if (failed) {
-        loading = null;
         if (!doc) {
           Object.assign(lens, { description: t("cien.loadError"), null_label: t("cien.loadError"), heading: t("cien.loadError") });
           if (app.state.lens === lens) app.refreshLens();
         }
       }
       render();
+      return !failed;
     });
-  })());
+  });
   app.on("lens", (l) => { if (l === lens) load(); });
 
   // --- choices -----------------------------------------------------------------------------------------------------
@@ -170,8 +171,7 @@ export function install(app) {
   });
 
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function fly(k) {
     const cells = [];

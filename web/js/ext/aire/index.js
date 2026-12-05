@@ -21,6 +21,8 @@ import { esc, fixed, int, plain, trimmed } from "../../format.js";
 import { formatLensValue } from "../../ui/lenses.js";
 import { pointMarks, rampFill } from "../marks.js";
 import * as S from "./stations.js";
+import { dropMark } from "../../app/flyToCells.js";
+import { stateCodeAt } from "../../world.js";
 
 const FILE = "aire";
 const MODE = "aire";
@@ -46,7 +48,7 @@ export function install(app) {
   const { w } = app;
   const n = w.grid.size;
   const anchor = app.lensById.get("embalses") ?? app.lensById.get("wildfires");
-  const provinceOf = (i) => (i >= 0 && w.raw.owner[i] >= 0 ? w.raw.states[w.raw.owner[i]].fips : null);
+  const provinceOf = (i) => stateCodeAt(w, i);
 
   // NO2 and PM2.5 as MITECO writes them ("32", "9,4", "0,29"); ozone days with "1 día", the ticks bare.
   const lenses = new Map(S.POLLUTANTS.map((p) => [p, {
@@ -177,8 +179,7 @@ export function install(app) {
   });
 
   function unpick() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = picked = null;
+    mark = picked = dropMark(app, mark);
     const card = panel.dock?.querySelector("[data-pick]");
     if (card) card.innerHTML = "";
   }

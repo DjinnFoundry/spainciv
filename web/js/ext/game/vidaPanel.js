@@ -5,7 +5,7 @@
 // province's numbers (data/vida/<code>.json) and the names (nombres_decadas.json) load when a life is drawn there.
 // The last province, year and sex are remembered in localStorage when the browser allows it (a convenience only).
 import { country } from "../../app/country.js";
-import { FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
+import { dropMark, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { copyText } from "../../app/share.js";
 import { safeStorage } from "../../app/storage.js";
 import { esc } from "../../format.js";
@@ -226,8 +226,7 @@ export function vidaTab(app, doc, ctx) {
   function leave() {
     token++;
     drawing = false;
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
     el = null;
   }
 

@@ -59,7 +59,7 @@ export function ranking(doc, yi, n, names, measure = "change") {
   return { grow, shrink, shrinking: ks.filter((k) => change(doc.provinces[k], yi) < 0).length };
 }
 
-/** A signed whole number: "+8.738", "−7.390". */
+/** A signed whole number: "+8738", "−7390". */
 export const signedInt = (n) => `${n < 0 ? "−" : "+"}${int(Math.abs(n))}`;
 
 /** What a place (province index k, or "nation") has in year index yi, for a measure: the tooltip's text after the

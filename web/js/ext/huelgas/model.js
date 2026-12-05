@@ -5,11 +5,12 @@
 import { t } from "../../i18n.js";
 import { approx } from "../../approx.js";
 import { playOrder as fromNext } from "../avisos/model.js";
+import { isoDate } from "../../format.js";
 
-// The same rules as the warnings' years (parseYear: a link's year the file has, else null) and COVID-19's provinces
-// (cellIndex: hex → index of its province).
+// The same rules as the warnings' years (parseYear: a link's year the file has, else null) and the map's provinces
+// (cellIndex: hex → index of its province, world.js).
 export { parseYear } from "../avisos/model.js";
-export { cellIndex } from "../covid/series.js";
+export { stateIndexByCell as cellIndex } from "../../world.js";
 
 // One petrol blue (OKLCH hue 205), no alarm colour: lightness rises evenly from 0.38 to 0.80 and chroma from 0.045 to
 // 0.11, so the most weight goes to the highest rates, and a rate under the domain's floor still takes a dark teal that
@@ -42,8 +43,7 @@ export const isPartial = (doc, year) => !!doc.partial?.[year];
 export const isProvisional = (doc, year) => !!doc.provisional?.[year];
 
 /** A month "YYYY-MM" by name in `locale` ("octubre", "October"). */
-const monthName = (ym, locale) => new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" })
-  .format(new Date(`${ym}-01T00:00:00Z`));
+const monthName = (ym, locale) => isoDate(ym, { month: "long" }, locale);
 
 /** The months a partial year covers, by name: {from, to, one}, `one` when it is January alone. */
 export function partialMonths(doc, year, locale) {

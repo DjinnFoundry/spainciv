@@ -23,6 +23,7 @@ import { loadData, loadNumbers, loadOnce } from "./app/data.js";
 import { createLensSwitch, createLensValues, spreadByState } from "./app/lensValues.js";
 import { flyToCells } from "./app/flyToCells.js";
 import { initHelp } from "./app/help.js";
+import { ownsArrows } from "./ui/arrows.js";
 import { t, translatePage } from "./i18n.js";
 
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
@@ -1275,8 +1276,6 @@ async function main() {
     if (x || y) { moved(); requestDraw(); }
   };
   const typing = (t) => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
-  // Focus on a control (a button, the legend slider) should keep arrow keys for that control.
-  const ownsArrows = (t) => t && t !== document.body && (t.getAttribute?.("role") === "slider" || t.closest?.("#lens-picker, #share-pop, #yield-report"));
 
   // Esc closes the topmost thing: help, search, share, a top-bar report, lens picker, Almanac, then the panel.
   function escape() {

@@ -16,7 +16,7 @@
 // stay intact), at most every PAINT_GAP_MS while the slider drags. There is no play button (E196).
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
 import { esc, fixed, int, longDate, pct, signedPct } from "../../format.js";
 import { GROWTH_RAMP } from "../advisors/core/lenses.js";
@@ -186,8 +186,7 @@ export function install(app) {
 
   // --- a province on the map -------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function ring(k) {
     mark = { cells: new Set(cellsOf[k]) };

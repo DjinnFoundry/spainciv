@@ -1,7 +1,10 @@
 // Extension loader. Each entry is a folder under web/js/ext/ whose index.js exports install(app) (sync or async).
-// `app` is the API object built in main.js (also window.__app). A missing folder is fine: it is reported with
-// console.info and skipped, so an extension can be left out without breaking the app. A failing install() is logged
-// as an error and does not stop the others. Modules are fetched in parallel and installed in list order.
+// `app` is the API object built in main.js (also window.__app). A missing folder is reported with console.info and
+// skipped, and a failing install() is logged as an error; neither stops the others. Modules are fetched in parallel and
+// installed in list order. Some extensions import another's DOM-free modules (a model, a series, a solar or calendar
+// helper): the advisors' views read the models of the panels they summarise, the game and «A la vuelta» those of the
+// cards they deal, and lenses share year, route and link helpers. Leaving out a folder therefore also leaves out every
+// extension that imports from it; `grep -r 'from "\.\./<folder>/' web/js/ext` lists them.
 // layers/: static map layers (roads, rail, ports, forts, wonders, trade routes) and their toggles.
 // lang/: the language switch of a country published in several languages.
 // game/: the daily game "Adivina el hexágono", for a country whose page settings enable it.

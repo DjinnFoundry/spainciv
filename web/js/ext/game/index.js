@@ -35,6 +35,7 @@ import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 import { resultCard } from "./resultCard.js";
 import { canStore, loadSaved, save, storeKey } from "../../gameStore.js";
+import { dropMark } from "../../app/flyToCells.js";
 
 const MODE = "game";
 const HASH_KEY = "juego";
@@ -278,8 +279,7 @@ export function install(app) {
       camino?.leave();
       vida?.leave();
       diaryLoad?.then((m) => m.leaveDiary(app));
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
       game = null;
       app.minimap?.setCover(null, "game");
       dock?.classList.remove("game-dock");

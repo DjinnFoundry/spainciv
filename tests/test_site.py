@@ -444,6 +444,27 @@ class ShareLinkJsTest(unittest.TestCase):
         """], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_a_hash_key_taken_by_another_extension_is_reported(self):
+        result = subprocess.run([NODE, "--input-type=module", "-e", """
+            import assert from 'node:assert/strict';
+            import { createHashState } from './web/js/app/api.js';
+            globalThis.window = { addEventListener() {} };
+            globalThis.location = new URL('https://example.com/');
+            globalThis.history = { pushState() {}, replaceState() {} };
+            const errors = [];
+            console.error = (m) => errors.push(m);
+            const url = createHashState({ read: () => ({}) });
+            const h = { get: () => null, set() {} };
+            const off = url.register('horizon', h);
+            url.register('horizon', h);  // the same handler again: nothing to say
+            off();
+            url.register('horizon', { get: () => null, set() {} });  // the first one let it go
+            assert.deepEqual(errors, []);
+            url.register('horizon', { get: () => null, set() {} });
+            assert.deepEqual(errors, ['hash key "horizon" is already registered by another extension']);
+        """], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_the_extension_list_names_each_folder_once(self):
         # A second entry installs the extension twice: its addLens throws "a taken one" and the page logs errors.
         src = (WEB / "js/ext/index.js").read_text()

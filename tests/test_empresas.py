@@ -179,7 +179,7 @@ class Lines(unittest.TestCase):
     def test_a_unit_without_groups(self):
         self.assertEqual(self.line("48020"), {
             "es": "Bilbao: 550 empresas activas a 1 de enero de 2025, 50 más que en 2023 (+10,0 %). El INE no da "
-                  "sectores por debajo de 1.000 habitantes.",
+                  "sectores por debajo de 1000 habitantes.",
             "en": "Bilbao: 550 active businesses on 1 January 2025, 50 more than in 2023 (+10.0%). INE gives no "
                   "sectors below 1,000 inhabitants."})
 

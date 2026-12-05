@@ -18,11 +18,12 @@
 // app.loadData). A view switch replaces the lens's `values` and `domain` and repaints with refreshLens() only, so A18
 // and A26 stay intact. The rules live in model.js.
 import { country } from "../../app/country.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
-import { esc, fixed, int } from "../../format.js";
+import { esc, fixed, int, isoDate } from "../../format.js";
 import * as M from "./model.js";
+import { stateCodeAt } from "../../world.js";
 
 const FILE = "empleo_publico";
 const MODE = "empleo_publico";
@@ -40,10 +41,9 @@ export function install(app) {
   const { w } = app;
   const n = w.grid.size;
   const locale = country().locale;
-  const provinceOf = (i) => (i >= 0 && w.raw.owner[i] >= 0 ? w.raw.states[w.raw.owner[i]].fips : null);
+  const provinceOf = (i) => stateCodeAt(w, i);
   const names = new Map(w.raw.states.map((s) => [s.fips, s.name]));
-  const fmtDay = (iso) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-    .format(new Date(iso + "T00:00:00Z"));
+  const fmtDay = (iso) => isoDate(iso, undefined, locale);
   const anchor = app.lensById.get(AFTER);
   const group = anchor?.group ?? GROUP;
   const after = anchor?.id ?? [...app.lensById.values()].filter((l) => l.group === group).at(-1)?.id;
@@ -152,8 +152,7 @@ export function install(app) {
 
   // --- a province --------------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function highlight(code, fly = false) {
     const list = code ? byCode.get(code) : null;

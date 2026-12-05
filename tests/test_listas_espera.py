@@ -308,13 +308,13 @@ class LensesTest(unittest.TestCase):
 
     def test_the_tooltip_lines(self):
         names = self.files[le.FILES["surgery_wait"]]["names"]
-        self.assertEqual(names[0]["es"], "Andalucía: 100 días de media · 23,51 en lista por 1.000 personas con tarjeta "
+        self.assertEqual(names[0]["es"], "Andalucía: 100 días de media · 23,51 en lista por 1000 personas con tarjeta "
                                          "sanitaria · 32,2 % más de 6 meses · 1000 pacientes · más espera: Cirugía "
                                          "plástica, 525 días · diciembre 2024–2025: 90 · 100 días")
         self.assertEqual(names[0]["en"], "Andalusia: 100 days on average · 23.51 listed per 1,000 people with a health "
                                          "card · 32.2% over 6 months · 1,000 patients · longest: Plastic surgery, 525 "
                                          "days · December 2024–2025: 90 · 100 days")
-        self.assertEqual(names[12]["es"], "Comunidad de Madrid: 112 días de media · 32,00 en lista por 1.000 personas "
+        self.assertEqual(names[12]["es"], "Comunidad de Madrid: 112 días de media · 32,00 en lista por 1000 personas "
                                           "con tarjeta sanitaria · 32,2 % más de 6 meses · 13.000 pacientes · "
                                           "diciembre 2024–2025: 102 · 112 días")
         consult = self.files[le.FILES["specialist_wait"]]["names"]

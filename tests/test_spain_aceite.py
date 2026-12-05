@@ -148,8 +148,8 @@ class TooltipTest(unittest.TestCase):
                                                "todo el grupo hizo 7,4 t"), ourense["es"])
         self.assertTrue(ourense["en"].endswith("; Ourense shipped abroad at least twice what it could have made, since "
                                                "the whole group made 7.4 t"), ourense["en"])
-        self.assertTrue(A.tooltip("27", d)["es"].endswith("; poco aceite: todo el grupo hizo menos de 1.000 t y desde "
-                                                          "Lugo salieron menos de 1.000"))
+        self.assertTrue(A.tooltip("27", d)["es"].endswith("; poco aceite: todo el grupo hizo menos de 1000 t y desde "
+                                                          "Lugo salieron menos de 1000"))
         self.assertNotIn("por cada tonelada", ourense["es"])  # 7.4 t made: no ratio
         self.assertIn("ninguna almazara registrada", A.tooltip("33", d)["es"])
         self.assertIn("sin dato publicado", A.tooltip("51", d)["es"])

@@ -24,8 +24,9 @@
 // fixed order skips the cards the chronicler dealt in its current laps while it is in the lap it was in then, and a
 // card in the province of the one on screen.
 import { country } from "../../app/country.js";
+import { retryable } from "../../app/data.js";
 import { safeStorage } from "../../app/storage.js";
-import { creditsBelowTopBar, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
+import { creditsBelowTopBar, dropMark, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { dayNumber } from "../../day.js";
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
@@ -58,7 +59,7 @@ export function install(app) {
   injectCss();
   const key = `${country().product}.expedicion`;
   const raw = app.w.raw;
-  let deck = null, loading = null;
+  let deck = null;
   let sent = M.readCounter(safeStorage(), key); // also counts on a page whose storage refuses
   let shown = null; // the number of the card on screen
   let card = null, mark = null, putOn = null, offCamera = null, landTimer = 0, token = 0;
@@ -129,9 +130,9 @@ export function install(app) {
   app.on("lens", seeLens);
   seeLens(app.state?.lens); // set by the URL before this extension was installed
 
-  const load = () => (loading ||= M.loadDeck(app).then((d) => (deck = d), (err) => {
+  // A failed load is forgotten (retryable): a later click tries again.
+  const load = retryable(() => M.loadDeck(app).then((d) => (deck = d), (err) => {
     console.info(`${FILE}.json not loaded (${err?.message || err})`);
-    loading = null; // a later click tries again
     return null;
   }));
   loadLabels();
@@ -266,8 +267,7 @@ export function install(app) {
   }
 
   function clearMark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
     app.requestDraw?.();
   }
 

@@ -29,7 +29,7 @@ import { esc, fixed, int } from "../../format.js";
 import { mapProjection } from "../../geo.js";
 import { glyph } from "../../ui/icon.js";
 import { formatLensValue } from "../../ui/lenses.js";
-import { lensScale } from "../../world.js";
+import { lensScale, stateCodeAt } from "../../world.js";
 import { currentMonth, monthLinks, monthName as nameOf, monthState, monthStrip } from "../month.js";
 import * as F from "./future.js";
 import * as S from "./season.js";
@@ -59,7 +59,7 @@ export function install(app) {
   const proj = mapProjection(app.data.world.country?.projection);
   const locale = () => country().locale;
   const monthName = (m) => nameOf(m, locale());
-  const provinceOf = (i) => (i >= 0 && w.raw.owner[i] >= 0 ? w.raw.states[w.raw.owner[i]].fips : null);
+  const provinceOf = (i) => stateCodeAt(w, i);
   const provinceName = new Map(w.raw.states.map((s) => [s.fips, s.name]));
   const touch = () => !!app.isMobile?.();
   const hasFuture = !!country().data?.includes("clima_futuro");

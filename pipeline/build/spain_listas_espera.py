@@ -104,7 +104,7 @@ def line(key: str, code: str, c: dict, latest: str) -> Text:
     meta, now = LENSES[key], c["latest"]
     parts = [tr("{n}: {d} de media", "{n}: {d} on average").format(n=COMMUNITY_NAMES[code], d=days_text(now["days"]))]
     if now.get("rate") is not None:
-        parts.append(tr("{r} en lista por 1.000 personas con tarjeta sanitaria",
+        parts.append(tr("{r} en lista por 1000 personas con tarjeta sanitaria",
                         "{r} listed per 1,000 people with a health card").format(r=Num(now["rate"], 2)))
     if now.get("share") is not None:
         parts.append(meta["share"].format(s=share_text(now["share"], 1)))
@@ -146,7 +146,7 @@ def description(key: str, data: dict, nation: dict) -> Text:
         "{spain}). Estructural: pacientes que pueden ser atendidos y cuya espera «es atribuible a la organización y "
         "recursos disponibles». El Ministerio calcula la media como «la diferencia en días naturales entre la fecha de "
         "corte y la fecha de entrada»: es la espera acumulada hasta ese día, no lo que se tardará en llegar a {until}. "
-        "La tasa por 1.000 es la del Ministerio, sobre la población con tarjeta sanitaria, tal como la publica. Cada "
+        "La tasa por 1000 es la del Ministerio, sobre la población con tarjeta sanitaria, tal como la publica. Cada "
         "comunidad aplica sus criterios de cómputo y el Ministerio no anota cuándo los cambia una comunidad: un salto "
         "en la serie de una comunidad puede venir de cómo cuenta, y las cifras no permiten saberlo. La especialidad "
         "con más espera se elige entre las que tienen al menos {min} pacientes, una convención nuestra. La serie son "

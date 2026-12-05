@@ -18,7 +18,7 @@
 // refreshLens() only, so A18 and A26 stay intact; the scoring is in model.js.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { flyToMark, phoneCover } from "../../app/flyToCells.js";
+import { dropMark, flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
 import * as M from "./model.js";
@@ -186,8 +186,7 @@ export function install(app) {
 
   // --- flying to an area, and a click on the map ----------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function fly(k) {
     const cells = cities[k]?.footprint;

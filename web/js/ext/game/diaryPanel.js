@@ -7,7 +7,7 @@
 // (ext/expedicion/model.js loadDeck), only when the diary has one.
 import { country } from "../../app/country.js";
 import { safeStorage } from "../../app/storage.js";
-import { FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
+import { dropMark, FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
 import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { cardFor, cardPrint, cardText, contextOf, loadDeck, placeCells, placeOf as cardPlace, readCounter } from "../expedicion/model.js";
@@ -168,8 +168,7 @@ export function loadExpeditions(app) {
 
 /** The tab is left or the game closed: the place a line flew to loses its outline. */
 export function leaveDiary(app) {
-  if (mark && app.state.highlight === mark) app.setHighlight(null);
-  mark = null;
+  mark = dropMark(app, mark);
 }
 
 /**

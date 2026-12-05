@@ -6,7 +6,7 @@
 import { t } from "../../i18n.js";
 import { approx, num } from "../../approx.js";
 import { norm } from "../../app/search.js";
-import { int, pct } from "../../format.js";
+import { int, isoDate, pct } from "../../format.js";
 import { seen as welcomeSeen } from "../welcome/model.js";
 import { basinPct, national } from "../embalses/series.js";
 import { newIds } from "../novedades/model.js";
@@ -195,8 +195,7 @@ export function padronLine(doc, detail, home, raw) {
 /** A date as the card writes it: "29 de noviembre de 2026" / "29 November 2026", or without the year ("5 de octubre")
  *  when `year` is false. */
 export const dayText = (iso, locale, year = true) =>
-  new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" })
-    .format(new Date(`${iso}T00:00:00Z`));
+  isoDate(iso, { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) }, locale);
 
 /** A rounded count with the plural it takes: {n, w} for t() ("0 days" takes the plural; one is its own sentence). */
 const counted = (x, lang) => ({ n: x, w: x === 0 ? "0" : approx(x, lang) });
@@ -252,7 +251,7 @@ function daysText(w, endYear, locale) {
   }
   const months = new Map();
   for (const d of w.days) months.set(d.slice(0, 7), (months.get(d.slice(0, 7)) ?? 0) + 1);
-  const month = (ym) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
+  const month = (ym) => isoDate(ym, { month: "long", year: "numeric" }, locale);
   const perMonth = [...months].map(([ym, n]) => t("vuelta.avisos.month", { month: month(ym), n })).join("; ");
   const reds = w.red.length <= LIST_DAYS ? w.red.map(day).join(", ") : String(w.red.length);
   return t("vuelta.avisos.months", { months: perMonth }) + (w.red.length ? ` ${t(w.red.length <= LIST_DAYS ? "vuelta.avisos.redDays" : "vuelta.avisos.redCount", { days: reds })}` : "");

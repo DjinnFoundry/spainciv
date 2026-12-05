@@ -368,7 +368,7 @@ const fact = (label, value, same, num = false, id = null) => {
 };
 const sameBy = (key, cell) => { const k = key(cell); return (c) => key(c) === k; };
 
-// A lens value as the map's tooltip writes it, except money in full ("12.512 €", "1.830 €/m²"), under the lens's name
+// A lens value as the map's tooltip writes it, except money in full ("12.512 €", "1830 €/m²"), under the lens's name
 // or `label`.
 function lensFact(lens, cell, mask = (s) => s, label = lens?.name) {
   const v = lens?.values?.[cell];

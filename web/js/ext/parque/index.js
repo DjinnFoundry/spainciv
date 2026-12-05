@@ -20,8 +20,9 @@
 // parque.json and the lenses wind_speed, solar_ghi and renewables_mw load the first time the panel opens. A new
 // technology builds a new values array and repaints with refreshLens() only, so A18 and A26 stay intact.
 import { country } from "../../app/country.js";
+import { retryable } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { flyToCells, phoneCover } from "../../app/flyToCells.js";
+import { dropMark, flyToCells, phoneCover } from "../../app/flyToCells.js";
 import { loadSaved, save } from "../../gameStore.js";
 import { t } from "../../i18n.js";
 import { esc, int, fixed, withPct } from "../../format.js";
@@ -63,7 +64,7 @@ export function install(app) {
   };
   app.addLens(lens, { after: after?.id });
 
-  let doc = null, index = null, res = null, mw = null, failed = false, loading = null;
+  let doc = null, index = null, res = null, mw = null, failed = false;
   let tech = "eolica", cell = null, wanted = null, showFrontier = false, mark = null, el = {};
   let games = {}; // tech → {all, byCell, front, pct}
   const linkCamera = app.hash.value("at") != null; // the page's link gave a camera: a linked hex does not fly
@@ -99,15 +100,15 @@ export function install(app) {
   }
 
   // --- loading ---------------------------------------------------------------------------------------------------
-  const load = () => (loading ??= Promise.all([app.loadData(FILE).catch(() => null), app.lensValues(M.LENS_IDS).catch(() => null)])
+  // A failed load is forgotten (retryable): asked again by «Reintentar» or on the next open.
+  const load = retryable(() => Promise.all([app.loadData(FILE).catch(() => null), app.lensValues(M.LENS_IDS).catch(() => null)])
     .then(([d, vals]) => {
       if (!d?.cells || !vals || vals.some((v) => !v)) {
         failed = true;
-        loading = null; // asked again by «Reintentar» or on the next open
         Object.assign(lens, { null_label: t("parque.loadError") });
         if (app.state.lens === lens) app.refreshLens();
         render();
-        return;
+        return false;
       }
       failed = false;
       doc = d;
@@ -123,6 +124,7 @@ export function install(app) {
       // The dock laid itself out when the panel opened (app.ui.dock), before the file came, so its own pan of the
       // map is already under way and the flight replaces it.
       if (linked && cell != null && !linkCamera) frame(cell);
+      return true;
     }));
   app.on("lens", (l) => { if (l === lens) load(); });
 
@@ -169,8 +171,7 @@ export function install(app) {
 
   // --- the map ---------------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function highlight() {
     if (!panel.dock || !doc) return unmark();

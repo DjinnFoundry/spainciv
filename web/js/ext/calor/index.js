@@ -17,10 +17,12 @@
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
-import { esc, fixed, int } from "../../format.js";
+import { esc, fixed, int, isoDate } from "../../format.js";
 import { bindWeekControls, isoDay, parseWeek, syncWeekControls, weekControls, weekPainter } from "../week.js";
 import { player as makePlayer, syncPlayControl } from "../playback.js";
 import * as M from "./model.js";
+import { dropMark } from "../../app/flyToCells.js";
+import { stateCodeAt } from "../../world.js";
 
 const FILE = "calor";
 const MODE = "calor";
@@ -38,11 +40,10 @@ export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const { w } = app;
   const n = w.grid.size;
-  const provinceOf = (i) => (i >= 0 && w.raw.owner[i] >= 0 ? w.raw.states[w.raw.owner[i]].fips : null);
+  const provinceOf = (i) => stateCodeAt(w, i);
   const provinceName = new Map(w.raw.states.map((s) => [s.fips, s.name]));
   const nameOf = (code) => (code === M.SPAIN ? t("calor.spain") : provinceName.get(code) ?? code);
-  const fmt = (iso, opts) => new Intl.DateTimeFormat(country().locale, { ...opts, timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
-  const longDay = (iso, year = true) => fmt(iso, { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) });
+  const longDay = (iso, year = true) => isoDate(iso, { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) });
 
   const anchor = app.lensById.get("avisos") ?? app.lensById.get("embalses") ?? app.lensById.get("wildfires");
   const lens = {
@@ -160,8 +161,7 @@ export function install(app) {
 
   // --- a province for the chart --------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function pick(code) {
     picked = code;
@@ -242,7 +242,7 @@ export function install(app) {
       <text class="wk-axis" x="${CHART.left - 4}" y="${y(p * top) + 3}" text-anchor="end">${esc(fixed(p * top, top < 10 ? 1 : 0))}</text>`).join("");
     const months = [];
     for (let k = 0; k <= b - a; k++) if (doc.dates[a + k].endsWith("-01")) months.push(k);
-    const axis = months.map((k) => `<text class="wk-axis" x="${x(k)}" y="${CHART.axis}" text-anchor="middle">${esc(fmt(doc.dates[a + k], { month: "short" }))}</text>`).join("");
+    const axis = months.map((k) => `<text class="wk-axis" x="${x(k)}" y="${CHART.axis}" text-anchor="middle">${esc(isoDate(doc.dates[a + k], { month: "short" }))}</text>`).join("");
     const states = s.map((_, k) => M.warning(doc, a + k, picked));
     const cap = picked === M.SPAIN ? Math.max(1, ...states.map((st) => st.o ?? 0)) : states[0].of;
     const [s0, s1] = CHART.strip, bw = Math.max(1, width / (len + 1));

@@ -475,14 +475,20 @@ def _optional(name: str):
 
 
 def _spread(weights, cvals: list, digits: int) -> list:
-    """Population-weighted mean of the county values over each hex's parts (None where no part has a value)."""
+    """Population-weighted mean of the county values over each hex's parts with residents (None where no such part
+    has a value), rounded to `digits` (a float even for 0: wholes() makes ints)."""
     out = [None] * len(weights)
     for i, parts in enumerate(weights):
-        vals = [(cvals[k], p) for k, p in parts if cvals[k] is not None]
+        vals = [(cvals[k], p) for k, p in parts if cvals[k] is not None and p > 0]
         wsum = sum(p for _, p in vals)
         if wsum:
             out[i] = round(sum(v * p for v, p in vals) / wsum, digits)
     return out
+
+
+def wholes(values: list) -> list:
+    """_spread(..., 0) as whole numbers: 26889 rather than 26889.0 (None stays None)."""
+    return [None if v is None else int(v) for v in values]
 
 
 def community_lenses(geoids: list[str], county: list, weights, acs: dict) -> list[dict]:

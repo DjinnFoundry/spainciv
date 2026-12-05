@@ -5,8 +5,9 @@
 // are computed there and only shown here, the bars drawn from them (DECISIONS A265).
 import { t } from "../../i18n.js";
 import { approx, deMillions } from "../../approx.js";
+import { isoDate } from "../../format.js";
 
-export { cellIndex } from "../covid/series.js";
+export { stateIndexByCell as cellIndex } from "../../world.js";
 
 // One slate blue (OKLCH hue about 265), no alarm colour and no good-or-bad reading: lightness rises evenly from dark to
 // light, the most weight on the highest rates. No other lens of the map uses this hue. DECISIONS E601.
@@ -57,8 +58,7 @@ export function segments(block, top) {
 export const barTop = (doc) => Math.max(...Object.values(doc.provinces).map((p) => p.rate)) || 1;
 
 /** The edition's month as the locale writes it: «enero de 2026», "January 2026". */
-export const editionMonth = (doc, locale) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" })
-  .format(new Date(`${doc.edition}-01T00:00:00Z`));
+export const editionMonth = (doc, locale) => isoDate(doc.edition, { month: "long", year: "numeric" }, locale);
 
 /** The largest group of Spain's staff. */
 export const largest = (doc) => GROUPS.reduce((a, b) => (doc.spain.groups[b] > doc.spain.groups[a] ? b : a));

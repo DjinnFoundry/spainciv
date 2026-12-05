@@ -11,6 +11,7 @@ import { hasVoice, mountVoice } from "../core/voice.js";
 import { mountDebtYears } from "./deudaAnos.js";
 import { t } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
+import { isoDate } from "../../../format.js";
 
 export const FILE = "hacienda";
 export const PMP_FILE = "pmp";
@@ -46,8 +47,7 @@ export function provinceRows(doc, states, pmp = null) {
 
 const euros = (v) => (fin(v) ? dollars(v) : "–");
 /** "31 de diciembre de 2025" / "31 December 2025" for an ISO date. */
-export const dayText = (iso) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "long", year: "numeric",
-  timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+export const dayText = (iso) => isoDate(iso);
 /** Euros of every 100 by slice of one side (gasto, ingreso) of a doc's budget figures (Spain's or a province's),
  * largest first, named from the doc's own slices; a province's rows carry Spain's figure beside them (`spain`). */
 export function cienRows(budgets, figures, side, spain = null) {

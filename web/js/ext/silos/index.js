@@ -18,7 +18,7 @@ import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
 import { esc, int, longDate } from "../../format.js";
 import { approx } from "../../approx.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { dotsOverlay } from "../timeline/dots.js";
 import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as M from "./model.js";
@@ -36,8 +36,8 @@ const DOTS = { min: 4, per: 1.4, max: 9 };
 const REASONS = ["no_coordinates", "no_year", "other_class", "outside"];
 const day = (iso) => longDate(...iso.split("-").map(Number)); // "2026-12-03" → «3 de diciembre de 2026»
 
-/** The tooltip and list text of unit k of the file: «Silo de Daroca: silo tipo D, 1956, 1.204 m² de planta; del
- *  FEGA, a la venta: 3.700 t». Exported for the tests. */
+/** The tooltip and list text of unit k of the file: «Silo de Daroca: silo tipo D, 1956, 1204 m² de planta, del
+ *  FEGA, a la venta: 3700 t». Exported for the tests. */
 export function unitText(doc, k) {
   const u = doc.units, kind = doc.kinds.find((x) => x.id === u.kind[k])?.name ?? "";
   const bits = [u.type[k] ? t("silos.kindType", { kind: kind.toLowerCase(), type: u.type[k] }) : kind.toLowerCase(), String(u.year[k])];
@@ -211,8 +211,7 @@ export function install(app) {
 
   // --- a unit on the map -------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function show(k) {
     mark = flyToCells(app, [P.cell[k]], FLY_SCALE);

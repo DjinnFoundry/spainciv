@@ -3,7 +3,8 @@
     uv run --locked python tests/par.py              # every module, longest first, on 4 workers (the team limit of heavy jobs)
     uv run --locked python tests/par.py -j 6         # six workers
     uv run --locked python tests/par.py voto game    # only modules whose name contains one of the words
-    uv run --locked python tests/par.py --since main # modules touched by, or naming a file touched by, the diff from main
+    uv run --locked python tests/par.py --since main # modules touched by the diff from main (new files included), importing
+                                                     # a touched Python file, or naming a touched file
 
 Each module runs as `python -m unittest <module>` from the repo root with tests/ on sys.path, so it behaves exactly as
 under `unittest discover -s tests`. The durations of the last run are kept in tests/.times.json (git-ignored) to start the
@@ -12,11 +13,14 @@ slowest modules first. The exit code is 1 if any module fails; its output is pri
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
+import re
 import subprocess
 import sys
 import time
+import warnings
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -30,13 +34,76 @@ def modules() -> list[str]:
 
 
 def changed_since(ref: str) -> list[str]:
-    out = subprocess.run(["git", "diff", "--name-only", f"{ref}...HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    dirty = subprocess.run(["git", "diff", "--name-only", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    return sorted({line for line in (out + dirty).splitlines() if line})
+    """Files changed from REF to HEAD, plus uncommitted changes, plus new files git does not track yet."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    out = git("diff", "--name-only", f"{ref}...HEAD") + git("diff", "--name-only", "HEAD")
+    out += git("ls-files", "--others", "--exclude-standard")
+    return sorted({line for line in out.splitlines() if line})
+
+
+def _module_file(name: str) -> str | None:
+    """Repo-relative path of a dotted module name under pipeline/ or tests/ (bare names), or None."""
+    in_pipeline = name == "pipeline" or name.startswith("pipeline.")
+    base = ROOT / Path(*name.split(".")) if in_pipeline else TESTS / name
+    for p in (base.with_suffix(".py"), base / "__init__.py"):
+        if p.is_file():
+            return p.relative_to(ROOT).as_posix()
+    return None
+
+
+def _imports(path: str) -> set[str]:
+    """Repo files a Python file imports directly: `from pkg import mod` counts as pkg.mod when that is a module."""
+    file = ROOT / path
+    try:
+        with warnings.catch_warnings():  # a test's invalid escape in a string is its own business here
+            warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(file.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, SyntaxError):
+        return set()
+    if path.startswith("pipeline/"):
+        package = list(Path(path).parent.parts)  # the package a relative import starts from
+    else:
+        package = []
+    found = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                if not package:
+                    continue
+                anchor = package[: len(package) - node.level + 1]
+                mod = ".".join(anchor + ([node.module] if node.module else []))
+            else:
+                mod = node.module or ""
+            subs = [f"{mod}.{a.name}" for a in node.names]
+            sub_files = [f for f in map(_module_file, subs) if f]
+            names = [] if len(sub_files) == len(subs) else [mod]
+            found.update(sub_files)
+        else:
+            continue
+        found.update(f for f in map(_module_file, names) if f)
+    found.discard(path)
+    return found
+
+
+def _import_closure(path: str, graph: dict[str, set[str]]) -> set[str]:
+    """Every repo file a file imports, directly or through other repo files."""
+    seen, todo = set(), [path]
+    while todo:
+        f = todo.pop()
+        if f not in graph:
+            graph[f] = _imports(f)
+        for g in graph[f] - seen:
+            seen.add(g)
+            todo.append(g)
+    return seen
 
 
 def affected(mods: list[str], files: list[str]) -> list[str]:
-    """A module is affected if it changed, or its text names a changed file by path or by its stem (min 4 chars)."""
+    """A module is affected if it changed, if it imports a changed Python file (directly or through others), or if
+    its text names a changed file by path or by its stem (min 4 chars; for CSV, JS, JSON and the like)."""
     tests = {f"tests/{m}.py" for m in mods}
     keys = set()
     for f in files:
@@ -44,10 +111,12 @@ def affected(mods: list[str], files: list[str]) -> list[str]:
         keys.add(f)
         if len(p.stem) >= 4 and p.stem not in {"index", "__init__", "README", "CHANGELOG", "DECISIONS"}:
             keys.add(p.stem)
+    changed_py = {f for f in files if f.endswith(".py")}
+    graph: dict[str, set[str]] = {}
     picked = []
     for m in mods:
         path = f"tests/{m}.py"
-        if path in files:
+        if path in files or changed_py & _import_closure(path, graph):
             picked.append(m)
             continue
         text = (TESTS / f"{m}.py").read_text(encoding="utf-8", errors="replace")
@@ -55,6 +124,18 @@ def affected(mods: list[str], files: list[str]) -> list[str]:
             picked.append(m)
     shared = any(f.startswith(("tests/js_app.py", "tests/dom_shim.py", "tests/fixtures/")) for f in files)
     return mods if shared else [m for m in picked if f"tests/{m}.py" in tests]
+
+
+def summary(out: str) -> tuple[str, int, int]:
+    """From unittest's output: the `Ran N tests in T` text after "Ran ", N, and the skips its status line counts."""
+    ran = next((line for line in out.splitlines() if line.startswith("Ran ")), "Ran ?")
+    try:
+        n = int(ran.split()[1])
+    except (IndexError, ValueError):
+        n = 0
+    status = next((line for line in reversed(out.splitlines()) if line.startswith(("OK", "FAILED"))), "")
+    m = re.search(r"skipped=(\d+)", status)
+    return ran[4:], n, int(m.group(1)) if m else 0
 
 
 def run(mod: str) -> tuple[str, int, float, str]:
@@ -83,27 +164,25 @@ def main(argv=None) -> int:
     except (OSError, ValueError):
         times = {}
     mods.sort(key=lambda m: -times.get(m, 60.0))
-    start, failed, tests_line = time.monotonic(), [], 0
+    start, failed, tests_line, skipped = time.monotonic(), [], 0, 0
     with ThreadPoolExecutor(a.j) as pool:
         for fut in as_completed([pool.submit(run, m) for m in mods]):
             mod, code, secs, out = fut.result()
             times[mod] = round(secs, 1)
-            ran = next((line for line in out.splitlines() if line.startswith("Ran ")), "Ran ?")
-            try:
-                tests_line += int(ran.split()[1])
-            except (IndexError, ValueError):
-                pass
+            ran, n, skips = summary(out)
+            tests_line += n
+            skipped += skips
             if code:
                 failed.append(mod)
                 print(f"FAIL {mod} ({secs:.0f} s)\n{out}", flush=True)
             else:
-                print(f"ok   {mod} ({secs:.0f} s, {ran[4:]})", flush=True)
+                print(f"ok   {mod} ({secs:.0f} s, {ran}" + (f", {skips} skipped" if skips else "") + ")", flush=True)
     try:
         TIMES.write_text(json.dumps(times, indent=0, sort_keys=True))
     except OSError:
         pass
     total = time.monotonic() - start
-    print(f"\n{len(mods)} modules, {tests_line} tests, {total:.0f} s on {a.j} workers: "
+    print(f"\n{len(mods)} modules, {tests_line} tests ({skipped} skipped), {total:.0f} s on {a.j} workers: "
           + ("OK" if not failed else f"{len(failed)} FAILED: {' '.join(sorted(failed))}"))
     return 1 if failed else 0
 

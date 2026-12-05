@@ -16,8 +16,8 @@
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { esc, int } from "../../format.js";
-import { creditsBelowTopBar, FEW_SCALE, flyToCells } from "../../app/flyToCells.js";
+import { esc, int, isoDate } from "../../format.js";
+import { creditsBelowTopBar, dropMark, FEW_SCALE, flyToCells } from "../../app/flyToCells.js";
 import * as M from "./model.js";
 
 const FILE = "titulos";
@@ -97,8 +97,7 @@ export function install(app) {
 
   // --- a title on the map --------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   /** Fly to title k's hex and mark its row (`write`: and put it in the URL). */
   function show(k, write = true) {
@@ -150,9 +149,8 @@ export function install(app) {
     const T = doc.totals, iv = doc.interval, years = M.bars(doc.per_year);
     const top = Math.max(1, ...years.map(([, c]) => c)), peak = years.find(([, c]) => c === top);
     const from = years[0][0], to = years[years.length - 1][0];
-    const dateText = (iso, opts) => new Intl.DateTimeFormat(country().locale, { ...opts, timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
-    const day = (iso) => dateText(iso, { day: "numeric", month: "long", year: "numeric" });
-    const dayMonth = (iso) => dateText(iso, { day: "numeric", month: "long" });
+    const day = (iso) => isoDate(iso);
+    const dayMonth = (iso) => isoDate(iso, { day: "numeric", month: "long" });
     // The first and last years are partial (the window opens on 1 September 1960 and ends on the last summary read).
     const rects = years.map(([y, c], i) => (c ? `<rect x="${i}" y="${40 - (c / top) * 40}" width="0.9" height="${(c / top) * 40}"${
       i === 0 || i === years.length - 1 ? ' class="tt-part"' : ""}><title>${esc(t("titulos.bar", { year: y, n: c, count: int(c) }))}</title></rect>` : "")).join("");

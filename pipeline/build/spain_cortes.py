@@ -79,7 +79,7 @@ DESCRIPTION = tr(
     "instalada afectada por las horas que duró, dividida entre toda la potencia instalada en media tensión: no es lo "
     "que estuvo sin luz cada casa. Suma los cortes programados y los imprevistos, y junta a todas las distribuidoras "
     "de la provincia. Las zonas son las del Real Decreto 1955/2000, art. 99.4, por los suministros de cada municipio: "
-    "urbana (más de 20.000, y las capitales), semiurbana (de 2.000 a 20.000), rural concentrada (de 200 a 2.000) y "
+    "urbana (más de 20.000, y las capitales), semiurbana (de 2000 a 20.000), rural concentrada (de 200 a 2000) y "
     "rural dispersa (menos de 200). Por defecto el mapa da la media de los cinco últimos años de la serie, una "
     "convención de este mapa para que un año de temporal o de volcán no pinte el mapa solo. Los datos públicos van de "
     "{first} a {last}. Fuente: MITECO, Subdirección General de Energía Eléctrica, GECOS. El MITECO no avala este mapa.",

@@ -302,12 +302,12 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
     return [
         {"id": "tourist_homes", "group": "life", "name": tr("Viviendas turísticas", "Tourist dwellings"),
          "icon": "l-tourist-homes", "emoji": "🧳",
-         "unit": tr("viviendas turísticas por 1.000 habitantes", "tourist dwellings per 1,000 inhabitants"),
+         "unit": tr("viviendas turísticas por 1000 habitantes", "tourist dwellings per 1,000 inhabitants"),
          "format": "float", "scale": "log", "higher_is": "neutral",
          "ramp": ["#10223a", "#1d4a6b", "#2f7a8f", "#5fae9a", "#b5d98a", "#fff6b0"],
          "source": "ine_viviendas_turisticas",
          "description": tr(
-             "Viviendas que se alquilan a turistas por cada 1.000 habitantes: las {n} que el INE encuentra anunciadas "
+             "Viviendas que se alquilan a turistas por cada 1000 habitantes: las {n} que el INE encuentra anunciadas "
              "en las grandes plataformas y casa con el Catastro (estadística experimental, {period}), entre los "
              "residentes del Padrón ({year}). En un hexágono, la media de sus municipios ponderada por población.",
              "Dwellings let to tourists per 1,000 inhabitants: the {n} that INE finds advertised on the large "
@@ -318,12 +318,12 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
          "units": unit_figures("municipality", rates({g: m.get("dwellings") for g, m in homes["municipalities"].items()}), 1)},
         fiestas_lens(fiestas, cells, owner),
         {"id": "bars", "group": "food", "name": tr("Bares", "Bars"), "icon": "l-bars", "emoji": "🍺",
-         "unit": tr("bares y pubs por 1.000 habitantes", "bars and pubs per 1,000 inhabitants"), "format": "float",
+         "unit": tr("bares y pubs por 1000 habitantes", "bars and pubs per 1,000 inhabitants"), "format": "float",
          "scale": "linear", "higher_is": "neutral",
          "ramp": ["#1f1406", "#4a2d0b", "#7c4a10", "#b37318", "#e0a83a", "#fff0b8"], "source": "osm_bares",
          "description": tr(
              "Bares y pubs de OpenStreetMap (amenity=bar y amenity=pub, {n} en España; sin cafeterías ni restaurantes) "
-             "por cada 1.000 habitantes del Padrón, contados en su municipio. En un hexágono, la media de sus municipios "
+             "por cada 1000 habitantes del Padrón, contados en su municipio. En un hexágono, la media de sus municipios "
              "ponderada por población. Lo mapean voluntarios y la cobertura es muy desigual: ciudades y costas "
              "turísticas están mucho mejor mapeadas que los pueblos, donde un cero puede ser un bar sin mapear.",
              "Bars and pubs in OpenStreetMap (amenity=bar and amenity=pub, {n} in Spain; no cafés or restaurants) per "

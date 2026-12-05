@@ -28,9 +28,9 @@ KEYS = ("economy", "energy", "hacienda", "knowledge", "land", "military", "cultu
 OLD = {
     "card": ("Renta por persona: el municipio con el valor más alto de España es Pozuelo de Alarcón (Madrid): 32.612 € "
              "(renta neta por persona).",
-             "Bares: el municipio con el valor más alto de España es Galende (Zamora): 13,7 bares y pubs por 1.000 "
+             "Bares: el municipio con el valor más alto de España es Galende (Zamora): 13,7 bares y pubs por 1000 "
              "habitantes.",
-             "España: 0,86 bares y pubs por 1.000 habitantes",
+             "España: 0,86 bares y pubs por 1000 habitantes",
              "Patrimonio Mundial: Ciudad Histórica de Toledo, sitio n.º 379 de la lista de la UNESCO, inscrito por los "
              "criterios (i), (ii), (iii) y (iv), culturales.",
              "Parque Nacional: Parque Nacional del Teide. 5.113.021 visitantes en 2025, de 15.810.283 en toda la Red."),

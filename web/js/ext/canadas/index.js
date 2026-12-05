@@ -15,6 +15,7 @@
 // canadas.json loads the first time the lens or the switch opens; the lens repaints once with refreshLens() and the
 // layer draws into the cached static map with buildPieces, so A18 / A26 stay intact. model.js holds the rules.
 import { country } from "../../app/country.js";
+import { retryable } from "../../app/data.js";
 import { t } from "../../i18n.js";
 import { buildPieces, visibleTiles, strokeAll, ROAD_MIN_RPX } from "../../render/art/improvements.js";
 import { tapShows } from "../../ui/tooltip.js";
@@ -63,14 +64,14 @@ export function install(app) {
   const lens = M.lensBase(app.w.grid.size, after?.group);
   app.addLens(lens, { after: after?.id });
 
-  let on = false, byLens = false, doc = null, net = null, version = 0, loading = null;
+  let on = false, byLens = false, doc = null, net = null, version = 0;
   const lensOn = () => app.state.lens === lens;
-  const load = () => (loading ??= app.loadData(FILE).catch(() => null).then((d) => {
+  // A failed load is forgotten (retryable): the next opening tries again.
+  const load = retryable(() => app.loadData(FILE).catch(() => null).then((d) => {
     if (!d?.lens?.values) {
       console.warn(`drove roads: ${FILE}.json failed to load`);
       Object.assign(lens, { description: t("canadas.loadError"), null_label: t("canadas.loadError") });
-      loading = null; // the next opening tries again
-      return;
+      return false;
     }
     doc = d;
     net = { tiles: buildPieces(app.w, M.pieces(d), [M.GREAT, M.GROUP]), index: M.byCell(d), its: M.itineraries(d) };
@@ -79,6 +80,7 @@ export function install(app) {
     if (app.state.lens === lens) app.refreshLens();
     else app.requestDraw();
     app.ui.refreshMapToggles?.();
+    return true;
   }));
 
   app.ui.addMapToggle({

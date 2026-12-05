@@ -126,7 +126,7 @@ def unit_name(units: dict, key: str, names: dict[str, str]) -> Text | str:
         if not children:
             return name
         return tr("{n} (con {c}, como en 2021)", "{n} (with {c}, as in 2021)").format(n=name, c=", ".join(children))
-    return tr("Municipios de menos de 1.000 hab. de la provincia de {p}, juntos (el INE no los da por separado)",
+    return tr("Municipios de menos de 1000 hab. de la provincia de {p}, juntos (el INE no los da por separado)",
               "Municipalities under 1,000 inhabitants in the province of {p}, together (INE does not give them one by "
               "one)").format(p=display_name(PROVINCES[key][1]))
 
@@ -192,7 +192,7 @@ def description(lens_id: str, data: dict, units: dict, names: dict[str, str]) ->
             s=share_text(semanas(spain), 1), n=Num(sem, 0), t=Num(spain["total"], 0))
         caveat = None
     pooled = tr(
-        "El INE publica por separado los {n} municipios de más de 1.000 habitantes y agrupa por provincia los menores: "
+        "El INE publica por separado los {n} municipios de más de 1000 habitantes y agrupa por provincia los menores: "
         "sus hexágonos llevan la cifra conjunta de su provincia. {splits} {spread} La ficha da, por municipio o grupo, "
         "las dos proporciones. Datos de la tabla actualizados por el INE el {u}.",
         "INE publishes the {n} municipalities of more than 1,000 inhabitants one by one and pools the smaller ones by "

@@ -9,7 +9,7 @@ import { approx } from "../../approx.js";
 import { fixed, int } from "../../format.js";
 
 export { parseYear } from "../avisos/model.js";
-export { cellIndex } from "../covid/series.js";
+export { stateIndexByCell as cellIndex } from "../../world.js";
 
 // One ochre hue, from dark brown to light gold, lighter with the rate, so the most weight goes to the highest figures;
 // no other year-by-year lens uses it (strikes are petrol blue, COVID-19 purple, the warnings orange). The lens and the

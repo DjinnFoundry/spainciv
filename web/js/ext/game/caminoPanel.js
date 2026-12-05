@@ -7,7 +7,7 @@
 // The model is camino.js; ext/game/index.js imports this module the first time the tab opens. On a site with
 // peregrino.json the tab ends with «Andar en agosto» (agostoPanel.js, imported the first time it renders; A224).
 import { country } from "../../app/country.js";
-import { FLY_SCALE, flyToCells, phoneCover } from "../../app/flyToCells.js";
+import { dropMark, FLY_SCALE, flyToCells, phoneCover } from "../../app/flyToCells.js";
 import { SANS, SERIF, copyText, fit, siteLabel } from "../../app/share.js";
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
@@ -206,8 +206,7 @@ export function caminoTab(app, doc, ctx) {
       el = null;
       offOverlay?.();
       offOverlay = null;
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
     },
   };
 }

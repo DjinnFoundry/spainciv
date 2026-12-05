@@ -20,7 +20,7 @@
 // play adds no history.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { creditsBelowTopBar, flyToCells } from "../../app/flyToCells.js";
+import { creditsBelowTopBar, dropMark, flyToCells } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
 import { buildPieces, visibleTiles, strokeAll } from "../../render/art/improvements.js";
@@ -186,8 +186,7 @@ export function install(app) {
       token++;
       stop();
       painter.cancel();
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
       el = {};
       committed = null; // opened again from the picker, the panel starts at the last year
       if (P && year !== P.to) {
@@ -226,8 +225,7 @@ export function install(app) {
     }
     if (!P || y === year) return P && schedulePaint(final);
     year = y;
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
     schedulePaint(final);
     render();
   }

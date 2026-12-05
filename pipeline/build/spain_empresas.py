@@ -26,6 +26,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from ..core.disjoint import DisjointSet
 from ..core.lang import Text, and_list, join_texts, tr
 from ..core.store import interim_dir, load_interim, read_web, web_dir as store_web_dir
 from ..countries import active
@@ -33,7 +34,7 @@ from ..sources.es.ine_dirce import PARTS, SECRET, SERVICE_GROUPS
 from ..sources.es.provinces import PROVINCES, display_name
 from . import lens_files
 from .game_copy import headline_problems, rounded, web_problems
-from .lenses import places_file
+from .lenses import _spread, places_file
 from .spain_lens_units import units as unit_figures
 from .spain_national import national
 from .spain_novedades import pct_of, signed, signed_pct
@@ -116,24 +117,17 @@ def joined_codes(munis: dict[str, dict], map_codes: set[str], first: int) -> lis
     known = map_codes | {c.codigo for c in changes}
     if unknown := sorted(has - known):
         raise ValueError(f"empresas: codes with figures neither on the map nor in municipios_cambios.csv: {unknown[:10]}")
-    parent = {c: c for c in has}
-
-    def find(x: str) -> str:
-        parent.setdefault(x, x)
-        while parent[x] != x:
-            x = parent[x]
-        return x
-
+    ds = DisjointSet(has)
     for ch in changes:
         if ch.tipo == "sin_destino" or ch.codigo not in has:
             continue
         for d in ch.destino:
             if ch.tipo == "segregacion" and not _joins(ch, d, munis, first):
                 continue
-            parent[find(d)] = find(ch.codigo)
+            ds.union(d, ch.codigo)
     groups: dict[str, list[str]] = defaultdict(list)
-    for c in sorted(parent):
-        groups[find(c)].append(c)
+    for c in sorted(ds):
+        groups[ds.find(c)].append(c)
     return list(groups.values())
 
 
@@ -192,16 +186,7 @@ def rate(unit: dict) -> float:
 def hex_values(units: list[dict], geoids: list[str], weights: list) -> list:
     """Per hex, the mean of its municipalities' rates weighted by their residents on it; None without residents."""
     of = {c: rate(u) for u in units for c in u["members"]}
-    out = []
-    for parts in weights:
-        num = den = 0.0
-        for k, p in parts:
-            r = of.get(geoids[k])
-            if r is not None and p > 0:
-                num += p * r
-                den += p
-        out.append(round(num / den, DIGITS) if den else None)
-    return out
+    return _spread(weights, [of.get(g) for g in geoids], DIGITS)
 
 
 # ------------------------------------------------------------------ texts
@@ -228,7 +213,7 @@ NO_GROUPS = {  # no group with a change, in one sentence: (own unit, the rest of
     SECRET: (tr("Sectores en secreto estadístico.", "Sectors under statistical secrecy."),
              tr("Sin cifra por sectores, por el secreto estadístico.", "No figure by sector, because of statistical "
                 "secrecy.")),
-    None: (tr("El INE no da sectores por debajo de 1.000 habitantes.", "INE gives no sectors below 1,000 inhabitants."),
+    None: (tr("El INE no da sectores por debajo de 1000 habitantes.", "INE gives no sectors below 1,000 inhabitants."),
            tr("Sin cifra por sectores, porque un municipio con cifra propia no los tiene.",
               "No figure by sector, because a municipality with its own figure has none.")),
     "both": (tr("Sectores en secreto estadístico o sin dato.", "Sectors under statistical secrecy or without a figure."),

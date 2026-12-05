@@ -410,6 +410,16 @@ function prepareResources(res) {
 
 // --- state outlines (selection highlight) ----------------------------------------------------------------------
 
+/** The code (`fips`) of the state or province hex i lies in; null for the sea, abroad, or no hex (i < 0). */
+export const stateCodeAt = (w, i) => (i >= 0 && w.raw.owner[i] >= 0 ? w.raw.states[w.raw.owner[i]].fips : null);
+
+/** For each of n hexes, the index of its state's code in `codes` (-1 for none); `codeOf(i)` gives a hex's code or
+ *  null (stateCodeAt). */
+export function stateIndexByCell(n, codeOf, codes) {
+  const at = new Map(codes.map((c, j) => [c, j]));
+  return Int16Array.from({ length: n }, (_, i) => at.get(codeOf(i)) ?? -1);
+}
+
 /** Resolve a state reference (index, abbr, fips, or {abbr|fips|index}) to its index in world.states, or -1. */
 export function stateIndex(w, ref) {
   if (ref == null) return -1;

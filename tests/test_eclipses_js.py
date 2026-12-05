@@ -307,9 +307,9 @@ class ExtensionTest(unittest.TestCase):
             const { makeGrid } = await import('./web/js/hex.js');
             app.w.grid = makeGrid(world.grid);
             document.body = node();
-            app.loadData = async () => null;
-            let fetched = 0;
-            globalThis.fetch = async (path) => (fetched++, { ok: true, json: async () => read(path.slice(5, -5)) });
+            // app.loadData forgets a failed file (app/data.js loadOnce): the first ask fails, the retry gets it.
+            let asked = 0;
+            app.loadData = async (n) => (asked++ ? read(n) : null);
             await go('#lens=eclipses');
             for (let i = 0; i < 12; i++) await tick();
             await settle();
@@ -318,12 +318,12 @@ class ExtensionTest(unittest.TestCase):
             dock.querySelector('.ecl-retry').onclick();
             for (let i = 0; i < 12; i++) await tick();
             await settle();
-            out({ error, fetched, picks: dock.querySelector('.ecl-picks').innerHTML.length, description: lens.description });
+            out({ error, asked, picks: dock.querySelector('.ecl-picks').innerHTML.length, description: lens.description });
         """
         got = js_app.run(script)
         self.assertIn("No se han podido cargar los eclipses.", got["error"])
         self.assertIn("Reintentar", got["error"])
-        self.assertEqual(got["fetched"], 1)
+        self.assertEqual(got["asked"], 2)  # through app.loadData both times, so app.data and its readers share the file
         self.assertGreater(got["picks"], 0)
         self.assertNotEqual(got["description"], "No se han podido cargar los eclipses.")
 

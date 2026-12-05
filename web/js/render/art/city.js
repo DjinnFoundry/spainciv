@@ -1507,15 +1507,6 @@ const newCanvas = (wd, ht) => {
   return new OffscreenCanvas(wd, ht);
 };
 
-/** Drop every cached city sprite (e.g. after changing the art at runtime). */
-export function clearCitySprites() {
-  for (const c of [spriteCache, bigSpriteCache]) {
-    c.map.clear();
-    c.px = 0;
-  }
-  suburbPlans.clear();
-}
-
 const spriteSize = (k, R) => [Math.ceil(2 * SX * R * k), Math.ceil((SY0 + SY1) * R * k)];
 
 /** The cached sprite for key, or a newly painted one; null when the cache is too full of fresh sprites (only for a

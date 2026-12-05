@@ -14,13 +14,14 @@
 // bodas.json loads the first time the panel opens. A new month or form replaces the lens's `values` and repaints with
 // refreshLens() only, so A18 and A26 stay intact. The rules live in model.js.
 import { country } from "../../app/country.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
 import { esc, fixed, int, pct } from "../../format.js";
 import { formatLensValue } from "../../ui/lenses.js";
 import { monthLinks, monthName as nameOf, monthState, monthStrip } from "../month.js";
 import * as M from "./model.js";
+import { stateCodeAt } from "../../world.js";
 
 const FILE = "bodas";
 const MODE = "bodas";
@@ -40,7 +41,7 @@ export function install(app) {
   const n = w.grid.size;
   const locale = () => country().locale;
   const monthName = (m) => nameOf(m, locale());
-  const codes = Array.from({ length: n }, (_, i) => (w.raw.owner[i] >= 0 ? w.raw.states[w.raw.owner[i]].fips : null));
+  const codes = Array.from({ length: n }, (_, i) => stateCodeAt(w, i));
   const names = new Map(w.raw.states.map((s) => [s.fips, s.name]));
   const lens = {
     id: LENS_ID, group: religious.group, name: t("bodas.lens"), icon: "l-faith", emoji: "💍", format: "float", decimals: 1,
@@ -143,8 +144,7 @@ export function install(app) {
 
   // --- a province ----------------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function fly(code) {
     const cells = [];

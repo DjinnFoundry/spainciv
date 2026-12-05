@@ -17,12 +17,12 @@
 // map gives no clue and its key does not speak of another view. The period texts and the decade headings come from
 // nombres_decadas.json, written by the same code as the lens. The rules live in model.js and quiz.js.
 import { country } from "../../app/country.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { copyText } from "../../app/share.js";
 import { dayNumber } from "../../day.js";
 import { approx } from "../../approx.js";
-import { esc, fixed, int, pct } from "../../format.js";
+import { esc, fixed, int, isoDate, pct } from "../../format.js";
 import { loadSaved, save } from "../../gameStore.js";
 import { lang, t } from "../../i18n.js";
 import { playOrder } from "../avisos/model.js";
@@ -242,8 +242,7 @@ export function install(app) {
 
   // --- a province or community on the map -------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   // a community code (two digits, the babies) lights all its provinces; a province code its own
   const cellsFor = (code, isComm) => (isComm ? babies.community_provinces[code] ?? [] : [code])
@@ -377,8 +376,7 @@ export function install(app) {
     if (app.state.lens === l) panel.updateKey(l, l.heading || l.name);
   }
 
-  const longDay = (iso) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-    .format(new Date(iso + "T00:00:00Z"));
+  const longDay = (iso) => isoDate(iso);
   const listItems = (top, permille) => `<ol class="nb-names">${top.map(([n, c, p]) =>
     `<li><b>${esc(n)}</b> <span class="muted">${esc(permille ? `${fixed(p, 1)}\u00a0‰` : c == null ? t("nombres.noCount") : int(c))}</span></li>`).join("")}</ol>`;
 

@@ -21,12 +21,3 @@ export function lodFor(Rpx) {
 /** True when tier `lod` is at least `min` (e.g. atLeast(lod, "near")). */
 export const atLeast = (lod, min) => LOD_ORDER.indexOf(lod) >= LOD_ORDER.indexOf(min);
 
-/** Pointy-top hex path centred at (x, y) with radius R·f (same corners as hex.js makeGrid). Adds to the current path. */
-export function hexAt(ctx, x, y, R, f = 1) {
-  for (let k = 0; k < 6; k++) {
-    const a = ((60 * k - 30) * Math.PI) / 180;
-    const px = x + R * f * Math.cos(a), py = y + R * f * Math.sin(a);
-    k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-  }
-  ctx.closePath();
-}

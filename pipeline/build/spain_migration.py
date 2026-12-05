@@ -26,6 +26,7 @@ from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
 from ..sources.es.provinces import PROVINCES
 from .lenses import _spread, nice
+from .spain_longevity import held_units
 from .spain import population_weights
 from .texts_es import vintage
 
@@ -98,15 +99,7 @@ def rate(unit: dict, kind: str) -> float:
 
 def cell_units(weights: list, geoids: list[str], index: dict[str, int]) -> list:
     """Per hex, the indices of the units its municipalities are in (up to CELL_UNITS, the most residents first)."""
-    out = []
-    for parts in weights:
-        held: dict[int, float] = {}
-        for k, w in parts:
-            u = index.get(geoids[k])
-            if u is not None and w > 0:
-                held[u] = held.get(u, 0) + w
-        out.append(sorted(held, key=lambda u: (-held[u], u))[:CELL_UNITS] or None)
-    return out
+    return [held[:CELL_UNITS] if held else None for held in held_units(geoids, weights, index)]
 
 
 def shared_domain(values: list[list], owner: list[int]) -> list[float]:
@@ -120,10 +113,10 @@ def texts(year: int, n_own: int, share: float, m: float, spain: dict) -> dict:
     """The lenses' unit, descriptions and notes (Text)."""
     how = tr(
         "Datos del INE (Estadística de Migraciones y Cambios de Residencia, {year}): llegadas menos salidas por cada "
-        "1.000 habitantes, con la media del Padrón a 1 de enero de {year} y de {next}. Los {n} municipios de {min} "
+        "1000 habitantes, con la media del Padrón a 1 de enero de {year} y de {next}. Los {n} municipios de {min} "
         "habitantes o más tienen su propio saldo ({share} de los residentes); los demás de cada provincia se suman en "
         "el resto de la provincia, que da su tasa a todos ellos. Un hexágono muestra la media de sus municipios "
-        "ponderada por población. Las dos lentes de tasas usan la misma escala, de {lo} a +{m} por 1.000: los valores "
+        "ponderada por población. Las dos lentes de tasas usan la misma escala, de {lo} a +{m} por 1000: los valores "
         "de fuera se pintan con los colores de los extremos.",
         "INE data (Estadística de Migraciones y Cambios de Residencia, {year}): arrivals minus departures per 1,000 "
         "inhabitants, over the mean of the Padrón of 1 January {year} and {next}. The {n} municipalities of {min} "
@@ -137,7 +130,7 @@ def texts(year: int, n_own: int, share: float, m: float, spain: dict) -> dict:
                "One year of a small municipality swings a lot: that is why those under {min} inhabitants are pooled.",
                ).format(min=MIN_RESIDENTS)
     return {
-        "unit": tr("personas por 1.000 habitantes", "people per 1,000 inhabitants"),
+        "unit": tr("personas por 1000 habitantes", "people per 1,000 inhabitants"),
         "internal": {
             "description": tr(
                 "Saldo de los cambios de residencia con otros municipios de España: los que llegaron de otro municipio "
@@ -153,7 +146,7 @@ def texts(year: int, n_own: int, share: float, m: float, spain: dict) -> dict:
         "abroad": {
             "description": tr(
                 "Saldo de los cambios de residencia con el extranjero: los que llegaron de otro país menos los que se "
-                "fueron a otro. En España, {net} personas en {year} ({rate} por 1.000). ",
+                "fueron a otro. En España, {net} personas en {year} ({rate} por 1000). ",
                 "Balance of changes of residence with other countries: people who came from abroad minus those who "
                 "left for abroad. Spain: {net} people in {year} ({rate} per 1,000). ").format(
                 net=signed(spain["abroad"]), year=str(year), rate=signed(spain["abroad"] * PER / spain["residents"], 1))
@@ -183,7 +176,7 @@ def texts(year: int, n_own: int, share: float, m: float, spain: dict) -> dict:
 
 
 def signed(x: float, decimals: int | None = None):
-    """'+1.394' / '−12.993' in each language (num, with a sign; 0 without one)."""
+    """'+1394' / '−12.993' in each language (num, with a sign; 0 without one)."""
     t = tr("{v}", "{v}").format(v=Num(abs(x), decimals))
     return t.map(lambda s, _l: ("+" if x > 0 else "−" if x < 0 else "") + s)
 

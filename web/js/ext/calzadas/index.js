@@ -12,6 +12,7 @@
 // so); the layer draws
 // into the cached static map with buildPieces, so A18 / A26 stay intact. model.js holds the rules.
 import { country } from "../../app/country.js";
+import { retryable } from "../../app/data.js";
 import { t } from "../../i18n.js";
 import { esc } from "../../format.js";
 import { buildPieces, visibleTiles, strokeAll, ROAD_MIN_RPX } from "../../render/art/improvements.js";
@@ -56,15 +57,15 @@ function drawBands(ctx, tiles, vp, o) {
 
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
-  let on = false, doc = null, net = null, version = 0, loading = null, failed = false;
+  let on = false, doc = null, net = null, version = 0, failed = false;
 
-  const load = () => (loading ??= app.loadData(FILE).catch(() => null).then((d) => {
+  // A failed load is forgotten (retryable): the next switch-on tries again.
+  const load = retryable(() => app.loadData(FILE).catch(() => null).then((d) => {
     if (!d?.links) {
       console.warn(`roman roads: ${FILE}.json failed to load`);
-      loading = null; // the next switch-on tries again
       failed = true;
       app.ui.refreshMapToggles?.(); // the note says so
-      return;
+      return false;
     }
     doc = d;
     failed = false;
@@ -72,6 +73,7 @@ export function install(app) {
     version++;
     app.requestDraw();
     app.ui.refreshMapToggles?.(); // the note and its method section
+    return true;
   }));
 
   app.ui.addMapToggle({

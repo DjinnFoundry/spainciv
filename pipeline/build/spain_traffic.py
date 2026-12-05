@@ -203,8 +203,8 @@ def texts(unplaced: Text | None) -> dict:
         "completed from a similar permanent one; coverage stations count 2 days and their heavy share is borrowed "
         "from a similar fixed station (Criterios técnicos del Mapa de Tráfico, §4 and §5.2).")
     note = tr(
-        "Cada hexágono toma su tramo más cargado, no la media. Las líneas van en cuatro grosores, con cortes en 5.000, "
-        "20.000 y 50.000 vehículos al día (1.000, 3.000 y 8.000 pesados); a trazos grises, los tramos sin aforo. La "
+        "Cada hexágono toma su tramo más cargado, no la media. Las líneas van en cuatro grosores, con cortes en 5000, "
+        "20.000 y 50.000 vehículos al día (1000, 3000 y 8000 pesados); a trazos grises, los tramos sin aforo. La "
         "red del Estado ({km} de los {all} km de carreteras) lleva el {share} % del tráfico y el {heavy} % del pesado "
         f"(Ministerio, {YEAR}): un hexágono sin color puede tener carreteras autonómicas o locales. En Navarra, su red "
         "foral principal. Fuera: País Vasco, Baleares y Canarias, sin carreteras del Estado ni aforos abiertos por "

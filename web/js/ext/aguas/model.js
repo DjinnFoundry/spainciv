@@ -138,7 +138,7 @@ export function seasonCounts(doc, year, filter) {
   return CLASSES.map((c) => scopes.reduce((s, k) => s + tot[k][c], 0));
 }
 
-/** One sentence per class, one rounded figure each (DECISIONS A128, A129): «Casi 2.000 puntos con agua excelente,
+/** One sentence per class, one rounded figure each (DECISIONS A128, A129): «Casi dos mil puntos con agua excelente,
  *  menos que en 2024.» */
 export function countSentences(doc, filter) {
   const now = seasonCounts(doc, doc.season, filter), before = seasonCounts(doc, doc.season - 1, filter);

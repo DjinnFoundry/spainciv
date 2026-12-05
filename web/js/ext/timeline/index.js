@@ -22,7 +22,7 @@ import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
 import { namesFrom } from "../../ui/lenses.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as L from "./lifespan.js";
 import { dotsOverlay } from "./dots.js";
@@ -109,8 +109,7 @@ export function install(app) {
       stop();
       offDots?.();
       offDots = null;
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
       el = {};
       committed = null; // opened again from the picker, the timeline starts at the download year
       if (doc && year !== span.max) {
@@ -153,8 +152,7 @@ export function install(app) {
     }
     if (y === year || !doc) return;
     year = y;
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
     paint();
     render();
   }

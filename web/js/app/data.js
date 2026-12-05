@@ -37,6 +37,18 @@ export function loadOnce(load) {
   };
 }
 
+/** An extension's own load, run once while it works: `retryable(run)` → `load()`, which shares `run()`'s promise among
+ *  callers. When that promise resolves to a falsy value (the file was missing or unusable) or rejects, it is
+ *  forgotten, so the next `load()` asks again, as loadOnce does for the files themselves. `run` returns something
+ *  truthy on success. */
+export function retryable(run) {
+  let pending = null;
+  return () => (pending ??= run().then(
+    (ok) => { if (!ok) pending = null; return ok; },
+    (err) => { pending = null; throw err; },
+  ));
+}
+
 /** data/<path>.json as it is, with no language overlay: the numbers of a lens file (data/lenses/<id>.json). */
 export const loadNumbers = (path) => fetchJSON(`data/${path}.json`);
 

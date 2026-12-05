@@ -13,11 +13,12 @@
 // week leaves the latest one or a reservoir is clicked. The series rules live in series.js.
 import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
-import { esc, int, pct } from "../../format.js";
+import { esc, int, isoDate, pct } from "../../format.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import * as S from "./series.js";
 import { bindWeekControls, syncWeekControls, weekControls, weekHash, weekPainter } from "../week.js";
 import { player as makePlayer, syncPlayControl } from "../playback.js";
+import { dropMark } from "../../app/flyToCells.js";
 
 const LENS = "embalses";
 const MODE = "embalses";
@@ -34,9 +35,7 @@ export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const fires = app.lensById.get("wildfires");
   const n = app.w.grid.size;
-  const fmtDate = (iso, opts = { day: "numeric", month: "long", year: "numeric" }) =>
-    new Intl.DateTimeFormat(country().locale, { ...opts, timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
-  const weekText = (i) => t("embalses.week", { date: fmtDate(doc.dates[i]) });
+  const weekText = (i) => t("embalses.week", { date: isoDate(doc.dates[i]) });
   const hm3 = (v) => (v == null ? "–" : int(v));
 
   const lens = {
@@ -165,8 +164,7 @@ export function install(app) {
       token++;
       stop();
       painter.cancel();
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
       picked = wanted = wantedPick = null;
       dock = null;
     },
@@ -311,7 +309,7 @@ export function install(app) {
     const labels = { slider: t("embalses.slider"), prev: t("embalses.prev"), next: t("embalses.next"), year: t("embalses.year"),
       playTitle: t("embalses.playTitle", { first, last }) };
     dock.innerHTML = `
-      <div class="wk-top">${panelHead(t("embalses.title", { date: fmtDate(doc.dates[week]) }), t("embalses.close"))}
+      <div class="wk-top">${panelHead(t("embalses.title", { date: isoDate(doc.dates[week]) }), t("embalses.close"))}
       <p class="wk-sub muted">${esc(t("embalses.provisional"))}</p>
       <div class="em-time">
         ${weekControls(labels, doc.dates)}
@@ -379,7 +377,7 @@ export function install(app) {
   function update() {
     if (!dock || !doc || !dock.querySelector("[data-basins]")) return;
     const q = (sel) => dock.querySelector(sel);
-    const date = fmtDate(doc.dates[week]);
+    const date = isoDate(doc.dates[week]);
     q(".lens-panel-head h2").textContent = t("embalses.title", { date });
     syncWeekControls(dock, week, doc.dates, weekText(week));
     const nat = S.national(doc.basins, week);
@@ -431,7 +429,7 @@ export function install(app) {
     }
     const r = doc.reservoirs[picked];
     el.hidden = false;
-    const since = r.first == null ? "" : t("embalses.res.span", { first: fmtDate(doc.dates[r.first]), last: fmtDate(doc.dates[r.last]) });
+    const since = r.first == null ? "" : t("embalses.res.span", { first: isoDate(doc.dates[r.first]), last: isoDate(doc.dates[r.last]) });
     let now = "";
     if (weeks) {
       const a = weeks.actual[week][picked], c = S.capacityAt(weeks.capacity[picked], week);

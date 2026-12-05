@@ -57,7 +57,7 @@ export default {
   "nombres.errata.list": "{place}: la lista del fichero es la de otro sexo o de otro año (empieza por {published}); no se usa.",
   "nombres.errata.counts": "{place}: el fichero deja en blanco {published} de las cifras; se conservan el orden y los nombres.",
   "nombres.note.baby": "Por comunidad: el INE no publica los nombres de los nacidos por provincia. El INE escribe los nombres en mayúsculas y sin tildes, y aquí se dejan así.",
-  "nombres.note.decade": "Quienes viven hoy en España y nacieron en esa provincia en ese periodo: los que siguen vivos y empadronados, no los nacidos de entonces. El INE publica veinte nombres por provincia; el panel guarda diez. El INE no da cuántas personas hay en cada periodo: se calcula como frecuencia × 1.000 ÷ ‰ del primer nombre, y como el ‰ viene con un decimal la cifra es aproximada. La parte de los nacidos en el extranjero sale de esas cifras.",
+  "nombres.note.decade": "Quienes viven hoy en España y nacieron en esa provincia en ese periodo: los que siguen vivos y empadronados, no los nacidos de entonces. El INE publica veinte nombres por provincia; el panel guarda diez. El INE no da cuántas personas hay en cada periodo: se calcula como frecuencia × 1000 ÷ ‰ del primer nombre, y como el ‰ viene con un decimal la cifra es aproximada. La parte de los nacidos en el extranjero sale de esas cifras.",
   "nombres.source.baby": "Fuente: elaboración propia con datos extraídos del sitio web del INE (www.ine.es), Estadística de nacimientos {first}-{last}.",
   "nombres.source.decade": "Fuente: elaboración propia con datos extraídos del sitio web del INE (www.ine.es), Censo anual de población a {date}.",
   "nombres.follow": "Sigue un nombre",

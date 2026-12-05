@@ -16,9 +16,10 @@
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { esc, int } from "../../format.js";
+import { esc, int, isoDate } from "../../format.js";
 import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as M from "./model.js";
+import { dropMark } from "../../app/flyToCells.js";
 
 const FILE = "avisos";
 const MODE = "avisos";
@@ -49,8 +50,7 @@ export function install(app) {
   let wanted = {}; // what a link named before the data arrived
   let token = 0, el = {}, mark = null;
 
-  const fmt = (iso, opts) => new Intl.DateTimeFormat(country().locale, { ...opts, timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
-  const day = (iso) => fmt(iso, { day: "numeric", month: "long", year: "numeric" });
+  const day = (iso) => isoDate(iso);
   const groupName = (g) => (g === M.ALL ? t("avisos.all") : doc.phenomena.find((p) => p.id === g).name);
   const yearLabel = (y) => {
     const p = doc.partial[y];
@@ -180,8 +180,7 @@ export function install(app) {
 
   // --- flying to zones -------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function fly(zoneIdx) {
     const cells = zoneIdx.flatMap((k) => doc.zones[k].cells);

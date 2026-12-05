@@ -20,7 +20,7 @@
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { esc, int } from "../../format.js";
+import { esc, int, isoDate } from "../../format.js";
 import { css, parseHex, rampColor } from "../../color.js";
 import { weekPainter } from "../week.js";
 import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
@@ -81,8 +81,7 @@ export function install(app) {
       .format(new Date(Date.UTC(year, month - 1, 1)));
   };
   const points = (v) => t(v === 1 ? "incendios.point1" : "incendios.points", { n: int(v) });
-  const dateFmt = new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  const date = (iso) => dateFmt.format(new Date(iso + "T00:00:00Z"));
+  const date = (iso) => isoDate(iso, { day: "numeric", month: "short", year: "numeric" });
   // The overlay and the chart colour a day on the picked fire's own days (day k of D at k / (D - 1)); the hexes keep
   // the lens's [1, longest fire] scale.
   const dayColors = (f) => f.days.map((_, k) => css(rampColor(STOPS, f.days.length > 1 ? k / (f.days.length - 1) : 0)));

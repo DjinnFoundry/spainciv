@@ -15,13 +15,14 @@
 // covid.json loads the first time a lens opens. A new week repaints only the lens on screen (52 rates, one pass over
 // the hexes, refreshLens); while the slider drags, ../week.js's painter throttles it.
 import { country } from "../../app/country.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { esc, fixed, int } from "../../format.js";
+import { esc, fixed, int, isoDate } from "../../format.js";
 import { bindWeekControls, parseWeek, isoDay, syncWeekControls, weekControls, weekHash, weekPainter } from "../week.js";
 import { player as makePlayer, syncPlayControl } from "../playback.js";
 import * as S from "./series.js";
+import { stateCodeAt } from "../../world.js";
 
 const FILE = "covid";
 const MODE = "covid";
@@ -42,13 +43,12 @@ export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const { w } = app;
   const n = w.grid.size;
-  const provinceOf = (i) => (i >= 0 && w.raw.owner[i] >= 0 ? w.raw.states[w.raw.owner[i]].fips : null);
+  const provinceOf = (i) => stateCodeAt(w, i);
   const provinceName = new Map(w.raw.states.map((s) => [s.fips, s.name]));
   // A day as the locale writes it, with its month and year unless the week's other end shares them ("del 10 al 16 de
   // enero de 2022", "del 30 de marzo al 5 de abril de 2020").
-  const fmtDay = (iso, { month = true, year = true } = {}) => new Intl.DateTimeFormat(country().locale,
-    { day: "numeric", ...(month ? { month: "long" } : {}), ...(year ? { year: "numeric" } : {}), timeZone: "UTC" })
-    .format(new Date(iso + "T00:00:00Z"));
+  const fmtDay = (iso, { month = true, year = true } = {}) =>
+    isoDate(iso, { day: "numeric", ...(month ? { month: "long" } : {}), ...(year ? { year: "numeric" } : {}) });
   const countText = (c) => t(`covid.count.${measure}`, { n: c, count: int(c) });
   const rateText = (r) => (r == null ? "–" : t("covid.rate", { rate: fixed(r, 1) }));
 
@@ -117,8 +117,7 @@ export function install(app) {
       token++;
       player.stop();
       painter.cancel();
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
       wanted = null;
       week = null; // a later opening without a week in its link starts on its lens's peak
       dock = null;

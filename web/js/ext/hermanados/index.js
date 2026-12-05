@@ -22,8 +22,9 @@
 // hermanados.json loads the first time the lens opens; a failed load is asked again on the next open (app.loadData
 // forgets it). The rules live in model.js.
 import { country } from "../../app/country.js";
+import { retryable } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { phoneCover } from "../../app/flyToCells.js";
+import { dropMark, phoneCover } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
 import { esc, int, longDate } from "../../format.js";
 import { search, RESULTS } from "../cien/model.js";
@@ -53,7 +54,7 @@ export function install(app) {
   };
   app.addLens(lens, { after: after?.id });
 
-  let doc = null, towns = null, byCell = null, loading = null, failed = false;
+  let doc = null, towns = null, byCell = null, failed = false;
   let town = null; // the county index the panel shows (a town with or without twinnings)
   let el = {};
   let mark = null; // the ring on the chosen town's hex
@@ -79,24 +80,24 @@ export function install(app) {
   }
   const dateOf = (d) => longDate(...d.date.split("-").map(Number));
 
-  const load = () => (loading ??= app.loadData(FILE).catch(() => null).then((d) => {
+  // A failed load is forgotten (retryable): the next open asks again.
+  const load = retryable(() => app.loadData(FILE).catch(() => null).then((d) => {
     if (d?.towns?.rows) {
       failed = false;
       if (!doc) ready(d);
-      return;
+      return true;
     }
     failed = true;
-    loading = null; // the next open asks again
     Object.assign(lens, { description: t("hermanados.loadError"), null_label: t("hermanados.loadError") });
     if (app.state.lens === lens) app.refreshLens();
     render();
+    return false;
   }));
   app.on("lens", (l) => { if (l === lens) load(); });
 
   // --- choosing a town -------------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
 
   function pick(k, { hash = true, fly = true } = {}) {

@@ -10,6 +10,7 @@ import { section, tiles, lensButton, sourcesHtml } from "../core/view.js";
 import { t } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
 import { GROUP_COLORS, GROUPS, editionMonth, hatch } from "../../empleoPublico/model.js";
+import { isoDate } from "../../../format.js";
 
 const FILE = "empleo_publico";
 const LENS = "empleo_publico";
@@ -48,8 +49,7 @@ export async function mountStaff(ctx) {
 function render({ app, data }, host, doc) {
   const h = headline(doc);
   const locale = country().locale;
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-    .format(new Date(`${doc.population.date}T00:00:00Z`));
+  const day = isoDate(doc.population.date, undefined, locale);
   const body = section(host, { title: t("empleo.adv.title"), kicker: t("empleo.adv.kicker", { month: editionMonth(doc, locale) }),
     note: t("empleo.adv.note") });
   body.insertAdjacentHTML("beforeend", tiles([

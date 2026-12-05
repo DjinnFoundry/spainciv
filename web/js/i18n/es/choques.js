@@ -75,6 +75,6 @@ export default {
   "choques.fold.placed": "Situados en el mapa: {placed} de {n}.",
   "choques.fold.unplaced": "Sin situar, por motivo: {list}.",
   "choques.fold.byProvince": "Sin situar, por provincia:",
-  "choques.fold.agreement": "Comprobación: {with} accidentes situados traen en el parte su municipio (solo se da si tiene 5.000 habitantes o más). {inside} caen dentro de él, {within2} a menos de 2 km, {within5} entre 2 y 5 km y {beyond5} más lejos.",
+  "choques.fold.agreement": "Comprobación: {with} accidentes situados traen en el parte su municipio (solo se da si tiene 5000 habitantes o más). {inside} caen dentro de él, {within2} a menos de 2 km, {within5} entre 2 y 5 km y {beyond5} más lejos.",
   "choques.fold.how": "Cómo se sitúa un accidente: se buscan los hitos kilométricos del IGN de su carretera en su provincia. Con los dos hitos que rodean su kilómetro, el accidente va entre ellos en línea recta, salvo que estén a más de 3 km uno de otro (entonces queda fuera); con uno solo o ninguno, vale un hito a menos de 1 km. Un punto en el mar, en otro país o en Cataluña o el País Vasco pasa al hexágono de tierra más cercano, a un paso como mucho.",
 };
