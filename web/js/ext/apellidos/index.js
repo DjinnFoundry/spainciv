@@ -15,6 +15,7 @@
 // repaints with refreshLens() only, so A18 and A26 stay intact; closing the panel puts GARCIA back, which is what the
 // lens picker shows. The rules live in model.js.
 import { country } from "../../app/country.js";
+import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { flyToCells } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
@@ -41,7 +42,7 @@ export function install(app) {
                  national_decimals: yours.national_decimals };
   const lang = () => country().lang;
 
-  let doc = null, national = null, nationalIndex = null, nationalLoad = null, nationalFailed = false;
+  let doc = null, national = null, nationalIndex = null, nationalAsked = false, nationalFailed = false;
   let surname = base.surname; // the surname «Tu apellido» shows
   let wanted = null; // a surname a link named before the data arrived
   let sort = { key: "name", dir: 1 };
@@ -66,7 +67,7 @@ export function install(app) {
     if (!doc) return void (wanted = s);
     surname = s;
     paint();
-    if (s !== M.DEFAULT || nationalLoad) needNational();
+    if (s !== M.DEFAULT || nationalAsked) needNational();
     if (app.state.lens !== yours) app.setLens(yours);
     render();
     if (hash) app.hash.update();
@@ -84,17 +85,21 @@ export function install(app) {
     if (app.state.lens === yours) app.refreshLens();
   }
 
+  // Spain's surnames, the first time a surname is typed or chosen. A failed load says so and is asked again the next
+  // time a surname needs it.
+  const loadNational = retrying(() => app.loadData(SPAIN_FILE).catch(() => null).then((d) => {
+    if (d?.rows?.length) {
+      national = d;
+      nationalIndex = M.nationalIndex(d);
+      if (doc) paint(); // Spain's ‰ for a surname outside Spain's hundred
+    }
+    nationalFailed = !national;
+    render();
+    return national;
+  }));
   function needNational() {
-    nationalLoad ??= app.loadData(SPAIN_FILE).catch(() => null).then((d) => {
-      if (d?.rows?.length) {
-        national = d;
-        nationalIndex = M.nationalIndex(d);
-        if (doc) paint(); // Spain's ‰ for a surname outside Spain's hundred
-      } else nationalFailed = true;
-      render();
-      return national;
-    });
-    return nationalLoad;
+    nationalAsked = true;
+    return loadNational();
   }
 
   // --- the panel ---------------------------------------------------------------------------------------------------

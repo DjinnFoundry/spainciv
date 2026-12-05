@@ -6,7 +6,7 @@ import json
 import unittest
 
 from pipeline.core.paths import ROOT
-from test_lens_panel_js import NODE, run
+from test_lens_panel_js import NODE, PRELUDE as PANEL, SPAIN, run
 
 DATA = ROOT / "sites" / "es" / "data"
 PRELUDE = """
@@ -189,6 +189,32 @@ class SpainTest(unittest.TestCase):
         self.assertEqual(got["shares"], [])
         self.assertEqual(got["named"], 6)  # the three provinces at each end
         self.assertEqual(got["n"], 52)
+
+
+@unittest.skipUnless(NODE and (DATA / "apellidos_espana.json").exists(), "node or Spain's apellidos_espana.json is missing")
+class PanelTest(unittest.TestCase):
+    """The extension on the stub app of tests/test_lens_panel_js.py with Spain's files."""
+
+    def test_a_failed_national_list_says_so_and_is_asked_again_when_the_field_is_used(self):
+        got = run("""
+            setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['apellidos', 'apellidos_espana'] } }, null);
+            const app = spainApp('#lens=apellido&apellido=ALQUEZAR');
+            const els = new Map(), loads = [];
+            const keep = (el) => Object.assign(el, { querySelector: (sel) => (els.has(sel) || els.set(sel, keep(fakeEl())), els.get(sel)) });
+            app.ui.dock = () => (app.dockEl = keep(fakeEl()));
+            let down = true;
+            app.loadData = async (n) => (loads.push(n), n === 'apellidos_espana' && down ? null : file(n));  // after a failure
+            (await import('./web/js/ext/apellidos/index.js')).install(app);
+            for (let i = 0; i < 8; i++) await tick();
+            const failed = els.get('[data-yours]').innerHTML;
+            down = false;
+            els.get('#ap-input').onfocus();
+            for (let i = 0; i < 8; i++) await tick();
+            out({ failed, again: els.get('[data-yours]').innerHTML, loads });
+        """, PANEL + SPAIN)
+        self.assertIn("No se ha podido cargar la lista de España.", got["failed"])
+        self.assertNotIn("No se ha podido", got["again"])
+        self.assertEqual(got["loads"], ["apellidos", "apellidos_espana", "apellidos_espana"])
 
 
 if __name__ == "__main__":
