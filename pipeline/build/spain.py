@@ -51,7 +51,7 @@ from .lenses import compact_by_state
 from . import spain_crime, spain_daily, spain_habitantes, spain_health, spain_longevity
 from .spain_national import hexes_mean, national, residents_mean
 from . import spain_hacienda, spain_pmp
-from . import spain_deuda_anos
+from . import place_lines, spain_deuda_anos
 from . import spain_empresas
 from . import spain_wellbeing
 from .spain_people import REQUIRES as PEOPLE_REQUIRES, people_lenses
@@ -118,6 +118,7 @@ PRODUCES += [f"{spain_turistas.FILE}.json"]
 REQUIRES += spain_casas.SOURCES
 PRODUCES += [f"{spain_casas.FILE}.json"]
 REQUIRES += spain_radon.SOURCES  # «Radón en casa» (A386); spain_radon.lenses writes radon.json
+REQUIRES += [place_lines.WORLD]  # the tooltip lines as rows name municipalities by their index in it (A470)
 PRODUCES += spain_radon.PRODUCES
 COUNTRIES = ("es",)
 

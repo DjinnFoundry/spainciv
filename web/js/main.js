@@ -669,7 +669,7 @@ async function main() {
     if (!file || lens.names) return;
     loadData(file).then((doc) => {
       if (!doc) return;
-      const named = namesFrom(doc, w.grid.size);
+      const named = namesFrom(doc, w.grid.size, w.raw.counties);
       for (const l of lensFile.lenses) if (namesFile(l) === file) Object.assign(l, named);
     });
   }
