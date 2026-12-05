@@ -1,5 +1,5 @@
 {
- "made": "2026-12-04",
+ "made": "2026-12-05",
  "data": "https://spainciv.djinnfoundry.com",
  "calls": [
   {
@@ -452,7 +452,7 @@
       ]
      }
     ],
-    "rules": "Find the 10 km hex the clues describe. 6 guesses; within 25 km wins. Points: 100 within 25 km, falling to 0 at 600 km, minus 10 per clue after the first. A miss opens the next clue. Guess with a hex id, «lat,lon» or a municipality name."
+    "rules": "Find the 10 km hex the clues describe. 6 guesses; within 25 km wins. Points: 100 within 25 km, falling to 0 at 600 km, minus 10 per clue after the first or per missed guess, whichever are more; a lost game scores at most 49. A miss opens the next clue. Guess with a hex id, «lat,lon» or a municipality name."
    }
   },
   {
@@ -495,10 +495,10 @@
      "name": "Galicia"
     },
     "suggested_sites.economy": {
-     "hex": 2840,
-     "municipality": "Carballo",
-     "province": "A Coruña",
-     "residents": 15077
+     "hex": 5101,
+     "municipality": "Mos",
+     "province": "Pontevedra",
+     "residents": 57755
     }
    }
   },
@@ -509,10 +509,10 @@
    },
    "tool": "tres_ciudades_play",
    "arguments": {
-    "token": "P3-qair8a-d8@0",
+    "token": "P4-qair8a-d8@0",
     "moves": [
      {
-      "found": 2840
+      "found": 5101
      },
      {
       "end_turn": true
@@ -524,13 +524,13 @@
    },
    "result": {
     "over": true,
-    "score.total": 2627,
+    "score.total": 12182,
     "mark": {
-     "versus_best_found": 0.162,
-     "best_total": 16186,
-     "sentence": "Tu partida suma más del 16 % de los puntos de la mejor que encontró el juego."
+     "versus_best_found": 0.905,
+     "best_total": 13456,
+     "sentence": "Tu partida suma cerca del 90 % de los puntos de la mejor que encontró el juego."
     },
-    "website.url": "https://spainciv.djinnfoundry.com/#juego=partida&partida=P3-qair8a-d8-f26w.g001"
+    "website.url": "https://spainciv.djinnfoundry.com/juego#juego=partida&partida=P4-qair8a-d8-f3xp.g001"
    }
   },
   {
@@ -577,7 +577,7 @@
    },
    "tool": "unciv_state",
    "arguments": {
-    "game_id": "9c3cecb0-eeb3-48d0-86ea-a9bb5e1876c0"
+    "game_id": "b68486da-9cda-49c4-80f2-e1d757940962"
    },
    "result": {
     "agents_turn": true,
@@ -634,7 +634,7 @@
    },
    "tool": "unciv_play_turn",
    "arguments": {
-    "game_id": "9c3cecb0-eeb3-48d0-86ea-a9bb5e1876c0",
+    "game_id": "b68486da-9cda-49c4-80f2-e1d757940962",
     "orders": [
      {
       "order": "research",
@@ -663,7 +663,7 @@
    },
    "tool": "unciv_state",
    "arguments": {
-    "game_id": "9c3cecb0-eeb3-48d0-86ea-a9bb5e1876c0"
+    "game_id": "b68486da-9cda-49c4-80f2-e1d757940962"
    },
    "result": {
     "turn": 1,
