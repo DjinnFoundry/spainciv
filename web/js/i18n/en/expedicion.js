@@ -90,5 +90,5 @@ export default {
   "expedicion.novedad.line": "On the map: {line}",
   "expedicion.open": "Open in What's new",
   "expedicion.spoiler": "This expedition passes near today's hex in the game. Finish the game to see it.",
-  "expedicion.fog": "With «{explore}» on, each expedition clears the fog where it lands, and the chronicler picks the next one from what you have left to see.",
+  "expedicion.fog": "Each expedition clears the fog where it lands. With «{explore}» on you see it on the map, and the chronicler picks the next one from what you have left to see.",
 };
