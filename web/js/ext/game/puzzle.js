@@ -119,8 +119,6 @@ export const bandsLegend = () => t("game.bands", {
   hit: SQUARES[0], near: BANDS[0], mid: SQUARES[1], far: BANDS[1], wide: SQUARES[2], farther: BANDS[2], miss: SQUARES[3],
 });
 
-/** What a finished game shares: the puzzle number, the mode when not Normal and the level above 1 (levels.js), tries
- *  out of `max` (the level's), points, a square per guess and the clues used, no place. */
 /** The share text's first line: «Adivina el hexágono n.º 8 · 3/6 · 92 puntos», with the mode and level when not the
  *  first. Also the hex's line in «Copiar mi día» (dailies.js). */
 export function shareHead({ day, tries, won, points, max = MAX_GUESSES, mode = "normal", level = 1 }) {
@@ -130,6 +128,8 @@ export function shareHead({ day, tries, won, points, max = MAX_GUESSES, mode = "
   return label ? t("game.share.headMode", { ...head, mode: label }) : t("game.share.head", head);
 }
 
+/** What a finished game shares: the puzzle number, the mode when not Normal and the level above 1 (levels.js), tries
+ *  out of `max` (the level's), points, a square per guess and the clues used, no place. */
 export function shareText({ day, kms, won, clues, url, mode = "normal", level = 1, max = MAX_GUESSES }) {
   return [
     shareHead({ day, tries: kms.length, won, points: score(Math.min(...kms), clues), max, mode, level }),

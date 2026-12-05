@@ -60,7 +60,7 @@ export function clockText(minutes) {
 }
 
 /** A daily's last line: `next` (its «mañana») and, given the day it plays, the time left until midnight in a span
- *  index.js refreshes every minute ([data-clock] holds the day). A panel made on its own has no day: `next` alone. */
+ *  index.js refreshes every 30 s ([data-clock] holds the day). A panel made on its own has no day: `next` alone. */
 export const nextLine = (own, next, day = null) => `<p class="muted">${esc(t(next))}${day == null ? ""
   : ` <span class="gm-clock" data-clock="${day}">${esc(clockText(minutesToNext(day)))}</span>`}</p>`;
 
