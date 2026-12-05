@@ -110,7 +110,7 @@ export function createGames(site, { timeZone } = {}) {
       return { hex: c, municipality: h?.municipality, province: h?.province, km: Math.round(st.kms[k]),
         direction_to_answer: c === cell ? null : P.compass(at(c), at(cell)), square: P.square(st.kms[k]) };
     });
-    const points = st.kms.length ? P.score(st.best, st.clues) : null;
+    const points = st.kms.length ? P.score(st) : null;
     const out = {
       game: "adivina_el_hexagono", token: encodeToken(o), ...(o.day != null ? { day: o.day } : { seed: o.seed }), mode: o.mode,
       guesses_left: P.MAX_GUESSES - o.guesses.length, clues_shown: st.clues, clues_total: P.CLUES.length,
@@ -120,7 +120,7 @@ export function createGames(site, { timeZone } = {}) {
     if (st.over) {
       const h = idx.hex(cell);
       out.answer = { hex: cell, lat: h.lat, lon: h.lon, municipality: h.municipality, main_towns: h.main_towns, province: h.province, community: h.community };
-      out.points = P.score(st.best, st.clues);
+      out.points = P.score(st);
       if (o.day != null) {
         out.share_text = P.shareText({ day: o.day, kms: st.kms, won: st.won, clues: st.clues, url: link("#juego"), mode: o.mode });
       }
@@ -204,7 +204,7 @@ export function createGames(site, { timeZone } = {}) {
       if (seed != null && !Number.isInteger(seed)) throw new Error("seed must be an integer");
       const ctx = await hexGame();
       return hexView(ctx, { v: 1, ...(day != null ? { day } : { seed }), mode, guesses: [], clues: 1 },
-        { rules: `Find the 10 km hex the clues describe. ${P.MAX_GUESSES} guesses; within ${P.HIT_KM} km wins. Points: 100 within ${P.HIT_KM} km, falling to 0 at ${P.ZERO_KM} km, minus ${P.CLUE_COST} per clue after the first. A miss opens the next clue${mode === "one" ? " (not in mode «one»: one clue only)" : ""}. Guess with a hex id, «lat,lon» or a municipality name.`,
+        { rules: `Find the 10 km hex the clues describe. ${P.MAX_GUESSES} guesses; within ${P.HIT_KM} km wins. Points: 100 within ${P.HIT_KM} km, falling to 0 at ${P.ZERO_KM} km, minus ${P.CLUE_COST} per clue after the first or per missed guess, whichever are more; a lost game scores at most ${P.LOST_MAX}. A miss opens the next clue${mode === "one" ? " (not in mode «one»: one clue only)" : ""}. Guess with a hex id, «lat,lon» or a municipality name.`,
           pool_size: ctx.g.pool.length });
     },
     /** Shows the next clue, at its cost. */
