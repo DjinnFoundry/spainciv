@@ -434,6 +434,10 @@ class ExploreTest(unittest.TestCase):
               const g = P.newGame(d, mode, mode === 'daily' ? ARAGON_DAY : null, version);
               P.found(g, edge);
               const first = { ring: P.ring(g, edge).every((c) => d.regionOf(c) === '02'), reach: P.reach(g).every((c) => d.regionOf(c) === '02') };
+              // The explorer sees across the line, but the faint labels (E502) stay on hexes the city may take.
+              for (const c of within([edge], 4)) if (d.isLand(c)) g.seen.add(c);
+              const faint = P.seenBeyond(g, 0);
+              first.faint = faint.length > 0 && faint.every((c) => d.regionOf(c) === '02');
               let frontier = true;
               while (!g.over) { frontier &&= P.frontier(g, 0).every((c) => d.regionOf(c) === '02'); P.endTurn(g); }
               return { ...first, frontier, held: [...g.held.keys()].every((c) => d.regionOf(c) === '02'),
@@ -441,10 +445,11 @@ class ExploreTest(unittest.TestCase):
             };
             out({ daily: play('daily', P.VERSION), p3: play('daily', 'P3'), free: play('free', P.VERSION), edge: d.nameOf(edge) });
         """)
-        self.assertEqual(got["daily"], {"ring": True, "reach": True, "frontier": True, "held": True, "advisors": True})
+        self.assertEqual(got["daily"], {"ring": True, "reach": True, "faint": True, "frontier": True, "held": True, "advisors": True})
         self.assertFalse(got["p3"]["held"])
         self.assertFalse(got["p3"]["advisors"])
         self.assertFalse(got["free"]["frontier"])
+        self.assertFalse(got["free"]["faint"])  # the free game's faint labels cross it
 
     def test_faint_labels_are_the_seen_hexes_near_the_city(self):
         # E502: with a city selected, the hexes the explorer saw at most REACH steps from its territory and off its
@@ -1745,6 +1750,27 @@ class ScenarioTest(unittest.TestCase):
         self.assertEqual(got["p4"]["log"], "Madrid gana el hexágono vecino que más creció.")
         self.assertEqual(got["p3"]["default"], got["p3"]["people"])
         self.assertEqual((got["style"], got["normal"]), (["growth", "people"], "culture"))
+
+    def test_a_hex_that_lost_share_is_not_said_to_grow(self):
+        # A447: when every border hex left to a city lost share of Spain, the default takes the one that lost least,
+        # and its log line says so instead of «que más creció».
+        for lang in ("es", "en"):
+            got = self.run9("""
+                const site = d9.part.cells.find((c) => {
+                  const g = P.newGame(d9, 'free');
+                  return !P.found(g, c) && P.frontier(g, 0).every((x) => P.growthOf(d9, x) <= 0) && P.frontier(g, 0).length;
+                });
+                const g = P.newGame(d9, 'free');
+                P.found(g, site);
+                P.endTurn(g);
+                const e = g.log[0];
+                out({ growth: P.growthOf(d9, e.cell), why: e.why.kind, line: P.logLine(g, e, LANG), name: g.cities[0].name });
+            """, lang)
+            self.assertLessEqual(got["growth"], 0)
+            self.assertEqual(got["why"], "leastLoss")
+            self.assertEqual(got["line"], {"es": f"{got['name']} gana el hexágono vecino que menos parte de España perdió: ninguno de los que le quedaban la ganó.",
+                                           "en": f"{got['name']} gains the neighbouring hex that lost the least share of Spain: none of those left to it gained any."}[lang])
+            self.assertEqual(copy.web_problems(got["line"], lang), [])
 
     def test_the_goal(self):
         for lang in ("es", "en"):

@@ -175,6 +175,7 @@ export default {
   "game.pt.err.last": "On the last turn there is nothing left to gain from the scout.",
   // P4 (DECISIONS A445, A447, E725-E729).
   "game.pt.log.growth": "{name} gains the neighbouring hex that grew the most.",
+  "game.pt.log.leastLoss": "{name} gains the neighbouring hex that lost the least share of Spain: none of those left to it gained any.",
   "game.pt.part.growth": "Growth",
   "game.pt.unit.root": "points",
   "game.pt.exact.root": "Residents, in points",

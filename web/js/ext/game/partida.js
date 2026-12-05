@@ -438,13 +438,14 @@ export function exploreError(game, cell) {
   return reach(game).includes(cell) ? null : "reach";
 }
 
-/** The hexes the explorer saw near city k, beyond its frontier: seen, not held, not on k's frontier and at most REACH
- *  steps from k's territory, in cell order. With k selected they carry their points, fainter (E502). */
+/** The hexes the explorer saw near city k, beyond its frontier: seen, a city may take them (canTake: not held, and in
+ *  the community of the day when fenced, E725), not on k's frontier and at most REACH steps from k's territory, in cell
+ *  order. With k selected they carry their points, fainter (E502). */
 export function seenBeyond(game, k) {
   const cells = game.cities[k]?.cells;
   if (!cells || !game.seen.size) return [];
   const front = new Set(frontier(game, k)), near = withinReach(game.data, cells);
-  return [...game.seen].filter((c) => near.has(c) && !game.held.has(c) && !front.has(c)).sort((a, b) => a - b);
+  return [...game.seen].filter((c) => near.has(c) && canTake(game, c) && !front.has(c)).sort((a, b) => a - b);
 }
 
 /** Send the explorer to `cell`: it reveals the hex and its land neighbours and uses up the turn, so this turn's border
@@ -465,7 +466,7 @@ export const terrainOf = (data, cell) => worldTerrain(data.w, cell);
 
 /** Why `cell` joined a city, for its log line: a castle, museum or fiesta by name, else its BIC; failing those, the
  *  player's pick, else its residents in `year` (the default's tie-break), else nothing. In 1900 under `rules` with the
- *  growth (A447), the default's own measure: "growth". */
+ *  growth (A447), the default's own measure: "growth", or "leastLoss" when the hex lost share (every one left did). */
 export function reason(data, cell, year, picked = false, rules = CURRENT) {
   for (const id of data.scenario ? [] : NAMED) { // today's heritage says nothing of a scenario's year
     const l = data.lens(id), ks = l?.labels?.[cell];
@@ -474,7 +475,7 @@ export function reason(data, cell, year, picked = false, rules = CURRENT) {
   const bic = data.scenario ? 0 : data.value("heritage", cell);
   if (bic) return { kind: "heritage", n: bic };
   if (picked) return { kind: "picked" };
-  if (defaultStyle(data, rules) === "growth") return { kind: "growth" };
+  if (defaultStyle(data, rules) === "growth") return { kind: growthOf(data, cell) > 0 ? "growth" : "leastLoss" };
   return { kind: data.popOf(cell, year) ? "people" : "none" };
 }
 
@@ -910,7 +911,7 @@ export function logLine(game, entry, lang) {
   if (w.kind === "museums") return t("game.pt.log.museums", { name, what: w.name });
   if (w.kind === "fiestas") return t("game.pt.log.fiestas", { name, what: w.name });
   if (w.kind === "picked") return t("game.pt.log.picked", { name });
-  return t(`game.pt.log.${w.kind}`, { name }); // people, growth or none
+  return t(`game.pt.log.${w.kind}`, { name }); // people, growth, leastLoss or none
 }
 
 /** City k's sentences in the year being played (the last, once the game is over): its residents, the change since it

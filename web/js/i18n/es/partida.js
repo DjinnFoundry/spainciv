@@ -175,6 +175,7 @@ export default {
   "game.pt.err.last": "En el último turno ya no sirve de nada mandar al explorador.",
   // P4 (DECISIONS A445, A447, E725-E729).
   "game.pt.log.growth": "{name} gana el hexágono vecino que más creció.",
+  "game.pt.log.leastLoss": "{name} gana el hexágono vecino que menos parte de España perdió: ninguno de los que le quedaban la ganó.",
   "game.pt.part.growth": "Crecimiento",
   "game.pt.unit.root": "puntos",
   "game.pt.exact.root": "Habitantes, en puntos",
