@@ -226,6 +226,32 @@ class LayersTest(unittest.TestCase):
         self.assertEqual(got["emoji"], ["🚗", "🚚"])
         self.assertEqual(got["names"], ["Tráfico", "Camiones"])
 
+    def test_a_failed_load_is_asked_again_on_the_next_choice(self):
+        got = run("""
+            const I = await import('./web/js/ext/traffic/index.js');
+            let onLens = null, asked = 0, refreshed = 0;
+            const app = { lensById: new Map([['commuters', { id: 'commuters', group: 'g' }]]), w: { grid: { size: 5, R: 5 } },
+                          addLens(l) { this.lensById.set(l.id, l); }, on(e, f) { if (e === 'lens') onLens = f; },
+                          hash: { value: () => null }, state: { lens: null }, registerStaticLayer() {},
+                          loadData: async () => (++asked === 1 ? null : DOC), refreshLens() { refreshed++; }, invalidate() {} };
+            I.install(app);
+            const L = app.lensById.get('road_traffic');
+            const tick = () => new Promise((r) => setTimeout(r, 0));
+            app.state.lens = L;
+            onLens(L);
+            await tick();
+            const failed = L.description;
+            onLens(L);
+            await tick();
+            const loaded = L.values;
+            onLens(L);
+            await tick();
+            out({ asked, failed, loaded });
+        """)
+        self.assertEqual(got["asked"], 2)  # once more after the failure, and never again once it worked
+        self.assertEqual(got["failed"], "No se han podido cargar los aforos de tráfico.")
+        self.assertEqual(got["loaded"], DOC["lenses"]["road_traffic"]["values"])
+
     def test_after_commuters_without_the_train_lens(self):
         got = run("""
             const I = await import('./web/js/ext/traffic/index.js');

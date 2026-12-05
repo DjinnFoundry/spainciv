@@ -17,9 +17,35 @@ def run(body: str, listed: bool = True, lang: str = "en"):
         const tick = () => new Promise((r) => setTimeout(r, 0));
         const {{ setCountry }} = await import('./web/js/app/country.js');
         setCountry({{ country: {{ id: 'es', langs: {{ es: 'es-ES', en: 'en-IE' }}, {data} }} }}, null);
-        const {{ loadData, loadOnce }} = await import('./web/js/app/data.js');
+        const {{ loadData, loadOnce, retryable }} = await import('./web/js/app/data.js');
         const out = (x) => console.log(JSON.stringify(x));
     """ + body)
+
+
+@unittest.skipUnless(js_app.NODE, "node is not installed")
+class RetryableTest(unittest.TestCase):
+    def test_a_success_is_shared_and_kept(self):
+        got = run("""
+            let runs = 0;
+            const load = retryable(async () => ++runs);
+            const [a, b] = await Promise.all([load(), load()]);
+            await load();
+            out({ a, b, runs });
+        """)
+        self.assertEqual(got, {"a": 1, "b": 1, "runs": 1})
+
+    def test_a_falsy_result_or_a_rejection_is_forgotten(self):
+        got = run("""
+            const results = [null, Promise.reject(new Error('down')), 'doc'];
+            let runs = 0;
+            const load = retryable(() => Promise.resolve(results[runs++]));
+            const first = await load();
+            const second = await load().catch((e) => e.message);
+            const third = await load();
+            await load();
+            out({ first, second, third, runs });
+        """)
+        self.assertEqual(got, {"first": None, "second": "down", "third": "doc", "runs": 3})
 
 
 @unittest.skipUnless(js_app.NODE, "node is not installed")

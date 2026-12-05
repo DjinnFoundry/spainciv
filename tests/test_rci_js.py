@@ -14,9 +14,10 @@ DATA = ROOT / "sites" / "es" / "data"
 BUILT = (DATA / "rci.json").exists()
 
 
-def lens(lang: str = "es", data=("rci",), link: str = "#lens=rci", then: str = "", fail: bool = False):
+def lens(lang: str = "es", data=("rci",), link: str = "#lens=rci", then: str = "", fail: bool = False, fails: int = 0):
     """Install the extension on a map whose data lists `data`, open `link`, run `then` (JS, with `l`, the lens, and
-    `dock`), and report the lens and the panel."""
+    `dock`), and report the lens and the panel. `fail` makes every load fail, `fails` only the first ones."""
+    fails = 10**6 if fail else fails
     locale = "es-ES" if lang == "es" else "en-IE"
     script = js_app.app_script("rci", list(data)) + f"""
         setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{locale}', data: {json.dumps(list(data))} }} }}, null);
@@ -25,11 +26,12 @@ def lens(lang: str = "es", data=("rci",), link: str = "#lens=rci", then: str = "
         app.w.grid = makeGrid(world.grid);
         Object.assign(app.w.raw, {{ county: world.county, counties: world.counties }});
         const loads = [], placed = [];
+        let fails = {fails};
         const add = app.addLens;
         app.addLens = (l, opts) => {{ placed.push(opts?.after ?? null); add(l, opts); }};
         app.loadData = async (n) => {{
           loads.push(n);
-          if ({json.dumps(fail)}) throw new Error('offline');
+          if (fails-- > 0) throw new Error('offline');
           const doc = read(n);
           return '{lang}' === 'es' ? doc : overlay(doc, read(`${{n}}.en`));
         }};
@@ -207,7 +209,7 @@ class RciLensTest(unittest.TestCase):
         self.assertTrue(got["heading"].startswith("Industrial"), got["heading"])
         self.assertTrue(got["description"].endswith(self.doc["domain_note"]))
         got = lens(then="dockNode.querySelector('.rci-views').onclick({ target: { closest: () => ({ dataset: { view: 'r' } }) } });")
-        self.assertTrue(got["same"]["r"])
+        self.assertNotIn(got["description"], ("Cargando…", "No se pudieron cargar los inmuebles del Catastro."))
         self.assertIn("rci=r", got["hash"])
         self.assertEqual(lens(link="#lens=rci&rci=x")["format"], "category")  # an unknown view is the default
 
@@ -331,6 +333,22 @@ class RciLensTest(unittest.TestCase):
         got = lens(fail=True)
         self.assertEqual(got["description"], "No se pudieron cargar los inmuebles del Catastro.")
         self.assertEqual(got["sayText"], "No se pudieron cargar los inmuebles del Catastro.")
+
+    def test_a_failed_load_is_asked_again_on_the_next_open(self):
+        reopen = """
+            result.first = dockNode.querySelector('.rci-say').textContent;
+            app.setLens(app.lensById.get('ponencia_age'));
+            for (let i = 0; i < 4; i++) await tick();
+            app.setLens(l);
+            for (let i = 0; i < 4; i++) await tick();
+        """
+        got = lens(fails=1, then=reopen)
+        self.assertEqual(got["first"], "No se pudieron cargar los inmuebles del Catastro.")
+        self.assertEqual(got["loads"].count("rci"), 2)
+        self.assertNotIn(got["sayText"], ("Cargando…", "No se pudieron cargar los inmuebles del Catastro."))
+        self.assertNotIn(got["description"], ("Cargando…", "No se pudieron cargar los inmuebles del Catastro."))
+        still = lens(fail=True, then=reopen)  # still offline: the panel says so again, never «Cargando…» for good
+        self.assertEqual(still["sayText"], "No se pudieron cargar los inmuebles del Catastro.")
 
     def test_times_words_stay_true(self):
         got = lens(then="""

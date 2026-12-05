@@ -11,9 +11,9 @@ from tests import js_app
 DATA = ROOT / "sites" / "es" / "data"
 
 
-def lens(lang: str = "es", data=("playa",), link: str = "#lens=playa_km", cells=()):
-    """Install the extension on a map whose data lists `data`, open `link`, and report the lens (and the tooltips of
-    `cells`)."""
+def lens(lang: str = "es", data=("playa",), link: str = "#lens=playa_km", cells=(), fails: int = 0, then: str = ""):
+    """Install the extension on a map whose data lists `data`, open `link`, run `then` (JS, with `l`, the lens), and
+    report the lens (and the tooltips of `cells`). The first `fails` loads of playa.json fail."""
     locale = "es-ES" if lang == "es" else "en-IE"
     script = js_app.app_script("playa", list(data)) + f"""
         setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{locale}', data: {json.dumps(list(data))} }} }}, null);
@@ -21,14 +21,18 @@ def lens(lang: str = "es", data=("playa",), link: str = "#lens=playa_km", cells=
         const {{ overlay }} = await import('./web/js/app/data.js');
         app.w.grid = makeGrid(world.grid);
         const loads = [];
+        let fails = {fails};
         app.loadData = async (n) => {{
           loads.push(n);
+          if (n === 'playa' && fails-- > 0) return null;
           const doc = read(n);
           return '{lang}' === 'es' ? doc : overlay(doc, read(`${{n}}.en`));
         }};
         await go({json.dumps(link)});
         for (let i = 0; i < 4; i++) await tick();
         const l = app.lensById.get('playa_km');
+        const result = {{}};
+        {then}
         const cells = read('cities');
         const cellOf = (id) => cells.find((c) => c.id === id)?.cell;
         out({{ installed: !!l, open: app.state.lens?.id ?? null, loads, touch: l?.touch_details ?? null, emoji: l?.emoji ?? null,
@@ -38,7 +42,7 @@ def lens(lang: str = "es", data=("playa",), link: str = "#lens=playa_km", cells=
               description: l?.description ?? null, note: l?.note ?? null,
               onLand: l ? l.values.every((v, i) => (v == null) === (world.owner[i] < 0)) : null,
               tips: l?.tip ? ['28079', '46220', '52001'].map((id) => [cellOf(id), l.tip(cellOf(id))]) : null,
-              sea: l?.tip ? l.tip(world.owner.indexOf(-1)) : null }});
+              sea: l?.tip ? l.tip(world.owner.indexOf(-1)) : null, ...result }});
     """
     return js_app.run(script)
 
@@ -71,6 +75,18 @@ class PlayaLensTest(unittest.TestCase):
         drive = (f" · {time} en coche \\({doc['drive_km'][c]} km\\) desde {place(doc['drive_from'][c])} hasta la costa "
                  f"de {place(doc['drive_to'][c])}") if doc["drive_min"][c] else ""
         return f"^{re.escape(head)}{place(doc['coast'][c])}{drive}$"
+
+    def test_a_failed_load_is_asked_again_on_the_next_choice(self):
+        got = lens(fails=1, then="""
+            result.failed = l.description;
+            app.setLens(app.lensById.get('income'));
+            for (let i = 0; i < 4; i++) await tick();
+            app.setLens(l);
+            for (let i = 0; i < 4; i++) await tick();
+        """)
+        self.assertEqual(got["loads"], ["playa", "playa"])
+        self.assertEqual(got["failed"], "No se pudieron cargar las distancias al mar.")
+        self.assertEqual(got["description"], self.doc["description"])
 
     def test_tooltips_in_spanish(self):
         got = lens()

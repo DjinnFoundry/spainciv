@@ -9,6 +9,7 @@
 //   a tap (touch or pen) on a road shows its tooltip, which a mouse gets on hover
 // traffic.json loads the first time either lens opens; the rules that need no canvas are in model.js.
 import { country } from "../../app/country.js";
+import { retryable } from "../../app/data.js";
 import { t } from "../../i18n.js";
 import { buildPieces, visibleTiles, strokeAll } from "../../render/art/improvements.js";
 import { tapShows } from "../../ui/tooltip.js";
@@ -45,28 +46,27 @@ export function install(app) {
     prev = L.id;
   }
 
-  let doc = null, links = null, loading = null;
+  let doc = null, links = null;
   const pieces = new Map(); // metric → line pieces (Path2D tiles), built the first time that lens draws
 
-  function load() {
-    loading ??= app.loadData("traffic").catch(() => null).then((d) => {
-      if (!d?.lenses) {
-        for (const lens of lenses.values()) lens.description = t("traffic.loadError");
-        if (open()) app.refreshLens();
-        return;
-      }
-      for (const [id, lens] of lenses) {
-        const l = d.lenses[id];
-        Object.assign(lens, { domain: l.domain, ramp: l.ramp, scale: l.scale, higher_is: l.higher_is, unit: l.unit,
-                              description: l.description, note: l.note, null_label: l.null_label, ...M.lensLayer(d, id) });
-      }
-      doc = d;
-      links = M.linkIndex(d);
+  // A failed load is forgotten (retryable), so the next choice of a traffic lens asks again.
+  const load = retryable(() => app.loadData("traffic").catch(() => null).then((d) => {
+    if (!d?.lenses) {
+      for (const lens of lenses.values()) lens.description = t("traffic.loadError");
       if (open()) app.refreshLens();
-      app.invalidate();
-    });
-    return loading;
-  }
+      return false;
+    }
+    for (const [id, lens] of lenses) {
+      const l = d.lenses[id];
+      Object.assign(lens, { domain: l.domain, ramp: l.ramp, scale: l.scale, higher_is: l.higher_is, unit: l.unit,
+                            description: l.description, note: l.note, null_label: l.null_label, ...M.lensLayer(d, id) });
+    }
+    doc = d;
+    links = M.linkIndex(d);
+    if (open()) app.refreshLens();
+    app.invalidate();
+    return true;
+  }));
 
   const ours = (l) => !!l && lenses.get(l.id) === l;
   const open = () => (ours(app.state.lens) ? app.state.lens.id : null);
