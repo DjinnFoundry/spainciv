@@ -195,7 +195,13 @@ export function lensMatches(lens, q) {
   return words.every((word) => hay.includes(` ${word}`));
 }
 
-const TERRAIN = { id: null, icon: "terrain", emoji: "🗺️", get name() { return t("core.lens.terrain"); } };
+// The no-lens chip. A country's own map has a «Mapa» layers button beside it with the folded map: there it shows the
+// relief (the US map keeps usaciv's icon).
+const TERRAIN = {
+  id: null, emoji: "🗺️",
+  get icon() { return country().id === "us" ? "terrain" : "relief"; },
+  get name() { return t("core.lens.terrain"); },
+};
 const RECENT_KEY = "civusa.recentLenses";
 const DEFAULT_RECENT = ["density", "income", "bachelors"];
 const BINS = 40;

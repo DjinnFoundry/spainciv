@@ -237,6 +237,16 @@ const RAW = {
       D('M3.6 15.4l2.6-2.4 2.6 1.6 3.4-4.2 2.6 1.4 3.6-3.6', 1.1),
     ],
   },
+  // The bare land, no lens: two peaks with snow. The «Terreno» chip on a country's own map, so it does not wear the
+  // folded map of the «Mapa» layers button next to it (ui/lenses.js).
+  relief: {
+    bg: '#4e6a2e',
+    paths: [
+      T('M11.4 21 16.6 11.2 22.6 21Z'),
+      F('M1.4 21 8.6 6.4 15.8 21Z'),
+      D('M6.6 10.4l2 1.4 1.8-1.5', 1.1),
+    ],
+  },
   layers: {
     paths: [
       F('M12 2.6L22 7.8 12 13 2 7.8Z'),

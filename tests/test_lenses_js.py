@@ -339,6 +339,29 @@ class LensesJsTest(unittest.TestCase):
         out = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), [True, ["turistas_mes"], False])
 
+    def test_the_terrain_chip_shows_the_relief_where_the_layers_button_has_the_map(self):
+        # «Mapa» (the layers menu) and «Terreno» sat side by side with the same folded map. On a country's own map the
+        # Terreno chip shows the relief; the US map keeps usaciv's icon.
+        script = """
+          const el = () => ({ innerHTML: '', hidden: false, title: '', classList: { add() {}, remove() {}, toggle() {} },
+            setAttribute() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] });
+          const els = {};
+          Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {} }, configurable: true });
+          globalThis.window = { addEventListener() {} };
+          globalThis.document = { getElementById: (id) => (els[id] ||= el()), addEventListener() {}, contains: () => false };
+          const { setCountry } = await import('./web/js/app/country.js');
+          const { initLensDock } = await import('./web/js/ui/lenses.js');
+          const out = [];
+          for (const id of ['es', 'us']) {
+            setCountry({ country: { id, lang: 'es', locale: 'es-ES' } }, null);
+            initLensDock({ lenses: { groups: [], lenses: [] }, onPick() {}, onBand() {} }).render(null);
+            out.push(/class="icon icon-([\\w-]+)"/.exec(els['lens-quick'].innerHTML)?.[1]);
+          }
+          console.log(JSON.stringify(out));
+        """
+        out = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), ["relief", "terrain"])
+
     def test_a_quick_chip_without_an_svg_has_its_emoji_and_its_name_in_the_title(self):
         # When the row would not fit only the glyph shows (style.css .icons): the chip keeps the emoji glyph() writes
         # and a title, from which the browser names an icon-only button.

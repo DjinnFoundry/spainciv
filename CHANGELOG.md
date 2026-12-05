@@ -1142,6 +1142,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **«Mapa» y «Terreno», con iconos distintos.** Los dos botones vecinos de la barra de lentes llevaban el mismo mapa
+  plegado; «Terreno» lleva ahora dos montañas y «Mapa», el de las capas, sigue con el mapa. El mapa de EE. UU. no
+  cambia.
 - **Iconos de cuatro grupos de lentes.** «Hacienda pública», «Patrimonio», «Grandes personajes» y «Comida, bebida y
   fiestas» salían con un «•» en el selector de lentes y en el Almanaque; ahora llevan las monedas con el euro, un
   castillo, un busto y un tenedor con un cuchillo.
