@@ -120,6 +120,8 @@ export function install(app) {
     ...(caminoOn ? ["camino"] : []), ...(vidaOn ? [VIDA] : []), "diary"];
   const ownTab = () => tab === "request" || tab === PARTIDA || tab === VIDA; // a tab that draws its own marks and takes the clicks
   const cur = () => reto ?? game; // the game the "today" tab plays
+  // The day of the reto the "today" tab plays, or will once the game's data has loaded (the link keeps it meanwhile).
+  const retoShown = () => (tab === "today" ? reto?.day ?? retoWanted : null);
   const standingOf = (x) => P.standing({ grid: w.grid, proj, cell: x.cell, guesses: x.guesses, clues: x.clues, max: L.guessesOf(x.level) });
   const now = () => standingOf(cur());
   const daily = () => standingOf(game); // today's game, whatever the tab plays
@@ -186,7 +188,7 @@ export function install(app) {
   updateDot();
   app.hash.register(HASH_KEY, {
     get: () => (app.mode !== MODE ? null : tab === "request" ? REQUEST_HASH : tab === PARTIDA ? PARTIDA
-      : tab === "camino" ? CAMINO_HASH : tab === VIDA ? VIDA : reto && tab === "today" ? G.dayValue(reto.day) : "1"),
+      : tab === "camino" ? CAMINO_HASH : tab === VIDA ? VIDA : retoShown() ? G.dayValue(retoShown()) : "1"),
     // Back and Forward set every key again: only a change to or from a tab with its own value (the request, «Tres
     // ciudades», the Camino) moves the tab, so the album and the diary (#juego=1, like "today") stay where they are.
     set: (v) => {

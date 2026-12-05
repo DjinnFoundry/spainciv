@@ -132,7 +132,9 @@ class RetoDockTest(unittest.TestCase):
         const diary = () => JSON.parse(mem.get('spainciv.diario') || '{"entries":[]}').entries;
         async function viaLink(h, value) {
           h.hashes.juego.set(value);
+          const early = h.hashes.juego.get(); // while the game's data loads
           while (!h.dock.innerHTML.includes('gm-head')) await tick();
+          return early;
         }
     """
 
@@ -141,7 +143,7 @@ class RetoDockTest(unittest.TestCase):
             const before = { stats: { played: 4, won: 4, streak: 2, best: 2, lastDay: day - 1, lastWin: day - 1 }, mode: 'normal' };
             mem.set(KEY, JSON.stringify(before));
             const h = harness();
-            await viaLink(h, `d${back}`);
+            const early = await viaLink(h, `d${back}`);
             const first = h.dock.innerHTML, hash = h.hashes.juego.get();
             const shared = (html) => /<pre class="gm-share">([^<]*)</.exec(html)?.[1];
             const far2 = g.land.find((c) => P.cellKm(w.grid, proj, c, backCell) > 300);
@@ -155,7 +157,7 @@ class RetoDockTest(unittest.TestCase):
             await viaLink(again, `d${back}`);
             const reloaded = again.dock.innerHTML;
             again.close();
-            out({ first, hash, mid, end, share: shared(end), s, diary: diary(), reloaded, back, today: day });
+            out({ first, early, hash, mid, end, share: shared(end), s, diary: diary(), reloaded, back, today: day });
         """)
         self.assertIn(f"N.º {got['back']}", got["first"])
         self.assertIn("Reto: el hexágono del", got["first"])
@@ -163,6 +165,7 @@ class RetoDockTest(unittest.TestCase):
         self.assertIn('data-reto=""', got["first"])  # the way back to today's game
         self.assertNotIn("gm-modes-box", got["first"])  # a reto is Normal on level 1: no mode, no level
         self.assertEqual(got["hash"], f"d{got['back']}")
+        self.assertEqual(got["early"], f"d{got['back']}")  # the link keeps its day while the data loads
         self.assertEqual(got["mid"]["reto"]["day"], got["back"])
         self.assertNotIn("today", got["mid"])
         self.assertIn("gm-end", got["end"])
