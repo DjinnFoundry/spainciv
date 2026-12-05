@@ -496,7 +496,7 @@ class RequestTabTest(unittest.TestCase):
         lines = got["copied"].split("\n")
         self.assertTrue(lines[0].startswith("Adivina el hexágono n.º "), lines)
         self.assertRegex(lines[1], r"^Encargo \d+ · 1/5$")
-        self.assertEqual(lines[2], "https://spainciv.example/#juego")
+        self.assertRegex(lines[2], r"^https://spainciv\.example/#juego=d\d+$")  # the day's hex, as a reto on a later day (A451)
         self.assertEqual(got["toasts"][-1], "Día copiado")
 
     def test_a_map_without_the_ministries_files_asks_for_none_and_shows_no_character(self):

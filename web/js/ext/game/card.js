@@ -1,5 +1,6 @@
 // What the game's two 1200 × 630 cards share (the album's, albumPanel.js albumCard, and the day's result,
-// resultCard.js): the size, the background, the gold frame, the site's address and a hexagon for the glyphs.
+// resultCard.js): the size, the background, the gold frame (and the level's, levelFrame), the site's address and a
+// hexagon for the glyphs.
 import { SERIF, fit, siteLabel } from "../../app/share.js";
 
 export const CARD_W = 1200;
@@ -33,6 +34,20 @@ export function frameCard(ctx) {
   ctx.strokeStyle = "rgba(201,164,92,.85)";
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2);
+}
+
+/** The frame of a game played above level 1, its reward (resultCard.js, DECISIONS E733): a second, heavier gold rule
+ *  inside the card's frame and a gold hexagon at each corner. */
+export function levelFrame(ctx) {
+  const inset = 14, r = 12;
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(inset, inset, CARD_W - 2 * inset, CARD_H - 2 * inset);
+  for (const [x, y] of [[inset, inset], [CARD_W - inset, inset], [inset, CARD_H - inset], [CARD_W - inset, CARD_H - inset]]) {
+    hexagon(ctx, x, y, r);
+    ctx.fillStyle = GOLD;
+    ctx.fill();
+  }
 }
 
 /** A pointy-top hexagon of radius `r` centred on (x, y), as the current path. */

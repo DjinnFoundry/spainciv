@@ -77,6 +77,7 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
     }
     pending = -1;
     tries.push(cell);
+    app.emit?.("reveal", { cell }); // «España por descubrir» keeps it, the fog shown or not (A453)
     store(() => ({ request: { day, id: req.id, tries: [...tries] } }));
     const s = now();
     if (s.over) {

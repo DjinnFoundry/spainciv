@@ -5,14 +5,17 @@
 //   a small panel while it is on: the share explored, per group of regions, a copyable text and a reset; it folds
 //   down to its first line
 // While the toggle is on, land becomes explored around a land hex when its tooltip stays up for a moment, when it is
-// clicked or tapped (a game guess too: the "tap" event sees every click), when its city is selected (a search, a
-// click, the City view), and where an expedition lands (the "reveal" event, ext/expedicion). A reveal clears about HOVER_PX or TAP_PX css px around the hex at the map's zoom
-// (model.revealRadius), so a map zoomed out clears more at once. The fog draws under the selection, the hover outline
+// clicked or tapped (the "tap" event sees every click) and when its city is selected (a search, a click, the City
+// view). The game's own moves, the "reveal" event, explore whether the toggle is on or off, which only shows or hides
+// the fog (DECISIONS A453): a guess of the day's hex and a request's try (ext/game), a «Tres ciudades» territory and
+// where an expedition lands (ext/expedicion). A reveal clears about HOVER_PX or TAP_PX css px around the hex at the
+// map's zoom (model.revealRadius), so a map zoomed out clears more at once. The fog draws under the selection, the hover outline
 // and the highlights (overlay z < 0), lets a lens show through, and covers the minimap too.
 // The set is kept in localStorage when the browser allows it, merged with what other tabs saved; without storage the
 // fog still works, it just forgets.
-// For the expeditions' chronicler (ext/expedicion/cronista.js): `app.explore` = {on(), fog()} (fog: owners() per
-// province while the toggle is on, null while it is off) and an "explore" event {on} when the toggle changes.
+// For the expeditions' chronicler (ext/expedicion/cronista.js): `app.explore` = {on(), fog(), explored()} (fog: owners()
+// per province while the toggle is on, null while it is off; explored: the share explored as the panel shows it, model
+// shownShare, for the game's «Tu España») and an "explore" event {on} when the toggle changes.
 import { country } from "../../app/country.js";
 import { copyText } from "../../app/share.js";
 import { t } from "../../i18n.js";
@@ -83,7 +86,7 @@ export function install(app) {
     panel = null;
     app.emit("explore", { on });
   }
-  app.explore = { on: () => on, fog: () => (on ? model.owners() : null) };
+  app.explore = { on: () => on, fog: () => (on ? model.owners() : null), explored: () => M.shownShare(model.count, model.total) };
 
   // --- what explores ------------------------------------------------------------------------------------------------
   function onHover({ cell }) {
@@ -91,25 +94,27 @@ export function install(app) {
     if (isLand(cell)) hoverTimer = setTimeout(() => explore(cell, HOVER_PX), HOVER_MS);
   }
   app.on("tap", (ev) => { explore(ev.cell, TAP_PX); });
-  // An expedition that landed (ext/expedicion): around its hex; a «Tres ciudades» territory (ext/game): exactly its hexes.
-  app.on("reveal", ({ cell, cells }) => (cells ? exploreCells(cells) : explore(cell, TAP_PX)));
+  // A guess, a request's try or an expedition that landed: around its hex; a «Tres ciudades» territory: exactly its
+  // hexes. Kept with the toggle off too.
+  app.on("reveal", ({ cell, cells }) => (cells ? exploreCells(cells) : explore(cell, TAP_PX, true)));
   app.on("select", (sel) => { if (sel?.kind === "city") explore(sel.city.cell, TAP_PX); });
 
-  function explore(cell, px) {
-    if (isLand(cell)) uncover(() => model.reveal(cell, M.revealRadius(w.grid.R * app.cam.scale, px)));
+  function explore(cell, px, always = false) {
+    if (isLand(cell)) uncover(() => model.reveal(cell, M.revealRadius(w.grid.R * app.cam.scale, px)), always);
   }
-  const exploreCells = (cells) => uncover(() => [...cells].filter(isLand).flatMap((c) => model.reveal(c, 0)));
+  const exploreCells = (cells) => uncover(() => [...cells].filter(isLand).flatMap((c) => model.reveal(c, 0)), true);
 
-  // reveal() → the cells it explored: painted, kept, and a cheer when a group (or the whole country) is uncovered to
-  // the last hex.
-  function uncover(reveal) {
-    if (!on) return;
+  // reveal() → the cells it explored: kept, painted when the fog has been drawn, and, while it shows, a cheer when a
+  // group (or the whole country) is uncovered to the last hex. Only `always` explores with the toggle off.
+  function uncover(reveal, always = false) {
+    if (!on && !always) return;
     const before = groups();
     const fresh = reveal();
     if (!fresh.length) return;
-    fog.paint(fresh);
+    fog?.paint(fresh);
     shown();
     schedule();
+    if (!on) return;
     if (model.count === model.total) app.ui.toast(t("explore.allDone", { name: country().name }));
     else {
       const done = groups().find((g, k) => g.explored === g.total && before[k].explored < g.total);
@@ -117,10 +122,11 @@ export function install(app) {
     }
   }
 
-  // The set changed: the map, the minimap and the panel show it.
+  // The set changed: the map, the minimap and the panel show it while the fog is on.
   function shown() {
+    if (!on) return;
     app.requestDraw();
-    if (on) app.minimap?.setCover(cover);
+    app.minimap?.setCover(cover);
     renderPanel();
   }
 

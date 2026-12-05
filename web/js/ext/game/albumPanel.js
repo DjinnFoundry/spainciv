@@ -6,7 +6,7 @@ import { SANS, SERIF, fit } from "../../app/share.js";
 import { contrast, css, parseHex } from "../../color.js";
 import { esc, int } from "../../format.js";
 import { lang, t } from "../../i18n.js";
-import { LONG_WAIT_DAYS, completionDay, provincesOf } from "./album.js";
+import { LONG_WAIT_DAYS, completionDay, nearGoal, provincesOf } from "./album.js";
 import { MIN_FIRST } from "./puzzle.js";
 import { CARD_H, CARD_W, DIM_GOLD, GOLD, cardSite, frameCard, newCard } from "./card.js";
 
@@ -123,6 +123,13 @@ export function provinceLine(p) {
   ].join(" · ");
 }
 
+/** The album's nearest goal (album.js nearGoal) in two sentences, one figure each: the community and the provinces it
+ *  lacks, then the days until one of them can come up. "" when the album is complete or `today` is not given. */
+export function goalLine(view, { g, today = null }) {
+  const goal = today != null && nearGoal(view, g.pool, g.w.raw, today);
+  return goal ? `${t("game.album.goal", { community: goal.name, n: goal.missing })} ${t("game.album.goal.next", { n: goal.days })}` : "";
+}
+
 /** The notes under the banners, all worked out from the view. ctx: {g (gameData), storageOk, from (the first puzzle
  *  day not played yet)}. */
 export function notes(view, { g, storageOk, from }) {
@@ -157,11 +164,11 @@ export function notes(view, { g, storageOk, from }) {
 }
 
 /**
- * Fill `el` with the album. ctx: {w, g (gameData), storageOk, from, canShare, onCopy, onShare, onImage}. The
+ * Fill `el` with the album. ctx: {w, g (gameData), storageOk, from, today, canShare, onCopy, onShare, onImage}. The
  * silhouette is painted once here; the chips show their line on a tap (a phone has no tooltips).
  */
 export function renderAlbum(el, view, ctx) {
-  const c = counts(view);
+  const c = counts(view), goal = goalLine(view, ctx);
   const chip = (p) => {
     const line = provinceLine(p), times = p.days.length > 1 ? `<span class="al-times">×${p.days.length}</span>` : "";
     const rgb = ctx.w.stateColor[p.idx] || [190, 190, 190];
@@ -180,6 +187,7 @@ export function renderAlbum(el, view, ctx) {
     <section class="al">
       <h3 class="al-title">${esc(t("game.album.title"))}</h3>
       <p class="al-counts">${esc(c.count)} · ${esc(c.communities)}</p>
+      ${goal ? `<p class="al-goal">${esc(goal)}</p>` : ""}
       <canvas class="al-map" role="img" aria-label="${esc(t("game.album.mapLabel", c))}"></canvas>
       ${provincesOf(view).some((p) => p.slow) ? `<p class="al-legend muted">${CLOCK}<span>${esc(t("game.album.clock", { days: LONG_WAIT_DAYS }))}</span></p>` : ""}
       <ul class="al-comms">${banners}</ul>

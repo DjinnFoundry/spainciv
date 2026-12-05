@@ -129,20 +129,20 @@ export const bandsLegend = () => t("game.bands", {
   hit: SQUARES[0], near: BANDS[0], mid: SQUARES[1], far: BANDS[1], wide: SQUARES[2], farther: BANDS[2], miss: SQUARES[3],
 });
 
-/** The share text's first line: «Adivina el hexágono n.º 8 · 3/6 · 92 puntos», with the mode and level when not the
- *  first. Also the hex's line in «Copiar mi día» (dailies.js). */
-export function shareHead({ day, tries, won, points, max = MAX_GUESSES, mode = "normal", level = 1 }) {
+/** The share text's first line: «Adivina el hexágono n.º 8 · 3/6 · 92 puntos», with «Reto» for an earlier day played
+ *  again (goals.js), and the mode and level when not the first. Also the hex's line in «Copiar mi día» (dailies.js). */
+export function shareHead({ day, tries, won, points, max = MAX_GUESSES, mode = "normal", level = 1, reto = false }) {
   const head = { n: day, tries: won ? tries : LOST, max, points: t("game.points", { n: points }) };
-  const label = [mode === "normal" ? "" : t(`game.mode.${mode}`), level > 1 ? t("game.level.name", { n: level }) : ""]
-    .filter(Boolean).join(" · ");
+  const label = [reto ? t("game.reto.label") : "", mode === "normal" ? "" : t(`game.mode.${mode}`),
+    level > 1 ? t("game.level.name", { n: level }) : ""].filter(Boolean).join(" · ");
   return label ? t("game.share.headMode", { ...head, mode: label }) : t("game.share.head", head);
 }
 
 /** What a finished game shares: the puzzle number, the mode when not Normal and the level above 1 (levels.js), tries
  *  out of `max` (the level's), points, a square per guess and the clues used, no place. */
-export function shareText({ day, kms, won, clues, url, mode = "normal", level = 1, max = MAX_GUESSES }) {
+export function shareText({ day, kms, won, clues, url, mode = "normal", level = 1, max = MAX_GUESSES, reto = false }) {
   return [
-    shareHead({ day, tries: kms.length, won, points: score({ kms, won, clues }), max, mode, level }),
+    shareHead({ day, tries: kms.length, won, points: score({ kms, won, clues }), max, mode, level, reto }),
     kms.map(square).join(""),
     t("game.share.clues", { n: clues, max: CLUES.length }),
     url,

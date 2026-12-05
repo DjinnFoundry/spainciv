@@ -106,12 +106,33 @@ export function albumNews(view, fips, day) {
 /** The puzzle day on which the album would be complete if every game from day `from` on were won, from the fixed
  *  daily order (every province in the view comes up within one pool cycle); null when it is complete already. */
 export function completionDay(view, pool, raw, from) {
-  const missing = new Set(provincesOf(view).filter((p) => !p.days.length).map((p) => p.idx));
+  const missing = missingOf(provincesOf(view));
   if (!missing.size) return null;
   const order = shuffled(pool);
   for (let d = from; d < from + pool.length; d++) {
     missing.delete(raw.owner[dailyCell(pool, d, order)]);
     if (!missing.size) return d;
+  }
+  return null;
+}
+
+// The province indices of `provinces` not in the album yet.
+const missingOf = (provinces) => new Set(provinces.filter((p) => !p.days.length).map((p) => p.idx));
+
+/** The album's nearest goal (DECISIONS E732): of the incomplete communities already started (any, when none is), the
+ *  one with the fewest provinces missing, and of those the one whose missing provinces come up first in the fixed
+ *  daily order after day `today` (today's hex is never looked at, so the line cannot narrow it down). {code, name,
+ *  missing, days} where `days` counts from `today` to that day (1 is tomorrow); null when the album is complete. It
+ *  names the community, never the province or the hex. */
+export function nearGoal(view, pool, raw, today) {
+  const incomplete = view.communities.filter((c) => !c.complete), started = incomplete.filter((c) => c.got);
+  const open = (started.length ? started : incomplete).map((c) => ({ c, missing: missingOf(c.provinces) }));
+  if (!open.length || !pool.length) return null;
+  const fewest = Math.min(...open.map((x) => x.missing.size)), near = open.filter((x) => x.missing.size === fewest);
+  const order = shuffled(pool);
+  for (let d = today + 1; d <= today + pool.length; d++) {
+    const o = raw.owner[dailyCell(pool, d, order)], hit = near.find((x) => x.missing.has(o));
+    if (hit) return { code: hit.c.code, name: hit.c.name, missing: fewest, days: d - today };
   }
   return null;
 }

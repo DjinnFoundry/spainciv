@@ -4455,8 +4455,9 @@ code to the sorted puzzle days won for a hex of that province, `today.mode` is t
 `flat` or `one`, `ext/game/modes.js`, fixed at the first guess or clue bought) and the top-level `mode` the one last chosen, the
 default while `stats.won` still unlocks it, `today.level` the level of today's game (1 or 2, `ext/game/levels.js`, fixed
 when today's game is created from the streak it starts with; a saved game without it is level 1; DECISIONS A340,
-E650); it is cleaned on every read and written over a fresh read (DECISIONS E82,
-E245)). Where the site has `camino.json`, the same object keeps `camino: {start: day | null, stamps: [day…], end: day
+E650), and `reto` the last earlier day played again from `#juego=d<N>`, shaped as `today` (Normal, level 1; read only
+while it is for the same day and hex; DECISIONS A451); it is cleaned on every read and written over a fresh read
+(DECISIONS E82, E245)). Where the site has `camino.json`, the same object keeps `camino: {start: day | null, stamps: [day…], end: day
 | null, trips: [{start, end}]}`, the Camino tab's pilgrimage (`ext/game/camino.js`, hash value `#juego=camino`;
 DECISIONS A146, E407): the puzzle days won since `start`, one a stage, at most 33, `end` the 33rd, and `trips` the
 pilgrimages finished before, cleaned and written the same way. The other extensions are `fiestas`
@@ -4625,9 +4626,10 @@ lap, absent for 0, one up when that kind starts again; `k` its expeditions, whic
 province of its last card, -1 for none; `dealt` the cards of each kind's current lap, a card key being `lens:<id>`,
 `wonder:<id>` or `novedad:<id>:<line>`; `at` the fixed counter when each of them was dealt; `lenses` every lens that has been on the map, from the `lens` event), merged
 with what another tab stored and kept in memory when storage refuses). Three hooks serve it: `ext/explore` clears the fog around a
-`reveal` event's cell and sets `app.explore = {on(), fog()}` (`fog()`: `[{explored, total}]` of land hexes per
-`world.json` province while the toggle is on, `null` while it is off) with an `explore` event `{on}` when the toggle
-changes; and `ext/game` sets `app.game = {spoils(cells), log(entry), memory(key, doc), visited(key)}`; `log` is the
+`reveal` event's cell, with the toggle off too (DECISIONS A453; the game's guesses and request tries send it as well),
+and sets `app.explore = {on(), fog(), explored()}` (`fog()`: `[{explored, total}]` of land hexes per `world.json`
+province while the toggle is on, `null` while it is off; `explored()`: the share explored as the panel rounds it,
+`{x, d}`) with an `explore` event `{on}` when the toggle changes; and `ext/game` sets `app.game = {spoils(cells), log(entry), memory(key, doc), visited(key)}`; `log` is the
 game's logbook hook (below), and `memory` and `visited` are what the advisors' voice strip asks (below).
 The game's «Diario» / "Logbook" tab keeps a second `localStorage` object, `<product>.diario` = `{v: 1, entries: [...]}`
 (`ext/game/diary.js`, DECISIONS A140), ids and numbers only: `{k: "hex", day, cell, fips, muni, won, tries, best

@@ -878,6 +878,29 @@ closes the game panel, as any expedition card does; the next opening of the game
 browser (`<product>.diario`, docs/DATA_CONTRACTS.md); nothing is sent anywhere, and it does not feed the clues, the
 Unciv mod or the expeditions (DECISIONS A140, A141, A343, E393-E396). The advisors read it, below.
 
+**Tu España / Your Spain.** Above the days, a box sums up what this browser has: provinces in the album out of those
+that can come up, communities complete, the Camino's stage once set off, the share of land explored («España por
+descubrir», as its panel rounds it), the days played, the days played in a row, this week's days out of seven, the best
+run of wins and the best run on level 2. A day played is a day the logbook has the hex, its album win, the request or
+the daily «Tres ciudades» game; an expedition is not a daily game. The days in a row lapse once a whole day passes
+unplayed, as the win streak does; the week is the seven days up to today. Under the box, the days of this week whose
+hex was not played are buttons that play it again as a reto. Nothing new is stored: it is read from the game's entry,
+the logbook, the album, the Camino and the explored set (`web/js/ext/game/goals.js`; DECISIONS A450, E730).
+
+**Reto / Challenge.** `#juego=d<N>` plays the hex of puzzle day N in the "today" tab when N is before today, under a
+line with its date and a button back to today's hex; N today or later opens today's game. A reto is Normal on level 1
+and moves no stats, streak, level, album, Camino or logbook; its tries are kept in the game's entry as `reto`, one reto
+at a time. Every shared result now ends with `#juego=d<N>`, so an old link plays the day it was shared, and its first
+line says «Reto» / "Challenge" when it is one (DECISIONS A451, E731). Guesses, request tries, «Tres ciudades»
+territories and expeditions explore «España por descubrir» whether its fog is shown or not; the toggle only shows it
+(DECISIONS A453).
+
+**Near goals.** The album says, under its counts, the community closest to complete (of those already started; any,
+on an empty album) and in how many days one of its missing provinces comes up next in the fixed daily order, counting
+from tomorrow so today's hex is never narrowed down; it never names the province. On level 2 the end of a win says the
+run of wins on that level and the best one (from the logbook), and the result card gets a second gold frame
+(DECISIONS A452, E732, E733).
+
 **Advisors remember.** When an advisor's panel opens, its voice strip may start with one memory from the logbook,
 above the first line and tagged «Se acuerda de tu diario de a bordo» / "Remembers your logbook". Only the last seven
 days count. The ministry's own events come first (a request it asked for, met or not; a «Tres ciudades» game handed

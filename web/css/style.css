@@ -291,6 +291,16 @@ kbd {
 .gm-diary-undated { border-top: 1px solid rgba(201,164,92,.25); padding-top: 8px; }
 .gm-diary-undated h4 { margin: 0 0 4px; font-family: var(--serif); font-size: 14px; font-weight: normal; color: var(--ink-dim); }
 .gm-diary-undated p { margin: 0 0 4px; }
+/* «Tu España», the logbook's summary, and an earlier day played again as a reto (ext/game/goals.js) */
+.gm-yours { margin: 6px 0 8px; padding: 6px 9px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+.gm-yours h4 { margin: 0 0 4px; font-family: var(--serif); font-size: 14px; font-weight: normal; color: var(--gold-bright); }
+.gm-yours dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin: 0; }
+.gm-yours dl div { min-width: 0; }
+.gm-yours dt { font-size: 11px; color: var(--ink-dim); overflow-wrap: anywhere; }
+.gm-yours dd { margin: 0; font-family: var(--serif); font-size: 15px; color: var(--ink); }
+.gm-yours p { margin: 6px 0 0; font-size: 12px; }
+.gm-reto { margin: 4px 0 8px; padding: 6px 9px; border-left: 2px solid var(--gold); }
+.gm-reto p { margin: 0 0 4px; overflow-wrap: anywhere; }
 /* the advisors' favor in the request tab (ext/game/requestsPanel.js, favor.js) */
 .gm-req-clue { margin: 0 0 8px; padding: 5px 9px; border-left: 2px solid var(--gold); font-style: italic; overflow-wrap: anywhere; }
 .gm-favor { margin: 12px 0 4px; }
@@ -302,6 +312,7 @@ kbd {
 /* the province album (ext/game/albumPanel.js) */
 .al-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
 .al-counts { margin: 2px 0 8px; color: var(--ink-dim); }
+.al-goal { margin: 0 0 8px; color: var(--gold-bright); overflow-wrap: anywhere; }
 .al-map { display: block; width: 100%; height: auto; margin-bottom: 10px; }
 .al-comms { list-style: none; margin: 0; padding: 0; }
 .al-comm { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px 7px; margin-bottom: 6px; background: var(--panel-2); }

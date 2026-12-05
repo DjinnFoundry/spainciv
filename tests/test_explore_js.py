@@ -322,19 +322,31 @@ class ExtensionTest(unittest.TestCase):
         self.assertIn("<b>52%</b>", got["hovered"])  # 13: 3 and its neighbours, of which 2, 8 and 9 were known
         self.assertTrue(got["saved"])
 
-    def test_an_expedition_explores_where_it_lands_only_while_the_toggle_is_on(self):
+    def test_the_games_moves_explore_with_the_toggle_off_too(self):
+        # A453: a guess, a request's try, a «Tres ciudades» territory and an expedition (the "reveal" event) are kept
+        # with the fog hidden; the toggle only shows it. With it off nothing is drawn, no cheer and no panel.
         got = run_app("""
-            app.emit('reveal', { cell: 8 });
-            toggle.set(true);
-            const off = panel().querySelector('.ex-line').innerHTML;
             app.emit('reveal', { cell: 5 });                   // the sea: nothing
-            const sea = panel().querySelector('.ex-line').innerHTML;
+            const sea = app.explore.explored();
             app.emit('reveal', { cell: 8 });
-            out({ off, sea, on: panel().querySelector('.ex-line').innerHTML });
+            const hidden = [app.explore.explored(), app.explore.fog(), overlays.length, covers.length, panel(), toasts.length];
+            app.emit('reveal', { cells: [0, 1] });             // a territory: exactly its hexes
+            for (const c of [16, 4, 28]) app.emit('reveal', { cell: c }); // all of Este, as taps would with the fog shown
+            await wait(450);
+            const saved = M.createExplored(grid, owner);
+            saved.decode(localStorage.getItem('spainciv.explore'));
+            toggle.set(true);
+            const on = panel().querySelector('.ex-line').innerHTML;
+            app.emit('reveal', { cell: 8 });
+            out({ sea, hidden, saved: saved.count, on, toasts, again: panel().querySelector(".ex-line").innerHTML, este: app.explore.fog()[1] });
         """)
-        self.assertIn("<b>0%</b>", got["off"])  # the reveal while it was off did not count
-        self.assertIn("<b>0%</b>", got["sea"])
-        self.assertIn("<b>28%</b>", got["on"])  # 7 of 25, as a tap
+        self.assertEqual(got["sea"], {"x": 0, "d": 0})
+        self.assertEqual(got["hidden"], [{"x": 0.28, "d": 0}, None, 0, 0, None, 0])  # 7 of 25, as a tap, drawn nowhere
+        self.assertEqual(got["saved"], 16)  # the territory's two hexes and the rest of Este, kept a moment later
+        self.assertEqual(got["este"], {"explored": 10, "total": 10})
+        self.assertIn("<b>64%</b>", got["on"])
+        self.assertEqual(got["toasts"], [])  # Este was finished with the fog hidden: no cheer
+        self.assertEqual(got["again"], got["on"])
 
     def test_a_group_cheers_once_and_the_share_text(self):
         got = run_app("""
