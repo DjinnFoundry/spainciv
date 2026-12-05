@@ -7,7 +7,7 @@ import { createGames } from "./games.js";
 import { toolsFor } from "./tools.js";
 
 export const NAME = "spainciv";
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 
 export const INSTRUCTIONS = `spainciv is Spain drawn as a strategy-game map from public data (https://spainciv.djinnfoundry.com).
 Data: list_datasets first, then get_values / query_places / cross_datasets / timeseries. Every figure comes with its

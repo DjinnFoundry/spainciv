@@ -27,7 +27,7 @@ MCP = ROOT / "mcp"
 PAGES = {"es": "agentes.html", "en": "agents.html"}
 LANG_LINK = {"es": "En español", "en": "In English"}
 PACKAGE = "@djinnfoundry/spainciv-mcp"
-WORKER_URL = "https://spainciv-mcp.dgilperez-1b0.workers.dev/mcp"  # the deployed Worker (D18)
+WORKER_URL = "https://mcp.spainciv.djinnfoundry.com/mcp"  # the deployed Worker (D18)
 # The tools' sections on the page, by the first part of their names.
 SECTIONS = {"es": (("Datos", ("list_", "describe_", "find_", "get_", "query_", "cross_", "timeseries")),
                    ("Juegos de la web", ("hex_", "tres_", "game_")), ("Unciv, solo en local", ("unciv_",))),

@@ -1,11 +1,12 @@
-// The spainciv MCP Worker (worker/index.js). Not deployed from this branch: `npx wrangler deploy` from mcp/ once
-// reviewed. It reads the site's published data over HTTP, so it has no bindings.
+// The spainciv MCP Worker (worker/index.js), deployed with `npx wrangler deploy` from mcp/. It reads the site's published data over HTTP, so it has no bindings.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "spainciv-mcp",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-04",
   "workers_dev": true,
+  // The address agents use (D18): on the site's own zone, like the map. workers.dev stays as a second way in.
+  "routes": [{ "pattern": "mcp.spainciv.djinnfoundry.com", "custom_domain": true }],
   "vars": {
     "SITE_URL": "https://spainciv.djinnfoundry.com",
     "DATA_CACHE_TTL": "300"
