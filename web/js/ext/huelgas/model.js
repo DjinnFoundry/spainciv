@@ -5,6 +5,7 @@
 import { t } from "../../i18n.js";
 import { approx } from "../../approx.js";
 import { playOrder as fromNext } from "../avisos/model.js";
+import { isoDate } from "../../format.js";
 
 // The same rules as the warnings' years (parseYear: a link's year the file has, else null) and COVID-19's provinces
 // (cellIndex: hex → index of its province).
@@ -42,8 +43,7 @@ export const isPartial = (doc, year) => !!doc.partial?.[year];
 export const isProvisional = (doc, year) => !!doc.provisional?.[year];
 
 /** A month "YYYY-MM" by name in `locale` ("octubre", "October"). */
-const monthName = (ym, locale) => new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" })
-  .format(new Date(`${ym}-01T00:00:00Z`));
+const monthName = (ym, locale) => isoDate(ym, { month: "long" }, locale);
 
 /** The months a partial year covers, by name: {from, to, one}, `one` when it is January alone. */
 export function partialMonths(doc, year, locale) {

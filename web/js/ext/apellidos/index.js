@@ -18,7 +18,7 @@ import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { flyToCells } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
-import { esc, fixed, int, pct } from "../../format.js";
+import { esc, fixed, int, isoDate, pct } from "../../format.js";
 import * as M from "./model.js";
 
 const MODE = "apellidos";
@@ -204,8 +204,7 @@ export function install(app) {
     hoverable(el.table);
   }
 
-  const longDay = (iso) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-    .format(new Date(iso + "T00:00:00Z"));
+  const longDay = (iso) => isoDate(iso);
   // `listed` false: not in the national list, so INE's application may have a figure (5 to 19 people) or none
   const ineLink = (s, listed = true) => `<a href="${esc(M.ineLink(s, lang()))}" target="_blank" rel="noopener">${esc(t(
     !M.ineDirect(s) ? "apellidos.ineForm" : listed ? "apellidos.ine" : "apellidos.ineLookup"))}</a>`;

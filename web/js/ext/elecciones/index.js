@@ -19,7 +19,7 @@
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { esc, fixed, int, pct } from "../../format.js";
+import { esc, fixed, int, isoDate, pct } from "../../format.js";
 import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as M from "./model.js";
 
@@ -51,9 +51,8 @@ export function install(app) {
   const fromHash = () => ours(app.lensById.get(app.hash.value("lens")));
   const land = M.landIndex(app.w.raw.owner);
 
-  const fmt = (iso, opts) => new Intl.DateTimeFormat(country().locale, { ...opts, timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
-  const month = (iso) => fmt(iso, { month: "long", year: "numeric" });
-  const day = (iso) => fmt(iso, { day: "numeric", month: "long", year: "numeric" });
+  const month = (iso) => isoDate(iso, { month: "long", year: "numeric" });
+  const day = (iso) => isoDate(iso);
 
   let doc = null, votes = null, votesLoad = null, votesFailed = false;
   let k = null; // the election on screen (index in doc.elections)

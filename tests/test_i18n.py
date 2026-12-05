@@ -9,6 +9,7 @@ and every data text has its English version, without Spanish left in it.
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -241,6 +242,17 @@ class FormatTest(unittest.TestCase):
         self.assertAlmostEqual(tonnes, 1e6, delta=1)
         self.assertAlmostEqual(cargo, 1000, delta=0.01)
         self.assertEqual(nulls, [None, None])
+
+    def test_iso_dates_are_the_same_day_for_every_visitor(self):
+        """format.js isoDate: an ISO day or month in the country's locale, pinned to UTC (TZ west of it here)."""
+        got = json.loads(subprocess.run([NODE, "--input-type=module", "-e", """
+            import { setCountry } from './web/js/app/country.js';
+            import { isoDate } from './web/js/format.js';
+            setCountry({ country: { locale: 'es-ES', lang: 'es' } }, null);
+            console.log(JSON.stringify([isoDate('2026-01-01'), isoDate('2026-11', { month: 'long', year: 'numeric' }),
+              isoDate('2026-03-09', { day: 'numeric', month: 'short' }), isoDate('2026-01-01', undefined, 'en-IE')]));
+        """], cwd=ROOT, capture_output=True, text=True, check=True, env={**os.environ, "TZ": "America/Los_Angeles"}).stdout)
+        self.assertEqual(got, ["1 de enero de 2026", "noviembre de 2026", "9 mar", "1 January 2026"])
 
     def test_spain_english_formats(self):
         """Spain in English: en-IE, the English of a euro country, with the euro sign in front."""

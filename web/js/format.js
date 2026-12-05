@@ -22,6 +22,18 @@ export const fixed = (x, d = 0) => (original() ? x.toFixed(d) : nf({ minimumFrac
 export const longDate = (y, m, d) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
   .format(new Date(Date.UTC(y, m - 1, d)));
 
+const dateFormats = new Map();
+const LONG_DAY = { day: "numeric", month: "long", year: "numeric" };
+/** An ISO day ("2026-11-16") or month ("2026-11") written out in `loc`, the country's locale by default, and pinned to
+ *  UTC so it is the same day for every visitor: "16 de noviembre de 2026" by default; `opts` picks the parts
+ *  (Intl.DateTimeFormat's day, month, year). */
+export function isoDate(iso, opts = LONG_DAY, loc = locale()) {
+  const key = loc + JSON.stringify(opts);
+  let f = dateFormats.get(key);
+  if (!f) dateFormats.set(key, (f = new Intl.DateTimeFormat(loc, { ...opts, timeZone: "UTC" })));
+  return f.format(new Date(`${iso.length === 7 ? `${iso}-01` : iso}T00:00:00Z`));
+}
+
 /** "9 de diciembre" / "9 December": a day without its year, in the country's locale. */
 export const dayMonth = (m, d, loc = locale()) => new Intl.DateTimeFormat(loc, { day: "numeric", month: "long", timeZone: "UTC" })
   .format(new Date(Date.UTC(2000, m - 1, d)));

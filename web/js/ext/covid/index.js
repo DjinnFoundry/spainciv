@@ -18,7 +18,7 @@ import { country } from "../../app/country.js";
 import { flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { esc, fixed, int } from "../../format.js";
+import { esc, fixed, int, isoDate } from "../../format.js";
 import { bindWeekControls, parseWeek, isoDay, syncWeekControls, weekControls, weekHash, weekPainter } from "../week.js";
 import { player as makePlayer, syncPlayControl } from "../playback.js";
 import * as S from "./series.js";
@@ -46,9 +46,8 @@ export function install(app) {
   const provinceName = new Map(w.raw.states.map((s) => [s.fips, s.name]));
   // A day as the locale writes it, with its month and year unless the week's other end shares them ("del 10 al 16 de
   // enero de 2022", "del 30 de marzo al 5 de abril de 2020").
-  const fmtDay = (iso, { month = true, year = true } = {}) => new Intl.DateTimeFormat(country().locale,
-    { day: "numeric", ...(month ? { month: "long" } : {}), ...(year ? { year: "numeric" } : {}), timeZone: "UTC" })
-    .format(new Date(iso + "T00:00:00Z"));
+  const fmtDay = (iso, { month = true, year = true } = {}) =>
+    isoDate(iso, { day: "numeric", ...(month ? { month: "long" } : {}), ...(year ? { year: "numeric" } : {}) });
   const countText = (c) => t(`covid.count.${measure}`, { n: c, count: int(c) });
   const rateText = (r) => (r == null ? "–" : t("covid.rate", { rate: fixed(r, 1) }));
 
