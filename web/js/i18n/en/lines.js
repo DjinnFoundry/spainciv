@@ -54,7 +54,7 @@ export default {
   "lines.ap.near": ", under 1 km",
   "lines.ap.same_point": "; no distance: SIANE puts both capitals on one point",
   "lines.ap.also": "; also {0:and}",
-  "lines.ap.also_more": "; also {0} and {1} more",
+  "lines.ap.also_more": "; also {0:list} and {1} more",
   "lines.ap.zone": " · basic health zone {0:and}",
   "lines.ap.zones": " · basic health zones {0:and}",
 

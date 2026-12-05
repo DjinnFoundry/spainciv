@@ -238,6 +238,11 @@ class Lines(unittest.TestCase):
                                                         "básicas Z y B")
         self.assertEqual(line("X", many)["en"], "X: local clinic → A, 7 km; also B, C, D and 1 more · basic "
                                                         "health zones Z and B")
+        # as the build names them: a municipality by its index in world.json's counties (place_lines.Places)
+        counties = [{"name": n} for n in "ABCDE"]
+        es, en = lines({"lines": "ap", "rows": [A.line(0, many, int)]}, counties)
+        self.assertEqual((es[0], en[0]), (line("X", many)["es"].replace("X", "A", 1),
+                                          line("X", many)["en"].replace("X", "A", 1)))
 
     def test_a_shared_capital_has_no_distance(self):
         """SIANE gives Usansolo and Galdakao the same capital: no distance, no line, out of the km figures."""

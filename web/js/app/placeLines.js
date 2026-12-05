@@ -10,7 +10,7 @@
 //                `:+`, `:+1` with its sign ("+2066", "−25", "0"); `:y` as a year ("2025")
 //   `:month`     a month (1-12) by its name ("septiembre", "September")
 //   `:place`     a municipality: an index into world.json's counties writes its name; a string is the name itself
-//   `:and`       a list of places: "A, B y C", "A, B and C"
+//   `:and`       a list of places: "A, B y C", "A, B and C"; `:list` with commas only: "A, B, C"
 //   string       as it is: a proper name the same in every language
 //   [form, ...]  a line of its own form, whose own `{i}` are its own arguments; [[form, ...], ...] several, one after
 //                another; `:cap` capitalises what it writes
@@ -47,6 +47,7 @@ export function placeLines(doc, counties) {
     if (v == null) return "";
     if (Array.isArray(v)) {
       if (spec === "and") return andList(v.map(place));
+      if (spec === "list") return v.map(place).join(", ");
       const s = Array.isArray(v[0]) ? v.map((x) => line(x)).join("") : line(v);
       return spec === "cap" ? s.charAt(0).toUpperCase() + s.slice(1) : s;
     }

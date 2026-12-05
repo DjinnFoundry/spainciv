@@ -61,7 +61,7 @@ export default {
   "lines.ap.near": ", menos de 1 km",
   "lines.ap.same_point": "; sin distancia: el SIANE pone las dos capitales en el mismo punto",
   "lines.ap.also": "; también {0:and}",
-  "lines.ap.also_more": "; también {0} y {1} más",
+  "lines.ap.also_more": "; también {0:list} y {1} más",
   "lines.ap.zone": " · zona básica {0:and}",
   "lines.ap.zones": " · zonas básicas {0:and}",
 

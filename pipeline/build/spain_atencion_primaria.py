@@ -246,10 +246,11 @@ def annotate(recs: dict, centres: list[dict], zones: dict, deps: dict, names: di
 
 
 def _also(items: list) -> list:
-    """«; también A, B y C», at most NAMED places, then «; también A, B, C y N más» (with the names as they are)."""
+    """«; también A, B y C», at most NAMED places, then «; también A, B, C y N más»; a place as `line`'s `ref` names
+    it (an index into world.json's counties or a name)."""
     if len(items) <= NAMED:
         return ["also", items]
-    return ["also_more", ", ".join(items[:NAMED]), len(items) - NAMED]
+    return ["also_more", items[:NAMED], len(items) - NAMED]
 
 
 def _km(km: float | None) -> list:
