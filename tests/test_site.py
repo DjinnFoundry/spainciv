@@ -582,6 +582,28 @@ class ShareLinkJsTest(unittest.TestCase):
         """], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_each_written_entry_carries_the_apps_mark(self):
+        # opts.entry() is the state of every entry the hash state pushes or replaces (main.js: the saved language, A476).
+        result = subprocess.run([NODE, "--input-type=module", "-e", """
+            import assert from 'node:assert/strict';
+            import { createHashState } from './web/js/app/api.js';
+            globalThis.window = { addEventListener() {} };
+            globalThis.location = new URL('https://example.com/');
+            const states = [];
+            const write = (_s, _t, href) => { states.push(_s); location.href = new URL(href, location.href); };
+            globalThis.history = { pushState: write, replaceState: write };
+            let lens = 'a', n = 0;
+            const url = createHashState({ read: () => ({ lens }), entry: () => ({ n: ++n }) });
+            url.flush();
+            lens = 'b';
+            url.flush();
+            assert.deepEqual(states, [{ n: 1 }, { n: 2 }]);
+            const plain = createHashState({ read: () => ({ lens: 'c' }) });
+            plain.flush();
+            assert.equal(states.at(-1), null);
+        """], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_the_extension_list_names_each_folder_once(self):
         # A second entry installs the extension twice: its addLens throws "a taken one" and the page logs errors.
         src = (WEB / "js/ext/index.js").read_text()

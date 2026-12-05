@@ -1165,6 +1165,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Atrás tras cambiar de idioma.** Quien pasaba al inglés y pulsaba Atrás volvía al castellano, porque la página
+  anterior llevaba en el enlace el idioma de antes. Ahora se queda el idioma elegido; un enlace compartido sigue
+  abriéndose en el idioma de quien lo mandó (A476).
 - **Los enlaces al clima futuro guardan el horizonte.** El clima futuro y las proyecciones de población usaban la misma
   clave en el enlace (`horizonte`), y las proyecciones se quedaban con ella: un enlace a 2041-2070 abría el clima de
   hoy. Ahora cada uno tiene la suya (`clima_horizonte`, `proyeccion_horizonte`), y los enlaces ya compartidos siguen

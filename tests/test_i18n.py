@@ -352,6 +352,60 @@ class LanguageJsTest(unittest.TestCase):
         """))
         self.assertEqual(got, ["en", "es", "en", "es", "es", None])
 
+    def test_the_sites_own_lang_from_before_a_switch_gives_way_to_the_choice(self):
+        # DECISIONS A476: an entry the site wrote carries the saved language of that moment; Back to one written before
+        # the visitor switched brings a #lang= that is not a link's, so the choice wins. A pasted link (no mark) wins.
+        got = json.loads(node("""
+            import { pickLang } from './web/js/app/country.js';
+            const langs = { es: "es-ES", en: "en-IE" };
+            const loc = new URL("https://spainciv.example/#lens=income&lang=es");
+            const pick = (saved, entry) => pickLang(langs, { loc, saved, browser: ["es-ES"], entry });
+            console.log(JSON.stringify([
+                pick("en", { savedLang: null }),  // written before the first switch
+                pick("en", { savedLang: "es" }),  // written before a later one
+                pick("en", null),                 // a link pasted or opened
+                pick("en", { savedLang: "en" }),  // written since: it says what is on screen
+                pick(null, { savedLang: null }),  // never switched
+                pick("en", "something else"),
+            ]));
+        """))
+        self.assertEqual(got, ["en", "en", "es", "es", "es", "es"])
+
+    def test_back_past_a_switch_keeps_the_language_and_rewrites_the_entry(self):
+        got = json.loads(node("""
+            const saved = new Map();
+            let reloads = 0, hashSet = null, state = null;
+            Object.assign(globalThis, {
+                localStorage: { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v) },
+                location: new URL("https://spainciv.example/"),
+                history: { get state() { return state; },
+                           replaceState(s, _t, href) { state = s; location.href = new URL(href, location.href).href; } },
+                document: { querySelector: () => null, createElement: () => ({ setAttribute() {}, addEventListener() {} }) },
+            });
+            location.reload = () => reloads++;
+            const { historyMark, setCountry, country, switchLang } = await import('./web/js/app/country.js');
+            const { install } = await import('./web/js/ext/lang/index.js');
+            const page = { getElementById: (id) => (id === "country-page" ? { textContent: JSON.stringify({ lang: "es", langs: { es: "es-ES", en: "en-IE" } }) } : null) };
+            const load = (hash, entry) => {  // a page load at this entry, with the lang extension's hash key
+                location.hash = hash;
+                state = entry;
+                setCountry({ country: { id: "es" } }, page);
+                install({ hash: { register: (key, h) => (hashSet = h.set), soon() {} } });
+                hashSet(new URLSearchParams(hash.slice(1)).get("lang"));
+                return { lang: country().lang, hash: location.hash, mark: state, reloads };
+            };
+            const first = load("#lens=income&lang=es", historyMark());  // the site wrote it in Spanish
+            switchLang("en");
+            const switched = { saved: saved.get("lang"), hash: location.hash, mark: state, reloads };
+            const back = load("#lens=age&lang=es", { savedLang: null });  // Back to an entry from before the switch
+            const link = load("#lens=age&lang=es", null);                 // a link in Spanish
+            console.log(JSON.stringify({ first, switched, back, link }));
+        """))
+        self.assertEqual(got["first"], {"lang": "es", "hash": "#lens=income&lang=es", "mark": {"savedLang": None}, "reloads": 0})
+        self.assertEqual(got["switched"], {"saved": "en", "hash": "#lens=income&lang=en", "mark": {"savedLang": "en"}, "reloads": 1})
+        self.assertEqual(got["back"], {"lang": "en", "hash": "#lens=age&lang=en", "mark": {"savedLang": "en"}, "reloads": 1})
+        self.assertEqual(got["link"], {"lang": "es", "hash": "#lens=age&lang=es", "mark": None, "reloads": 1})
+
 
 class SpanishDataTest(unittest.TestCase):
     """Spain's data files (sites/es/data) are read by Spanish speakers: a text in them that carries common English

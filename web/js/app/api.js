@@ -61,7 +61,7 @@ const DEBOUNCE_MS = 350;
  * Lens, selection and extension-key changes push a history entry (so Back undoes them); camera moves replace it.
  *
  * opts: {read() → {lens, city, state, at}, apply(core, {initial}), busy() → true while the camera animates,
- *        knows(lensId) → true if the app has that lens}
+ *        knows(lensId) → true if the app has that lens, entry() → the state of each history entry it writes}
  * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set, legacy?}) → unregister,
  *   value(key), settle()}.
  *   Until settle() (main.js calls it on the "extensions" event), a write keeps the URL's lens when the app has no lens
@@ -131,8 +131,9 @@ export function createHashState(opts) {
     const url = location.pathname + location.search + (hash || "");
     const s = sig(core, ex);
     try {
-      if (s !== entrySig) history.pushState(null, "", url);
-      else history.replaceState(null, "", url);
+      const mark = opts.entry?.() ?? null;
+      if (s !== entrySig) history.pushState(mark, "", url);
+      else history.replaceState(mark, "", url);
     } catch {
       /* some sandboxes forbid history writes: the app still works, the link just doesn't update */
     }
