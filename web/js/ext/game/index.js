@@ -588,11 +588,13 @@ export function install(app) {
         <dl>${c.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join("")}</dl></li>`
       : `<li class="gm-clue locked" aria-hidden="true"><h3>${n}</h3></li>`;
     }).join("");
+    // Level 2 hides which way the hex lies until the game ends (E720).
+    const arrows = s.over || L.showsArrow(game.level);
     const guesses = game.guesses.map((g, k) => {
       const km = s.kms[k], prev = s.kms[k - 1];
       const trend = k && km > P.HIT_KM ? ` · ${esc(t(km < prev ? "game.warmer" : "game.colder"))}` : "";
       return `<li><span class="gm-sq" aria-hidden="true">${P.square(km)}</span>${esc(t("game.guess", {
-        place: placeOf(g), km: t("game.km", { n: int(km) }), arrow: P.arrow(w.grid, g, game.cell) }))}${trend}</li>`;
+        place: placeOf(g), km: t("game.km", { n: int(km) }), arrow: arrows ? P.arrow(w.grid, g, game.cell) : "" }).trim())}${trend}</li>`;
     }).join("");
     // How to play comes first; the level and the modes (what the next wins open, E245) follow it.
     dock.innerHTML = head() + panel(`

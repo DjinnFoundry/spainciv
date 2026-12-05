@@ -135,7 +135,7 @@ export default {
   "game.share.headMode": "Guess the hex No. {n} · {mode} · {tries}/{max} · {points}",
   "game.level.name": "Level {n}",
   "game.level.1.about": "{tries} tries and every clue in full.",
-  "game.level.2.about": "One try fewer, the map without relief and the second clue without it too. The last clue opens only if you buy it.",
+  "game.level.2.about": "One try fewer, the map without relief, the second clue without it too and no arrow on your guesses, only how many km away the hex is. The last clue opens only if you buy it.",
   "game.level.up": { one: "Win today and tomorrow you play with one try fewer.", other: "{n} more wins in a row and you play with one try fewer." },
   "game.level.down": "One loss or a day without a win takes you back to level 1.",
   "game.level.tomorrow.up": "Tomorrow you play on level {n}.",

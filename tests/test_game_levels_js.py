@@ -27,6 +27,7 @@ class LevelsTest(unittest.TestCase):
                   none: [L.levelFor(null, day), L.levelFor(undefined, day)],
                   next: [L.nextLevel(s(3, day), day), L.nextLevel({ ...s(4, day - 1), streak: 0, lastDay: day }, day)],
                   toNext: [0, 1, 2, 3].map((n) => L.winsToNext(s(n), day)), guesses: L.LEVELS.map((l) => L.guessesOf(l.id)),
+                  arrows: L.LEVELS.map((l) => L.showsArrow(l.id)),
                   max: P.MAX_GUESSES, valid: [1, 2, 0, 3, "2", null, undefined, 1.5].map(L.validLevel) });
         """)
         self.assertEqual(got["levels"], [1, 1, 2, 2])
@@ -35,6 +36,7 @@ class LevelsTest(unittest.TestCase):
         self.assertEqual(got["next"], [2, 1])  # a third straight win today, then a loss
         self.assertEqual(got["toNext"], [3, 2, 1, 0])
         self.assertEqual(got["guesses"], [got["max"], got["max"] - 1])
+        self.assertEqual(got["arrows"], [True, False])  # E720
         self.assertEqual(got["valid"], [1, 2, None, None, None, None, None, None])
 
     def test_visible_clues_hide_the_relief_line_only_while_the_game_is_on(self):
@@ -141,7 +143,9 @@ class LevelShareTest(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "node is not installed")
 class LevelDockTest(unittest.TestCase):
-    SETUP = G.GameDockTest.SETUP + STREAK + "const relief = (html) => /<dt>Relieve<\\/dt>/.test(clueHtml(html, 1) || '');\n"
+    SETUP = G.GameDockTest.SETUP + STREAK + "const relief = (html) => /<dt>Relieve<\\/dt>/.test(clueHtml(html, 1) || '');\n" + (
+        # The arrows in the list of guesses (puzzle.js ARROWS).
+        "const arrowsIn = (html) => (/<ol class=\"gm-guesses\">[^]*?<\\/ol>/.exec(html)?.[0].match(/[→↗↑↖←↙↓↘]/gu) || []).length;\n")
 
     def test_three_straight_wins_open_level_2_with_five_tries_and_no_relief_line(self):
         got = run(self.SETUP + """
@@ -162,12 +166,16 @@ class LevelDockTest(unittest.TestCase):
                   over: end.includes('gm-end'), share: /n\\.º \\d+ · Nivel 2 · X\\/5/.test(end),
                   tomorrow: end.includes('Mañana vuelves al nivel 1.'), today: s.today, stats: s.stats,
                   result: end.includes('5 de 5 intentos · 5 de 6 pistas'), clues: /Pistas: 5\\/6/.test(end),
+                  arrows: [arrowsIn(mid), arrowsIn(end)], km: (mid.match(/\\d km(?: ·|<)/g) || []).length,
                   badgeFold: /<details class="gm-level-box gm-level-on"><summary class="gm-mode-badge gm-level">Nivel 2<\\/summary>/.test(mid) });
         """)
         self.assertTrue(got["label"] and got["fold"] and got["rules"])
         self.assertFalse(got["reliefFirst"] or got["reliefMid"])  # clue 2 is open by the second miss, without the line
         self.assertEqual(got["midOpen"], 5)
         self.assertTrue(got["reliefEnd"])  # the end shows every clue in full
+        # E720: while the game is on, each guess says how far the hex is but not which way; the end shows the way too.
+        self.assertEqual(got["arrows"], [0, 5])
+        self.assertEqual(got["km"], 4)
         self.assertTrue(got["badge"] and got["count"] and got["badgeFold"])  # the rules stay one click away
         # The miss that ends the game opens no clue: clue 6 was never shown, so it is neither counted nor charged.
         self.assertEqual(got["today"]["clues"], 5)
@@ -225,11 +233,12 @@ class LevelDockTest(unittest.TestCase):
             const after = h.dock.innerHTML;
             h.close();
             out({ level: saved().today.level, any: [first, after].some((x) => x.includes('gm-level')), relief: relief(after),
-                  rules: first.includes('tienes 6 intentos'), count: after.includes('1/6') });
+                  rules: first.includes('tienes 6 intentos'), count: after.includes('1/6'), arrows: arrowsIn(after) });
         """)
         self.assertEqual(got["level"], 1)
         self.assertFalse(got["any"])
         self.assertTrue(got["relief"] and got["rules"] and got["count"])
+        self.assertEqual(got["arrows"], 1)  # level 1 points the way from the first guess
 
     def test_a_reload_keeps_the_level_and_an_old_save_is_level_1(self):
         got = run(self.SETUP + """
