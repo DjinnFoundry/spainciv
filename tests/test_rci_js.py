@@ -209,6 +209,7 @@ class RciLensTest(unittest.TestCase):
         self.assertTrue(got["heading"].startswith("Industrial"), got["heading"])
         self.assertTrue(got["description"].endswith(self.doc["domain_note"]))
         got = lens(then="dockNode.querySelector('.rci-views').onclick({ target: { closest: () => ({ dataset: { view: 'r' } }) } });")
+        self.assertTrue(got["same"]["r"])
         self.assertNotIn(got["description"], ("Cargando…", "No se pudieron cargar los inmuebles del Catastro."))
         self.assertIn("rci=r", got["hash"])
         self.assertEqual(lens(link="#lens=rci&rci=x")["format"], "category")  # an unknown view is the default
