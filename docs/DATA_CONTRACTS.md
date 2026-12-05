@@ -250,25 +250,29 @@ Produced by `pipeline/build/lenses.py`.
 }
 ```
 
-**Lens files** (Spain; DECISIONS A178-A180). lenses.json loads with the map, so a country with `lens_files`
+**Lens files** (Spain; DECISIONS A178-A180, A466). lenses.json loads with the map, so a country with `lens_files`
 (`pipeline/countries/base.py` `LensFiles`, opt-in; the United States has none and its lenses.json is written byte for
 byte as before) keeps the values of its big lenses out of it: a lens whose `values` take more than `min_gzip` bytes
 gzipped (Spain: 2 kB) and whose id is not in `eager` (Spain: `density`) is written as
 `data/lenses/<id>.json`, `{"values": [number|null]}`, the same array lenses.json would hold (one value per state
 for a `values_by: "state"` lens), and the lens in lenses.json says `"values_from": "lenses/<id>"` where `values` was.
-The lens's `labels`, if it has them and no other lens names it in `labels_from`, go to the same file,
-`{"values": [...], "labels": [...]}`, and leave lenses.json; its `names` stay there, with their overlays.
-A lens file has no language overlay. `pipeline/build/lens_files.py` writes them (and removes one no lens reads any
-more); every builder reads lenses.json through `store.read_web` (`load_web`, `lens_files.load`), which puts the values
-back, so the split changes how the site downloads, not what the builders see. In the browser, `app.lensValues(id |
+The lens's `labels` and `names`, if it has them and no other lens names it in `labels_from`, go to the same file,
+`{"values": [...], "labels": [...], "names": [...]}`, and leave lenses.json. Each lens file has a language overlay beside
+it like any data file, `data/lenses/<id>.en.json` (`{}` for a file of numbers alone), so the page loads every lens file
+the same way, through `loadData` (`web/js/app/data.js`; the page's list of data files names only the top of `data/`).
+`pipeline/build/lens_files.py` writes them (and removes a file and its overlays when no lens reads it any
+more); every builder reads lenses.json through `store.read_web` (`load_web`, `lens_files.load`), which puts the values,
+labels and names back (the names as `lang.Text` with `texts`), so the split changes how the site downloads, not what
+the builders see. In the browser, `app.lensValues(id |
 lens | [ids])` fetches a file once however many ask (in parallel for a list), sets `lens.values` (spread over the hexes
-for `values_by: "state"`, and `lens.labels` when the file has them) and resolves with them, or null when the file failed (the next call tries again);
+for `values_by: "state"`, and `lens.labels` and `lens.names` when the file has them) and resolves with them, or null when the file failed (the next call tries again);
 `app.setLens` keeps the lens on the map until the new lens's values are in, so `app.state.lens` always has them, and
 `app.lensLoading` is the lens on its way (`web/js/app/lensValues.js`). An extension that reads the values of a lens it
 does not show awaits `app.lensValues` first. A file of numbers in a folder of `data/` that is not a lens (`elecciones_cuotas/<id>`) comes
 through `app.loadNumbers(path)`: no language overlay, one request per path, null when it fails (the next call asks
-again). `lens_files.check` fails a missing file, a file no lens reads, a file
-that is not `{values: [...]}` (with `labels: [...]` or without), labels in both the file and lenses.json, a file over `file_gzip` gzipped (Spain: 60 kB) or over Cloudflare's 25 MiB, a lens left
+again). `lens_files.check` fails a missing file or overlay, a file or overlay no lens reads, a file
+that is not `{values: [...]}` (with `labels` and `names` lists or without), labels or names in both the file and
+lenses.json, labels in the file whose names stayed in lenses.json, a file over `file_gzip` gzipped (Spain: 60 kB) or over Cloudflare's 25 MiB, a lens left
 in lenses.json that the rule sends to a file (a stale build), and lenses.json or its overlays over `budget` gzipped
 (Spain: 450 and 90 kB).
 

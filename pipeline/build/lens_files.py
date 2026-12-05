@@ -6,9 +6,11 @@ lens in lenses.json says `"values_from": "lenses/<id>"` in their place; the brow
 something reads the lens (web/js/app/lensValues.js). The rule is data: a lens goes to its own file when its values
 take more than `min_gzip` bytes gzipped and it is not in `eager`. A lens with `values_by: "state"` keeps its one value
 per state in the file too. The lens's `labels` (the indices into `names` of each hex's tooltip lines) go with the values,
-`{"values": [...], "labels": [...]}`, unless another lens reads them through `labels_from`: whatever reads a lens's
-lines awaits its values first. The values and labels are numbers, the same in every language, so a lens file has no
-overlay; `names`, text, stay in lenses.json and its overlays.
+`{"values": [...], "labels": [...], "names": [...]}`, and so do its `names` (the texts those lines index), unless
+another lens reads them through `labels_from`: whatever reads a lens's lines awaits its values first. A lens file is
+written like any web file, with an overlay per language beside it (data/lenses/<id>.en.json, `{}` for a file of
+numbers alone), so the browser loads every lens file the same way (app.loadData; DECISIONS A466, which changes A178's
+"a lens file has no overlay").
 
 Every builder reads lenses.json through store.read_web (load(), load_web), which puts the values back: the split is a matter of
 how the site downloads, not of what the data says. A country without `lens_files` (the United States) writes
@@ -22,11 +24,12 @@ import json
 from pathlib import Path
 
 from ..core import lang
-from ..core.store import FILE_LIMIT, LENSES, atomic_write_text, read_web, web_dir, write_web
+from ..core.store import FILE_LIMIT, LENSES, read_web, web_dir, write_web
 from ..countries import active
 
 FILE = LENSES
-FOLDER = "lenses"  # data/lenses/<id>.json
+FOLDER = "lenses"  # data/lenses/<id>.json, and its overlays data/lenses/<id>.<lang>.json
+MOVED = ("values", "labels", "names")  # what a lens file can hold, in this order; values always
 
 
 def _dump(data) -> str:
@@ -48,14 +51,15 @@ def is_lazy(lens: dict, cfg) -> bool:
 
 
 def split(doc: dict, cfg) -> tuple[dict, dict[str, dict]]:
-    """(lenses.json as written, {lens id: its file, {values, labels?}} of the lenses whose values go to their own file)."""
+    """(lenses.json as written, {lens id: its file, {values, labels?, names?}} of the lenses whose values go to their own
+    file). Labels and names stay in lenses.json when another lens reads them (`labels_from`)."""
     files: dict[str, dict] = {}
     shared = {lens.get("labels_from") for lens in doc["lenses"]}
     lenses = []
     for lens in doc["lenses"]:
         if is_lazy(lens, cfg):
-            moved = {"values", *(("labels",) if "labels" in lens and lens["id"] not in shared else ())}
-            files[lens["id"]] = {k: lens[k] for k in ("values", "labels") if k in moved}
+            moved = {k for k in MOVED if k in lens and (k == "values" or lens["id"] not in shared)}
+            files[lens["id"]] = {k: lens[k] for k in MOVED if k in moved}
             ref = f"{FOLDER}/{lens['id']}"  # in the place of values, so the keys keep their order
             lens = {("values_from" if k == "values" else k): (ref if k == "values" else v)
                     for k, v in lens.items() if k == "values" or k not in moved}
@@ -63,20 +67,26 @@ def split(doc: dict, cfg) -> tuple[dict, dict[str, dict]]:
     return {**doc, "lenses": lenses}, files
 
 
+def lens_of(path: Path) -> str:
+    """The lens a file of the folder belongs to: income.json and income.en.json → income."""
+    return path.name.split(".")[0]
+
+
 def write(doc: dict) -> None:
-    """Write lenses.json for the active country and, when it has `lens_files`, its lens files; a lens file left over
-    from an earlier build (a lens gone, or now in lenses.json) is removed, so the site never serves stale values."""
+    """Write lenses.json for the active country and, when it has `lens_files`, its lens files and their overlays; a
+    file left over from an earlier build (a lens gone, or now in lenses.json) is removed, so the site never serves
+    stale values."""
     cfg = active().lens_files
     base, files = split(doc, cfg)
     write_web(FILE, base)
     folder = web_dir() / FOLDER
     for stale in sorted(folder.glob("*.json")) if folder.exists() else []:
-        if stale.stem not in files:
+        if lens_of(stale) not in files:
             stale.unlink()
     for lid, body in files.items():
-        atomic_write_text(folder / f"{lid}.json", _dump(body))
+        write_web(f"{FOLDER}/{lid}.json", body, echo=False)
     if files:
-        kb = sum(gzip_size(_dump(body).encode()) for body in files.values()) / 1e3
+        kb = sum(gzip_size((folder / f"{lid}.json").read_bytes()) for lid in files) / 1e3
         print(f"    → {web_dir().name}/{FOLDER}/ ({len(files)} lens files, {kb:.0f} kB gzipped)")
 
 
@@ -124,8 +134,14 @@ def check(web_dir_) -> list[tuple[str, str]]:
         if not isinstance(content.get("values"), list):
             out.append(("FAIL", f"{ref}.json: no list of values"))
             continue
-        if "labels" in content and ("labels" in lens or not isinstance(content["labels"], list)):
-            out.append(("FAIL", f"{ref}.json: labels that are not a list, or that lenses.json also has"))
+        for key in MOVED[1:]:
+            if key in content and (key in lens or not isinstance(content[key], list)):
+                out.append(("FAIL", f"{ref}.json: {key} that are not a list, or that lenses.json also has"))
+        if "names" in lens and "labels" in content:
+            out.append(("FAIL", f"{ref}.json: labels whose names stayed in lenses.json"))
+        for code in active().langs[1:]:
+            if not (folder / lang.overlay_name(f"{ref}.json", code)).exists():
+                out.append(("FAIL", f"{ref}.{code}.json: missing, and the {code} page loads it with {ref}.json"))
         size = gzip_size(body)
         sizes.append(size)
         if cfg is not None and size > cfg.file_gzip:
@@ -133,7 +149,7 @@ def check(web_dir_) -> list[tuple[str, str]]:
         if len(body) > FILE_LIMIT:
             out.append(("FAIL", f"{ref}.json: {len(body) / 2**20:.1f} MiB, over the 25 MiB a file can have on Cloudflare Pages"))
     sub = folder / FOLDER
-    stray = sorted(p.name for p in sub.glob("*.json") if f"{FOLDER}/{p.stem}" not in expected) if sub.exists() else []
+    stray = sorted(p.name for p in sub.glob("*.json") if f"{FOLDER}/{lens_of(p)}" not in expected) if sub.exists() else []
     if stray:
         out.append(("FAIL", f"{FOLDER}/: {len(stray)} files no lens reads ({', '.join(stray[:5])})"))
     if cfg is not None:

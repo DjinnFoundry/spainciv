@@ -1099,6 +1099,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **El mapa abre con 52 kB menos.** Los nombres que enseña el tooltip de cinco lentes (museos, platos, castillos, esperanza de vida a los 65 y zonas de longevidad) se descargan con sus valores, al abrir la lente; cada fichero de lente tiene su capa en inglés (A466).
 - **«Fuentes» del Almanaque descarga menos.** La lista de ficheros de cada fuente deja el nombre y el hash, que la página no enseña: 163 kB con gzip en lugar de 456 (A465).
 - **Menos trabajo al cambiar de lente y al mover el mapa.** El minimapa no se pinta mientras está oculto (en el móvil,
   o con un panel encima) y se rehace al mostrarse; su miniatura se escribe por píxeles en vez de con una llamada por

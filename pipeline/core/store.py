@@ -81,10 +81,10 @@ def _dump(data: Any) -> str:
     return json.dumps(data, separators=(",", ":"), allow_nan=False)
 
 
-def write_web(name: str, data: Any) -> None:
+def write_web(name: str, data: Any, echo: bool = True) -> None:
     """Write web data/<name>. For a country in several languages (core/lang.py), its texts go in the first language
     and <name minus .json>.<lang>.json gets the other languages' overlay, written even when empty so the browser can
-    always ask for it."""
+    always ask for it. `echo`: print a line for it (a builder writing many files prints its own summary)."""
     from ..countries import active
 
     langs = active().langs
@@ -94,14 +94,15 @@ def write_web(name: str, data: Any) -> None:
         o = _dump(overlay)
         atomic_write_text(web_dir() / lang.overlay_name(name, code), o)
         extra += f", {code} {len(o) / 1e3:.0f} kB"
-    write_web_raw(name, base, extra)
+    write_web_raw(name, base, extra, echo)
 
 
-def write_web_raw(name: str, data: Any, extra: str = "") -> None:
+def write_web_raw(name: str, data: Any, extra: str = "", echo: bool = True) -> None:
     """Write web data/<name> as it is, with no language overlay: for a file with no texts (sources/files.json)."""
     text = _dump(data)
     atomic_write_text(web_dir() / name, text)
-    print(f"    → {web_dir().parent.name}/{web_dir().name}/{name} ({len(text) / 1e3:.0f} kB{extra})")
+    if echo:
+        print(f"    → {web_dir().parent.name}/{web_dir().name}/{name} ({len(text) / 1e3:.0f} kB{extra})")
 
 
 def write_web_folder(folder: str, docs: dict[str, Any]) -> None:
@@ -132,19 +133,16 @@ def read_web(folder: Path, name: str, langs: tuple[str, ...] = (), optional: boo
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
     if len(langs) >= 2:
-        overlays = {code: json.loads((path.parent / lang.overlay_name(name, code)).read_text(encoding="utf-8")) for code in langs[1:]}
+        overlays = {code: json.loads((Path(folder) / lang.overlay_name(name, code)).read_text(encoding="utf-8")) for code in langs[1:]}
         data = lang.join(data, overlays, langs[0])
-    return with_lens_values(data, path.parent) if name == LENSES else data
+    return with_lens_values(data, path.parent, langs) if name == LENSES else data
 
 
-def with_lens_values(doc: Any, folder: Path) -> Any:
-    """Put back, in place, the values (and labels, when the file has them) of every lens of a lenses.json doc that reads
-    them from a file of its own (`"values_from": "lenses/<id>"`, pipeline/build/lens_files.py). Raises
-    FileNotFoundError when a file is missing."""
+def with_lens_values(doc: Any, folder: Path, langs: tuple[str, ...] = ()) -> Any:
+    """Put back, in place, the values (and labels and names, when the file has them; the names with the overlays of
+    langs[1:], as read_web) of every lens of a lenses.json doc that reads them from a file of its own
+    (`"values_from": "lenses/<id>"`, pipeline/build/lens_files.py). Raises FileNotFoundError when a file is missing."""
     for lens in doc.get("lenses", []) if isinstance(doc, dict) else []:
         if isinstance(lens, dict) and "values_from" in lens:
-            body = json.loads((Path(folder) / f"{lens['values_from']}.json").read_text(encoding="utf-8"))
-            lens["values"] = body["values"]
-            if "labels" in body:
-                lens["labels"] = body["labels"]
+            lens.update(read_web(folder, f"{lens['values_from']}.json", langs))
     return doc
