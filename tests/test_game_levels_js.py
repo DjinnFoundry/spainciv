@@ -89,8 +89,9 @@ class LevelsTest(unittest.TestCase):
         self.assertEqual(got["two"][2:], got["one"][2:])
         self.assertTrue(got["wider"])
         self.assertGreater(got["changed"], 0)
-        # The bounds E650 quotes: clue 3 leaves 3 hexes at most, and from clue 4 on a single one every day.
-        self.assertLessEqual(got["most"][2], 3)
+        # E650 quoted 3 hexes at most after clue 3; its vaguer thing (E722) leaves more on some days, and from clue 4 on
+        # a single one is left every day, as before.
+        self.assertGreater(got["most"][2], 3)
         self.assertEqual(got["most"][3:], [1, 1, 1])
 
 

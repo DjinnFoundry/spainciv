@@ -395,9 +395,10 @@ class CluesTest(unittest.TestCase):
             for v in (got["zone"], got["density"], got["lang"], got["relief"], got["elev"], f"«{got['initial']}»"):
                 self.assertIn(v, flat, lang)
             self.assertIn(got["person"]["name"], " ".join(f["value"] for f in got["facts"][5]))  # the most famous native, last
-            # The Cascamorras by clue 4, its place names hidden; the hex placed from the city of Granada by clue 5,
-            # unnamed first ("a city on the map"), then as the province's capital (naming Granada would name the province).
-            self.assertIn("El Cascamorras (", [f["value"] for f in got["facts"][3] if f["label"] == got["fiesta"]][0])
+            # The Cascamorras in clue 3, its place names hidden (E722: on two hexes, it comes before a native born on one
+            # alone); the hex placed from the city of Granada by clue 5, unnamed first ("a city on the map"), then as the
+            # province's capital (naming Granada would name the province).
+            self.assertIn("El Cascamorras (", [f["value"] for f in got["facts"][2] if f["label"] == got["fiesta"]][0])
             self.assertFalse(any("…" in v for v in flat), lang)  # hidden places read as prose, never as "…"
             near, named = ([f["value"] for f in got["facts"][k] if f["label"] == got["position"]][0] for k in (3, 4))
             self.assertRegex(near, r"50 km")
@@ -565,13 +566,16 @@ class GuessabilityTest(unittest.TestCase):
     "42.8 years"). The playtest's day 1 under the old clues fitted 1,143 hexes until clue 4 and 11 after the last; with
     the main crop in clue 2 (E153), day 1 fits 46 hexes after clue 2 instead of 109, and the year's median 7 instead
     of 12. The battle in clue 4 (E308, its kind and year on 112 of the first 365 days) leaves the medians as they were: 189, 5, then 1
-    from clue 3 on; so does the State silo in the same clue (E468, on 89 of those days)."""
+    from clue 3 on; so does the State silo in the same clue (E468, on 89 of those days). Clue 3 names the hex's thing on
+    the most hexes up to VAGUE (E722): it left one hex on 355 of the first 365 days with the rarest thing, and on fewer
+    now; the rarer things settle it in clue 4."""
 
-    def test_each_clue_narrows_and_a_named_thing_settles_it_by_clue_3(self):
+    def test_each_clue_narrows_and_a_named_thing_settles_it_by_clue_4(self):
         got = run("""
             const rows = Array.from({ length: 365 }, (_, k) => P.candidates(g, P.dailyCell(pool, k + 1)));
             const median = (k) => { const a = rows.map((r) => r[k]).sort((x, y) => x - y); return a[a.length >> 1]; };
             out({ land: g.land.length, pool: pool.length, medians: [0, 1, 2, 3, 4, 5].map(median),
+                  pinnedBy3: rows.filter((r) => r[2] === 1).length,
                   first: Math.min(...rows.map((r) => r[0])), fifth: Math.max(...rows.map((r) => r[4])),
                   narrowing: rows.every((r) => r.every((n, k) => !k || n <= r[k - 1])),
                   allFirst: Math.min(...pool.map((c) => P.candidates(g, c)[0])) });
@@ -581,7 +585,9 @@ class GuessabilityTest(unittest.TestCase):
         self.assertGreaterEqual(got["allFirst"], 20)  # on any day of the pool (P.MIN_FIRST)
         self.assertGreater(m[0], m[1])
         self.assertGreater(m[1], m[2])
-        self.assertLessEqual(m[2], min(5, 0.05 * got["pool"]))  # a named thing pins the hex by clue 3 on most days
+        self.assertGreaterEqual(m[1], m[2])
+        self.assertLess(got["pinnedBy3"], 355)  # clue 3 gives the answer away on fewer days than the rarest thing did
+        self.assertEqual(m[3], 1)  # a named thing pins the hex by clue 4 on most days
         self.assertLessEqual(got["fifth"], 3)  # and on every day the last clue only confirms it
         self.assertTrue(got["narrowing"])
 
