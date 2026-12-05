@@ -55,6 +55,13 @@ def used_keys() -> dict[str, str]:
     return keys
 
 
+def spain_lens_names() -> dict[str, dict[str, str]]:
+    """{lens id: {lang: name}} of Spain's lenses.json and its English overlay."""
+    lenses = json.loads((ROOT / "sites" / "es" / "data" / "lenses.json").read_text())["lenses"]
+    overlay = json.loads((ROOT / "sites" / "es" / "data" / "lenses.en.json").read_text())["lenses"]
+    return {l["id"]: {"es": l["name"], "en": overlay.get(str(k), {}).get("name", l["name"])} for k, l in enumerate(lenses)}
+
+
 @unittest.skipUnless(NODE, "node is not installed")
 class TablesTest(unittest.TestCase):
     @classmethod
@@ -201,6 +208,42 @@ class TablesTest(unittest.TestCase):
         self.assertEqual([k for k, v in self.es.items() if re.search(r"juego del día", text(v), re.I)], [])
         self.assertEqual([k for k, v in self.en.items()
                           if not re.search(r"\.pt(\.|$)", k) and re.search(r"\bdaily game\b", text(v), re.I)], [])
+
+    LENS_LABEL = re.compile(r"lens\.es\.(\w+)\.(short|sub)$")
+
+    def lens_labels(self, table, part):
+        return {m.group(1): v for k, v in table.items() if (m := self.LENS_LABEL.match(k)) and m.group(2) == part}
+
+    def test_lens_short_labels_fit_and_every_long_name_has_one(self):
+        # E329 hyphenated or cut a long name under its icon on the phone («Densi-dad d…», «Renta por…»); E737 gives the
+        # bar a short label instead, at most 10 characters, for every lens of lenses.json whose name is longer.
+        shorts = {lang: self.lens_labels(table, "short") for lang, table in (("es", self.es), ("en", self.en))}
+        for lang, labels in shorts.items():
+            self.assertEqual({k: v for k, v in labels.items() if not 0 < len(v) <= 10}, {}, lang)
+        names = spain_lens_names()
+        long = sorted(i for i, by_lang in names.items() if any(len(n) > 10 for n in by_lang.values()))
+        self.assertEqual([i for i in long if i not in shorts["es"]], [])
+
+    def test_lens_labels_name_lenses_the_map_has(self):
+        # A label for an id no lens has (a typo, a lens renamed) would sit in the table unseen: every id is a lens of
+        # lenses.json or an id the extensions write (web/js/ext), as a string or as a template (`chimeneas_${p}` and
+        # "co2").
+        sources = [f.read_text() for f in (WEB_JS / "ext").rglob("*.js")]
+        words = {m for text in sources for m in re.findall(r"""["'`]([a-z0-9_]+)["'`]""", text)}
+        prefixes = {m for text in sources for m in re.findall(r"`([a-z0-9]+_)\$\{", text)}
+        known = set(spain_lens_names()) | words | {p + w for p in prefixes for w in words}
+        for part in ("short", "sub"):
+            self.assertEqual(sorted(set(self.lens_labels(self.es, part)) - known), [], part)
+
+    def test_technical_lens_names_have_plain_words_under_them(self):
+        # E738: a name with an official acronym keeps it, and the picker says in plain words what it is; so do the
+        # payment period (PMP) and the power cuts (TIEPI), whose acronyms the descriptions use.
+        names = spain_lens_names()
+        acronym = sorted(i for i, by_lang in names.items() if re.search(r"\b[A-Z]{3,}\b", by_lang["es"]))
+        self.assertIn("irpf", acronym)
+        subs = self.lens_labels(self.es, "sub")
+        self.assertEqual([i for i in [*acronym, "payment_period", "cortes"] if i not in subs], [])
+        self.assertEqual(sorted(subs), sorted(self.lens_labels(self.en, "sub")))
 
     def test_page_strings_match_index_html(self):
         """index.html is written in English for the US: the English table must say exactly what it says."""

@@ -38,6 +38,9 @@ export function t(key, vars) {
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k]))) : s;
 }
 
+/** Whether `key` has a string on this map (the strings some things have and others not: a lens's short label). */
+export const hasString = (key) => (variant()?.[key] ?? TABLES[lang()][key] ?? en[key]) != null;
+
 /** The United States text of `key` (`key.us`) on the US map, the general text elsewhere. tests/test_i18n.py checks that
  * both strings exist for every usOr() key. */
 export const usOr = (key, vars) => t(country().id === "us" ? `${key}.us` : key, vars);

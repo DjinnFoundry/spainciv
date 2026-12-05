@@ -1,7 +1,7 @@
 // Lens dock: a quick row (Terrain + the 3 most recent lenses), a grouped lens picker, and a rich legend with a
 // histogram of hex values whose ramp can be hovered or dragged to highlight a band of values on the map.
 import { clock, compact, dollars, esc, fixed, money, pct, plain, signedPct, trimmed } from "../format.js";
-import { t } from "../i18n.js";
+import { hasString, t } from "../i18n.js";
 import { lensScale } from "../world.js";
 import { rampColor, parseHex } from "../color.js";
 import { icon, glyph } from "./icon.js";
@@ -191,8 +191,42 @@ export function rampPosition(lens, v) {
 export function lensMatches(lens, q) {
   const words = norm(q).split(" ").filter(Boolean);
   if (!words.length) return true;
-  const hay = ` ${norm(lens.name)} ${norm(lens.description)}`;
+  const hay = ` ${norm(lens.name)} ${norm(lens.description)} ${norm(lensSubtitle(lens) ?? "")}`;
   return words.every((word) => hay.includes(` ${word}`));
+}
+
+// A lens's label on the phone's bottom bar (`short`, at most 10 characters, DECISIONS E737) and the plain words under
+// a technical name in the picker (`subtitle`, E738): the lens's own field, or the strings lens.<country>.<id>.short and
+// .sub of the interface tables (web/js/i18n/<lang>/lensLabels.js), which hold them for the lenses of lenses.json and
+// of the extensions alike. null when it has none: the bar shows the name, the picker nothing more.
+function lensText(lens, field, part) {
+  if (lens?.[field]) return lens[field];
+  const key = `lens.${country().id}.${lens?.id}.${part}`;
+  return lens?.id && hasString(key) ? t(key) : null;
+}
+export const lensShort = (lens) => lensText(lens, "short", "short");
+export const lensSubtitle = (lens) => lensText(lens, "subtitle", "sub");
+
+// The lens's name as a bottom-bar button writes it: the whole name, and its short label beside it for the phone, which
+// shows the short one and keeps the name for screen readers (style.css body.phone-labels .has-short).
+const nameSpans = (lens) => {
+  const short = lensShort(lens);
+  return `<span class="lens-name">${esc(lens.name)}</span>${short ? `<span class="lens-short" aria-hidden="true">${esc(short)}</span>` : ""}`;
+};
+
+// The phone's bottom-bar labels (body.phone-labels, E329) wrap at spaces, never inside a word: a word wider than its
+// column takes a smaller font, half a pixel at a time down to MIN_LABEL_PX, instead of a hyphen or «…» (E737). Only the
+// labels style.css clamps to two lines are measured, so nothing changes elsewhere.
+const MIN_LABEL_PX = 7.5;
+export function fitDockLabels(dock) {
+  if (!dock || typeof getComputedStyle !== "function" || !document.body?.classList.contains("phone-labels")) return;
+  for (const span of dock.querySelectorAll(".lens-btn span")) {
+    span.style.fontSize = "";
+    const style = getComputedStyle(span);
+    if (!/^\d/.test(style.getPropertyValue("-webkit-line-clamp")) || span.clientWidth <= 1) continue; // not a label, or read aloud only
+    let px = parseFloat(style.fontSize);
+    while (span.scrollWidth > span.clientWidth + 0.5 && px > MIN_LABEL_PX) span.style.fontSize = `${(px -= 0.5)}px`;
+  }
 }
 
 // The no-lens chip. A country's own map has a «Mapa» layers button beside it with the folded map: there it shows the
@@ -285,8 +319,8 @@ export function initLensDock(opts) {
   const isActive = (l) => (l.id ?? null) === (active?.id ?? null);
   const busy = (l) => (l.id != null && l.id === loadingId ? ` busy" aria-busy="true` : "");
   const quickBtn = (l) =>
-    `<button class="lens-btn ${isActive(l) ? "active" : ""}${busy(l)}" data-id="${esc(l.id ?? "")}" aria-pressed="${isActive(l)}"
-      title="${esc(t(l.id ? "core.lens.lensTitle" : "core.lens.noLensTitle", { name: l.name }))}">${glyph(l, 15)}<span>${esc(l.name)}</span></button>`;
+    `<button class="lens-btn ${isActive(l) ? "active" : ""}${lensShort(l) ? " has-short" : ""}${busy(l)}" data-id="${esc(l.id ?? "")}" aria-pressed="${isActive(l)}"
+      title="${esc(t(l.id ? "core.lens.lensTitle" : "core.lens.noLensTitle", { name: l.name }))}">${glyph(l, 15)}${nameSpans(l)}</button>`;
 
   function renderQuick() {
     const row = [TERRAIN, ...recent.map((id) => byId.get(id)).filter(Boolean)];
@@ -294,7 +328,8 @@ export function initLensDock(opts) {
     const inRow = !active || recent.includes(active.id);
     moreBtn.classList.toggle("active", !inRow);
     moreBtn.classList.toggle("busy", loadingId != null && !recent.includes(loadingId));
-    moreBtn.innerHTML = `${icon("layers", "▤", { size: 15 })}<span>${inRow ? t("core.lens.lenses") : esc(active.name)}</span><span class="caret" aria-hidden="true">▾</span>`;
+    moreBtn.classList.toggle("has-short", !inRow && !!lensShort(active));
+    moreBtn.innerHTML = `${icon("layers", "▤", { size: 15 })}${inRow ? `<span>${t("core.lens.lenses")}</span>` : nameSpans(active)}<span class="caret" aria-hidden="true">▾</span>`;
     moreBtn.title = t("core.lens.allTitle");
     moreBtn.hidden = !lenses.length;
     fitQuick();
@@ -314,9 +349,22 @@ export function initLensDock(opts) {
       if (!over()) break;
       b.hidden = true;
     }
+    fitDockLabels(quick.parentNode);
   }
   const area = document.getElementById("lens-area");
   if (area && typeof ResizeObserver === "function") new ResizeObserver(() => fitQuick()).observe(area);
+  // The extensions add bottom-bar buttons (the map layers, the expedition), rewrite their labels and bring their own
+  // style sheets later (ext/expedicion): each one narrows the columns, changes a word or lays a label out anew, so the
+  // labels are fitted again (attributes are not watched: fitting sets them).
+  const dockEl = quick.parentNode;
+  if (dockEl && typeof MutationObserver === "function") {
+    let queued = 0;
+    const refit = () => {
+      if (!queued) queued = setTimeout(() => { queued = 0; fitDockLabels(dockEl); }); // once per batch of changes
+    };
+    new MutationObserver(refit).observe(dockEl, { childList: true, subtree: true, characterData: true });
+    document.addEventListener("load", (e) => e.target?.rel === "stylesheet" && refit(), true); // load does not bubble
+  }
 
   // A page with `lens_filter` (pipeline/site.py) puts a filter and a row of group chips over the picker's tiles.
   const filterOn = !!country().lens_filter;
@@ -331,7 +379,7 @@ export function initLensDock(opts) {
       .filter((x) => x.items.length);
     const tile = (l) => `<button class="lp-tile ${isActive(l) ? "active" : ""}${busy(l)}" data-id="${esc(l.id ?? "")}" aria-pressed="${isActive(l)}"
         title="${esc(l.description || l.name)}">
-        <span class="lp-ic">${glyph(l, 20)}</span><span class="lp-nm">${esc(l.name)}</span>
+        <span class="lp-ic">${glyph(l, 20)}</span><span class="lp-nm">${esc(l.name)}</span>${lensSubtitle(l) ? `<span class="lp-sub">${esc(lensSubtitle(l))}</span>` : ""}
         ${l.ramp ? `<i class="lp-ramp" style="background:linear-gradient(90deg, ${rampStops(l)})"></i>` : `<i class="lp-ramp terrain"></i>`}
       </button>`;
     const sec = ({ g, items }) => `<section class="lp-group" data-group="${esc(g.id)}"><h4>${icon(g.icon || `g-${g.id}`, "", { size: 14 })}${esc(g.name)}</h4>
