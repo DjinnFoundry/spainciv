@@ -1099,6 +1099,11 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **Las líneas municipales pesan menos.** Las líneas del tooltip de los impuestos y las cuentas de los ayuntamientos, el
+  pago a proveedores, los años para pagar la deuda, los habitantes de 1900, el médico que viene y el saldo de empresas
+  llegan como cifras, y el mapa escribe cada frase en el idioma de la página con una plantilla. Se leen igual que antes
+  en castellano y en inglés; los siete ficheros bajan de 1,58 MB a 0,60 MB comprimidos, y la versión inglesa ya no
+  repite las frases (A470, E750).
 - **Menos trabajo al cambiar de lente y al mover el mapa.** El minimapa no se pinta mientras está oculto (en el móvil,
   o con un panel encima) y se rehace al mostrarse; su miniatura se escribe por píxeles en vez de con una llamada por
   hexágono. Un banderín sujeto al borde de la pantalla ya no se vuelve a dibujar en cada fotograma de un arrastre.

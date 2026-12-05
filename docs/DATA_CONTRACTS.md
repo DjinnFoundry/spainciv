@@ -315,7 +315,14 @@ lenses, `cultivos_comarcas`, `regadio_comarcas`, `ganaderia_comarcas` and `ganad
 agricultural comarca; the hospital and urgent care lenses, `hospital_destinos` and `urgencias_destinos`; the renewable capacity lens,
 `centrales_renovables`; the centenarians lens, `centenarios_municipios`; the categorical groundwater lens, `acuiferos`, whose
 file also feeds the Land advisor; the Imserso spas lens, `balnearios`; the two crime lenses, `crimen_lugares` and
-`crimen_tipo_lugares`, DECISIONS E614). A lens that lists the same places per hex as another lens says
+`crimen_tipo_lugares`, DECISIONS E614). A file may give its lines as rows instead (DECISIONS A470): `{lines, vars?,
+rows: [[form, ...args]], labels}`, and the map writes each row in the page's language from the template
+`lines.<lines>.<form>` of `web/js/i18n/<lang>/lines.js` (`web/js/app/placeLines.js`, which lists what an argument
+writes: a number in the locale with its decimals or sign, a year, a month, a municipality by its index in world.json's
+`counties` or by its name, a list of places, a part of its own form); `vars` are the figures every row shares (a year, a
+month), and its English layer is empty. Spain's seven municipal files are rows: `hacienda_irpf`, `hacienda_municipios`,
+`hacienda_pmp`, `hacienda_deuda_anos`, `poblacion_1900_municipios`, `atencion_primaria_lineas` and `empresas_lugares`
+(`pipeline/build/place_lines.py`). A lens that lists the same places per hex as another lens says
 `"labels_from": "<lens id>"` and carries only its own `names`, in that lens's order; the map copies the other lens's
 `labels` when it loads (`main.js`, checked by `check`). No lens of either map uses it since E614 moved `crime_type`
 to its own `places_from` file; it stays for the lenses other branches may add. A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
@@ -477,9 +484,10 @@ Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones
 DECISIONS E136–E140, A46). Every lens is `higher_is: neutral`, spread like the income lens (the population-weighted
 mean of the hex's municipalities with a figure) with a percentile domain; the `eur` ones have `decimals: 0`. Every
 text is bilingual. lenses.json carries only their values: the tooltip lines are in `hacienda_irpf.json` (`irpf`,
-`irpf_share`) and `hacienda_municipios.json` (the three municipal lenses), `{names, labels}` as in a lens
-(`places_from`). `spain_hacienda.check` fails a file without one label per hex, a label that is not an index into
-`names`, and a hex with a value and no line (lenses.json's budget: lens files, above).
+`irpf_share`) and `hacienda_municipios.json` (the three municipal lenses), rows and labels as in a lens
+(`places_from`, A470). `spain_hacienda.check` fails a file without one label per hex, a label that is not an index into
+its `names` or `rows`, a file of rows without `lines` or with a row that does not open with its form, and a hex with a
+value and no line (lenses.json's budget: lens files, above).
 
 | id | format | unit | null | notes |
 |---|---|---|---|---|
@@ -779,10 +787,10 @@ populous example | null), km: {median, p90, max} | null, largest_none: [[name, r
 consultorio-only municipalities by how many municipalities with a centro de salud their zones have (`no_km`: those whose
 SIANE capital is their centro de salud's, left out of `km`; `paired`, `named`: the lines with a reading of a name),
 `zones` the zones with some centre by their centros de salud.
-`atencion_primaria_lineas.json` = `{names: [one line per map municipality, by INE code], labels: [per hex, the
-indices of its municipalities' lines, most residents first | null]}`. `atencion_primaria.json` (loaded by
+`atencion_primaria_lineas.json` = `{lines: "ap", vars: {year}, rows: [one row per map municipality, by INE code],
+labels: [per hex, the indices of its municipalities' lines, most residents first | null]}` (A470). `atencion_primaria.json` (loaded by
 `web/js/ext/medico` the first time the lens is on with a hovered hex; not in `lenses.json`) = `{xy: [[x, y]] (the SIANE
-capital in map km, 1 decimal), kind: [0 | 1 | 2 | null], to: [[k…] | null]}`, aligned with `names`; `to` lists, for a
+capital in map km, 1 decimal), kind: [0 | 1 | 2 | null], to: [[k…] | null]}`, aligned with `rows`; `to` lists, for a
 consultorio-only municipality whose zones have centros de salud, the lines of those municipalities with a distance,
 nearest first (null when none has one).
 `check` fails arrays out of line, a municipality without a line, kinds that are not the stats' (or, for the country's
@@ -1998,8 +2006,9 @@ the slice names of `budgets.sides`, in the `.en.json` overlay. Amounts in euros,
 
 The advisor's «Cada 100 €» shows Spain's `cien` and, after a click on a province's row, that province's with Spain's
 figure beside each slice, one side at a time. `hacienda_irpf.json` and
-`hacienda_municipios.json` (same builder, lazy, about 66 and 172 kB gzipped plus their English overlays) are the
-`places_from` files of the five lenses: `{"names": [line, …], "labels": [per hex: [indices into names] | null]}`.
+`hacienda_municipios.json` (same builder, lazy, about 48 and 122 kB gzipped, with empty English layers) are the
+`places_from` files of the five lenses: `{"lines", "vars"?, "rows": [row, …], "labels": [per hex: [indices into rows] |
+null]}` (A470).
 
 * `spending` and `taxes` add up the municipalities with a 2024 liquidation; per inhabitant is ÷ `residents_reporting`
   (their Padrón of 1-1-2024), and `residents_reporting` ÷ `residents` is the share of the province covered. These are
@@ -2115,8 +2124,9 @@ the quarter for the rest); no mean of days. Provinces by INE code (all 52).
   reporting - no_operations ≤ reporting ≤ municipalities`) and a hex whose value and tooltip lines disagree: a hex has
   a value exactly when one of its `hacienda_pmp` lines gives a figure.
 
-`hacienda_pmp.json` (same builder, lazy) is the lens's `places_from` file, `{names, labels}` with one line per
-municipality of the map, checked with the other `places_from` files by `spain_hacienda.check`.
+`hacienda_pmp.json` (same builder, lazy) is the lens's `places_from` file, rows (A470, `vars.month` the cesión
+cities' month) and labels with one line per municipality of the map, checked with the other `places_from` files by
+`spain_hacienda.check`.
 
 ### deuda_anos.json (lazy, Spain)
 
@@ -2141,8 +2151,9 @@ ministry's raised totals; no town hall is named. No text, so its `.en` overlay i
   ahorro» there and «sin dato» in the first). The advisor shows `reporting` ÷ `municipalities` beside the years («Informan»).
 * `classes` counts those town halls by their own class and adds up to `reporting`.
 
-`hacienda_deuda_anos.json` (same builder, lazy) is the lens's `places_from` file, `{names, labels}` with one line per
-municipality of the map, checked with the other `places_from` files by `spain_hacienda.check`.
+`hacienda_deuda_anos.json` (same builder, lazy) is the lens's `places_from` file, rows (A470, `vars.year` the
+liquidations' year) and labels with one line per municipality of the map, checked with the other `places_from` files by
+`spain_hacienda.check`.
 
 ### consejeros_<key>.json (lazy, Spain)
 
@@ -3024,7 +3035,8 @@ employees, only where the page settings list it (`data`). About 9 kB, plus `empr
 
 * `headline`: Spain's change since `first`, then the group that moved most the same way and the one that moved most the
   other way, if any (`spain_empresas.headline`), each passing `game_copy.web_problems` and `headline_problems`.
-* `empresas_lugares.json` (same builder, lazy) is the lens's `places_from` file, `{names, labels}`.
+* `empresas_lugares.json` (same builder, lazy) is the lens's `places_from` file, rows (A470, `vars.first` and
+  `vars.last` the two years) and labels.
 * `spain_empresas.check` fails a missing lens or one not `signed_pct`, a domain that is not symmetric, a `national` that is
   not Spain's row, provinces that do not add up to Spain, a headline that breaks the copy rules or a missing note in either
   language, files over `BUDGET` gzipped (`empresas_lugares` 95 kB, `empresas` 4 kB per language); on the country's own map
