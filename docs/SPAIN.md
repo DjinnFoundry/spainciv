@@ -1454,6 +1454,15 @@ sources and notice without rebuilding `world.json`. The social card, `og-image.p
 `world.json`, `cities.json` and the country's `page` by `pipeline/card.py` whenever the site is packaged or served,
 so it follows the data; it is not kept in the repo.
 
+Spain's emblem replaces usaciv's star (DECISIONS A461): a hexagon in the star emblem's gold and blue with the outline
+of mainland Spain's hexes in `world.json`, simplified, drawn by `pipeline/emblem.py` as `emblem.svg` (the favicon, the
+top bar's emblem and the share image's), `favicon-32.png` and `apple-touch-icon.png`, and on the social card. Every
+page of the site links them; the US page keeps its star. The Unciv mod has no star, so it does not change.
+
+A shared link with a lens of `lenses.json` on goes to `lente/<id>` (served from `lente/<id>.html`, DECISIONS A462): a
+page with that lens's name and the first sentences of its description as its link preview, which opens the map on the
+link's hash, as `juego.html` does for the games (A436). The lenses the browser adds (`web/js/ext`) keep the map's link.
+
 The head also preloads the data files the first map paint waits for (`site.FIRST_DATA`, with `crossorigin` so the
 preload serves the page's `fetch()`); `sources.json` leaves each source's file list to `data/sources/files.json`, which
 the Almanac loads when its «Fuentes» page opens; and `check` holds those files to 626 kB gzipped, and their English
