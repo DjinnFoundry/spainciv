@@ -17,6 +17,7 @@
 // (#juego=vida, a life's code in #vida=…, where the site has vida.json) tells a life drawn from INE's rates (vida.js,
 // drawn by vidaPanel.js, loaded the first time it opens; DECISIONS A355).
 import { country } from "../../app/country.js";
+import { retrying } from "../../app/data.js";
 import { safeStorage } from "../../app/storage.js";
 import { copyText, downloadCanvas } from "../../app/share.js";
 import { t } from "../../i18n.js";
@@ -96,7 +97,13 @@ export function install(app) {
   const caminoOn = !!country().data?.includes("camino");
   let camino = null; // the Camino tab's controller (caminoPanel.js)
   let caminoDoc = null; // camino.json once loaded
-  let caminoLoad = null; // a promise of {m: caminoPanel.js, doc}, made the first time the tab or a stamp needs it
+  // The Camino tab's module and camino.json, {m: caminoPanel.js, doc}, loaded the first time the tab opens or a win
+  // stamps the credencial. A load that failed is asked again the next time.
+  const loadCamino = retrying(() => Promise.all([import("./caminoPanel.js"), app.loadData("camino")]).then(([m, doc]) => {
+    if (!doc) throw new Error("camino.json unavailable");
+    caminoDoc = doc;
+    return { m, doc };
+  }));
   const vidaOn = !!country().data?.includes(VIDA);
   let vida = null; // the «Una vida» tab's controller (vidaPanel.js)
   let vidaLoad = null; // a promise of {m: vidaPanel.js, doc: vida.json}, made the first time the tab opens
@@ -734,16 +741,6 @@ export function install(app) {
         diaryLoad = null; // the next opening of the tab tries again
         if (tab === "diary" && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.diary.unavailable"))}</p>`;
       });
-  }
-
-  // The Camino tab: its module and camino.json load the first time the tab opens or a win stamps the credencial.
-  function loadCamino() {
-    caminoLoad ||= Promise.all([import("./caminoPanel.js"), app.loadData("camino")]).then(([m, doc]) => {
-      caminoDoc = doc;
-      return { m, doc };
-    });
-    caminoLoad.catch(() => (caminoLoad = null));
-    return caminoLoad;
   }
 
   function renderCaminoTab() {

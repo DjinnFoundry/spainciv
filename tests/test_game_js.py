@@ -1275,6 +1275,23 @@ class GameDockCaminoTest(unittest.TestCase):
         self.assertEqual(got["left"], ["today", False, "1"])
         self.assertFalse(got["closed"])
 
+    def test_a_failed_load_is_asked_again_the_next_time_the_tab_opens(self):
+        got = run(self.SETUP + self.PANEL + """
+            const h = harness();
+            let asked = 0;
+            h.app.loadData = async (n) => (n === 'camino' && !asked++ ? null : load(n));  // app.loadData after a failure
+            h.hashes.juego.set('camino');
+            while (!fixed.get('#gm-panel').innerHTML.includes('Camino')) await tick();
+            const failed = fixed.get('#gm-panel').innerHTML;
+            h.key('Home');
+            h.hashes.juego.set('camino');
+            await loaded(h);
+            h.close();
+            out({ failed, asked });
+        """)
+        self.assertIn("No se ha podido cargar el Camino.", got["failed"])
+        self.assertEqual(got["asked"], 2)
+
     def test_without_camino_data_the_link_opens_today(self):
         got = run(GameDockTest.SETUP + """
             const h = harness();
