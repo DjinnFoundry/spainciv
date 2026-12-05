@@ -201,6 +201,20 @@ class LensTest(unittest.TestCase):
         self.assertRegex(got["tip"][0], r"^Tren \d h( \d+ min)? · Coche \d h( \d+ min)?$")
         self.assertIn("València", got["tip"][1])
 
+    def test_a_failed_load_is_asked_again_the_next_time_the_lens_opens(self):
+        got = self.open("#lens=tren_coche", before="""
+            let down = true;
+            const flaky = app.loadData;  // app.loadData after a failed request: null
+            app.loadData = async (n) => (n === 'tren_coche' && down ? (loads.push(n), null) : flaky(n));""", then="""
+            const res = { failed: l.description };
+            down = false;
+            app.setLens(null);
+            app.setLens(l);
+            for (let i = 0; i < 5; i++) await tick();""")
+        self.assertEqual(got["res"]["failed"], "No se han podido cargar los tiempos en tren y en coche.")
+        self.assertEqual(got["loads"], ["tren_coche", "tren_coche"])
+        self.assertGreater(got["painted"], 5000)
+
     def test_the_map_can_paint_it_before_and_after_the_file(self):
         # world.js applyLens reads the ramp and the domain: a lens without them breaks the switch to it.
         got = self.open("#lens=tren_coche", """
