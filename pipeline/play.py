@@ -72,6 +72,7 @@ from .core.store import read_web
 from .core.lang import and_list, num, pct, pick, tr
 from .core.png import encode
 from .core.raster import Canvas, circle
+from .emblem import icon_links
 from .countries import Country
 from .build.texts_es import date_text, month_year
 from .sources.es.provinces import COMMUNITY_NAMES, fold_name
@@ -1178,9 +1179,9 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
 
 def social_head(html: str, country: Country, lang: str, pages: dict[str, str] = PAGES) -> str:
     """The page's head with its link-preview cards (og:*, twitter:*, the map's card image) and its versions in the
-    other languages (hreflang), after the canonical link; the cards repeat the page's own <title> and description, so
-    a shared link to the Unciv page (or another page of the site, by its `pages` in each language) previews like the
-    map's does."""
+    other languages (hreflang), after the canonical link, and the emblem's icons (pipeline/emblem.py); the cards repeat
+    the page's own <title> and description, so a shared link to the Unciv page (or another page of the site, by its
+    `pages` in each language) previews like the map's does."""
     url = f"https://{country.site_url}/"
     title = unescape(re.search(r"<title>([^<]*)</title>", html).group(1))
     description = unescape(re.search(r'<meta name="description" content="([^"]*)">', html).group(1))
@@ -1194,7 +1195,7 @@ def social_head(html: str, country: Country, lang: str, pages: dict[str, str] = 
                 ("twitter:card", "summary_large_image"), ("twitter:title", title), ("twitter:description", description),
                 ("twitter:image", url + "og-image.png"), ("twitter:image:alt", alt)))]
     canonical = re.search(r'<link rel="canonical" href="[^"]*">\n', html)
-    return html[:canonical.end()] + "".join(f"  {tag}\n" for tag in tags) + html[canonical.end():]
+    return html[:canonical.end()] + "".join(f"  {tag}\n" for tag in tags) + f"  {icon_links()}\n" + html[canonical.end():]
 
 
 CONTENTS = {"es": "En esta página", "en": "On this page"}
