@@ -14,9 +14,11 @@ from pipeline.core.geo import (
     LambertAzimuthalEllipsoid,
     MapProjection,
     R_EARTH_KM,
+    RingIndex,
     Shape,
     flat_km,
     polygon_cells,
+    ring_contains,
     row_crossings,
     segment_distance,
     simplify,
@@ -238,6 +240,35 @@ class PlanarTest(unittest.TestCase):
         out = polygon_cells([left, right], 12.0, grid, 0.25)
         self.assertAlmostEqual(out[0], 8.0)
         self.assertAlmostEqual(out[1], 4.0)
+
+    def test_the_banded_tests_answer_as_ring_contains_on_every_ring(self):
+        # Random rings, some of two points or with level edges, probed at random points, at their vertices and on their
+        # edges' rows: Shape.contains is the parity of ring_contains over the rings, RingIndex the rings that hold a
+        # point among those whose box does. The bands only skip edges that cannot cross the point's row.
+        import random
+
+        rnd = random.Random(7)
+
+        def ring():
+            cx, cy, r = rnd.uniform(0, 50), rnd.uniform(0, 50), rnd.uniform(0.5, 20)
+            n = rnd.choice([2, 3, 4, 7, 30, 200])
+            pts = [(round(cx + r * rnd.random() * math.cos(a), 2), round(cy + r * rnd.random() * math.sin(a), 2))
+                   for a in sorted(rnd.uniform(0, 2 * math.pi) for _ in range(n))]
+            return pts + [(pts[0][0] + 1, pts[0][1])] if n > 3 else pts  # a level edge
+
+        for _ in range(20):
+            rings = [ring() for _ in range(rnd.randint(1, 12))]
+            shape, index = Shape(rings), RingIndex(rings)
+            boxes = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)) for r in rings]
+            points = [(rnd.uniform(-5, 75), rnd.uniform(-5, 75)) for _ in range(300)]
+            points += [p for r in rings for p in r] + [(rnd.uniform(-5, 75), p[1]) for r in rings for p in r]
+            for x, y in points:
+                expect = sum(ring_contains(r, x, y) for r in shape.rings) % 2 == 1
+                x0, y0, x1, y1 = shape.bbox
+                self.assertEqual(shape.contains(x, y), expect and x0 <= x <= x1 and y0 <= y <= y1, (x, y))
+                held = [k for k, (r, (a, b, c, d)) in enumerate(zip(rings, boxes))
+                        if a <= x <= c and b <= y <= d and ring_contains(r, x, y)]
+                self.assertEqual(list(index.containing(x, y)), held, (x, y))
 
     def test_simplify_keeps_the_ends_and_drops_points_within_tolerance(self):
         ring = [(0.0, 0.0), (1.0, 0.01), (2.0, 0.0), (2.0, 2.0), (1.0, 2.2), (0.0, 2.0), (0.0, 0.0)]
