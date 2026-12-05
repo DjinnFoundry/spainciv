@@ -1128,6 +1128,11 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **La barra de arriba cabe en los portátiles.** A 1280, 1366 y 1440 px el botón del Almanaque y el cambio ES/EN
+  quedaban fuera de la pantalla, sin nada que lo indicara. Mientras la barra no cabe, se quitan por pasos el turno y
+  los textos de los botones de extensiones, luego los textos de todos los botones y el nombre del país, y al final la
+  fila de cifras se encoge y se desplaza sola. Si aun así la barra se desplaza, un degradado en cada borde lo indica,
+  en cualquier anchura.
 - **La línea del turno de «Tres ciudades».** Decía «Turno 1 de 10 · 2016 te quedan 3 ciudades por fundar», el año
   pegado a la frase; ahora lleva su separador: «Turno 1 de 10 · 2016 · te quedan 3 ciudades por fundar».
 - **Botones de opción en dorado.** «Del día» y «Libre» de «Tres ciudades» y la casilla del rayado del clima salían
