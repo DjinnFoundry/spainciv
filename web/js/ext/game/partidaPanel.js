@@ -23,6 +23,7 @@ import { fileOf, hasVoice, parts as voiceParts } from "../advisors/core/voice.js
 import * as N from "./nota.js";
 import * as O from "./oficios.js";
 import { endSpeaker, growthStyle, shortName } from "./caracter.js";
+import { nextLine } from "./dailies.js";
 import * as P from "./partida.js";
 import { partidaCard } from "./partidaCard.js";
 import * as stored from "../../gameStore.js";
@@ -85,10 +86,10 @@ export async function loadPartida(app, w) {
 
 /**
  * The tab's controller for day `day`. opts: {shareUrl(hashValue, extra), log(entry) (app.game.log: a finished daily
- * game goes into the diary, DECISIONS A343)}. Returns {render(el), click(cell, ev) →
- * handled?, hover(cell), open(code) (a code from a link), enter(el), leave()}.
+ * game goes into the diary, DECISIONS A343), footer(own, next) (index.js: the dailies left today and the line `next`)}.
+ * Returns {render(el), click(cell, ev) → handled?, hover(cell), open(code) (a code from a link), enter(el), leave()}.
  */
-export function partidaTab(app, data, { shareUrl, log = () => false, scenario: toScenario = null }, day) {
+export function partidaTab(app, data, { shareUrl, log = () => false, scenario: toScenario = null, footer = nextLine }, day) {
   const lang = country().lang;
   const sc = data.scenario; // a scenario's controller (A353), or null for today's game
   const loadSaved = () => stored.loadSaved(storeName(data));
@@ -856,7 +857,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
         ${typeof navigator.share === "function" ? `<button type="button" class="btn pt-native">${esc(t("game.share"))}</button>` : ""}
         <button type="button" class="btn pt-image">${esc(t("game.image"))}</button></div>
       ${g.mode === "free" ? `<button type="button" class="btn pt-new">${esc(t("game.pt.newFree"))}</button>` : ""}`}
-      ${g.mode === "daily" && !shared ? `<p class="muted">${esc(t("game.pt.next"))}</p>` : ""}</section>`;
+      ${g.mode === "daily" && !shared ? footer("partida", "game.pt.next") : ""}</section>`;
   }
 
   // The mark against the best game the search found (A209): one rounded figure, then a fold with that game's table,

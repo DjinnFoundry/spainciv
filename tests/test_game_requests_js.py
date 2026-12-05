@@ -451,6 +451,19 @@ class RequestTabTest(unittest.TestCase):
         self.assertTrue(got["won"] and got["answers"] and got["share"])
         self.assertFalse(got["afterEnd"])  # a finished request lets the map open its panels
 
+    def test_the_end_points_to_todays_hex_while_it_is_left(self):
+        got = run(self.SETUP + """
+            const h = harness();
+            await h.open();
+            await openRequest(h);
+            h.click(answer);
+            const html = panel(h);
+            h.close();
+            out({ html });
+        """)
+        self.assertIn('Hoy te queda: <button type="button" class="btn" data-goto="today">el hexágono</button>', got["html"])
+        self.assertIn("Mañana, otro encargo.", got["html"])
+
     def test_a_map_without_the_ministries_files_asks_for_none_and_shows_no_character(self):
         # Like the US: country().data lists no consejeros_* file, so the tab never loads one (DECISIONS A216, E516).
         got = run(self.SETUP + """

@@ -31,6 +31,7 @@ import * as L from "./levels.js";
 import * as D from "./diary.js";
 import * as V from "./visits.js";
 import * as C from "./camino.js";
+import * as DL from "./dailies.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 import { resultCard } from "./resultCard.js";
@@ -127,6 +128,7 @@ export function install(app) {
         munis: entry.cells.map((c) => ids(c).muni) } : { ...entry, ...ids(entry.cell) };
       const ok = D.record(safeStorage(), diaryKey(), e, fipsSet);
       if (ok && e.won) keepStorage(); // a stored win: the player now has something to lose
+      markTabs(); // a daily just over (the request's and «Tres ciudades»'s panels draw only themselves)
       if (ok && dock && game && tab === "diary") paintDiary();
       return ok;
     },
@@ -265,6 +267,7 @@ export function install(app) {
       dock = app.ui.dock("left", { width: 360, label: t("game.title") });
       dock.classList.add("game-dock");
       dock.innerHTML = `<p class="gm-loading muted">${esc(t("game.loading"))}</p>`;
+      dock.addEventListener?.("click", goto);
       offOverlay = app.registerOverlay(overlay);
       offRequest = app.registerOverlay(requestOverlay);
       start(++token);
@@ -279,6 +282,7 @@ export function install(app) {
       camino?.leave();
       vida?.leave();
       diaryLoad?.then((m) => m.leaveDiary(app));
+      dock?.removeEventListener?.("click", goto);
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
       game = null;
@@ -350,6 +354,7 @@ export function install(app) {
     saved = { ...saved, ...loadSaved() };
     saved = { ...saved, ...change(saved) };
     save(saved);
+    markTabs();
   }
 
   function persist() {
@@ -437,9 +442,27 @@ export function install(app) {
 
   const view = () => A.albumView({ album: album(), states, raw: w.raw, pool: data.pool, firstFits: data.firstFits, stats: saved.stats });
 
+  // Which of the day's dailies are over (dailies.js), from what is stored; null without storage, which keeps none.
+  const doneNow = () => (canStore() ? DL.doneToday({ game: loadSaved(), partida: loadSaved(PARTIDA) }, game?.day ?? P.dayNumber()) : null);
+  // A daily's tab is marked once it is over today (style.css .gm-tab.done).
+  function markTabs() {
+    const done = doneNow() ?? {};
+    dock?.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("done", !!done[b.dataset.tab]));
+  }
+  // The end of a daily: the dailies still left today, each a button to its tab, then the line `next` (its «mañana»).
+  const footer = (own, next) => {
+    const done = doneNow();
+    return DL.leftHtml(done ? DL.leftToday(done, TABS, own) : []) + DL.nextLine(own, next);
+  };
+  function goto(e) {
+    const id = e.target?.closest?.("[data-goto]")?.dataset.goto;
+    if (id && TABS.includes(id)) showTab(id);
+  }
+
   // The header, with the tabs when there is an album: one panel, labelled by the selected tab (roving tabindex).
   function head() {
-    const tabBtn = (id, label) => `<button type="button" role="tab" class="gm-tab" id="gm-tab-${id}" data-tab="${id}"
+    const done = doneNow() ?? {};
+    const tabBtn = (id, label) => `<button type="button" role="tab" class="gm-tab${done[id] ? " done" : ""}" id="gm-tab-${id}" data-tab="${id}"
       aria-controls="gm-panel" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${esc(label)}</button>`;
     const label = { today: t("game.tab.today"), request: t("game.tab.request"), [PARTIDA]: t("game.tab.partida"),
       album: t("game.tab.album"), camino: t("game.tab.camino"), [VIDA]: t("game.tab.vida"), diary: t("game.tab.diary") };
@@ -632,7 +655,7 @@ export function install(app) {
       .then(({ m, g }) => {
         if (!game) return; // the game was closed meanwhile: the next opening builds it
         request ||= m.requestTab(app, g, { isLand, placeOf, saved: () => (saved = { ...saved, ...loadSaved() }), store, shareUrl,
-          states: albumOn ? states : null }, game.day);
+          states: albumOn ? states : null, footer }, game.day);
         if (tab === "request" && dock) render();
         app.requestDraw();
       })
@@ -657,7 +680,7 @@ export function install(app) {
     partidaLoad
       .then(async ({ m, d }) => {
         if (!game || !d) throw new Error("partida data unavailable");
-        partidaToday ||= m.partidaTab(app, d, { shareUrl, log: app.game.log, scenario: scenarioOn ? switchScenario : null }, game.day);
+        partidaToday ||= m.partidaTab(app, d, { shareUrl, log: app.game.log, scenario: scenarioOn ? switchScenario : null, footer }, game.day);
         if (pending) await openCode(m);
         if (wantScenario && !(await scenarioController(m))) throw new Error("partida_1900 data unavailable");
         partida = wantScenario ? partidaScenario : partidaToday;
@@ -867,6 +890,6 @@ export function install(app) {
       <div class="gm-buttons"><button type="button" class="btn gm-copy">${esc(t("game.copy"))}</button>
         ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-native">${esc(t("game.share"))}</button>` : ""}
         <button type="button" class="btn gm-image">${esc(t("game.image"))}</button></div>
-      <p class="muted">${esc(t("game.next"))}</p></section>`;
+      ${footer("today", "game.next")}</section>`;
   }
 }

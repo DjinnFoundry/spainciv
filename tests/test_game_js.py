@@ -763,8 +763,10 @@ class GameDockTest(unittest.TestCase):
         const { install } = await import('./web/js/ext/game/index.js');
         function harness() {
           const modes = {}, on = {}, els = new Map(), hashes = {}, overlays = new Map(), layers = [], covers = new Map(), toasts = [];
+          const listeners = new Set();
           const dock = { innerHTML: '', classList: stub(), querySelectorAll: () => [],
-                         querySelector: (s) => fixed.get(s) ?? (els.has(s) ? els : els.set(s, stub())).get(s) };
+                         querySelector: (s) => fixed.get(s) ?? (els.has(s) ? els : els.set(s, stub())).get(s),
+                         addEventListener: (type, f) => listeners.add(f), removeEventListener: (type, f) => listeners.delete(f) };
           const app = { w, mode: null, data: { world, cities, states }, lensById: lenses, lensValues, state: {},
             cam: { scale: 1, moving: false, toScreen: () => [0, 0] },
             ui: { addTopButton: () => null, dock: () => dock, undock() {}, toast: (m) => toasts.push(m) },
@@ -782,6 +784,9 @@ class GameDockTest(unittest.TestCase):
             async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
             close: () => app.setMode(null), click: (cell, ev = {}) => on.mapclick[0]({ ...ev, cell }),
             key: (key) => dock.querySelector('.gm-tabs').onkeydown({ key, preventDefault() {} }),
+            // A click on an end screen's «Hoy te queda» button for tab `id`, as the dock's listener gets it.
+            goto: (id) => listeners.forEach((f) => f({ target: { closest: () => ({ dataset: { goto: id } }) } })),
+            listening: () => listeners.size,
             selected: () => /aria-labelledby="gm-tab-(\\w+)"/.exec(dock.innerHTML)?.[1],
             // What each overlay draws now: {id: [[number, the hex's colour] per numbered hex]}.
             marks() {
@@ -817,6 +822,36 @@ class GameDockTest(unittest.TestCase):
             self.assertFalse(any(re.search(r"\d+/\d+", x) for x in got["tabs"]), got["tabs"])
             self.assertTrue(all(len(x) <= 10 for x in got["tabs"]), got["tabs"])
             self.assertRegex(got["album"], r"\d+ (de|of) \d+ (provincias|provinces)")
+
+    def test_the_end_says_which_dailies_are_left_and_the_tabs_mark_those_over(self):
+        got = run(self.SETUP + """
+            const h = harness();
+            await h.open();
+            const before = h.dock.innerHTML;
+            h.click(cell);
+            const won = h.dock.innerHTML;
+            h.goto('request');
+            const went = h.selected(), listening = h.listening();
+            h.close();
+            // The request already over today: nothing is left, the line says «mañana» alone.
+            mem.set(KEY, JSON.stringify({ ...saved(), today: null, stats: null, requestStats: { played: 1, won: 0, lastDay: day } }));
+            const again = harness();
+            await again.open();
+            again.click(cell);
+            const none = again.dock.innerHTML;
+            again.close();
+            out({ before, won, went, listening, none, closed: again.listening() });
+        """)
+        self.assertNotIn("gm-tab done", got["before"])
+        self.assertIn('class="gm-tab done" id="gm-tab-today"', got["won"])
+        self.assertIn('Hoy te queda: <button type="button" class="btn" data-goto="request">el encargo</button>', got["won"])
+        self.assertNotIn('data-goto="today"', got["won"])
+        self.assertIn("Mañana, otro hexágono.", got["won"])
+        self.assertEqual((got["went"], got["listening"]), ("request", 1))
+        self.assertIn('class="gm-tab done" id="gm-tab-request"', got["none"])
+        self.assertNotIn("Hoy te queda", got["none"])
+        self.assertIn("Mañana, otro hexágono.", got["none"])
+        self.assertEqual(got["closed"], 0)  # closing the game takes its listener off the dock
 
     def test_album_tab_ignores_map_clicks_and_every_opening_starts_on_today(self):
         got = run(self.SETUP + """
