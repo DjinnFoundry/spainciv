@@ -129,6 +129,7 @@ UV_FROZEN=1 uv run python tests/par.py mcp # the same, from the repository's tes
 npm run build                              # dist/cli.js, the npm bundle
 npm run worker:check                       # wrangler's dry-run build of the Worker
 node scripts/demo.js                       # records demo/transcript.json on the published data
+npm run release                            # builds dist/ and publishes; a bare `npm publish` skips the build where npm runs with ignore-scripts
 ```
 
 `UNCIV_JAR=… npm test` also plays a real Unciv turn.
