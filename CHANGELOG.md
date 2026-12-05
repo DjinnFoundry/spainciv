@@ -1112,6 +1112,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **Nivel 2: la distancia, en tramos.** En el nivel 2 de «Adivina el hexágono» cada intento dice «entre 100 y 200 km» en vez de los km exactos: tramos de 10 km hasta los 100 km y de 100 km hasta los 500. Con los km exactos se acertaba cruzando distancias sin leer las pistas. Los km y las flechas salen al acabar la partida, y el nivel 1 no cambia (A484, E764).
 - **El álbum ya no dice cuándo sale la provincia que falta.** «Si ganas la próxima partida, completas el álbum» pasa a «Te falta una provincia para completar el álbum.», sin día. La meta cercana deja de decir «en los próximos días»: su plazo más corto es «en el próximo mes», y el día en que el texto cambia es distinto en cada provincia, así que no sirve para contar los días que faltan (A483, E763).
 - **Rendimientos decrecientes en «Tres ciudades».** Las reglas pasan a P5: un hexágono cuenta entera su Comida, Producción, Ciencia y Cultura hasta 25 diezmilésimas de España y menos por encima (uno de 100 cuenta 50), y el que toca el territorio de otra de tus ciudades cuenta la mitad. Lo que se pierde va en su parte, 📉, con chip, fila en las cifras exactas y párrafo en las reglas. Las tres ciudades pegadas en la capital ya no dan la partida: dar el gobierno a Población baja del 100 % al 94 % de los puntos del que juega a lo que más suma. Los códigos P4 se siguen jugando con sus reglas, y la tabla de puntos se desplaza de lado en el móvil (A481, A482, E762).
 - **Una pestaña abierta durante un despliegue se recupera.** Si al abrir un panel o una lente el sitio ya no tiene el
@@ -1130,8 +1131,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   repite las frases (A470, E750).
 - **La segunda pista del nivel 2, sin río ni lengua.** En el nivel 2 la pista 2 tampoco dice junto a qué río está
   el hexágono ni qué lengua se habla; vuelven al acabar la partida. El nivel 1 no cambia (E760).
-- **El nivel 2 del hexágono, sin flecha.** En el nivel 2 cada intento dice a cuántos km está el hexágono, pero no
-  hacia dónde; la flecha vuelve al acabar la partida (E720).
+- **El nivel 2 del hexágono, sin flecha.** En el nivel 2 los intentos no dicen hacia dónde está el hexágono; la flecha
+  vuelve al acabar la partida (E720).
 - **Cada fallo resta puntos.** Cada intento fallado resta 10 puntos, también en «Una pista», donde los fallos no abren
   pistas; una pista comprada y el fallo que la abre se cobran una vez. Una derrota suma como mucho 49, menos que
   cualquier victoria (E721).

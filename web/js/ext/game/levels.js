@@ -6,13 +6,23 @@
 //
 //   1  every day: MAX_GUESSES tries and every line of every clue
 //   2  after three straight wins: a try less, clue 2 leaves out its relief, river and language lines (E760), the map
-//      is flat as in «Sin relieve» (E651) and each guess says how far the hex is but not which way (E720) until the
-//      game ends
-import { MAX_GUESSES, currentStreak } from "./puzzle.js";
+//      is flat as in «Sin relieve» (E651) and each guess says a band of km the hex is in («entre 100 y 200 km», E764),
+//      not the exact km and not which way (E720), until the game ends
+import { BANDS, HIT_KM, MAX_GUESSES, currentStreak } from "./puzzle.js";
+
+// The km limits of the bands a level-2 guess reads (E764): from the winning radius in tens up to 100 km, then in
+// hundreds up to 500 km, and beyond. A rule of the game, set by simulation: with the exact km and five tries a player
+// who reads only clue 1 won 97.8 % of 730 days by crossing circles; with these bands, 86.2 %, and the one who crosses
+// every clue still wins every day. The share squares' limits (BANDS) are among them, so a square says nothing more.
+export const KM_BANDS = Object.freeze([HIT_KM, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500]);
+if (!BANDS.every((b) => KM_BANDS.includes(b))) throw new Error("a share square would say more than a level's km band");
+
+/** The bands in the words of the rules: `step` km wide up to `near` km, `wide` km wide up to `far` km. */
+export const KM_BANDS_RULE = Object.freeze({ step: 10, near: 100, wide: 100, far: 500 });
 
 export const LEVELS = Object.freeze([
-  Object.freeze({ id: 1, streak: 0, guesses: MAX_GUESSES, hide: Object.freeze([]), flat: false, arrow: true }),
-  Object.freeze({ id: 2, streak: 3, guesses: MAX_GUESSES - 1, hide: Object.freeze(["relief", "river", "languages"]), flat: true, arrow: false }),
+  Object.freeze({ id: 1, streak: 0, guesses: MAX_GUESSES, hide: Object.freeze([]), flat: false, arrow: true, bands: null }),
+  Object.freeze({ id: 2, streak: 3, guesses: MAX_GUESSES - 1, hide: Object.freeze(["relief", "river", "languages"]), flat: true, arrow: false, bands: KM_BANDS }),
 ]);
 
 const byId = (level) => LEVELS.find((l) => l.id === level) ?? LEVELS[0];
@@ -26,8 +36,17 @@ export const guessesOf = (level) => byId(level).guesses;
 /** Whether `level` plays on the flat map of «Sin relieve» while its game is on (E651). */
 export const flattens = (level) => byId(level).flat;
 
-/** Whether a guess of `level` shows the arrow towards the hex while its game is on (E720); the km always show. */
+/** Whether a guess of `level` shows the arrow towards the hex while its game is on (E720). */
 export const showsArrow = (level) => byId(level).arrow;
+
+/** The band of km a guess `km` away reads on `level` while its game is on (E764): {lo, hi} with lo < km <= hi, `hi`
+ *  null beyond the last limit; null when the level shows the exact km. */
+export function bandOf(level, km) {
+  const edges = byId(level).bands;
+  if (!edges) return null;
+  const k = edges.findIndex((e) => km <= e);
+  return k < 0 ? { lo: edges[edges.length - 1], hi: null } : { lo: k ? edges[k - 1] : 0, hi: edges[k] };
+}
 
 /** The fact ids `level` hides while its game is on. */
 export const hiddenOf = (level) => byId(level).hide;

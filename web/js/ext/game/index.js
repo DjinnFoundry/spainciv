@@ -639,13 +639,18 @@ export function install(app) {
         <dl>${c.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join("")}</dl></li>`
       : `<li class="gm-clue locked" aria-hidden="true"><h3>${n}</h3></li>`;
     }).join("");
-    // Level 2 hides which way the hex lies until the game ends (E720).
+    // Level 2 hides which way the hex lies (E720) and gives a band of km, not the km (E764), until the game ends.
     const arrows = s.over || L.showsArrow(x.level);
+    const kmText = (km) => {
+      const band = s.over ? null : L.bandOf(x.level, km);
+      if (!band) return t("game.km", { n: int(km) });
+      return band.hi == null ? t("game.km.over", { lo: int(band.lo) }) : t("game.km.band", { lo: int(band.lo), hi: int(band.hi) });
+    };
     const guesses = x.guesses.map((g, k) => {
       const km = s.kms[k], prev = s.kms[k - 1];
       const trend = k && km > P.HIT_KM ? ` · ${esc(t(km < prev ? "game.warmer" : "game.colder"))}` : "";
       return `<li><span class="gm-sq" aria-hidden="true">${P.square(km)}</span>${esc(t("game.guess", {
-        place: placeOf(g), km: t("game.km", { n: int(km) }), arrow: arrows ? P.arrow(w.grid, g, x.cell) : "" }).trim())}${trend}</li>`;
+        place: placeOf(g), km: kmText(km), arrow: arrows ? P.arrow(w.grid, g, x.cell) : "" }).trim())}${trend}</li>`;
     }).join("");
     // How to play comes first; the level and the modes (what the next wins open, E245) follow it.
     dock.innerHTML = head() + panel(`
@@ -690,6 +695,7 @@ export function install(app) {
     const rules = [
       ...L.LEVELS.map((l) => line(`<b>${esc(t("game.level.name", { n: l.id }))}</b> · ${esc(t(`game.level.${l.id}.about`, { tries: l.guesses }))}`)),
       line(esc(t("game.level.down"))), line(esc(t("game.level.rule", { streak: L.LEVELS[1].streak }))),
+      line(esc(t("game.level.bands", L.KM_BANDS_RULE))),
     ].join("");
     const fold = (summary, cls) => `<details class="gm-level-box${cls}"${levelOpen ? " open" : ""}><summary${summary}</summary>${rules}</details>`;
     if (!M.canChoose(game, s.over)) return game.level > 1 ? fold(` class="gm-mode-badge gm-level">${name}`, " gm-level-on") : "";

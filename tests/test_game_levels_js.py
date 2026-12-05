@@ -21,7 +21,7 @@ LABELS = ("const { t } = await import('./web/js/i18n.js');\n"
 STREAK = "const streakOf = (n, last = day - 1) => ({ played: n, won: n, streak: n, best: n, lastDay: last, lastWin: last });\n"
 # The sentences of the panel, held to the web's game-text rules, and those of the fold, where the exact rules live (A129).
 LINES = ("game.level.1.about", "game.level.2.about", "game.level.up", "game.level.tomorrow.up", "game.level.tomorrow.down")
-FOLD = ("game.level.down", "game.level.rule")
+FOLD = ("game.level.down", "game.level.rule", "game.level.bands")
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -44,6 +44,25 @@ class LevelsTest(unittest.TestCase):
         self.assertEqual(got["guesses"], [got["max"], got["max"] - 1])
         self.assertEqual(got["arrows"], [True, False])  # E720
         self.assertEqual(got["valid"], [1, 2, None, None, None, None, None, None])
+
+    def test_level_2_reads_a_band_of_km_and_level_1_the_km(self):
+        # E764: lo < km <= hi, in tens from the winning radius to 100 km, in hundreds to 500 km, then open; the share
+        # squares' limits are band limits, so a square says nothing a band does not.
+        got = run(LEVELS + """
+            out({ one: [26, 180, 900].map((km) => L.bandOf(1, km)), edges: L.KM_BANDS, rule: L.KM_BANDS_RULE, hit: P.HIT_KM, squares: P.BANDS,
+                  two: [25.01, 30, 30.01, 99.9, 100, 100.01, 200, 437, 500, 500.01, 2100].map((km) => L.bandOf(2, km)),
+                  unknown: L.bandOf(7, 180) });
+        """)
+        self.assertEqual(got["one"], [None, None, None])
+        self.assertIsNone(got["unknown"])  # an unknown level plays as level 1
+        self.assertEqual([(b["lo"], b["hi"]) for b in got["two"]], [(25, 30), (25, 30), (30, 40), (90, 100), (90, 100), (100, 200),
+                                                                    (100, 200), (400, 500), (400, 500), (500, None), (500, None)])
+        edges, rule = got["edges"], got["rule"]
+        self.assertEqual(edges[0], got["hit"])  # nothing under the winning radius: that guess ends the game
+        self.assertTrue(set(got["squares"]) <= set(edges))
+        tens = [e for e in edges if got["hit"] < e <= rule["near"]]
+        self.assertEqual(tens, list(range(30, rule["near"] + 1, rule["step"])))
+        self.assertEqual([e for e in edges if e > rule["near"]], list(range(rule["near"] + rule["wide"], rule["far"] + 1, rule["wide"])))
 
     def test_level_2_hides_the_relief_river_and_language_lines(self):
         got = run(LEVELS + "out(L.LEVELS.map((l) => [...l.hide]));")
@@ -161,6 +180,7 @@ class LevelShareTest(unittest.TestCase):
 class LevelDockTest(unittest.TestCase):
     SETUP = G.GameDockTest.SETUP + STREAK + "const relief = (html) => /<dt>Relieve<\\/dt>/.test(clueHtml(html, 1) || '');\n" + (
         # The arrows in the list of guesses (puzzle.js ARROWS).
+        "const Lv = await import('./web/js/ext/game/levels.js');\n"
         "const arrowsIn = (html) => (/<ol class=\"gm-guesses\">[^]*?<\\/ol>/.exec(html)?.[0].match(/[→↗↑↖←↙↓↘]/gu) || []).length;\n")
 
     def test_three_straight_wins_open_level_2_with_five_tries_and_no_relief_line(self):
@@ -182,7 +202,12 @@ class LevelDockTest(unittest.TestCase):
                   over: end.includes('gm-end'), share: /n\\.º \\d+ · Nivel 2 · X\\/5/.test(end),
                   tomorrow: end.includes('Mañana vuelves al nivel 1.'), today: s.today, stats: s.stats,
                   result: end.includes('5 de 5 intentos · 5 de 6 pistas'), clues: /Pistas: 5\\/6/.test(end),
-                  arrows: [arrowsIn(mid), arrowsIn(end)], km: (mid.match(/\\d km(?: ·|<)/g) || []).length,
+                  arrows: [arrowsIn(mid), arrowsIn(end)], km: [mid, end].map((html) => (/<ol class="gm-guesses">[^]*?<\\/ol>/.exec(html)[0].match(/: [\\d.]+ km/g) || []).length),
+                  bands: (mid.match(/: (entre \\d+ y \\d+ km|a más de 500 km)(?: ·|<)/g) || []).length,
+                  bandsOk: misses.slice(0, 4).every((c) => { const km = P.cellKm(w.grid, proj, c, cell), b = Lv.bandOf(2, km);
+                    return mid.includes(b.hi == null ? `a más de ${b.lo} km` : `entre ${b.lo} y ${b.hi} km`) && b.lo < km && (b.hi == null || km <= b.hi); }),
+                  trend: (mid.match(/ · más (cerca|lejos)/g) || []).length,
+                  bandsFold: first.includes('tramos de 10 km hasta los 100 km, de 100 km hasta los 500 km'),
                   badgeFold: /<details class="gm-level-box gm-level-on"><summary class="gm-mode-badge gm-level">Nivel 2<\\/summary>/.test(mid) });
         """)
         self.assertTrue(got["label"] and got["fold"] and got["rules"])
@@ -191,7 +216,10 @@ class LevelDockTest(unittest.TestCase):
         self.assertTrue(got["reliefEnd"])  # the end shows every clue in full
         # E720: while the game is on, each guess says how far the hex is but not which way; the end shows the way too.
         self.assertEqual(got["arrows"], [0, 5])
-        self.assertEqual(got["km"], 4)
+        # E764: and a band of km instead of the km, with «más cerca / más lejos» as before; the end shows the km.
+        self.assertEqual(got["km"], [0, 5])
+        self.assertEqual((got["bands"], got["trend"]), (4, 3))
+        self.assertTrue(got["bandsOk"] and got["bandsFold"])
         self.assertTrue(got["badge"] and got["count"] and got["badgeFold"])  # the rules stay one click away
         # The miss that ends the game opens no clue: clue 6 was never shown, so it is neither counted nor charged.
         self.assertEqual(got["today"]["clues"], 5)
@@ -368,7 +396,7 @@ class LevelCopyTest(unittest.TestCase):
         for lang in ("es", "en"):
             got = run(f"const lines = {list(LINES)!r}, fold = {list(FOLD)!r};\n" + """
                 const { t } = await import('./web/js/i18n.js');
-                const L = await import('./web/js/ext/game/levels.js'), args = { n: 2, tries: L.guessesOf(1), streak: L.LEVELS[1].streak };
+                const L = await import('./web/js/ext/game/levels.js'), args = { n: 2, tries: L.guessesOf(1), streak: L.LEVELS[1].streak, ...L.KM_BANDS_RULE };
                 out({ lines: [...lines.map((k) => t(k, args)), t('game.level.up', { n: 1 })], fold: fold.map((k) => t(k, args)) });
             """, lang)
             for line in got["lines"]:
