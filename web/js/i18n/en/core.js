@@ -29,6 +29,13 @@ export default {
 
   // top bar
   "core.topbar.tip": "{name}: {description} Click for the report.",
+  "core.topbar.tipUnit": "{name}, in {unit}: {description} Click for the report.",
+  "core.unit.people": "residents",
+  "core.unit.workers": "workers",
+  "core.unit.eur": "euros",
+  "core.unit.usd": "dollars",
+  "core.unit.rate": "% of the labour force",
+  "core.unit.es.science": "full-time equivalent R&D staff",
   "core.topbar.aria": "{name}: {value}. Open the report",
   "core.topbar.more": "More",
   "core.topbar.more.title": "The bar's other buttons",

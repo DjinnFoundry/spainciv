@@ -29,6 +29,13 @@ export default {
 
   // top bar
   "core.topbar.tip": "{name}: {description} Haz clic para ver el informe.",
+  "core.topbar.tipUnit": "{name}, en {unit}: {description} Haz clic para ver el informe.",
+  "core.unit.people": "habitantes",
+  "core.unit.workers": "personas ocupadas",
+  "core.unit.eur": "euros",
+  "core.unit.usd": "dólares",
+  "core.unit.rate": "% de la población activa",
+  "core.unit.es.science": "personas en I+D a jornada completa equivalente",
   "core.topbar.aria": "{name}: {value}. Abrir el informe",
   "core.topbar.more": "Más",
   "core.topbar.more.title": "Los demás botones de la barra",

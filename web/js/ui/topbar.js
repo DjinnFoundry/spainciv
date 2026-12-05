@@ -1,15 +1,25 @@
 import { esc } from "../format.js";
 import { icon, glyph } from "./icon.js";
 import { statDefs, fmtStat } from "./yieldReport.js";
-import { t } from "../i18n.js";
+import { hasString, t } from "../i18n.js";
+import { country } from "../app/country.js";
 import { initTopbarMenu } from "./topbarMenu.js";
+
+/** What a top-bar figure counts, for its tooltip (DECISIONS E739): the map's own word for that figure
+ *  (core.unit.<country>.<key>, Spain's R&D staff in full-time equivalents), else the word for its unit (core.unit.<unit>). */
+export function statUnit(def) {
+  const own = `core.unit.${country().id}.${def.key}`;
+  if (hasString(own)) return t(own);
+  return hasString(`core.unit.${def.unit}`) ? t(`core.unit.${def.unit}`) : "";
+}
 
 // The national stats are buttons: each opens its report (ui/yieldReport.js, wired in main.js).
 export function renderTopbar(nation) {
   const items = statDefs(nation).map((d) => {
     const ic = d.yield ? glyph(d.yield, 17) : icon(d.iconId, d.emoji, { size: 17 });
     const value = fmtStat(d, d.value);
-    const tip = t("core.topbar.tip", { name: d.name, description: d.description });
+    const unit = statUnit(d);
+    const tip = t(unit ? "core.topbar.tipUnit" : "core.topbar.tip", { name: d.name, unit, description: d.description });
     return `<button type="button" class="yield" data-report="${esc(d.key)}" aria-expanded="false" aria-haspopup="dialog" aria-controls="yield-report"
       title="${esc(tip)}" aria-label="${esc(t("core.topbar.aria", { name: d.name, value }))}">
       <span class="ico" style="color:${esc(d.color)}">${ic}</span><span style="color:${esc(d.color)}">${esc(value)}</span><span class="caret" aria-hidden="true"></span></button>`;

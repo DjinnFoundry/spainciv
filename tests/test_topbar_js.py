@@ -179,6 +179,33 @@ class TopbarMenuTest(unittest.TestCase):
         self.assertFalse(got["after"]["open"])
 
 
+@unittest.skipUnless(NODE, "node is not installed")
+class StatUnitTest(unittest.TestCase):
+    def test_each_figure_says_what_it_counts(self):
+        # E739: the tooltip said what a figure was but not in what unit («Ciencia: 310,3 mil» of what?). Spain's R&D
+        # staff are full-time equivalents, not the workers the US Science counts.
+        script = """
+            const { setCountry } = await import('./web/js/app/country.js');
+            const { statUnit } = await import('./web/js/ui/topbar.js');
+            const defs = [['population', 'people'], ['food', 'workers'], ['science', 'workers'], ['gold', 'eur'], ['gold', 'usd'],
+                          ['unemployment', 'rate'], ['x', 'kg']].map(([key, unit]) => ({ key, unit }));
+            const out = {};
+            for (const [id, lang] of [['es', 'es'], ['es', 'en'], ['us', 'en']]) {
+              setCountry({ country: { id, lang } }, null);
+              out[`${id}-${lang}`] = defs.map(statUnit);
+            }
+            console.log(JSON.stringify(out));
+        """
+        res = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
+        if res.returncode:
+            raise AssertionError(res.stderr)
+        got = json.loads(res.stdout)
+        self.assertEqual(got["es-es"], ["habitantes", "personas ocupadas", "personas en I+D a jornada completa equivalente",
+                                        "euros", "dólares", "% de la población activa", ""])
+        self.assertEqual(got["es-en"][2], "full-time equivalent R&D staff")
+        self.assertEqual(got["us-en"], ["residents", "workers", "workers", "euros", "dollars", "% of the labour force", ""])
+
+
 class TopbarMenuCssTest(unittest.TestCase):
     def test_only_a_phone_shows_more_and_folds_the_buttons(self):
         top = re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", CSS)
