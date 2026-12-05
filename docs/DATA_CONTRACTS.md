@@ -1297,12 +1297,14 @@ The Almanac's bibliography (`pipeline/build/catalog.py`, run last): one entry pe
 `files` are the raw files the source's latest `process()` used (its interim `files`), else every file of its manifest;
 `Source.cite()` may group many files of one URL into one entry. A country with `source_files` (Spain, DECISIONS A306)
 writes each entry with `"retrieved"` in place of `files`: the newest `retrieved` of its files (null without files). The
-lists go to **`sources/files.json`**, `{"<source id>": [files as above]}` in the order of sources.json, one key per
-entry and no other; it is in a folder of `data/`, so it has no language overlay. The map loads sources.json before its
+lists go to **`sources/files.json`**, `{"<source id>": [{"url", "retrieved", "bytes"}]}` in the order of sources.json,
+one key per entry and no other: each file keeps only what «Fuentes» shows (`catalog.SHOWN`, A465), and its name and
+`sha256` stay in the manifests and the source zip. It is in a folder of `data/`, so it has no language overlay. The map loads sources.json before its
 first paint and `sources/files.json` the first time the Almanac's «Fuentes» page opens, or again on its next opening
 after a failed load (`web/js/ui/pedia.js`, `loadSourceFiles`); the «Fuentes» page reads `s.files ?? files[s.id]`,
-and «Novedades» dates a source by `s.retrieved` or, inline, its newest file. `check` takes both shapes: the keys of each entry, every file entry with `file`, `url`, `retrieved`, `sha256` and
-`bytes`, and for the second shape every id in `sources/files.json`, no other id, and `retrieved` equal to the newest.
+and «Novedades» dates a source by `s.retrieved` or, inline, its newest file. `check` takes both shapes: the keys of each entry, every inline file entry with `file`, `url`, `retrieved`, `sha256` and
+`bytes`, and for the second shape every id in `sources/files.json`, no other id, each file with exactly `url`,
+`retrieved` and `bytes`, and `retrieved` equal to the newest.
 
 ## resources.json
 

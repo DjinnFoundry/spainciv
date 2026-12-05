@@ -1,5 +1,6 @@
 """sources.json (pipeline/build/catalog.py): Spain's entries leave their raw files to sources/files.json and say when
-the newest was retrieved (DECISIONS A306); the United States keeps them inline; check_sources passes both shapes."""
+the newest was retrieved (DECISIONS A306), each with only what «Fuentes» shows (A465); the United States keeps them
+inline, whole; check_sources passes both shapes."""
 
 import json
 import tempfile
@@ -20,8 +21,13 @@ def entry(sid, **extra):
 
 
 def files(*days):
-    return [{"file": f"f{k}", "url": f"https://x/{k}", "retrieved": f"{d}T10:00:00Z", "sha256": "s", "bytes": 1}
-            for k, d in enumerate(days)]
+    """Files as sources/files.json lists them: what «Fuentes» shows (catalog.SHOWN)."""
+    return [{"url": f"https://x/{k}", "retrieved": f"{d}T10:00:00Z", "bytes": 1} for k, d in enumerate(days)]
+
+
+def inline_files(*days):
+    """Files as an inline entry lists them (the United States): with their name and hash."""
+    return [{"file": f"f{k}", "sha256": "s", **f} for k, f in enumerate(files(*days))]
 
 
 @unittest.skipUnless((ES.web_data_dir / catalog.FILES).exists(), "Spain's data is not built")
@@ -39,6 +45,9 @@ class SpainBuiltTest(unittest.TestCase):
     def test_the_file_lists_cover_every_source_and_no_other(self):
         self.assertEqual(list(self.files), [s["id"] for s in self.sources])
         self.assertGreater(sum(len(v) for v in self.files.values()), 1000)
+
+    def test_each_file_keeps_only_what_the_almanac_shows(self):
+        self.assertEqual({tuple(f) for v in self.files.values() for f in v}, {catalog.SHOWN})
 
     def test_the_lists_have_no_language_overlay(self):
         self.assertFalse((ES.web_data_dir / "sources" / "files.en.json").exists())
@@ -77,13 +86,16 @@ class BuildTest(unittest.TestCase):
         _tmp, doc, apart = self.build(False)
         self.assertIsNone(apart)
         self.assertEqual([len(s["files"]) for s in doc], [2, 1])
+        self.assertEqual(doc[0]["files"][0], {"file": "x.csv", **self.MANIFEST["a"]["x.csv"]})  # whole, hash included
         self.assertNotIn("retrieved", doc[0])
 
     def test_apart_with_the_newest_retrieval(self):
         tmp, doc, apart = self.build(True)
         self.assertEqual([s.get("files") for s in doc], [None, None])
         self.assertEqual([s["retrieved"] for s in doc], ["2026-03-04T00:00:00Z", "2025-12-31T00:00:00Z"])
-        self.assertEqual({k: [f["file"] for f in v] for k, v in apart.items()}, {"a": ["x.csv", "y.csv"], "b": ["z.csv"]})
+        self.assertEqual({k: [f["url"] for f in v] for k, v in apart.items()},
+                         {"a": ["https://x/a", "https://x/b"], "b": ["https://x/c"]})
+        self.assertEqual(apart["b"], [{"url": "https://x/c", "retrieved": "2025-12-31T00:00:00Z", "bytes": 7}])
         r = check.Report(quiet=True)
         check.check_sources(r, doc, tmp)
         self.assertEqual(r.count("FAIL"), 0, r.lines)
@@ -100,7 +112,7 @@ class CheckTest(unittest.TestCase):
         return [msg for level, msg in r.lines if level == "FAIL"]
 
     def test_inline_files_pass(self):
-        self.assertEqual(self.run_check([entry("a", files=files("2026-01-01"))]), [])
+        self.assertEqual(self.run_check([entry("a", files=inline_files("2026-01-01"))]), [])
 
     def test_files_apart_pass(self):
         self.assertEqual(self.run_check([entry("a", retrieved="2026-02-01T10:00:00Z")], {"a": files("2026-01-01", "2026-02-01")}), [])
@@ -124,6 +136,13 @@ class CheckTest(unittest.TestCase):
     def test_a_malformed_file_fails(self):
         bad = [{"file": "f", "url": "u"}]
         self.assertTrue(self.run_check([entry("a", retrieved=None)], {"a": bad}))
+        self.assertTrue(self.run_check([entry("a", files=files("2026-01-01"))]))  # inline without name and hash
+
+    def test_a_file_apart_with_its_name_or_hash_fails(self):
+        """sources/files.json keeps only what «Fuentes» shows: the name and hash stay in the manifests (A465)."""
+        fails = self.run_check([entry("a", retrieved="2026-01-01T10:00:00Z")], {"a": inline_files("2026-01-01")})
+        self.assertEqual(len(fails), 1)
+        self.assertIn("not exactly", fails[0])
 
 
 if __name__ == "__main__":
