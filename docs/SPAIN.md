@@ -562,12 +562,14 @@ end of every turn each city takes one hex of its frontier, the one the player pi
 most patrimonio (BIC + museums + castles + fiestas of tourist interest, the lenses' counts), then the most residents
 that year, then the lower cell. With a city selected, every border hex carries on the map the points it would add
 each turn, and the preview names the hex the city takes if the player picks none. Each turn scores, for every city,
-its Food, Production, Science and Culture and its residents of the year, each in ‱ of Spain's total. The yields are
+its Food, Production, Science and Culture, each in ‱ of Spain's total, and the square root of its residents' ‱ of the
+year: Zaragoza's 80 ‱ of Spain's residents score 9 points a turn, not 80 (E726). The yields are
 those of the 2024 census and the 2025 R&D statistic in all ten turns, because INE does not publish them year by year
 per municipality; the residents change every year. Science is the community's R&D personnel (FTE) shared among its
 hexes by their J + M workers, never a figure measured at the place, and the exact-figures fold says so on every city.
 A game also wins a Heritage victory when its territories hold wonders of at least three of the four classes (World
-Heritage, National Park, great university, cathedral). The score formula and the victory are game conventions, and
+Heritage, National Park, great university, cathedral); a daily game, of as many as its community has when it has fewer
+than three: one in Navarra (a cathedral), two in the Región de Murcia and La Rioja (E727). The score formula and the victory are game conventions, and
 the tab's «Reglas» fold says so; gold is each province's GDP per inhabitant, shown as provincial context and never
 scored.
 
@@ -605,7 +607,9 @@ group with one decimal against Spain. The model is `web/js/ext/game/oficios.js` 
 clues, the Unciv mod or the advisors' choices (DECISIONS A349-A351, E659-E661, F283).
 
 In the daily mode every player gets the same community, drawn from the 17 (Ceuta and Melilla have one land hex each)
-with the hex game's day number, generator and seed, and the three cities go inside it; borders may grow past it. The
+with the hex game's day number, generator and seed, and the three cities and their borders stay inside it: a city's
+first ring, its frontier and the explorer's reach after the first city leave out the hexes of other communities
+(E725). The
 free mode founds anywhere, and a finished free game offers a new one. The view flies to the day's community, to each
 new city and to a shared game's territories; while the tab takes the clicks, the map's tooltip says what a click does
 there. A preview on hover (or a first tap) outlines the future territory; it lists its yields, residents, patrimonio
@@ -624,42 +628,46 @@ steps from the territory that are not known yet, which is the ring one step past
 every hex where it could be founded: the day's community, or all of Spain in the free game, left without an outline),
 and hovering one outlines the hexes it would reveal. A click (two taps on a phone) sends the explorer there:
 it reveals that hex and its land neighbours, clears the fog under them, and uses up the turn, so that turn there is
-no founding and no border pick, and the cities grow by their default rule. The panel then shows what it saw until the
+no founding and no border pick, and the cities grow by their default rule. Before the first city the trip is free: the
+player can found in the same turn, once a turn, the last one included (E729). The panel then shows what it saw until the
 turn ends; with a city selected, the seen hexes up to two steps from its territory and beyond its frontier carry their points
 too, in faint italics. The button is hidden on the last turn, after a founding and when nothing within reach is left
 to learn. The limit is a game convention: the map's lenses still show
-everything. On the reference game (Aragón, Zaragoza, Huesca and Teruel) a scout in turn 1 costs 568 points and one
-later costs 30 to 257; a strategy that looks one step further, knowing every hex, scores 505 more than picking the
-best border every turn
-(DECISIONS A200, E500-E502).
+everything. On the reference game (Aragón, Zaragoza, Huesca and Teruel) a scout in turn 1 costs nothing and one
+later costs 29 to 205 points; a strategy that looks one step further, knowing every hex, scores 463 more than picking
+the best border every turn
+(DECISIONS A200, E500-E502, E729).
 
-The five score advisors also play. Four measure by their own score part (E374), three of them per resident:
-Territorio by Food (section A: farming, forestry and fishing) per resident, Economía by Production per resident,
-Conocimiento by Science per resident, each from the measured part alone (the part estimated for municipalities under
-500 residents counts as zero), and Población by the year's residents. Cultura measures by the patrimonio of E377, the
-default growth rule, which is not its score part (section R), so a city left alone grows as Cultura would. Ties go to
-more residents, then the lower cell. Per resident, Territorio heads for farm country and Economía for industrial
-towns instead of all of them for the biggest city, so the five games differ. Once the player has founded a city, a
+The five score advisors also play. Four measure by their own score part (E374), as totals: Territorio by the Food
+workers (section A: farming, forestry and fishing), Economía by Production, Conocimiento by Science, each from the
+measured part alone (the part estimated for municipalities under 500 residents counts as zero), and Población by the
+year's residents. Cultura measures by the patrimonio of E377, the default growth rule, which is not its score part
+(section R), so a city left alone grows as Cultura would. Ties go to more residents, then the lower cell. Counting
+totals, Economía, Conocimiento and Población often found in the same big town: on a day of each community, the five
+advisors' games found at three to five different sets of cities, and in three communities those three advisors found
+the same three. A game of the rules before `P4` measures the three per resident, as it did (E728). Once the player has founded a city, a
 closed fold under the turn bar, «Que gobierne un consejero», hands the rest of the game to one of them for good: it
 founds the missing cities in the game's community (the day's, or the free game's first city's) and plays every turn to
 2025 at once. A daily game handed over counts as played and as handed over in the day's stats, never as a victory. The
 log names each hex taken and gives one rounded figure of the advisor's measure, or the usual reason when that figure
 is zero; the map then frames the whole game, and the advisors' voices stay those of the player's own founding. The
 hand-over is one move, `g` plus the advisor's index, the last of the code; its foundings are worked out again from it,
-so it rides in a `P2` code like the explorer's
+so it rides in a code like the explorer's
 moves, and a `P1` code refuses it. At the end of one's own daily game, challenge or free game
 (never a shared one), «Las partidas de los consejeros» lists each advisor's own game of the same day: all three
-cities founded in turn 1 where its measure is highest inside the community, then grown its way, beyond the community
-too, as the player's cities can. Each row has the exact total, the city names, the Heritage victory if any, one
+cities founded in turn 1 where its measure is highest inside the community, then grown its way under the game's rules
+(inside the community in a daily game since `P4`). Each row has the exact total, the city names, the Heritage victory if any, one
 rounded comparison sentence and «Ver en el mapa», which hatches that game in place of the reference or the passed one
 (whose line then says it is off the map). The share text adds `🧭 ganas a n de 5 consejeros` (`🧭 beat n of 5 advisors`) and, after a
 hand-over, who governed from which year, with no place; a passed daily game that an advisor governed says so beside
 its score. These are game conventions (DECISIONS A212, A213, E512-E515).
 
-A finished game shares its moves as a code (`#juego=partida&partida=P2-<id>-<d<day>|l>-<turns>`, where a turn is its
-foundings and picks, or one exploration `x<cell>`); the score is always worked out again on the data the browser has,
-and a `P1` code, from before the explorer and the Entorno, has the same moves: it is played again under today's rules
-and the tab says so (A205). The share text adds «con N exploraciones» when there were any. Today's daily code shows the sharer's territories, hatched, only after
+A finished game shares its moves as a code (`#juego=partida&partida=P4-<id>-<d<day>|l>-<turns>`, where a turn is its
+foundings and picks, or one exploration `x<cell>`, which before the first city can come before a founding); the score
+is always worked out again on the data the browser has. A code of earlier rules is played again under its own, which
+`RULES` in `partida.js` lists, and the tab says so: `P2` without the Oficios, `P3` without the fence, the square root,
+the community's victory, the totals, the free explorer and the growth of 1900; a `P1` code, from before the explorer
+and the Entorno, has the same moves and plays and saves as `P2` (A205, A445). The share text adds «con N exploraciones» when there were any. Today's daily code shows the sharer's territories, hatched, only after
 one's own game; another day's code is played as a challenge that does not count in the stats; a free game's code is
 shown as it ended. A passed daily game is shown only beside a finished daily game of the same day. The share text
 shows no place; the daily card names the day's community, the same for everyone, but draws no map and names no city.
@@ -671,8 +679,9 @@ At the end, a game is compared with the best one a search found under the same r
 daily game, a challenge or a passed daily game, in all of Spain for a free game. One sentence under the total gives
 its points as a share of that reference, one rounded figure ("Tu partida suma casi el 40 % de los puntos de la mejor
 que encontró el juego"); "supera" with more points, "iguala" with the same, "menos del 0,1 %" below a thousandth. A fold under it holds the reference's table by city, the exact
-points and share, how it was found (the best the search found, not the best possible, so it can be beaten; its
-borders may leave the community; the community comes back every 17 days with the same reference) and a button that
+points and share, how it was found (the best the search found, not the best possible, so it can be beaten; a
+community's reference is a daily game of it, so its borders stay inside; the community comes back every 17 days with
+the same reference) and a button that
 draws it hatched on the map, in the passed game's layer, with a ring on each founding hex. While today's daily game is
 not over, a reference of today's community (a challenge of an earlier day in the same 17-day round) shows only the
 sentence and the exact figures, not its cities or its map, and a code of a day still to come is refused. The share text and the card add the share, with no place.
@@ -680,22 +689,23 @@ The search is `web/js/ext/game/mejor.js`, which plays only through `partida.js`:
 turn's border hex picked by most points or by a one-step look-ahead, over single-city games, the best triple whose
 territories never meet, the best triples of the top 15, a sequential pick and a local search.
 `pipeline/build/spain_partida_mejor.py` runs it in node at build time and writes each reference as a game code in
-`partida_mejor.json`; the browser plays the code again and shows nothing when it was made on other data or rules
-(DECISIONS A208, A209, E508-E510, F204).
+`partida_mejor.json`; the browser plays the code again and shows nothing when it was made on other data or rules,
+and a game of earlier rules gets no reference (DECISIONS A208, A209, A446, E508-E510, F204).
 
 **Tres ciudades en 1900.** «Jugar en 1900», under the tab's title, opens a scenario on `partida_1900.json`, loaded
 the first time it is pressed: the same board, foundings, border picks and explorer, but the ten turns are the ten
 censuses from 1900 to 1991 and each hex has the residents of that census (the lens «Habitantes: 1900 y hoy» below).
-Only the residents score, in ‱ of Spain's census total of the year: INE has no municipal figures of jobs or R&D for
-1900, so Food, Production, Science, Culture, the Entorno, gold and the Heritage victory are off, and a city that is
-not given a pick grows by the border hex with the most residents in the turn's census (today's heritage lists would be
-an anachronism). The goal, a game convention, is «Crecer más que España»: at the end, the share of Spain living in the
+Only growth scores: each turn, every hex of a territory adds its share of Spain's residents in 1991 minus its share
+in 1900, in ‱, so a hex that emptied takes points off. INE has no municipal figures of jobs or R&D for 1900, so Food,
+Production, Science, Culture, the Entorno, gold and the Heritage victory are off, and a city that is not given a pick
+grows by the border hex that grew most, the one whose label on the map is highest (today's heritage lists would be an
+anachronism). The goal, a game convention, is «Crecer más que España»: at the end, the share of Spain living in the
 final territory in 1991 against the share the same hexes held in 1900, said in one rounded sentence with the exact
-shares in the fold. The scenario plays in the day's community or free, keeps its games apart (`partida1900` in the
+shares in the fold. Since `P4` the score rewards the hexes that gain a share of Spain, which is what the goal asks for; a `P3` code still scores each census's residents (A447). The scenario plays in the day's community or free, keeps its games apart (`partida1900` in the
 browser), counts in no stats and has no reference game, advisors' games, hand-over or advisors' lines. Its code is
-`#juego=partida&partida1900=P2-<id>-<d<day>|l>-<turns>`, with partida_1900.json's id (its own key: clima's future
+`#juego=partida&partida1900=P4-<id>-<d<day>|l>-<turns>`, with partida_1900.json's id (its own key: clima's future
 mode already reads `#escenario`); one made on other data is refused, a scenario code pasted under `#partida` opens on
-the scenario by its id, and a `g` move is illegal (DECISIONS A352, A353, E663).
+the scenario by its id, and a `g` move is illegal (DECISIONS A352, A353, A447, E663).
 
 **Recetario.** Each land hex gives the products its agricultural comarca stands out in, among 23: those the comarca
 has, per hectare of farmland, at least three times as much of as Spain in the Censo Agrario 2020 (a crop from 100 ha, a

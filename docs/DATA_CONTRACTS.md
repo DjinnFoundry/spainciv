@@ -947,11 +947,12 @@ municipal figures do not add up exactly to INE's total. The US has no such file.
 
 **`partida_mejor.json`** + an empty `partida_mejor.en.json` (Spain, `pipeline/build/spain_partida_mejor.py`, which runs
 `web/js/ext/game/mejor.js` in node; loaded with partida.json by «Tres ciudades»; DECISIONS A208, A209, E508-E510): about
-3 kB. `{"version": 1, "id": "<partida.json's id>", "rules": "<partida.js VERSION, P3>", "best": {"01"…"17", "free":
-{"code": "P3-<id>-l-…", "total": int}}}`. One key per community of `partida.js` REGIONS (the 17 autonomous communities;
-Ceuta and Melilla have one land hex each) and `free` for all of Spain. Each `code` is a free game code (A131) whose
-first turn opens with three foundations on land of that community (any land for `free`) and whose other moves are
-border picks; `total` is `score().total` of that code played again on this data: the best game the search found, not
+3 kB. `{"version": 1, "id": "<partida.json's id>", "rules": "<partida.js VERSION, P4>", "best": {"01"…"17":
+{"code": "P4-<id>-d<day>-…", "total": int}, "free": {"code": "P4-<id>-l-…", "total": int}}}`. One key per community of
+`partida.js` REGIONS (the 17 autonomous communities; Ceuta and Melilla have one land hex each) and `free` for all of
+Spain. A community's `code` is a daily game code (A131) of the first day that draws it (`regionDay`), so its borders
+stay inside it (A446, E725); `free`'s is a free game code. Each first turn opens with three foundations on land of that
+community (any land for `free`) and the other moves are border picks; `total` is `score().total` of that code played again on this data: the best game the search found, not
 the best possible one (E508). `check` fails an `id` that is not partida.json's, `rules` that are not partida.js's
 VERSION, missing or extra keys, a code out of A131's grammar or of other rules, id or mode, a first turn that is not
 three foundations, a founding hex off land or outside its community, and a `total` that is not a whole number above

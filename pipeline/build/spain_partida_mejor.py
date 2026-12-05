@@ -3,9 +3,10 @@ reference a finished game is compared with at its end (web/js/ext/game/nota.js; 
 
 The search is web/js/ext/game/mejor.js, run here in node on the site's own data (pipeline/build/node_site.py): it
 plays games only through partida.js, the rules the tab plays, so no rule of the game is written twice (A208). Each
-reference is kept as a free game code (A131) with its score; the browser plays the code again, so a change of rules or
-data that is not rebuilt shows up here (check) and in tests/test_partida_mejor_js.py, never as a wrong figure on
-screen. The file has no texts: its language overlays are empty.
+reference is kept as a game code (A131) with its score: a community's, a daily game of a day of that community, so it
+grows inside it as the daily game does (A446); the free game's, a free game. The browser plays the code again, so a
+change of rules or data that is not rebuilt shows up here (check) and in tests/test_partida_mejor_js.py, never as a
+wrong figure on screen. The file has no texts: its language overlays are empty.
 
 No new source (F204): it reads only partida.json and the files «Tres ciudades» already reads.
 """
@@ -106,8 +107,9 @@ def problems(doc: dict, game_id: str, rules: str, owner: list[int], states: list
         if not m:
             out.append(f"{key}: not a game code")
             continue
-        if (m.group(1), m.group(2), m.group(3)) != (rules, game_id, "l"):
-            out.append(f"{key}: a code of rules {m.group(1)}, id {m.group(2)}, mode {m.group(3)}; want {rules}, {game_id}, l")
+        mode = "l" if key == FREE else "d<day>"  # which day is its community is partida.js's (tests/test_partida_mejor_js.py)
+        if (m.group(1), m.group(2)) != (rules, game_id) or (m.group(3) == "l") != (key == FREE):
+            out.append(f"{key}: a code of rules {m.group(1)}, id {m.group(2)}, mode {m.group(3)}; want {rules}, {game_id}, {mode}")
         cells, err = founders(code)
         if err:
             out.append(f"{key}: {err}")
@@ -123,8 +125,8 @@ def problems(doc: dict, game_id: str, rules: str, owner: list[int], states: list
 
 def check(web_dir) -> list[tuple[str, str]]:
     """partida_mejor.json, on a map that has it: made on partida.json's data and partida.js's rules, one reference per
-    community and the free game's, each a free game code whose three cities are founded in turn 1 on land of its
-    community, with a score above zero. That the codes replay to their totals is tests/test_partida_mejor_js.py's (it
+    community (a daily game code) and the free game's (a free one), each with its three cities founded in turn 1 on land
+    of its community and a score above zero. That the codes replay to their totals is tests/test_partida_mejor_js.py's (it
     needs node)."""
     web = Path(web_dir)
     path = web / FILE

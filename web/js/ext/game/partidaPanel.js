@@ -478,7 +478,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
   function finish(g) {
     if (!counts()) return;
     const s = loadSaved();
-    const won = P.heritageVictory(data, P.territory(g)).won;
+    const won = P.heritageVictory(g).won;
     save({ stats: P.recordResult(s.stats, day, won, !!g.governor) });
     if (g.cities.length) log({ k: "pt", day, cells: g.cities.map((c) => c.cell), gov: g.governor ?? null, won });
   }
@@ -504,7 +504,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
     const g = game();
     if (exploring) return setPreview(playing() && reachable().has(cell) ? cell : -1);
     const canFound = selected < 0 && g.cities.length < P.CITIES && data.isLand(cell) && !g.held.has(cell);
-    const border = selected >= 0 && !P.exploredThisTurn(g) && P.frontier(g, selected).includes(cell);
+    const border = selected >= 0 && !P.turnSpent(g) && P.frontier(g, selected).includes(cell);
     const seen = g.seen.has(cell) && !g.held.has(cell);
     setPreview(playing() && (canFound || border || seen) ? cell : -1);
   }
@@ -519,7 +519,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
     if (exploring) return P.scoutTurnError(g) || !reachable().has(cell) ? "" : t("game.pt.tip.explore"); // cached reach
     const k = g.held.get(cell);
     if (selected >= 0 && P.frontier(g, selected).includes(cell)) {
-      return P.exploredThisTurn(g) ? "" : t("game.pt.tip.pick", { name: g.cities[selected].name }) + sectionTips(g, cell);
+      return P.turnSpent(g) ? "" : t("game.pt.tip.pick", { name: g.cities[selected].name }) + sectionTips(g, cell);
     }
     if (k != null) return t("game.pt.tip.select", { name: g.cities[k].name });
     return P.foundError(g, cell) ? "" : t("game.pt.tip.found");
@@ -558,21 +558,25 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
   // entorno, E504, and the oficios, E659, which can be estimated as well).
   const TAGS = { est: ["pt-est", "game.pt.estimado"], rule: ["pt-est pt-rule", "game.pt.rule.tag"] };
   const tagHtml = (tag) => ` <span class="${TAGS[tag][0]}">${esc(t(TAGS[tag][1]))}</span>`;
-  const chip = (key, x, tags = [], sign = "") => `<span class="pt-chip pt-${key}" title="${esc(t(`game.pt.part.${key}`))}">${P.EMOJI[key]} ${esc(t(`game.pt.part.${key}`))}
-    <b>${sign}${esc(P.myriadText(x, lang))} ‱</b>${[tags].flat().filter(Boolean).map(tagHtml).join("")}</span>`;
+  const chip = (key, x, tags = [], sign = "", unit = "‱") => `<span class="pt-chip pt-${key}" title="${esc(t(`game.pt.part.${key}`))}">${P.EMOJI[key]} ${esc(t(`game.pt.part.${key}`))}
+    <b>${sign}${esc(P.myriadText(x, lang))} ${esc(unit)}</b>${[tags].flat().filter(Boolean).map(tagHtml).join("")}</span>`;
+  // The residents' chip: their ‱ or, under the square root of E726, its points, a game rule. `x`: what they score
+  // or, for a border hex, what they add to the city (P.peopleGain).
+  const peopleChip = (g, x) => (g.rules.rootPeople ? chip("people", x, "rule", "", t("game.pt.unit.root")) : chip("people", x));
   // The sign of a gain that can go either way (the oficios): myriadText writes a loss's minus, and a gain that rounds to
   // nothing gets no plus.
   const plus = (x) => (x > 0 && /[1-9]/.test(P.myriadText(x, lang)) ? "+" : "");
 
-  // What a set of hexes holds this year: the yields and residents in ‱, the `entorno` they add (a preview: what joining
-  // gains, with its reasons and sentence; a city: its own, with its reasons on one line), the `oficios` ({x: the part,
-  // or what joining changes; lines: its sentences}, E659) under the bar of what `cells` work at, the wonders, the
-  // resources.
-  function bodyHtml(cells, year, { perHex = false, entorno = 0, oficios = null } = {}) {
+  // What a set of hexes holds this year: the yields in ‱ and the residents' part (`people`: what a border hex adds to
+  // its city; by default the part of `cells` alone), the `entorno` they add (a preview: what joining gains, with its
+  // reasons and sentence; a city: its own, with its reasons on one line), the `oficios` ({x: the part, or what joining
+  // changes; lines: its sentences}, E659) under the bar of what `cells` work at, the wonders, the resources. A
+  // scenario shows only the part that scores (A447).
+  function bodyHtml(cells, year, { perHex = false, entorno = 0, oficios = null, people = null } = {}) {
     const y = P.territoryYields(data, cells, year), g = game();
-    if (sc) return `<div class="pt-chips">${chip("people", P.perMyriad(y.people, data.spainPop(year)))}</div>`;
+    if (sc) return `<div class="pt-chips">${P.partsOf(data, g.rules).map((k) => chip(k, P.turnParts(data, cells, year, null, g.rules)[k])).join("")}</div>`;
     const chips = P.YIELDS.map((k) => chip(k, P.perMyriad(y[k], data.nation[k]), y.modelled[k] > 0 ? "est" : null)).join("")
-      + chip("people", P.perMyriad(y.people, data.spainPop(year)))
+      + peopleChip(g, people ?? P.peoplePart(data, cells, year, g.rules))
       + (entorno ? chip("entorno", entorno, "rule", "+") : "")
       + (oficios?.x ? chip("oficios", oficios.x, O.cityMix(data, oficios.of || cells).modelled ? ["rule", "est"] : "rule", plus(oficios.x)) : "");
     const reasons = entorno ? P.entornoReasons(g, cells) : [];
@@ -630,7 +634,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
   // With a city selected: the border hex under the pointer, else the one the city takes now (its pick or default).
   // Once the explorer has used up the turn, only the default: there is no pick to make.
   function growHtml(g) {
-    const next = P.growth(g).find((x) => x.k === selected), spent = P.exploredThisTurn(g);
+    const next = P.growth(g).find((x) => x.k === selected), spent = P.turnSpent(g);
     const cell = preview >= 0 && !spent ? preview : next?.cell ?? -1;
     if (cell < 0) return "";
     const city = g.cities[selected].name, name = data.nameOf(cell);
@@ -639,7 +643,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
     const oficios = { x: P.oficiosGain(g, selected, [cell]), of: [...own, cell], lines: O.flipSentences(data, own, cell), figures: O.flipShares(data, own, cell, lang) };
     return `<h4>${esc(head)}</h4><p>${esc(P.growthSentence(g, cell, lang, selected))}</p>
       ${sectionsHtml("preview", g, [cell], { city: selected, cell })}
-      ${bodyHtml([cell], P.playYear(g), { perHex: true, entorno: P.entornoGain(g, [cell]), oficios })}
+      ${bodyHtml([cell], P.playYear(g), { perHex: true, entorno: P.entornoGain(g, [cell]), oficios, people: P.peopleGain(g, selected, [cell]) })}
       ${spent ? `<p class="pt-hint muted">${esc(t("game.pt.err.explored"))}</p>` : ""}`;
   }
 
@@ -695,7 +699,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
   // The exact figures of a city and where they come from (A128, A129: prose carries one rounded figure).
   function exactHtml(g, k, year) {
     const c = g.cities[k];
-    if (sc) return exactScenarioHtml(c, year);
+    if (sc) return exactScenarioHtml(g, c, year);
     const y = P.territoryYields(data, c.cells, year), prov = data.provinceOf(c.cell), gold = P.goldYear(data, prov?.fips, year);
     const v = data.part.vintage;
     const row = (label, value, note = "") => `<tr><th scope="row">${esc(label)}</th><td>${esc(value)}</td><td class="muted">${esc(note)}</td></tr>`;
@@ -707,6 +711,8 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
     return `<details class="pt-exact"><summary>${esc(t("game.pt.exact"))}</summary>
       <table>${P.YIELDS.map((k) => row(t(`game.pt.part.${k}`), int(y[k]), note(k))).join("")}
       ${row(t("game.pt.part.people"), int(y.people), String(year))}
+      ${g.rules.rootPeople ? row(t("game.pt.exact.root"), num(P.peoplePart(data, c.cells, year, g.rules), 2, lang),
+        t("game.pt.exact.rootOf", { x: `${num(P.perMyriad(y.people, data.spainPop(year)), 2, lang)}\u00a0‱` })) : ""}
       ${row(t("game.pt.part.entorno"), `${num(P.entornoPoints(data, g.held, c.cells), 2, lang)}\u00a0‱`, t("game.pt.exact.entorno", P.entornoCounts(data, g.held, c.cells)))}
       ${oficiosRows(c.cells, row)}
       ${gold.value != null ? row(t("game.pt.exact.gold", { province: prov.name }), `${int(gold.value)}\u00a0€`, stage ? t("game.pt.exact.stage", { year: gold.year, stage }) : String(gold.year)) : ""}
@@ -718,13 +724,17 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
       ${sectionsHtml("exactAfter", g, k)}</details>`;
   }
 
-  // A scenario's city: its residents in the census and Spain's, and where they come from.
-  function exactScenarioHtml(c, year) {
-    const v = data.part.vintage, people = P.territoryYields(data, c.cells, year).people;
+  // A scenario's city: its residents in the census and Spain's, its share and, when it scores the growth (A447), the
+  // same hexes' share in the first census and the last, and where they come from.
+  function exactScenarioHtml(g, c, year) {
+    const v = data.part.vintage, people = P.territoryYields(data, c.cells, year).people, years = data.part.years;
     const row = (label, value) => `<tr><th scope="row">${esc(label)}</th><td>${esc(value)}</td></tr>`;
+    const share = (y) => `${num(P.perMyriad(P.territoryYields(data, c.cells, y).people, data.spainPop(y)), 2, lang)}\u00a0‱`;
+    const growth = g.rules.gain1900 ? row(t("game.pt.goal.share", { year: years[0] }), share(years[0])) + row(t("game.pt.goal.share", { year: years.at(-1) }), share(years.at(-1)))
+      + row(t("game.pt.part.growth"), `${num(P.STYLES.growth(data, c.cells), 2, lang)}\u00a0‱`) : "";
     return `<details class="pt-exact"><summary>${esc(t("game.pt.exact"))}</summary>
       <table>${row(t("game.pt.exact.census", { year }), int(people))}${row(t("game.pt.exact.spain", { year }), int(data.spainPop(year)))}
-      ${row(t("game.pt.part.people"), `${num(P.perMyriad(people, data.spainPop(year)), 2, lang)}\u00a0‱`)}</table>
+      ${row(t("game.pt.part.people"), share(year))}${growth}</table>
       <p class="muted">${esc([v.censos, v.padron].filter(Boolean).join(" · "))}</p>
       <p class="muted">${esc(data.part.notes.derecho)}</p><p class="muted">${esc(data.part.notes.units)}</p>
       <p class="muted">${esc(data.part.notes.spain)}</p></details>`;
@@ -776,7 +786,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
   }
 
   function scoreHtml(g, s) {
-    const all = P.partsOf(g.data), parts = all.length > 1 ? all : []; // one part that scores is the total itself
+    const all = P.partsOf(g.data, g.rules), parts = all.length > 1 ? all : []; // one part that scores is the total itself
     const head = `<tr><th scope="col">${esc(t("game.pt.city"))}</th>${parts.map((p) => `<th scope="col" title="${esc(t(`game.pt.part.${p}`))}">${P.EMOJI[p]}</th>`).join("")}<th scope="col">${esc(t("game.pt.total"))}</th></tr>`;
     const row = (name, pp, total) => `<tr><th scope="row">${esc(name)}</th>${parts.map((p) => `<td>${int(Math.round(pp[p]))}</td>`).join("")}<td><b>${int(Math.round(total))}</b></td></tr>`;
     return `<table class="pt-score"><thead>${head}</thead><tbody>${s.cities.map((c) => row(c.name, c.parts, c.total)).join("")}
@@ -788,7 +798,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
     if (!playing() || P.governError(g)) return "";
     return `<details class="pt-gov"><summary>${esc(t("game.pt.gov.title"))}</summary><p class="muted">${esc(t("game.pt.gov.intro"))}</p>
       <ul>${ADVISORS.map((key) => `<li><button type="button" class="btn pt-govern" data-advisor="${key}">${esc(t(`adv.${key}.name`))}</button>
-        <span>${esc(P.styleSentence(key))}</span></li>`).join("")}</ul></details>`;
+        <span>${esc(P.styleSentence(key, g.rules))}</span></li>`).join("")}</ul></details>`;
   }
 
   // The advisors' own games beside a finished one (E513): a list that fits a phone, then one sentence per advisor.
@@ -826,7 +836,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
   }
 
   function endHtml(g) {
-    const s = P.score(g), v = P.heritageVictory(data, P.territory(g)), wonders = P.wondersIn(data, P.territory(g));
+    const s = P.score(g), v = P.heritageVictory(g), wonders = P.wondersIn(data, P.territory(g));
     const st = { ...P.NO_STATS, ...loadSaved().stats };
     const rv = shownRival(g);
     const text = shared ? "" : shareText(g, s); // a shared game shows no share text (nor its advisors, E513)
@@ -908,7 +918,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
     const turn = g.over ? "" : `<div class="pt-turn"><p><b>${esc(t("game.pt.turn", { n: g.turn + 1, max: P.TURNS }))}</b> · ${year}
         ${g.cities.length < P.CITIES ? `· <span class="muted">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.leftLast" : "game.pt.left", { n: P.CITIES - g.cities.length }))}</span>` : ""}</p>
       <div class="pt-turn-btns">${shared || P.scoutTurnError(g) || !reachable().size ? "" : `<button type="button" class="btn pt-explore" aria-pressed="${exploring}"
-        title="${esc(t("game.pt.exploreTitle"))}">${esc(t(exploring ? "game.pt.exploreCancel" : "game.pt.explore"))}</button>`}
+        title="${esc(t(P.scoutFree(g) ? "game.pt.exploreTitleFree" : "game.pt.exploreTitle"))}">${esc(t(exploring ? "game.pt.exploreCancel" : "game.pt.explore"))}</button>`}
       <button type="button" class="btn pt-end-turn">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.lastTurn" : "game.pt.endTurn"))}</button></div></div>`;
     // The hexes taken (and the explorer's trips), the trades gained or lost and, after those of the same turn, each
     // section's lines (the recipes made).
@@ -935,10 +945,11 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
       ${sectionsHtml("html", g)}
       ${log}
       ${hatched(g) && hatched(g) === benchGame(g) ? `<p class="pt-legend pt-bench-legend">${esc(t("game.pt.nota.legend"))}</p>` : ""}
-      <p class="pt-legend muted">${esc(t(sc ? "game.pt.legend1900" : "game.pt.legend"))}</p>
+      <p class="pt-legend muted">${esc(t(sc ? "game.pt.legend1900" : "game.pt.legend", { first: data.part.years[0], last: data.part.years.at(-1) }))}</p>
       <details class="pt-rules"><summary>${esc(t("game.pt.rules"))}</summary>${sc ? scenarioRulesHtml() : `
         ${["found", "grow", "explore", "score", "entorno", ...(data.part.oficios ? ["oficios"] : []), "victory", ...(data.best ? ["nota"] : [])]
           .map((k) => `<p>${esc(t(`game.pt.rule.${k}`, k === "oficios" ? O.oficiosRuleVars(data, lang) : P.entornoRuleVars(data, lang)))}</p>`).join("")}
+        ${g.region != null && g.rules.regionVictory ? `<p>${esc(P.victoryNeedSentence(g, regionName(g.region), lang))}</p>` : ""}
         ${sectionsHtml("rulesHtml")}
         <p class="muted">${esc(data.part.notes.census)}</p><p class="muted">${esc(data.part.notes.gold)}</p>`}</details></div>`;
     wire(g);
@@ -946,10 +957,10 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
 
   // The scenario's rules (A353): its turns, its score, its goal and why the rest is off.
   function scenarioRulesHtml() {
-    const years = data.part.years;
+    const years = data.part.years, span = { first: years[0], last: years.at(-1) };
     return `<p>${esc(t("game.pt.rule1900.found"))}</p><p>${esc(t("game.pt.rule.explore"))}</p>
       <p>${esc(t("game.pt.rule1900.turns", { first: years[0], last: years.at(-1), n: years.length }))}</p>
-      <p>${esc(t("game.pt.rule1900.grow"))}</p><p>${esc(t("game.pt.rule1900.score"))}</p><p>${esc(t("game.pt.rule1900.goal", { first: years[0], last: years.at(-1) }))}</p>
+      <p>${esc(t("game.pt.rule1900.grow", span))}</p><p>${esc(t("game.pt.rule1900.score", span))}</p><p>${esc(t("game.pt.rule1900.goal", span))}</p>
       <p class="muted">${esc(data.part.notes.off)}</p><p class="muted">${esc(data.part.notes.derecho)}</p><p class="muted">${esc(data.part.notes.units)}</p>
       <p class="muted">${esc(data.part.notes.spain)}</p>`;
   }

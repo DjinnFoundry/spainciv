@@ -4,6 +4,7 @@ totals, and the search itself, are tests/test_partida_mejor_js.py's (node)."""
 
 import copy
 import json
+import re
 import unittest
 
 from pipeline.build import spain_partida_mejor as M
@@ -57,9 +58,13 @@ class CheckTest(unittest.TestCase):
     def test_a_code_out_of_grammar_or_of_another_game(self):
         self.assertFails(lambda d: d["best"]["13"].update(code="not a code"), "13: not a game code")
         swap = lambda part: (lambda d: d["best"]["13"].update(code=d["best"]["13"]["code"].replace(*part, 1)))
-        self.assertFails(swap(("P3-", "P9-")), "a code of rules P9")
+        self.assertFails(swap((f"{self.rules}-", "P9-")), "a code of rules P9")
         self.assertFails(swap((f"-{self.id}-", "-abcdef-")), "id abcdef")
-        self.assertFails(swap(("-l-", "-d14-")), "mode d14")
+        day = self.doc["best"]["13"]["code"].split("-")[2]  # a community's reference is a daily game (A446)
+        self.assertRegex(day, r"^d\d+$")
+        self.assertFails(swap((f"-{day}-", "-l-")), "mode l; want")
+        free = lambda d: d["best"][M.FREE].update(code=d["best"][M.FREE]["code"].replace("-l-", "-d14-", 1))
+        self.assertFails(free, "free: a code of rules")
         self.assertFails(swap((".", ".x000")), "a move that is not one")
         self.assertFails(swap((".", ".a")), "is not whole moves")
 
@@ -79,9 +84,11 @@ class CheckTest(unittest.TestCase):
         head, turns = madrid.rsplit("-", 1)
         at_sea = f"{head}-f{to36(sea)}{turns[4:]}"
         self.assertFails(lambda d: d["best"]["13"].update(code=at_sea), f"founding hex {sea} is not land")
-        # Madrid's reference passed off as Aragón's: its hexes are outside Aragón, and fine for the free game.
+        # Madrid's reference passed off as Aragón's: its hexes are outside Aragón; as the free game's, it is a daily code.
         self.assertFails(lambda d: d["best"].update({"02": dict(d["best"]["13"])}), "02: founding hex")
-        self.assertEqual(self.problems(lambda d: d["best"].update({M.FREE: dict(d["best"]["13"])})), [])
+        self.assertFails(lambda d: d["best"].update({M.FREE: dict(d["best"]["13"])}), "want")
+        madrid_free = lambda d: d["best"].update({M.FREE: {**d["best"]["13"], "code": re.sub(r"-d\d+-", "-l-", d["best"]["13"]["code"])}})
+        self.assertEqual(self.problems(madrid_free), [])
 
     def test_a_total_that_is_not_above_zero(self):
         self.assertFails(lambda d: d["best"]["13"].update(total=0), "13: total 0")

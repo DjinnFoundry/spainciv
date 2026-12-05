@@ -15,8 +15,11 @@ export const referenceKey = (game) => game.region ?? FREE;
 const memo = new WeakMap(); // data → Map(key → {game, total} | null)
 
 /** The reference of `game` ({game, total}: the best game the search found, played again on this data) or null: no
- *  file, no entry, a code the rules refuse, or one made on other data. `data.best` is partida_mejor.json's `best`. */
+ *  file, no entry, a code the rules refuse, one made on other data or rules, or a game of earlier rules (A445).
+ *  `data.best` is partida_mejor.json's `best`: a community's reference is a daily game in it (A446), the free one a
+ *  free game. */
 export function benchmark(data, game) {
+  if (game.version != null && game.version !== P.VERSION) return null;
   const key = referenceKey(game);
   let byKey = memo.get(data);
   if (!byKey) memo.set(data, (byKey = new Map()));
@@ -25,7 +28,7 @@ export function benchmark(data, game) {
     let ref = null;
     try {
       const r = code ? P.decode(data, code) : null;
-      if (r?.game && !r.warning && r.game.over && r.game.mode === "free") ref = { game: r.game, total: P.score(r.game).total };
+      if (r?.game && !r.warning && r.game.over && r.game.region === (key === FREE ? null : key)) ref = { game: r.game, total: P.score(r.game).total };
     } catch (err) {
       console.warn(err);
     }

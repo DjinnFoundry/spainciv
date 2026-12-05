@@ -1,5 +1,6 @@
 """The reference games of «Tres ciudades» (web/js/ext/game/mejor.js, partida_mejor.json; DECISIONS A208, E508): the
-saved codes replay to their totals on today's data and rules, the search is deterministic, its disjoint triple adds up
+saved codes replay to their totals on today's data and rules (a community's as a daily game of its first day, A446), the
+search is deterministic, its disjoint triple adds up
 when played together, and it beats the measures of E373 and E379. Then the mark (nota.js; A209, E509): its sentences,
 its share line, and no reference made on other data. Last, the panel run in node with a stand-in map and DOM: the mark
 at the end, today's reference kept to itself, a future day refused, the hatched layer and when it resets. Run with node
@@ -32,14 +33,17 @@ class ReferenceTest(unittest.TestCase):
         got = run("""
             out(Object.fromEntries(Object.entries(BEST.best).map(([k, b]) => {
               const r = P.decode(d, b.code);
-              return [k, { error: r.error ?? null, warning: r.warning ?? null, over: !!r.game?.over, mode: r.game?.mode,
+              return [k, { error: r.error ?? null, warning: r.warning ?? null, over: !!r.game?.over, mode: r.game?.mode, region: r.game?.region ?? null,
+                           day: r.game?.day ?? null, first: k === 'free' ? null : P.regionDay(k),
                            total: r.game ? P.score(r.game).total : null, cities: r.game?.cities.length,
                            founded: r.game?.cities.map((c) => c.founded), regions: r.game?.cities.map((c) => d.regionOf(c.cell)) }];
             })));
         """)
         self.assertEqual(sorted(got), sorted([*SPM.REGIONS, SPM.FREE]))
         for key, g in got.items():
-            self.assertEqual((g["error"], g["warning"], g["over"], g["mode"]), (None, None, True, "free"), key)
+            free = key == SPM.FREE
+            self.assertEqual((g["error"], g["warning"], g["over"], g["mode"]), (None, None, True, "free" if free else "daily"), key)
+            self.assertEqual((g["region"], g["day"]), (None, None) if free else (key, g["first"]), key)
             self.assertEqual(g["total"], BEST["best"][key]["total"], key)
             self.assertEqual((g["cities"], g["founded"]), (3, [0, 0, 0]), key)
             if key != SPM.FREE:
@@ -77,13 +81,17 @@ class SearchTest(unittest.TestCase):
             const res = [];
             for (const reg of ['01', '02', '17']) {
               for (const [name, choose] of Object.entries(M.CHOOSERS)) {
-                const solo = M.soloGames(d, M.candidates(d, reg), choose), t = M.bestDisjoint(solo);
-                res.push([reg, name, t.sum, M.play(d, t.cells, choose).raw]);
+                const solo = M.soloGames(d, M.candidates(d, reg), choose, reg), t = M.bestDisjoint(solo);
+                res.push(t ? [reg, name, t.sum, M.play(d, t.cells, choose, reg).raw] : [reg, name, null]);
               }
             }
             out(res);
         """)
-        self.assertEqual(len(got), 6)
+        # La Rioja's 56 hexes hold no three territories apart once growth stays in the community (E725): the search
+        # falls back on its other triples there.
+        self.assertEqual([g for g in got if g[2] is None], [["17", "mostPoints", None], ["17", "lookahead", None]])
+        got = [g for g in got if g[2] is not None]
+        self.assertEqual(len(got), 4)
         # The entorno (E504) couples cities that touch: a wonder of one counts beside the other's hexes, and no hex takes
         # more than its cap, so the three solo games add up to the game played together within a hair, not exactly.
         for reg, name, alone, together in got:
@@ -104,17 +112,18 @@ class SearchTest(unittest.TestCase):
         self.assertTrue(got["inBorder"] and got["look"])
 
     def test_aragon_beats_the_measures_of_e373_and_e379(self):
-        # E373 with the entorno and the oficios (E661): Zaragoza, Huesca and Teruel in turn 1, every border the one with
-        # the most points (hexGain): 6,981. E379 likewise: the best single city of Aragón, Zaragoza on the Ebro, 5,447.
+        # E373 under P4 (E726): Zaragoza, Huesca and Teruel in turn 1 of the day's game, every border the one with the
+        # most points (hexGain), as RulesTest's greedy line: 5,929. E379 likewise: the best single city of Aragón,
+        # Zaragoza on the Ebro, 4,637.
         got = run("""
-            const g = P.newGame(d, 'free');
+            const g = P.newGame(d, 'daily', ARAGON_DAY);
             for (const n of ['Zaragoza', 'Huesca', 'Teruel']) P.found(g, inAragon(n));
             M.autoplay(g, M.mostPoints);
             out(P.score(g).total);
         """)
-        self.assertEqual(got, 6981)
-        self.assertGreater(BEST["best"]["02"]["total"], 6981)
-        self.assertGreater(BEST["best"]["02"]["total"], 5447)
+        self.assertEqual(got, 5929)
+        self.assertGreater(BEST["best"]["02"]["total"], 5929)
+        self.assertGreater(BEST["best"]["02"]["total"], 4637)
 
 
 @unittest.skipUnless(T.G.NODE, "node is not installed")
@@ -161,9 +170,9 @@ class NotaTest(unittest.TestCase):
             out({ key: N.referenceKey(g), total: P.score(g).total, bench: b.total, r: N.rating(P.score(g).total, b),
                   s: N.notaSentence(g, b, 'es'), same: N.benchmark(d, g) === b });
         """)
-        self.assertEqual((got["key"], got["total"], got["bench"]), ("02", 3102, BEST["best"]["02"]["total"]))
-        self.assertAlmostEqual(got["r"], 3102 / BEST["best"]["02"]["total"])
-        self.assertEqual(got["s"], "Tu partida suma casi el 18 % de los puntos de la mejor que encontró el juego.")
+        self.assertEqual((got["key"], got["total"], got["bench"]), ("02", 2681, BEST["best"]["02"]["total"]))
+        self.assertAlmostEqual(got["r"], 2681 / BEST["best"]["02"]["total"])
+        self.assertEqual(got["s"], "Tu partida suma cerca del 30 % de los puntos de la mejor que encontró el juego.")
         self.assertTrue(got["same"])  # played once per data and key
 
     def test_a_free_game_is_compared_with_all_of_spain(self):
@@ -185,11 +194,12 @@ class NotaTest(unittest.TestCase):
             out({ other: at({ '02': { code: code.replace(`-${d.id}-`, '-zzzzzz-') } }),
                   rules: at({ '02': { code: code.replace(/^P\\d-/, 'P9-') } }),
                   broken: at({ '02': { code: code + 'x' } }),
-                  daily: at({ '02': { code: code.replace('-l-', '-d3-') } }),
+                  free: at({ '02': { code: code.replace(/-d\\d+-/, '-l-') } }), // its moves as a free game: not Aragón's
+                  older: N.benchmark(d, scripted('P3')), // a game of earlier rules has no reference (A445)
                   missing: at({}), none: at(null),
                   ok: !!at({ '02': { code } }), sentence: N.notaSentence(g, null, 'es'), share: N.notaShare(g, null, 'es') });
         """)
-        for key in ("other", "rules", "broken", "daily", "missing", "none", "sentence", "share"):
+        for key in ("other", "rules", "broken", "free", "older", "missing", "none", "sentence", "share"):
             self.assertIsNone(got[key], key)
         self.assertTrue(got["ok"])
 
