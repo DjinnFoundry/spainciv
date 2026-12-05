@@ -17,6 +17,7 @@
 // rci.json (pipeline/build/spain_rci.py, docs/DATA_CONTRACTS.md) loads the first time the lens opens; a new view swaps
 // the lens's values and calls refreshLens(), so A18 / A26 stay intact.
 import { country } from "../../app/country.js";
+import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, int, pct } from "../../format.js";
@@ -69,16 +70,17 @@ export function install(app) {
     update();
   }
 
-  let loading = null;
-  const load = () => (loading ??= app.loadData(FILE).catch(() => null).then((d) => {
-    if (d?.share) {
-      doc = d;
-      paint();
-    } else {
+  // A failed load is asked again the next time the lens opens.
+  const load = retrying(() => app.loadData(FILE).catch(() => null).then((d) => {
+    if (!d?.share) {
       Object.assign(lens, { description: t("rci.loadError"), null_label: t("rci.loadError") });
       if (app.state.lens === lens) app.refreshLens();
       fail();
+      return null;
     }
+    doc = d;
+    paint();
+    return d;
   }));
   app.on("lens", (l) => { if (l === lens) load(); });
 

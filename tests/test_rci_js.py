@@ -14,9 +14,9 @@ DATA = ROOT / "sites" / "es" / "data"
 BUILT = (DATA / "rci.json").exists()
 
 
-def lens(lang: str = "es", data=("rci",), link: str = "#lens=rci", then: str = "", fail: bool = False):
+def lens(lang: str = "es", data=("rci",), link: str = "#lens=rci", then: str = "", fail: int = 0):
     """Install the extension on a map whose data lists `data`, open `link`, run `then` (JS, with `l`, the lens, and
-    `dock`), and report the lens and the panel."""
+    `dock`), and report the lens and the panel. The first `fail` loads fail."""
     locale = "es-ES" if lang == "es" else "en-IE"
     script = js_app.app_script("rci", list(data)) + f"""
         setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{locale}', data: {json.dumps(list(data))} }} }}, null);
@@ -29,7 +29,7 @@ def lens(lang: str = "es", data=("rci",), link: str = "#lens=rci", then: str = "
         app.addLens = (l, opts) => {{ placed.push(opts?.after ?? null); add(l, opts); }};
         app.loadData = async (n) => {{
           loads.push(n);
-          if ({json.dumps(fail)}) throw new Error('offline');
+          if (loads.length <= {fail}) throw new Error('offline');
           const doc = read(n);
           return '{lang}' === 'es' ? doc : overlay(doc, read(`${{n}}.en`));
         }};
@@ -328,9 +328,18 @@ class RciLensTest(unittest.TestCase):
         self.assertEqual(got["enter"], got["left"])
 
     def test_a_load_error_says_so(self):
-        got = lens(fail=True)
+        got = lens(fail=1)
         self.assertEqual(got["description"], "No se pudieron cargar los inmuebles del Catastro.")
         self.assertEqual(got["sayText"], "No se pudieron cargar los inmuebles del Catastro.")
+
+    def test_a_failed_load_is_asked_again_the_next_time_the_lens_opens(self):
+        got = lens(link="#lens=rci&rci=i", fail=1, then="""
+            await setLens(null);
+            await setLens('rci');
+            for (let i = 0; i < 4; i++) await tick();""")
+        self.assertEqual(got["loads"], ["rci", "rci"])
+        self.assertTrue(got["same"]["i"])
+        self.assertNotIn("No se pudieron", got["description"] + got["sayText"])
 
     def test_times_words_stay_true(self):
         got = lens(then="""
