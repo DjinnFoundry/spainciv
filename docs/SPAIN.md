@@ -1457,9 +1457,12 @@ so it follows the data; it is not kept in the repo.
 The head also preloads the data files the first map paint waits for (`site.FIRST_DATA`, with `crossorigin` so the
 preload serves the page's `fetch()`); `sources.json` leaves each source's file list to `data/sources/files.json`, which
 the Almanac loads when its «Fuentes» page opens; and `check` holds those files to 626 kB gzipped, and their English
-overlays to 128 kB (`pipeline/build/first_load.py`, DECISIONS A305, A306, A309). `web/dev/perf/` (not published) measures the first load (`load.mjs`) and «España ahora»
-(`ahora.mjs`) in background tabs of a browser listening on DevTools port 9222, and `brproxy.mjs` serves `pipeline
-serve` with brotli to compare two local builds.
+overlays to 128 kB (`pipeline/build/first_load.py`, DECISIONS A305, A306, A309). The packaged page also lists, with
+`<link rel="modulepreload">`, every module `main.js` imports statically, directly or not, so the browser asks for the
+whole chain at once; `check` holds those modules to 571 kB, each gzipped on its own (A438). `web/dev/perf/` (not
+published) measures the first and the repeat visit (`load.mjs`) and «España ahora» (`ahora.mjs`) in background tabs of
+a browser listening on DevTools port 9222, and `pages.mjs` serves a package (`dist/spainciv`) as Pages does, with its
+`_headers`, ETags and brotli, to compare two local builds.
 
 ## Unciv
 
@@ -1608,9 +1611,13 @@ The site is a Cloudflare Pages project of its own (`spainciv`, account Djinn Fou
     uv run python -m pipeline package --country es
     wrangler pages deploy dist/spainciv --project-name spainciv --branch main
 
-The scripts are ES modules served without a version in their names, so a returning visitor must get them all from
-the same deploy: one module from an older deploy that lacks a name a newer one imports stops the whole page. The
-package's `_headers` (`pipeline/site.py`) makes `/js/*` and `/css/*` revalidate on every visit, which keeps the set
-consistent. Deploys made before it let a browser keep them for 4 hours (`max-age=14400`, still what production
-served on 2026-11-28): on the first deploy that carries `_headers`, a visitor whose browser holds those copies can get
-a mixed set until they expire. Purging Cloudflare's cache does not reach them, since they are in the browser.
+The package serves every script, style, data file and screenshot under a content-hashed name in `a/`
+(`a/js/main.<hash>.js`, `a/data/world.<hash>.json`; `pipeline/assets.py`, DECISIONS A437): the hash covers the file and
+everything it references, so a deploy changes the name of whatever changed and nothing else, and the package's
+`_headers` lets a browser keep `/a/*` a year (`immutable`). The pages, `robots.txt`, `sitemap.xml`, `og-image.png`, the
+source zip and the Unciv downloads keep their names and revalidate on every visit, Pages' default; a returning
+visitor asks for the page, gets a 304, and the names in it say which assets are new. `data/` keeps its files by name
+too, as copies, for the MCP server and anyone who reads them by path; `wrangler pages deploy` uploads a file's bytes
+once, so the copies cost no upload, but `spainciv.zip` grows by them. A tab left open across a deploy still holds the
+old page: an extension or panel it has not loaded yet asks for a name the new deploy no longer has and fails to load
+until the page is reloaded.

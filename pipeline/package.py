@@ -2,7 +2,8 @@
 It unzips to a <product>/ folder holding the static site, ready to upload as /<product>/. (dist/<product>/ is the same
 folder unzipped, kept for local testing.) The site is web/ with the active country's data as its data/ folder, and the
 files pipeline/site.py makes from code over web/'s: index.html, the social card of a country with a page, and the
-Unciv mod, map and page of a country with an Unciv map.
+Unciv mod, map and page of a country with an Unciv map. A country with a page gets its assets under content-hashed
+names (pipeline/assets.py).
 
 The site gets a copy of the source code as <product>-source.zip, linked from the in-app help, so anyone can download,
 run and remix it. Both zips are deterministic (sorted entries, fixed timestamps), so rebuilding from unchanged files
@@ -14,6 +15,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from .assets import fingerprint
 from .build import held_outputs
 from .core.archive import zip_bytes
 from .core.paths import ROOT, WEB
@@ -86,6 +88,9 @@ def cmd_package() -> None:
         shutil.copy2(ROOT / name, SITE / name)
         n_site += 1
 
+    # A country with its own page is served with content-hashed asset URLs, kept a year by the browser (pipeline/assets.py).
+    hashed = fingerprint(SITE) if active().page is not None else {}
+
     # 2. The source code, served next to the site.
     src_files = list(_files(ROOT, SOURCE_ITEMS))
     src_size = _zip(SITE / SOURCE_ZIP, src_files, ROOT, NAME)
@@ -101,4 +106,6 @@ def cmd_package() -> None:
 
     mb = lambda b: f"{b / 1e6:.1f} MB"
     print(f"{bundle.name}  ({mb(site_size)})  ← upload this: it unzips to {NAME}/ ({n_site} site files + {SOURCE_ZIP})")
+    if hashed:
+        print(f"  {len(hashed)} assets under content-hashed names in a/ (data/ kept by name as well)")
     print(f"  {SOURCE_ZIP}: {len(src_files)} files, {mb(src_size)}")
