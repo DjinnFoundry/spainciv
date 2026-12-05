@@ -671,9 +671,11 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     const badge = tab ? badge0 : null;
     const flags = { selected, showYields: tiered, ptr, badge };
     // A plate held at the screen edge moves its pointer with every pixel of a pan: its sprites leave the pointer out
-    // (the layers under it, then those over it) and the pointer is painted between them.
-    const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${badge ? `${badge.label}|${badge.color}` : ""}`;
-    const parts = ptr == null ? ["all"] : ["under", "over"];
+    // (the layers under it, then those over it) and the pointer is painted between them. A faded plate stays one
+    // sprite with its pointer: drawn as layers at partial alpha, the shadow under the plate would darken it.
+    const split = ptr != null && alpha === 1;
+    const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${badge ? `${badge.label}|${badge.color}` : ""}|${split ? "" : ptr ?? ""}`;
+    const parts = split ? ["under", "over"] : ["all"];
     const sps = parts.map((part) => bannerSprite(`${key}|${part}`, m, L, col, width, height, scale, { ...flags, part }));
     if (alpha < 1) ctx.globalAlpha = alpha;
     if (sps.every(Boolean)) {

@@ -51,6 +51,13 @@ class EdgePlateTest(unittest.TestCase):
         self.assertEqual(free["sprites"], 1)  # a plate clear of the edge is one sprite, pointer included
         self.assertEqual([d[1] for d in free["drawn"]], ["drawImage"])
 
+    def test_a_faded_edge_plate_is_one_sprite_with_its_pointer(self):
+        # Under another city's focus the plate is drawn at partial alpha: as two layers its shadow would show through.
+        got = run("state.bannerFocus = 'other'; out([3, 20].map(frame));")
+        for f in got:
+            self.assertEqual(f["sprites"], 1)
+            self.assertEqual([d[1] for d in f["drawn"]], ["drawImage"])
+
 
 if __name__ == "__main__":
     unittest.main()
