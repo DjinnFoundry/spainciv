@@ -152,7 +152,10 @@ def render_index(html: str, country: Country | None = None) -> str:
     preloads = "".join(f'<link rel="preload" href="data/{name}.json" as="fetch" crossorigin>\n  '
                        for name in FIRST_DATA if name in cfg["data"])
     html = _set(html, r'<link rel="stylesheet" href="css/style.css">', lambda m: f"{script}\n  {preloads}{m.group(0)}")
-    return _set(html, r'<canvas id="map"[^>]*></canvas>', lambda m: m.group(0) + "\n  " + credits_html(c))
+    # A heading and a main landmark for screen readers: the page is a map, so both are there but not drawn.
+    html = _set(html, r"<body>", f'<body>\n  <h1 id="page-title" class="sr-only">{escape(page.title)}</h1>')
+    return _set(html, r'<canvas id="map"[^>]*></canvas>',
+                lambda m: f'<main class="map-main">{m.group(0)}</main>\n  ' + credits_html(c))
 
 
 def index_bytes(country: Country | None = None) -> bytes:

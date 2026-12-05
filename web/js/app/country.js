@@ -94,6 +94,13 @@ export function applyCountryChrome(doc = document) {
   doc.documentElement.lang = c.lang;
   doc.title = `${c.product} — ${c.name}`;
   doc.body?.classList.toggle("phone-labels", !!c.phone_labels); // labels under the phone's bottom-bar icons (style.css)
+  // The map takes keyboard focus (main.js moves a cursor hex with the arrows); the top bar's scroller is no tab stop.
+  const map = doc.getElementById("map");
+  if (map) {
+    map.tabIndex = 0;
+    map.setAttribute("role", "application");
+  }
+  doc.getElementById("topbar")?.setAttribute("tabindex", "-1");
   if (c.lang !== c.data_lang) {
     if (c.description) doc.querySelector('meta[name="description"]')?.setAttribute("content", c.description);
     const credits = doc.getElementById("map-credits");

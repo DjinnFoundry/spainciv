@@ -6,6 +6,11 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **El mapa, con teclado.** El mapa recibe el foco con el tabulador: las flechas mueven un hexágono marcado, su
+  recuadro sale como al pasar el ratón y el lector de pantalla lo lee, e Intro o la barra espaciadora hacen lo mismo
+  que un clic ahí (abrir la provincia o la ciudad, o la acción de un juego). La página tiene un título h1 y una zona
+  principal para los lectores de pantalla, sin dibujarlos, y la barra de arriba deja de ser una parada del tabulador.
+  La página de EE. UU. no cambia.
 - **Buscar una lente.** El selector de lentes tiene arriba un buscador y una fila con los grupos. El buscador deja las
   lentes cuyo nombre o descripción tiene una palabra que empieza por lo escrito («paro» deja «Paro registrado», no
   «Amparo»); un grupo pulsado lleva a sus lentes. Con ratón, el cursor se pone en el buscador al abrir el selector, y

@@ -24,6 +24,9 @@ svg.icon { display: inline-block; flex: none; }
 
 #map { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; display: block; touch-action: none; }
 #map.dragging { cursor: grabbing; }
+#map:focus { outline: none; }
+#map:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: -2px; }
+.map-main { display: contents; } /* the main landmark around the map (pipeline/site.py), no box of its own */
 
 .panel {
   background: linear-gradient(180deg, var(--panel-2), var(--panel));

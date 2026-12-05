@@ -88,6 +88,15 @@ class RenderTest(unittest.TestCase):
         self.assertEqual((h.meta["og:image:width"], h.meta["og:image:height"], h.meta["twitter:card"]), ("1200", "630", "summary_large_image"))
         self.assertNotIn("karpathy.ai", " ".join([*h.meta.values(), *h.links.values()]))
 
+    def test_spain_page_has_a_heading_and_a_main_landmark(self):
+        # The page had no h1 and no main: a screen reader found only a canvas. Both are there, not drawn.
+        es = countries.COUNTRIES["es"]
+        html = site.render_index(TEMPLATE, es)
+        self.assertIn(f'<h1 id="page-title" class="sr-only">{es.page.in_lang("es").title}</h1>', html)
+        self.assertRegex(html, r'<main class="map-main"><canvas id="map"[^>]*></canvas></main>')
+        self.assertLess(html.index("</main>"), html.index('id="map-credits"'))  # `.map-credits ~ #lens-area` still holds
+        self.assertNotIn("<h1", TEMPLATE)  # the US page stays as written
+
     def test_spain_credits_and_settings(self):
         es = countries.COUNTRIES["es"]
         page, en = es.page.in_lang("es"), es.page.in_lang("en")
