@@ -58,7 +58,7 @@ async function visit({ cold }) {
     const asked = new Map(), cached = new Set(), sent = new Map(), done = new Map();
     let start = null;
     tab.on("Network.requestWillBeSent", ({ requestId, request, timestamp }) => {
-      if (request.url.startsWith("data:")) return;
+      if (!/^https?:/.test(request.url)) return; // data: URLs and the browser's own extensions
       start ??= timestamp;
       sent.set(requestId, request.url);
       if (request.url.includes("/data/")) asked.set(request.url, (asked.get(request.url) ?? 0) + 1);
