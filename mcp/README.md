@@ -1,5 +1,7 @@
 # spainciv-mcp
 
+npm: [`@djinnfoundry/spainciv-mcp`](https://www.npmjs.com/package/@djinnfoundry%2Fspainciv-mcp)
+
 An [MCP](https://modelcontextprotocol.io) server for [spainciv](https://spainciv.djinnfoundry.com), Spain drawn as a
 strategy-game map from public data. It lets an AI agent:
 
@@ -19,13 +21,13 @@ Node 22 or newer.
 Claude Code:
 
 ```bash
-claude mcp add spainciv -- npx -y spainciv-mcp
+claude mcp add spainciv -- npx -y @djinnfoundry/spainciv-mcp
 ```
 
 Claude Desktop (`claude_desktop_config.json`), or any client that starts a stdio server:
 
 ```json
-{ "mcpServers": { "spainciv": { "command": "npx", "args": ["-y", "spainciv-mcp"] } } }
+{ "mcpServers": { "spainciv": { "command": "npx", "args": ["-y", "@djinnfoundry/spainciv-mcp"] } } }
 ```
 
 From a checkout of the repository, without npm: `cd mcp && npm ci`, then

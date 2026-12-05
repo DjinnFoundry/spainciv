@@ -1,5 +1,5 @@
 {
-  "name": "spainciv-mcp",
+  "name": "@djinnfoundry/spainciv-mcp",
   "version": "0.1.0",
   "description": "MCP server for spainciv: query Spain's public data as a BI tool, play the map's games and read Unciv games with the spainciv mod.",
   "type": "module",
@@ -7,6 +7,7 @@
   "homepage": "https://spainciv.djinnfoundry.com/agentes.html",
   "repository": { "type": "git", "url": "git+https://github.com/DjinnFoundry/spainciv.git", "directory": "mcp" },
   "bin": { "spainciv-mcp": "dist/cli.js" },
+  "publishConfig": { "access": "public" },
   "files": ["dist", "README.md", "LICENSE", "THIRD_PARTY_LICENSES"],
   "engines": { "node": ">=22" },
   "scripts": {
