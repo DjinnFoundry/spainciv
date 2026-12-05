@@ -176,7 +176,7 @@ def texts(year: int, n_own: int, share: float, m: float, spain: dict) -> dict:
 
 
 def signed(x: float, decimals: int | None = None):
-    """'+1.394' / '−12.993' in each language (num, with a sign; 0 without one)."""
+    """'+1394' / '−12.993' in each language (num, with a sign; 0 without one)."""
     t = tr("{v}", "{v}").format(v=Num(abs(x), decimals))
     return t.map(lambda s, _l: ("+" if x > 0 else "−" if x < 0 else "") + s)
 

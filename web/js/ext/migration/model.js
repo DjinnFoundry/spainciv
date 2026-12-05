@@ -65,7 +65,7 @@ export function topPartners(doc, chosen, dir, n = TOP) {
     .slice(0, n);
 }
 
-/** "+1.394", "−12.993", "0": a count with its sign. */
+/** "+1394", "−12.993", "0": a count with its sign. */
 export const signed = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${int(Math.abs(n))}`;
 /** "+15,5", "−6,5": a rate per 1,000 with its sign and one decimal. */
 export const signedRate = (x) => `${x > 0.05 ? "+" : x < -0.05 ? "−" : ""}${fixed(Math.abs(x), 1)}`;
