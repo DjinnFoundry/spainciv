@@ -11,6 +11,7 @@
 // paints without waiting for it; once both are in, a station's tooltip gives its first and last train and the lens note
 // ends with the rule that defines them (without the file, neither changes). The rules that need no canvas are in model.js.
 import { country } from "../../app/country.js";
+import { retryable } from "../../app/data.js";
 import { t } from "../../i18n.js";
 import { buildPieces, visibleTiles, strokeAll } from "../../render/art/improvements.js";
 import { tapShows } from "../../ui/tooltip.js";
@@ -38,7 +39,7 @@ export function install(app) {
   };
   app.addLens(lens, { after: AFTER });
 
-  let net = null, date = "", loading = null;
+  let net = null, date = "";
   let dots = null; // the station dots of one zoom: {Rpx, other, madrid} (Path2D)
 
   function prepare(d) {
@@ -51,14 +52,14 @@ export function install(app) {
     };
   }
 
-  function load() {
-    if (loading) return loading;
+  // A failed load is forgotten (retryable), so the next choice of the lens asks again.
+  const load = retryable(() => {
     const spans = country().data?.includes("primer_ultimo") ? app.loadData("primer_ultimo").catch(() => null) : null;
-    loading = app.loadData("transit").catch(() => null).then((d) => {
+    return app.loadData("transit").catch(() => null).then((d) => {
       if (!d?.lens?.values) {
         lens.description = t("transit.loadError");
         if (app.state.lens === lens) app.refreshLens();
-        return;
+        return false;
       }
       date = M.dayLabel(d.date);
       const { values, names, labels } = M.lensLayer(d);
@@ -73,9 +74,9 @@ export function install(app) {
         lens.note = M.spanNote(lens.note, pu);
         if (app.state.lens === lens) app.refreshLens();
       });
+      return true;
     });
-    return loading;
-  }
+  });
 
   app.on("lens", (l) => { if (l === lens) load(); });
   if (app.hash.value("lens") === LENS) app.setLens(lens);

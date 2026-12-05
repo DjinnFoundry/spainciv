@@ -20,6 +20,7 @@
 // avisos.json only when their series moved; vuelta_padron.json when the Padrón moved or a place is set or being chosen. Nothing here touches the cached map (A18, A26): a
 // highlight, and the repaint a lens pick causes.
 import { country } from "../../app/country.js";
+import { retryable } from "../../app/data.js";
 import { creditsBelowTopBar, FEW, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { esc } from "../../format.js";
 import { lang, t } from "../../i18n.js";
@@ -55,7 +56,7 @@ export function install(app) {
   injectCss();
   const product = country().product, locale = country().locale, raw = app.w.raw;
   const startHash = globalThis.location?.hash ?? ""; // before the app writes its own state into the URL
-  let doc = null, loading = null, detail = null;
+  let doc = null, detail = null;
   // The record the card compares with: read the first time the card is worked out, then kept for the session, so the
   // help action shows the same lines after a close has stored the new baseline.
   let visit = null;
@@ -65,9 +66,9 @@ export function install(app) {
   let sheet = null; // on a phone, the lens whose sheet the card stepped aside for: {lens, fly}
   let shown = { lines: [], unopened: 0 };
 
-  const load = () => (loading ||= app.loadData(FILE).then((d) => (doc = d?.vintages ? d : null), (err) => {
+  // A failed load is forgotten (retryable): the next call asks again.
+  const load = retryable(() => app.loadData(FILE).then((d) => (doc = d?.vintages ? d : null), (err) => {
     console.info(`${FILE}.json not loaded (${err?.message || err})`);
-    loading = null;
     return null;
   }));
   const optional = (name, want) => (want && has(name) ? app.loadData(name).catch(() => null) : Promise.resolve(null));

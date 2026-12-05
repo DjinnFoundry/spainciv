@@ -17,6 +17,7 @@
 // repaint once with refreshLens(), so
 // A18 / A26 stay intact. Predator and prey stay separate lenses on their own grids and periods, never merged.
 import { country } from "../../app/country.js";
+import { retryable } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
 import { approxPct } from "../../approx.js";
@@ -49,11 +50,10 @@ export function install(app) {
   const shown = [lynx, wolf, ...lenses]; // every lens with a button in the panel
   const isAtlas = (l) => M.SPECIES.some((sp) => atlas[sp] === l);
 
-  let doc = null, loading = null, token = 0, overlaps = null;
-  const load = () => (loading ??= Promise.all([app.loadData(FILE).catch(() => null), app.lensValues([lynx, wolf])])
+  let doc = null, token = 0, overlaps = null;
+  const load = retryable(() => Promise.all([app.loadData(FILE).catch(() => null), app.lensValues([lynx, wolf])])
     .then(([d, values]) => {
       if (!d?.atlas || !d.harvest?.provinces || d.harvest.provinces.length !== names.length || values.some((v) => !v)) {
-        loading = null;
         return null;
       }
       doc = d;
