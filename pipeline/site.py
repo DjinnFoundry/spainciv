@@ -44,6 +44,7 @@ from html import escape
 from typing import Callable
 
 from . import agents, play
+from .assets import HEADERS
 from .card import card_png
 from .core.paths import WEB
 from .countries import Country, active
@@ -54,6 +55,11 @@ GAME_PAGE = "juego"  # the daily game's share page, juego.html, served by Pages 
 # The data files main.js loads before the first map paint, in the order of its first Promise.all (tests/test_site.py
 # keeps the two the same).
 FIRST_DATA = ("world", "cities", "nation", "lenses", "sources", "resources", "states")
+
+
+def _json(value) -> str:
+    """JSON for a <script> block: `</` escaped so the block cannot end early."""
+    return json.dumps(value, ensure_ascii=False).replace("</", "<\\/")
 
 
 def _attr(value: str) -> str:
@@ -159,7 +165,7 @@ def render_index(html: str, country: Country | None = None) -> str:
     ):
         html = _meta(html, "name", name, value)
     cfg = page_config(c)
-    config = json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")
+    config = _json(cfg)
     script = f'<script type="application/json" id="country-page">{config}</script>'
     # crossorigin: fetch() asks in cors mode, and a preload only serves a request made in the same mode (else the file
     # downloads twice). No overlay: the language is chosen in the browser.
@@ -169,7 +175,7 @@ def render_index(html: str, country: Country | None = None) -> str:
     about = {"@context": "https://schema.org", "@type": "WebSite", "name": c.product, "url": url,
             "description": page.description, "inLanguage": list(c.langs),
             "isBasedOn": {"@type": "WebSite", "name": "usaciv", "url": USACIV_URL}}
-    ld = json.dumps(about, ensure_ascii=False).replace("</", "<\\/")
+    ld = _json(about)
     script += f'\n  <script type="application/ld+json">{ld}</script>'
     html = _set(html, r'<link rel="stylesheet" href="css/style.css">', lambda m: f"{script}\n  {preloads}{m.group(0)}")
     # A heading and a main landmark for screen readers: the page is a map, so both are there but not drawn.
@@ -223,14 +229,16 @@ def index_bytes(country: Country | None = None) -> bytes:
     return render_index((WEB / "index.html").read_text(encoding="utf-8"), country).encode("utf-8")
 
 
-# Cloudflare Pages headers for a country we publish: scripts and styles revalidate on every visit, like the page and
-# the data already do. Pages' default lets a browser keep them 4 hours, so after a deploy a returning visitor ran the
-# old scripts against the new data (the fiesta calendar link opened the plain map).
-HEADERS = """/js/*
-  Cache-Control: public, max-age=0, must-revalidate
-/css/*
-  Cache-Control: public, max-age=0, must-revalidate
-"""
+def hashed_index(html: str, data_hashes: dict[str, str], modules: list[str]) -> str:
+    """The packaged index page with hashed asset URLs (pipeline/assets.py): `data_hashes` in its settings, for
+    web/js/app/data.js, and a `<link rel="modulepreload">` for each of `modules` (what main.js imports statically,
+    hashed) after the stylesheet, so the browser asks for the whole chain at once (DECISIONS A438)."""
+    def settings(m: re.Match) -> str:
+        return m.group(1) + _json(json.loads(m.group(2)) | {"data_hashes": data_hashes}) + m.group(3)
+
+    html = _set(html, r'(<script type="application/json" id="country-page">)(.*?)(</script>)', settings)
+    links = "".join(f'\n  <link rel="modulepreload" href="{_attr(m)}">' for m in modules)
+    return _set(html, r'<link rel="stylesheet" href="[^"]*">', lambda m: m.group(0) + links)
 
 
 def robots_txt(country: Country) -> str:

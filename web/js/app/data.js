@@ -1,6 +1,8 @@
 // The data files in the chosen language. A country published in several languages writes each file's texts in its
 // first language and, next to it, an overlay per other language with only the texts that differ, at the same path
 // (pipeline/core/lang.py): data/lenses.json + data/lenses.en.json = the lenses in English. The numbers are shared.
+// A packaged site (pipeline/assets.py) serves each file under a name with its content's hash too, which a browser keeps
+// a year: the page settings' `data_hashes` ({path: hash}) say it, and the file is asked for there.
 import { country } from "./country.js";
 
 /** Lay `patch` over `data` in place: a string replaces the text at its path; an object key indexes a list or an
@@ -13,9 +15,11 @@ export function overlay(data, patch) {
   return data;
 }
 
+/** data/<path>.json, from its hashed copy when the page names one. */
 async function fetchJSON(path) {
-  const r = await fetch(path);
-  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  const hash = country().data_hashes?.[path];
+  const r = await fetch(hash ? `a/data/${path}.${hash}.json` : `data/${path}.json`);
+  if (!r.ok) throw new Error(`data/${path}.json: HTTP ${r.status}`);
   return r.json();
 }
 
@@ -54,7 +58,7 @@ export function retrying(load) {
 }
 
 /** data/<path>.json as it is, with no language overlay: the numbers of a lens file (data/lenses/<id>.json). */
-export const loadNumbers = (path) => fetchJSON(`data/${path}.json`);
+export const loadNumbers = fetchJSON;
 
 /** data/<name>.json, with the overlay of the chosen language when it is not the data's own. */
 export async function loadData(name) {
@@ -62,14 +66,13 @@ export async function loadData(name) {
   // A site that lists its data files (page settings `data`) has no other: an optional US-only file is not asked for.
   if (c.data && !c.data.includes(name)) throw new Error(`data/${name}.json: not in this map`);
   const lang = c.data_lang && c.lang !== c.data_lang ? c.lang : null;
-  const base = `data/${name}.json`;
-  if (!lang) return fetchJSON(base);
-  const over = `data/${name}.${lang}.json`;
+  if (!lang) return fetchJSON(name);
+  const over = `${name}.${lang}`;
   // A listed file is there, and so is its overlay: both at once, a round trip less (DECISIONS A307). Without a list,
   // the file first: a file a country lacks (404) has no overlay either.
   if (c.data) {
-    const [data, patch] = await Promise.all([fetchJSON(base), fetchJSON(over)]);
+    const [data, patch] = await Promise.all([fetchJSON(name), fetchJSON(over)]);
     return overlay(data, patch);
   }
-  return overlay(await fetchJSON(base), await fetchJSON(over));
+  return overlay(await fetchJSON(name), await fetchJSON(over));
 }

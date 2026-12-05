@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 import pipeline.__main__ as cli
-from pipeline import agents, countries, package, play, site
+from pipeline import agents, assets, countries, package, play, site
 from pipeline.core.paths import ROOT, WEB
 
 TEMPLATE = (WEB / "index.html").read_text(encoding="utf-8")
@@ -223,7 +223,7 @@ class GeneratedFilesTest(unittest.TestCase):
         self.assertEqual(set(files), {"index.html", "og-image.png", "_headers", "robots.txt", "sitemap.xml", "juego.html"}
                          | set(play.files(es)) | set(agents.files(es)))
         self.assertEqual(set(agents.files(es)), set(agents.PAGES.values()))
-        self.assertIn("/js/*\n  Cache-Control: public, max-age=0, must-revalidate", files["_headers"]().decode())
+        self.assertEqual(files["_headers"]().decode(), "/a/*\n  Cache-Control: public, max-age=31536000, immutable\n")
         self.assertTrue(set(play.PAGES.values()) <= set(files))
         self.assertEqual(files["index.html"](), site.index_bytes(es))
         with mock.patch.object(site, "card_png", return_value=b"card") as card:
@@ -378,28 +378,90 @@ class PackageTest(unittest.TestCase):
             self.build("us")
         self.assertIn("index.html", str(stop.exception))
 
-    def test_us_site_index_and_image_are_web_files(self):
+    def test_us_site_is_web_as_it_is(self):
+        """The US keeps web/'s files under their names, with no hashed copies and no `_headers`."""
         out = self.build("us")
         self.assertEqual((out / "index.html").read_bytes(), (WEB / "index.html").read_bytes())
         self.assertEqual((out / "og-image.png").read_bytes(), (WEB / "og-image.png").read_bytes())
+        self.assertFalse((out / "a").exists())
+        self.assertFalse((out / "_headers").exists())
+        self.assertEqual((out / "js" / "main.js").read_bytes(), (WEB / "js" / "main.js").read_bytes())
 
-    def test_spain_site(self):
-        es = countries.COUNTRIES["es"]
+
+class SpainPackageTest(unittest.TestCase):
+    """Spain's package, built once: its own files, and every asset under a content-hashed name that each reference
+    reaches (DECISIONS A437, A438)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.es = countries.COUNTRIES["es"]
         # The mod zip has its own tests (test_unciv); building it here took most of this test's time.
         with mock.patch.object(site, "card_png", return_value=b"\x89PNG card") as card, \
                 mock.patch.object(play, "mod_zip", return_value=b"PK mod"):
-            out = self.build("es")
-        card.assert_called_once_with(es)
-        self.assertEqual((out / "index.html").read_bytes(), site.index_bytes(es))
-        self.assertEqual((out / "og-image.png").read_bytes(), b"\x89PNG card")
-        self.assertEqual((out / "data" / "world.json").read_bytes(), (es.web_data_dir / "world.json").read_bytes())
+            test = PackageTest()
+            test.addCleanup = lambda f, *a: cls.addClassCleanup(f, *a)
+            cls.out = test.build("es")
+        card.assert_called_once_with(cls.es)
+        cls.index = (cls.out / "index.html").read_text(encoding="utf-8")
+        cls.config = Head(cls.index).config
+
+    def test_spain_site(self):
+        self.assertEqual((self.out / "og-image.png").read_bytes(), b"\x89PNG card")
+        self.assertEqual((self.out / "data" / "world.json").read_bytes(), (self.es.web_data_dir / "world.json").read_bytes())
         # US data never leaks into Spain's site: its military.json is Spain's own
-        self.assertEqual((out / "data" / "military.json").read_bytes(), (es.web_data_dir / "military.json").read_bytes())
-        self.assertNotEqual((out / "data" / "military.json").read_bytes(), (WEB / "data" / "military.json").read_bytes())
-        for path in [*play.files(es), *agents.files(es)]:
-            self.assertTrue((out / path).is_file(), path)
-        for name in ("LICENSE", "NOTICE"):
-            self.assertTrue((out / name).is_file())
+        self.assertEqual((self.out / "data" / "military.json").read_bytes(), (self.es.web_data_dir / "military.json").read_bytes())
+        self.assertNotEqual((self.out / "data" / "military.json").read_bytes(), (WEB / "data" / "military.json").read_bytes())
+        for path in [*play.files(self.es), *agents.files(self.es)]:
+            self.assertTrue((self.out / path).is_file() or path.endswith(".jpg"), path)
+        for path in (play.MOD_ZIP, play.MAP_FILE, play.PREVIEW, "LICENSE", "NOTICE", "robots.txt", "sitemap.xml",
+                     "juego.html", "og-image.png", "spainciv-source.zip"):
+            self.assertTrue((self.out / path).is_file(), path)
+        self.assertEqual((self.out / "_headers").read_text(), assets.HEADERS)
+
+    def test_the_index_is_the_rendered_page_with_hashed_urls(self):
+        rendered = site.index_bytes(self.es).decode("utf-8")
+        unhashed = re.sub(r'\n  <link rel="modulepreload" href="[^"]+">', "", self.index)
+        unhashed = re.sub(r'a/((?:js|css|data)/[^"]+?)\.[0-9a-f]{10}(\.\w+)"', r'\1\2"', unhashed)
+        settings = re.compile(r'(<script type="application/json" id="country-page">).*?(</script>)')
+        self.assertEqual(settings.sub("", unhashed), settings.sub("", rendered))
+        self.assertEqual({k: v for k, v in self.config.items() if k != "data_hashes"}, site.page_config(self.es))
+
+    def test_only_assets_moved_and_data_is_also_kept_by_name(self):
+        self.assertEqual(sorted(p.name for p in self.out.iterdir() if p.is_dir()), ["a", "data", "unciv"])
+        built = {p.relative_to(self.es.web_data_dir).as_posix() for p in self.es.web_data_dir.rglob("*") if p.is_file()}
+        self.assertEqual({p.relative_to(self.out / "data").as_posix() for p in (self.out / "data").rglob("*") if p.is_file()}, built)
+        self.assertEqual(len(self.config["data_hashes"]), len([n for n in built if n.endswith(".json")]))
+        for path, h in self.config["data_hashes"].items():
+            self.assertEqual((self.out / "a" / "data" / f"{path}.{h}.json").read_bytes(), (self.out / "data" / f"{path}.json").read_bytes())
+
+    def test_every_reference_reaches_a_file(self):
+        """The pages' src and href, the scripts' and styles' relative paths, the data URLs data.js builds and the
+        module preloads all name files of the package."""
+        refs = 0
+        for page in self.out.glob("*.html"):
+            for ref in re.findall(r'\s(?:src|href)="([^"#?:]+)"', page.read_text(encoding="utf-8")):
+                self.assertTrue((self.out / ref).is_file(), f"{page.name}: {ref}")
+                refs += 1
+        for f in (self.out / "a").rglob("*"):
+            if f.suffix in (".js", ".css"):
+                for ref, target in assets.references(f.relative_to(self.out).as_posix(), f.read_text(encoding="utf-8")):
+                    self.assertTrue((self.out / target).is_file(), f"{f.relative_to(self.out)}: {ref}")
+                    self.assertTrue(target.startswith("a/"), target)
+                    refs += 1
+        self.assertGreater(refs, 1000)
+        # Nothing names a script, style or screenshot by its old path any more.
+        for page in self.out.glob("*.html"):
+            self.assertNotRegex(page.read_text(encoding="utf-8"), r'(src|href)="(js|css)/|src="unciv/')
+
+    def test_the_index_preloads_main_js_static_graph(self):
+        preloads = re.findall(r'<link rel="modulepreload" href="([^"]+)">', self.index)
+        modules = assets.first_load_modules(WEB)
+        self.assertEqual(len(preloads), len(modules) - 1)
+        self.assertEqual([re.sub(r"^a/|\.[0-9a-f]{10}(?=\.js$)", "", p) for p in preloads], modules[1:])
+        main = re.search(r'<script type="module" src="(a/js/main\.[0-9a-f]{10}\.js)"></script>', self.index).group(1)
+        self.assertTrue((self.out / main).is_file())
+        for name in site.FIRST_DATA:
+            self.assertIn(f'<link rel="preload" href="a/data/{name}.{self.config["data_hashes"][name]}.json" as="fetch" crossorigin>', self.index)
 
 
 @unittest.skipUnless(NODE, "node is not installed")

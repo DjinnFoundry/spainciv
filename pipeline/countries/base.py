@@ -114,6 +114,9 @@ class Country:
     # The same files' bytes as the browser parses them, unpacked: the main thread's JSON.parse before the first paint,
     # which no gzip budget sees (lenses.json is 5 MB that gzip takes to 275 kB); None: not checked
     first_load_raw: int | None = None
+    # The gzipped bytes of main.js and the modules it imports statically, each file on its own (pipeline/build/first_load.py,
+    # DECISIONS A438); None: not checked
+    first_load_js_gzip: int | None = None
     interim_dir: Path = INTERIM
     web_data_dir: Path = WEB_DATA
     extra: dict = field(default_factory=dict)
