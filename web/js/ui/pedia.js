@@ -151,7 +151,7 @@ export function initPedia(data) {
         const doc = glossaryDocs[g.file], rule = g.rule(doc), vintage = g.vintage(doc);
         return `<h4 id="glossary-${esc(g.id)}">${t(`core.pedia.glossary.${g.id}`)}</h4>
         <p>${t(`core.pedia.glossary.${g.id}.body`)}</p>
-        ${rule ? `<p>${t("core.pedia.glossary.rule", { rule: esc(rule) })}${vintage ? ` <span class="muted">(${esc(vintage)})</span>` : ""}</p>` : ""}`;
+        ${rule ? `<p>${t("core.pedia.glossary.rule", { rule: esc(rule) })}${vintage ? ` <span class="muted">· ${esc(vintage)}</span>` : ""}</p>` : ""}`;
       }).join("")}`,
     Sources: () => `
       ${h2("pedia", "📖", t("core.pedia.sources"))}

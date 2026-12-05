@@ -123,7 +123,7 @@ class GlossaryPageTest(unittest.TestCase):
         self.assertEqual(got["asked"], ["infrastructure"])
         self.assertEqual(got["first"], [True, False])
         self.assertIn(f"En este mapa: {got['rule']}", got["loaded"])
-        self.assertIn(f"({got['vintage']})", got["loaded"])
+        self.assertIn(f"· {got['vintage']}</span>", got["loaded"])  # the vintage has its own parentheses («(final)»)
         self.assertIn("1 %", got["rule"])  # the classes' cut-offs come from the data, not from the tables
         self.assertTrue(got["nav"])
 
