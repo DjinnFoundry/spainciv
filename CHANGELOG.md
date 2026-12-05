@@ -12,7 +12,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   otro idioma con hreflang.
 - **El mapa, con teclado.** El mapa recibe el foco con el tabulador: las flechas mueven un hexágono marcado, su
   recuadro sale como al pasar el ratón y el lector de pantalla lo lee, e Intro o la barra espaciadora hacen lo mismo
-  que un clic ahí (abrir la provincia o la ciudad, o la acción de un juego). La página tiene un título h1 y una zona
+  que un clic ahí (abrir la provincia o la ciudad, o la acción de un juego). Tras un clic en el mapa, las flechas lo
+  siguen desplazando, sin hexágono marcado ni recuadro alrededor. La página tiene un título h1 y una zona
   principal para los lectores de pantalla, sin dibujarlos, y la barra de arriba deja de ser una parada del tabulador.
   La página de EE. UU. no cambia.
 - **Buscar una lente.** El selector de lentes tiene arriba un buscador y una fila con los grupos. El buscador deja las

@@ -1269,8 +1269,11 @@ async function main() {
 
   // A focusable map (app/country.js gives #map a tabindex on a country's own page): while it has keyboard focus, the
   // arrows move a cursor hex (hex.js arrowStep), its tooltip shows as on hover and is read out, and Enter or Space does
-  // what a click there does. The view pans to keep the cursor inside the visible part of the map.
+  // what a click there does. The view pans to keep the cursor inside the visible part of the map. Only while the focus
+  // came from the keyboard (.key-nav, which also draws the outline in style.css): a click focuses the map too, and then
+  // the arrows keep panning it (the window's handler) and the mouse keeps its own hover.
   let keyCell = -1;
+  const keyNav = (on) => canvas.classList.toggle("key-nav", on);
   const cellScreen = (cell) => cam.toScreen(w.grid.cx(cell), w.grid.cy(cell));
   function moveCursor(cell) {
     keyCell = cell;
@@ -1290,21 +1293,23 @@ async function main() {
     if (tip && !tip.hidden) announce((tip.innerText || tip.textContent).split(/\s*\n\s*/).filter(Boolean).join(". "));
   }
   canvas.addEventListener("focus", () => {
-    if (!canvas.matches(":focus-visible")) return; // a click focuses it too: the mouse keeps its own hover
+    if (!keyNav(canvas.matches(":focus-visible"))) return;
     if (keyCell < 0) {
       const a = visibleArea();
       keyCell = cellAt((a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2);
     }
     if (keyCell >= 0) moveCursor(keyCell);
   });
+  canvas.addEventListener("pointerdown", () => keyNav(false));
   canvas.addEventListener("blur", () => {
-    if (keyCell < 0) return;
+    if (!canvas.classList.contains("key-nav")) return;
+    keyNav(false);
     state.hoverCell = -1;
     hideTooltip();
     requestDraw();
   });
   canvas.addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || canvas.tabIndex < 0) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || !canvas.classList.contains("key-nav")) return;
     if (e.key.startsWith("Arrow")) {
       e.preventDefault(); // the window's handler would pan
       const next = keyCell < 0 ? cellAt(cam.w / 2, cam.h / 2) : arrowStep(w.grid, keyCell, e.key);

@@ -82,5 +82,29 @@ class FocusableMapTest(unittest.TestCase):
         self.assertEqual(self.chrome("us"), [None, None, None])
 
 
+class MouseFocusTest(unittest.TestCase):
+    """A click focuses the map as well. The arrows then stepped the keyboard cursor instead of panning the map, as the
+    Almanac's controls promise, and a key press drew the outline round the whole map: the cursor and the outline
+    belong to focus from the keyboard only (.key-nav in web/js/main.js and web/css/style.css)."""
+
+    main = (ROOT / "web/js/main.js").read_text()
+
+    def handler(self, head: str) -> str:
+        start = self.main.index(f'canvas.addEventListener("{head}')
+        return self.main[start:self.main.index("\n  });", start)]
+
+    def test_the_cursor_follows_only_focus_from_the_keyboard(self):
+        self.assertIn('if (!keyNav(canvas.matches(":focus-visible"))) return;', self.handler("focus"))
+        self.assertIn('canvas.addEventListener("pointerdown", () => keyNav(false));', self.main)
+        self.assertIn("keyNav(false);", self.handler("blur"))
+        guard = self.handler("keydown").split("\n")[1]
+        self.assertIn('!canvas.classList.contains("key-nav")) return;', guard)
+
+    def test_the_outline_is_drawn_for_keyboard_focus_only(self):
+        css = (ROOT / "web/css/style.css").read_text()
+        self.assertNotIn("#map:focus-visible", css)
+        self.assertRegex(css, r"#map\.key-nav:focus \{ outline: 2px solid")
+
+
 if __name__ == "__main__":
     unittest.main()
