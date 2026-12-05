@@ -167,6 +167,8 @@ export function createHashState(opts) {
   function register(key, h) {
     if (CORE_KEYS.has(key)) throw new Error(`hash key "${key}" is reserved`);
     if (!h || typeof h.get !== "function" || typeof h.set !== "function") throw new Error("hash.register needs {get, set}");
+    // One namespace for every extension: a second owner of a key takes over the first one's links and Back/Forward.
+    if (extras.has(key) && extras.get(key) !== h) console.error(`hash key "${key}" is already registered by another extension`);
     extras.set(key, h);
     const v = params(location.hash).get(key);
     if (v != null) {
