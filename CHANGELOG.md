@@ -1138,6 +1138,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **«Tooltip» en castellano.** La nota de Gipuzkoa en la lente de lo edificado decía «el tooltip dice»; ahora, «al
+  pasar el ratón por un hexágono se ve».
 - **Hexágono, no casilla.** Cuatro textos llamaban «casilla» a lo que los otros 357 llaman «hexágono» (el botón de
   Recursos, su título y dos párrafos del Almanaque); ahora todos dicen «hexágono».
 - **La renta, con el signo del euro.** La lente «Renta por persona», el «Peso del salario» y las filas de renta de los
