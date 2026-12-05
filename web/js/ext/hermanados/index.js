@@ -24,7 +24,7 @@
 import { country } from "../../app/country.js";
 import { retryable } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { phoneCover } from "../../app/flyToCells.js";
+import { dropMark, phoneCover } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
 import { esc, int, longDate } from "../../format.js";
 import { search, RESULTS } from "../cien/model.js";
@@ -97,8 +97,7 @@ export function install(app) {
 
   // --- choosing a town -------------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
 
   function pick(k, { hash = true, fly = true } = {}) {

@@ -11,7 +11,7 @@ import { country } from "../../app/country.js";
 import { lensPanel, panelHead } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import * as C from "./calendar.js";
 import { currentMonth, monthLinks, monthName as nameOf, monthState, monthStrip } from "../month.js";
 
@@ -57,8 +57,7 @@ export function install(app) {
     },
     close() {
       token++;
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
     },
   });
 
@@ -80,8 +79,7 @@ export function install(app) {
     id: MODE, lensIds: [LENS], fallback: true, active: () => app.mode === MODE, open: () => app.setMode(MODE),
     linkLabel: (m) => t("fiestas.link", { month: monthName(m) }),
     onMonth() {
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
       if (doc && panel.dock) {
         paint();
         render();

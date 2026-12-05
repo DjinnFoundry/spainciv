@@ -21,7 +21,7 @@
 // highlight, and the repaint a lens pick causes.
 import { country } from "../../app/country.js";
 import { retryable } from "../../app/data.js";
-import { creditsBelowTopBar, FEW, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
+import { creditsBelowTopBar, dropMark, FEW, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { esc } from "../../format.js";
 import { lang, t } from "../../i18n.js";
 import { openHash, readSeen } from "../novedades/model.js";
@@ -289,8 +289,7 @@ export function install(app) {
   }
 
   function clearMark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
     app.requestDraw?.();
   }
 

@@ -17,7 +17,7 @@
 // map gives no clue and its key does not speak of another view. The period texts and the decade headings come from
 // nombres_decadas.json, written by the same code as the lens. The rules live in model.js and quiz.js.
 import { country } from "../../app/country.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { copyText } from "../../app/share.js";
 import { dayNumber } from "../../day.js";
@@ -242,8 +242,7 @@ export function install(app) {
 
   // --- a province or community on the map -------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   // a community code (two digits, the babies) lights all its provinces; a province code its own
   const cellsFor = (code, isComm) => (isComm ? babies.community_provinces[code] ?? [] : [code])

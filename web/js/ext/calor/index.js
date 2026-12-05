@@ -21,6 +21,8 @@ import { esc, fixed, int, isoDate } from "../../format.js";
 import { bindWeekControls, isoDay, parseWeek, syncWeekControls, weekControls, weekPainter } from "../week.js";
 import { player as makePlayer, syncPlayControl } from "../playback.js";
 import * as M from "./model.js";
+import { dropMark } from "../../app/flyToCells.js";
+import { stateCodeAt } from "../../world.js";
 
 const FILE = "calor";
 const MODE = "calor";
@@ -38,7 +40,7 @@ export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const { w } = app;
   const n = w.grid.size;
-  const provinceOf = (i) => (i >= 0 && w.raw.owner[i] >= 0 ? w.raw.states[w.raw.owner[i]].fips : null);
+  const provinceOf = (i) => stateCodeAt(w, i);
   const provinceName = new Map(w.raw.states.map((s) => [s.fips, s.name]));
   const nameOf = (code) => (code === M.SPAIN ? t("calor.spain") : provinceName.get(code) ?? code);
   const longDay = (iso, year = true) => isoDate(iso, { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) });
@@ -159,8 +161,7 @@ export function install(app) {
 
   // --- a province for the chart --------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function pick(code) {
     picked = code;

@@ -20,6 +20,7 @@ import { fileOf, hasVoice } from "../advisors/core/voice.js";
 import * as K from "./caracter.js";
 import { dayNumber } from "./puzzle.js";
 import * as R from "./requests.js";
+import { dropMark } from "../../app/flyToCells.js";
 
 /**
  * The tab's controller for day `day`, from the requests' data (loadRequests; null: no request). opts: {isLand(cell),
@@ -269,7 +270,7 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
       pending = -1;
       offTip?.();
       offTip = null;
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
+      dropMark(app, mark);
     },
   };
 }

@@ -7,7 +7,7 @@ import { t } from "../../i18n.js";
 import { approx, deMillions } from "../../approx.js";
 import { isoDate } from "../../format.js";
 
-export { cellIndex } from "../covid/series.js";
+export { stateIndexByCell as cellIndex } from "../../world.js";
 
 // One slate blue (OKLCH hue about 265), no alarm colour and no good-or-bad reading: lightness rises evenly from dark to
 // light, the most weight on the highest rates. No other lens of the map uses this hue. DECISIONS E601.

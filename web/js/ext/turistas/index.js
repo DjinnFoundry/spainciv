@@ -15,7 +15,7 @@
 // turistas.json loads the first time the panel opens. A new month or tab replaces the lens's `values` and repaints
 // with refreshLens() only, so A18 and A26 stay intact. The rules live in model.js.
 import { country } from "../../app/country.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
 import { esc, fixed, int, pct, trimmed } from "../../format.js";
@@ -145,8 +145,7 @@ export function install(app) {
 
   // --- a municipality --------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
     if (el.shown) el.shown.hidden = true;
   }
 

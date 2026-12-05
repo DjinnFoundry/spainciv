@@ -13,7 +13,7 @@
 // is first pressed: only the residents score, so its panel shows no yields, wonders, resources, hand-over or advisors,
 // keeps its games apart and counts none in the stats.
 import { country } from "../../app/country.js";
-import { FLY_SCALE, creditsBelowTopBar, phoneCover } from "../../app/flyToCells.js";
+import { creditsBelowTopBar, dropMark, FLY_SCALE, phoneCover } from "../../app/flyToCells.js";
 import { copyText, downloadCanvas } from "../../app/share.js";
 import { approx, num } from "../../approx.js";
 import { esc, int, pct } from "../../format.js";
@@ -319,8 +319,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
   function highlight() {
     const g = game();
     if (g.mode !== "daily" || shared) {
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
       return;
     }
     if (mark?.region !== g.region) {
@@ -1115,7 +1114,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
       offOverlay?.();
       offHint?.();
       offOverlay = offHint = null;
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
+      dropMark(app, mark);
     },
   };
 }

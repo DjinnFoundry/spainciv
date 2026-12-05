@@ -62,16 +62,8 @@ export function ranking(doc, measure, k) {
     .map(([code]) => code);
 }
 
-/** For each hex, the index of its province in `codes` (-1 for none): `province(i)` gives a hex's INE code or null. */
-export function cellIndex(n, province, codes) {
-  const at = new Map(codes.map((c, j) => [c, j]));
-  const out = new Int16Array(n).fill(-1);
-  for (let i = 0; i < n; i++) {
-    const c = province(i);
-    if (c != null && at.has(c)) out[i] = at.get(c);
-  }
-  return out;
-}
+/** For each hex, the index of its province in `codes` (-1 for none): world.js stateIndexByCell. */
+export { stateIndexByCell as cellIndex } from "../../world.js";
 
 /** The lens values of week k: each hex takes its province's rate, null for a hex outside every province. */
 export function hexValues(doc, measure, k, cells, codes, out = new Array(cells.length)) {

@@ -14,6 +14,13 @@ export function flyToMark(app, mark, scale, fit = {}) {
   return mark;
 }
 
+/** Take `mark` off the map if it is still the map's highlight (another panel may have put its own since). Returns
+ *  null, so `mark = dropMark(app, mark)` forgets it too. */
+export function dropMark(app, mark) {
+  if (mark && app.state.highlight === mark) app.setHighlight(null);
+  return null;
+}
+
 /** flyToMark for some hexes. */
 export const flyToCells = (app, cells, scale, fit = {}) => flyToMark(app, { cells: new Set(cells) }, scale, fit);
 

@@ -18,6 +18,7 @@ import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import * as S from "./series.js";
 import { bindWeekControls, syncWeekControls, weekControls, weekHash, weekPainter } from "../week.js";
 import { player as makePlayer, syncPlayControl } from "../playback.js";
+import { dropMark } from "../../app/flyToCells.js";
 
 const LENS = "embalses";
 const MODE = "embalses";
@@ -163,8 +164,7 @@ export function install(app) {
       token++;
       stop();
       painter.cancel();
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
       picked = wanted = wantedPick = null;
       dock = null;
     },

@@ -20,6 +20,7 @@ import { t } from "../../i18n.js";
 import { esc, localeNum, pct } from "../../format.js";
 import { pointMarks, rampFill } from "../marks.js";
 import * as F from "./facilities.js";
+import { dropMark } from "../../app/flyToCells.js";
 
 const FILE = "chimeneas";
 const MODE = "chimeneas";
@@ -174,8 +175,7 @@ export function install(app) {
   });
 
   function unpick() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = picked = null;
+    mark = picked = dropMark(app, mark);
     const card = panel.dock?.querySelector("[data-pick]");
     if (card) card.innerHTML = "";
   }

@@ -20,6 +20,7 @@ import { t } from "../../i18n.js";
 import { esc, localeNum } from "../../format.js";
 import { pointMarks } from "../marks.js";
 import * as M from "./model.js";
+import { dropMark } from "../../app/flyToCells.js";
 
 const FILE = "aguas";
 const MODE = "aguas";
@@ -121,8 +122,7 @@ export function install(app) {
   }
 
   function unpick() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = picked = null;
+    mark = picked = dropMark(app, mark);
     const card = panel.dock?.querySelector("[data-pick]");
     if (card) card.innerHTML = "";
     markRow();

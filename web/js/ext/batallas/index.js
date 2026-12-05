@@ -21,7 +21,7 @@ import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
 import { esc, int, isoDate } from "../../format.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { century, historical, ordinal, parseYear, roman, urlYear } from "../timeline/lifespan.js";
 import { dotsOverlay } from "../timeline/dots.js";
 import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
@@ -234,8 +234,7 @@ export function install(app) {
 
   // --- a battle on the map -----------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function show(k) {
     mark = flyToCells(app, [P.cell[k]], FLY_SCALE);

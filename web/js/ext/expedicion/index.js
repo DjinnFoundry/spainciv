@@ -26,7 +26,7 @@
 import { country } from "../../app/country.js";
 import { retryable } from "../../app/data.js";
 import { safeStorage } from "../../app/storage.js";
-import { creditsBelowTopBar, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
+import { creditsBelowTopBar, dropMark, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { dayNumber } from "../../day.js";
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
@@ -267,8 +267,7 @@ export function install(app) {
   }
 
   function clearMark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
     app.requestDraw?.();
   }
 

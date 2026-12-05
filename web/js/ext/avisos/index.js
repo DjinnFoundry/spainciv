@@ -19,6 +19,7 @@ import { t } from "../../i18n.js";
 import { esc, int, isoDate } from "../../format.js";
 import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as M from "./model.js";
+import { dropMark } from "../../app/flyToCells.js";
 
 const FILE = "avisos";
 const MODE = "avisos";
@@ -179,8 +180,7 @@ export function install(app) {
 
   // --- flying to zones -------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function fly(zoneIdx) {
     const cells = zoneIdx.flatMap((k) => doc.zones[k].cells);

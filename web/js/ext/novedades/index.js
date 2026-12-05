@@ -11,7 +11,7 @@
 // `<product>.novedades` = {seen: [ids]}; a first visit stores the ids there are and shows no dot or badge, and without
 // storage there is no dot. The rules without DOM live in model.js.
 import { country } from "../../app/country.js";
-import { creditsBelowTopBar, FEW, FEW_SCALE, FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
+import { creditsBelowTopBar, dropMark, FEW, FEW_SCALE, FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
 import { panelHead } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc } from "../../format.js";
@@ -107,8 +107,7 @@ export function install(app) {
       });
     },
     exit() {
-      if (mark && app.state.highlight === mark) app.setHighlight(null);
-      mark = null;
+      mark = dropMark(app, mark);
       selected = null;
       putOn = null;
       dock?.removeEventListener("click", onClick);
@@ -139,8 +138,7 @@ export function install(app) {
     if (step.set !== undefined) app.setLens(step.set);
     // a lens with its own panel (app/lensPanel.js) took the dock: the feed is gone, and so is its key in the link
     if (!dock) return void app.hash.update();
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
     if (highlight) {
       const few = !highlight.states.size && highlight.cells.size <= FEW;
       mark = flyToMark(app, highlight, few ? FEW_SCALE : FLY_SCALE, { padTop: 24 + creditsBelowTopBar(app) });

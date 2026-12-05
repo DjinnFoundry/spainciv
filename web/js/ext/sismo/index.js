@@ -20,7 +20,7 @@
 // sismo.json loads the first time the panel opens. A cut change replaces the houses lens's `values` and repaints with
 // refreshLens() only, so A18 and A26 stay intact. The rules live in model.js.
 import { country } from "../../app/country.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { dotsOverlay } from "../timeline/dots.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
@@ -170,8 +170,7 @@ export function install(app) {
   });
 
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
 
   // --- the dock ----------------------------------------------------------------------------------------------------

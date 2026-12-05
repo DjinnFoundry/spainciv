@@ -73,11 +73,8 @@ export function hexValues(doc, k, cells, codes, out) {
   return out;
 }
 
-/** hex → index into codes (-1 for no province), from provinceOf(i). */
-export function cellIndex(n, provinceOf, codes) {
-  const at = new Map(codes.map((c, j) => [c, j]));
-  return Int16Array.from({ length: n }, (_, i) => at.get(provinceOf(i)) ?? -1);
-}
+/** hex → index into codes (-1 for no province), from provinceOf(i): world.js stateIndexByCell. */
+export { stateIndexByCell as cellIndex } from "../../world.js";
 
 const find = (rows, k) => {
   let lo = 0, hi = rows.length - 1;

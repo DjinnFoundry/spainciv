@@ -16,7 +16,7 @@
 // lens picker shows. The rules live in model.js.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
 import { esc, fixed, int, isoDate, pct } from "../../format.js";
 import * as M from "./model.js";
@@ -154,8 +154,7 @@ export function install(app) {
 
   // --- a province on the map ---------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   const ring = (code) => { mark = { cells: new Set(cellsOf[ownerOf[code]] ?? []) }; app.setHighlight(mark); };
   const fly = (code) => { mark = flyToCells(app, cellsOf[ownerOf[code]] ?? [], FLY_SCALE); };

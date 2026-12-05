@@ -21,6 +21,7 @@ import { esc, int, pct } from "../../format.js";
 import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import { isMonth, monthText, parsePeriod, stepMonth, stepYear } from "../trabajo/series.js";
 import * as M from "./model.js";
+import { dropMark } from "../../app/flyToCells.js";
 
 const FILE = "escasez";
 const MODE = "escasez";
@@ -165,8 +166,7 @@ export function install(app) {
 
   // --- flying to a unit --------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function fly(u) {
     const cells = M.cellsOf(unitOf, u);

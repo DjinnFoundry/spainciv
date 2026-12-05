@@ -22,7 +22,7 @@
 import { country } from "../../app/country.js";
 import { retryable } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { flyToCells, phoneCover } from "../../app/flyToCells.js";
+import { dropMark, flyToCells, phoneCover } from "../../app/flyToCells.js";
 import { loadSaved, save } from "../../gameStore.js";
 import { t } from "../../i18n.js";
 import { esc, int, fixed, withPct } from "../../format.js";
@@ -171,8 +171,7 @@ export function install(app) {
 
   // --- the map ---------------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function highlight() {
     if (!panel.dock || !doc) return unmark();

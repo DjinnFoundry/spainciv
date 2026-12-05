@@ -17,12 +17,13 @@
 // app.loadData). A zone or period swaps the lens's `values` and repaints with refreshLens() only: A18 and A26 stay
 // intact. The rules live in model.js.
 import { country } from "../../app/country.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
 import { approx } from "../../approx.js";
 import { esc, fixed, int, pct } from "../../format.js";
 import * as M from "./model.js";
+import { stateCodeAt } from "../../world.js";
 
 const FILE = "cortes";
 const MODE = "cortes";
@@ -39,7 +40,7 @@ export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const { w } = app;
   const n = w.grid.size;
-  const provinceOf = (i) => (w.raw.owner[i] >= 0 ? w.raw.states[w.raw.owner[i]].fips : null);
+  const provinceOf = (i) => stateCodeAt(w, i);
   const names = new Map(w.raw.states.map((s) => [s.fips, s.name]));
   const group = app.lensById.get(AFTER)?.group ?? "energy";
   const after = app.lensById.get(AFTER)?.id ?? [...app.lensById.values()].filter((l) => l.group === group).at(-1)?.id;
@@ -152,8 +153,7 @@ export function install(app) {
 
   // --- a province --------------------------------------------------------------------------------------------------
   function unmark() {
-    if (mark && app.state.highlight === mark) app.setHighlight(null);
-    mark = null;
+    mark = dropMark(app, mark);
   }
   function fly(code) {
     const list = M.cellsOf(cells, code);
