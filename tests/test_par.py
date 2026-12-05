@@ -50,5 +50,21 @@ class ChangedSince(unittest.TestCase):
         self.assertNotIn("ignored.py", changed)
 
 
+class Summary(unittest.TestCase):
+    def test_skips_on_a_passing_module(self):
+        out = "....s.s\n------\nRan 21 tests in 8.581s\n\nOK (skipped=6)\n"
+        self.assertEqual(par.summary(out), ("21 tests in 8.581s", 21, 6))
+
+    def test_skips_on_a_failing_module(self):
+        out = "Ran 4 tests in 0.1s\n\nFAILED (failures=1, skipped=2)\n"
+        self.assertEqual(par.summary(out)[1:], (4, 2))
+
+    def test_no_skips(self):
+        self.assertEqual(par.summary("Ran 3 tests in 0.0s\n\nOK\n")[1:], (3, 0))
+
+    def test_output_without_a_ran_line(self):
+        self.assertEqual(par.summary("ImportError: boom\n"), ("?", 0, 0))
+
+
 if __name__ == "__main__":
     unittest.main()

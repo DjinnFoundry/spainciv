@@ -16,6 +16,7 @@ import argparse
 import ast
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -125,6 +126,18 @@ def affected(mods: list[str], files: list[str]) -> list[str]:
     return mods if shared else [m for m in picked if f"tests/{m}.py" in tests]
 
 
+def summary(out: str) -> tuple[str, int, int]:
+    """From unittest's output: the `Ran N tests in T` text after "Ran ", N, and the skips its status line counts."""
+    ran = next((line for line in out.splitlines() if line.startswith("Ran ")), "Ran ?")
+    try:
+        n = int(ran.split()[1])
+    except (IndexError, ValueError):
+        n = 0
+    status = next((line for line in reversed(out.splitlines()) if line.startswith(("OK", "FAILED"))), "")
+    m = re.search(r"skipped=(\d+)", status)
+    return ran[4:], n, int(m.group(1)) if m else 0
+
+
 def run(mod: str) -> tuple[str, int, float, str]:
     t = time.monotonic()
     # As under `discover -s tests`: tests/ on sys.path (modules import each other by bare name), cwd at the repo root.
@@ -151,27 +164,25 @@ def main(argv=None) -> int:
     except (OSError, ValueError):
         times = {}
     mods.sort(key=lambda m: -times.get(m, 60.0))
-    start, failed, tests_line = time.monotonic(), [], 0
+    start, failed, tests_line, skipped = time.monotonic(), [], 0, 0
     with ThreadPoolExecutor(a.j) as pool:
         for fut in as_completed([pool.submit(run, m) for m in mods]):
             mod, code, secs, out = fut.result()
             times[mod] = round(secs, 1)
-            ran = next((line for line in out.splitlines() if line.startswith("Ran ")), "Ran ?")
-            try:
-                tests_line += int(ran.split()[1])
-            except (IndexError, ValueError):
-                pass
+            ran, n, skips = summary(out)
+            tests_line += n
+            skipped += skips
             if code:
                 failed.append(mod)
                 print(f"FAIL {mod} ({secs:.0f} s)\n{out}", flush=True)
             else:
-                print(f"ok   {mod} ({secs:.0f} s, {ran[4:]})", flush=True)
+                print(f"ok   {mod} ({secs:.0f} s, {ran}" + (f", {skips} skipped" if skips else "") + ")", flush=True)
     try:
         TIMES.write_text(json.dumps(times, indent=0, sort_keys=True))
     except OSError:
         pass
     total = time.monotonic() - start
-    print(f"\n{len(mods)} modules, {tests_line} tests, {total:.0f} s on {a.j} workers: "
+    print(f"\n{len(mods)} modules, {tests_line} tests ({skipped} skipped), {total:.0f} s on {a.j} workers: "
           + ("OK" if not failed else f"{len(failed)} FAILED: {' '.join(sorted(failed))}"))
     return 1 if failed else 0
 
