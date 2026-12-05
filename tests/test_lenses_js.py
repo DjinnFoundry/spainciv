@@ -298,6 +298,35 @@ class LensesJsTest(unittest.TestCase):
         out = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), [True, ["turistas_mes"], False])
 
+    def test_a_stored_lens_an_extension_adds_later_keeps_its_place_in_the_quick_row(self):
+        # The dock starts before the extensions (main.js): «Huelgas» stored first comes back when app.addLens adds it.
+        script = """
+          const el = () => ({ innerHTML: '', hidden: true, title: '', classList: { add() {}, remove() {}, toggle() {} },
+            setAttribute() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] });
+          const els = {}, stored = [];
+          Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => '["huelgas","b"]',
+            setItem: (k, v) => stored.push(JSON.parse(v)) }, configurable: true });
+          globalThis.window = { addEventListener() {} };
+          globalThis.document = { getElementById: (id) => (els[id] ||= el()), addEventListener() {}, contains: () => false };
+          (await import('./web/js/app/country.js')).setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES' } }, null);
+          const { initLensDock } = await import('./web/js/ui/lenses.js');
+          const lens = (id) => ({ id, name: id, emoji: '·', group: 'life', domain: null, ramp: ['#000', '#fff'], values: [] });
+          const dock = initLensDock({ lenses: { groups: [], lenses: ['a', 'b', 'c'].map(lens) }, onPick() {}, onBand() {} });
+          dock.render(null);
+          const row = () => [...els['lens-quick'].innerHTML.matchAll(/data-id="([^"]*)"/g)].map((m) => m[1]);
+          const before = row();
+          dock.add(lens('huelgas'));
+          const after = row();
+          dock.add(lens('playa'));
+          console.log(JSON.stringify({ before, after, again: row(), stored }));
+        """
+        out = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
+        got = json.loads(out.stdout)
+        self.assertEqual(got["before"], ["", "b", "a", "c"])  # lenses.json fills the row while «Huelgas» is not there
+        self.assertEqual(got["after"], ["", "huelgas", "b", "a"])
+        self.assertEqual(got["again"], got["after"])  # a lens nobody stored changes nothing
+        self.assertEqual(got["stored"], [])  # and the stored list is left as it was
+
     def test_a_quick_chip_without_an_svg_has_its_emoji_and_its_name_in_the_title(self):
         # When the row would not fit only the glyph shows (style.css .icons): the chip keeps the emoji glyph() writes
         # and a title, from which the browser names an icon-only button.

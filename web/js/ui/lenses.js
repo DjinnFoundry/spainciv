@@ -242,9 +242,19 @@ export function initLensDock(opts) {
   let active = null;
   let band = null;
   let loadingId = null; // a lens whose values are on their way (loading()): its button says so
-  let recent = (loadRecent() || DEFAULT_RECENT).filter((id) => byId.has(id));
-  for (const l of lenses) if (recent.length < 3 && !recent.includes(l.id)) recent.push(l.id);
-  recent = recent.slice(0, 3);
+  // The quick row's lenses as stored, and as shown: a stored id an extension adds later (add) waits in `saved` and
+  // takes its place back when its lens arrives; until then lenses.json fills the row.
+  let saved = loadRecent() || DEFAULT_RECENT;
+  const fromSaved = () => {
+    const ids = saved.filter((id) => byId.has(id));
+    for (const l of lenses) if (ids.length < 3 && !ids.includes(l.id)) ids.push(l.id);
+    return ids.slice(0, 3);
+  };
+  let recent = fromSaved();
+  const putFirst = (id) => {
+    recent = saved = [id, ...recent].slice(0, 3);
+    saveRecent(recent);
+  };
   let restoreFocus = null;
   const histCache = new Map();
   // Comparisons laid over the legend (setCompare; the compare extension): nothing until something sets them.
@@ -302,10 +312,7 @@ export function initLensDock(opts) {
 
   function pick(id, fromPicker) {
     const lens = id ? byId.get(id) || null : null;
-    if (lens && fromPicker && !recent.includes(lens.id)) {
-      recent = [lens.id, ...recent].slice(0, 3);
-      saveRecent(recent);
-    }
+    if (lens && fromPicker && !recent.includes(lens.id)) putFirst(lens.id);
     opts.onPick(lens);
   }
 
@@ -753,12 +760,15 @@ export function initLensDock(opts) {
     // A lens main.js added to lenses.json's list after the dock started (app.addLens).
     add(lens) {
       byId.set(lens.id, lens);
+      if (saved.includes(lens.id) && !recent.includes(lens.id)) {
+        recent = fromSaved();
+        renderQuick();
+      }
       if (!picker.hidden) renderPicker();
     },
     remember(id) {
       if (!byId.has(id) || recent.includes(id)) return;
-      recent = [id, ...recent].slice(0, 3);
-      saveRecent(recent);
+      putFirst(id);
       renderQuick();
     },
     openPicker,
