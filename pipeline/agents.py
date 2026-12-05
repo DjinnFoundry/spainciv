@@ -18,6 +18,7 @@ from html import escape
 from string import Template
 from typing import Callable
 
+from . import play
 from .core.paths import ROOT
 from .countries import Country
 
@@ -89,4 +90,5 @@ def page_html(country: Country, lang: str | None = None) -> str:
         "n_remote": sum(1 for *_, local in tools() if not local), "session": session_html(lang),
         "session_date": escape(t["made"]), "n_calls": len(t["calls"]),
     }
-    return Template((TEMPLATES / f"agentes.{lang}.html").read_text(encoding="utf-8")).substitute(fields)
+    html = Template((TEMPLATES / f"agentes.{lang}.html").read_text(encoding="utf-8")).substitute(fields)
+    return play.social_head(html, country, lang, PAGES)

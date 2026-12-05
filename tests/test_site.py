@@ -259,30 +259,33 @@ class GeneratedFilesTest(unittest.TestCase):
         sitemap = ET.fromstring(files["sitemap.xml"]())
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
         locs = [u.find("s:loc", ns).text for u in sitemap.findall("s:url", ns)]
-        self.assertEqual(locs, [url, url + "jugar.html", url + "play.html"])
-        play_alts = {a.get("hreflang"): a.get("href") for a in sitemap.findall("s:url", ns)[1].findall("x:link", ns)}
-        self.assertEqual(play_alts, {"es": url + "jugar.html", "en": url + "play.html"})
+        self.assertEqual(locs, [url, url + "jugar.html", url + "play.html", url + "agentes.html", url + "agents.html"])
+        alts = [{a.get("hreflang"): a.get("href") for a in u.findall("x:link", ns)} for u in sitemap.findall("s:url", ns)]
+        self.assertEqual(alts[1], {"es": url + "jugar.html", "en": url + "play.html"})
+        self.assertEqual(alts[4], {"es": url + "agentes.html", "en": url + "agents.html"})
         ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', site.render_index(TEMPLATE, es)).group(1)
         self.assertEqual(json.loads(ld) | {"description": None}, {
             "@context": "https://schema.org", "@type": "WebSite", "name": "spainciv", "url": url, "description": None,
             "inLanguage": ["es", "en"], "isBasedOn": {"@type": "WebSite", "name": "usaciv", "url": site.USACIV_URL}})
 
-    def test_the_unciv_pages_preview_like_the_map(self):
-        # A shared «Jugar en Unciv» link previewed with no image or card.
+    def test_the_unciv_and_agents_pages_preview_like_the_map(self):
+        # A shared «Jugar en Unciv» or «Agentes» link previewed with no image or card.
         es = countries.COUNTRIES["es"]
-        files = play.files(es)
-        if not files:
-            self.skipTest("Spain's Unciv map is not built")
         url = "https://spainciv.djinnfoundry.com/"
-        for lang, path in play.PAGES.items():
-            h = Head(files[path]().decode())
-            self.assertEqual(h.meta["og:image"], url + "og-image.png")
-            self.assertEqual(h.meta["twitter:card"], "summary_large_image")
-            self.assertEqual(h.meta["og:title"], h.title)
-            self.assertEqual(h.meta["og:description"], h.meta["description"])
-            self.assertEqual(h.meta["og:url"], url + path)
-            self.assertEqual(h.meta["og:image:alt"], es.page.in_lang(lang).image_alt)
-            self.assertEqual(h.alternates, {"es": url + "jugar.html", "en": url + "play.html"})
+        for module in (play, agents):
+            files = module.files(es)
+            if not files:
+                continue  # Spain's Unciv map is not built
+            for lang, path in module.PAGES.items():
+                with self.subTest(path):
+                    h = Head(files[path]().decode())
+                    self.assertEqual(h.meta["og:image"], url + "og-image.png")
+                    self.assertEqual(h.meta["twitter:card"], "summary_large_image")
+                    self.assertEqual(h.meta["og:title"], h.title)
+                    self.assertEqual(h.meta["og:description"], h.meta["description"])
+                    self.assertEqual(h.meta["og:url"], url + path)
+                    self.assertEqual(h.meta["og:image:alt"], es.page.in_lang(lang).image_alt)
+                    self.assertEqual(h.alternates, {o: url + module.PAGES[o] for o in module.PAGES})
 
     def test_no_card_is_committed(self):
         # The card is drawn from the data when the site is served or packaged; a stale copy must not shadow it.

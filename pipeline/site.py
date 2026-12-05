@@ -22,7 +22,7 @@ web/index.html is written for the United States and is published as is for it. A
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
 - the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map, each page with the map's card;
 - robots.txt and sitemap.xml, and a schema.org WebSite block (JSON-LD) in the head;
-- the «Agentes» page (pipeline/agents.py) when it has the MCP server's data (Spain);
+- the «Agentes» page (pipeline/agents.py) when it has the MCP server's data (Spain), with the map's card too;
 - `juego.html`, the daily game's share page, when the page has a `game_card` (`game_page` in the page settings): the
   game's shared links point there (Pages serves it at /juego), so a link preview gets the game's title and
   description, and the page opens the game with the link's hash;
@@ -239,12 +239,14 @@ def robots_txt(country: Country) -> str:
 
 
 def sitemap_xml(country: Country) -> str:
-    """The map and the Unciv page in each language (each version names the others, hreflang)."""
+    """The map, and the Unciv and «Agentes» pages in each language (each version names the others, hreflang)."""
     url = f"https://{country.site_url}/"
     entries: list[tuple[str, tuple[tuple[str, str], ...]]] = [(url, ())]
-    if play.load(country) is not None:
-        versions = tuple((lang, url + play.PAGES[lang]) for lang in country.langs)
-        entries += [(href, versions) for _, href in versions]
+    for pages in (play.PAGES if play.load(country) is not None else None,
+                  agents.PAGES if agents.has_page(country) else None):
+        if pages:
+            versions = tuple((lang, url + pages[lang]) for lang in country.langs)
+            entries += [(href, versions) for _, href in versions]
     body = "".join(f"  <url>\n    <loc>{loc}</loc>\n"
                    + "".join(f'    <xhtml:link rel="alternate" hreflang="{lang}" href="{href}"/>\n' for lang, href in alts)
                    + "  </url>\n" for loc, alts in entries)
