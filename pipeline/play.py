@@ -1172,7 +1172,28 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
     fields |= ({k: escape(str(v)) for k, v in fires.items()} | tables
                | {"fiesta_shot": FIESTA_SHOT[lang][0], "law_rows": laws_table})
     fields |= {k: v if k.endswith(TABLE) else escape(str(v)) for k, v in feature_fields(s, lang, html_rows).items()}
-    return with_contents(fill(f"jugar.{lang}.html", **fields).replace(" %", NBSP_PCT), lang)  # a phone would wrap «35,9» / «% de sus años»
+    html = with_contents(fill(f"jugar.{lang}.html", **fields).replace(" %", NBSP_PCT), lang)  # a phone would wrap «35,9» / «% de sus años»
+    return social_head(html, country, lang)
+
+
+def social_head(html: str, country: Country, lang: str) -> str:
+    """The page's head with its link-preview cards (og:*, twitter:*, the map's card image) and its versions in the
+    other languages (hreflang), after the canonical link; the cards repeat the page's own <title> and description, so
+    a shared link to the Unciv page previews like the map's does."""
+    url = f"https://{country.site_url}/"
+    title = unescape(re.search(r"<title>([^<]*)</title>", html).group(1))
+    description = unescape(re.search(r'<meta name="description" content="([^"]*)">', html).group(1))
+    alt = country.page.in_lang(lang).image_alt if country.page else title
+    tags = [*(f'<link rel="alternate" hreflang="{o}" href="{url}{PAGES[o]}">' for o in country.langs),
+            *(f'<meta property="{k}" content="{escape(v)}">' for k, v in (
+                ("og:type", "website"), ("og:site_name", country.product), ("og:title", title),
+                ("og:description", description), ("og:url", url + PAGES[lang]), ("og:image", url + "og-image.png"),
+                ("og:image:alt", alt))),
+            *(f'<meta name="{k}" content="{escape(v)}">' for k, v in (
+                ("twitter:card", "summary_large_image"), ("twitter:title", title), ("twitter:description", description),
+                ("twitter:image", url + "og-image.png"), ("twitter:image:alt", alt)))]
+    canonical = re.search(r'<link rel="canonical" href="[^"]*">\n', html)
+    return html[:canonical.end()] + "".join(f"  {tag}\n" for tag in tags) + html[canonical.end():]
 
 
 CONTENTS = {"es": "En esta página", "en": "On this page"}

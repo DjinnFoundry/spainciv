@@ -9,6 +9,7 @@ import tempfile
 import threading
 import unittest
 import urllib.request
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 from unittest import mock
@@ -29,6 +30,7 @@ class Head(HTMLParser):
     def __init__(self, html):
         super().__init__()
         self.meta, self.links, self.lang, self.title, self.credits, self.config = {}, {}, None, "", "", None
+        self.alternates = {}  # hreflang -> href
         self._in = None
         self.feed(html)
 
@@ -38,6 +40,8 @@ class Head(HTMLParser):
             self.lang = a.get("lang")
         elif tag == "meta" and "content" in a:
             self.meta[a.get("property") or a.get("name")] = a["content"]
+        elif tag == "link" and a.get("rel") == "alternate" and "hreflang" in a:
+            self.alternates[a["hreflang"]] = a["href"]
         elif tag == "link":
             self.links[a["rel"]] = a["href"]
         elif tag == "title" or (tag == "p" and a.get("id") == "map-credits") or (tag == "script" and a.get("id") == "country-page"):
@@ -191,7 +195,7 @@ class RenderTest(unittest.TestCase):
         self.assertIn("<title>A &lt;b&gt; &amp; &quot;c&quot;</title>", html)
         self.assertIn('content="d &quot;q&quot;"', html)
         self.assertIn("n&lt;", html)
-        self.assertEqual(html.count("</script>"), TEMPLATE.count("</script>") + 1)
+        self.assertEqual(html.count("</script>"), TEMPLATE.count("</script>") + 2)  # the page settings and the JSON-LD
         self.assertEqual(Head(html).config["data_credit"], "</script>x")
         self.assertNotIn("game", Head(html).config)  # the daily game, the sun lens and the fog of war are the page's choice
         self.assertNotIn("sunset", Head(html).config)
@@ -214,13 +218,47 @@ class GeneratedFilesTest(unittest.TestCase):
     def test_spain_draws_its_card_and_ships_its_unciv_map(self):
         es = countries.COUNTRIES["es"]
         files = site.generated_files(es)
-        self.assertEqual(set(files), {"index.html", "og-image.png", "_headers"} | set(play.files(es)))
+        self.assertEqual(set(files), {"index.html", "og-image.png", "_headers", "robots.txt", "sitemap.xml"} | set(play.files(es)))
         self.assertIn("/js/*\n  Cache-Control: public, max-age=0, must-revalidate", files["_headers"]().decode())
         self.assertTrue(set(play.PAGES.values()) <= set(files))
         self.assertEqual(files["index.html"](), site.index_bytes(es))
         with mock.patch.object(site, "card_png", return_value=b"card") as card:
             self.assertEqual(files["og-image.png"](), b"card")
         card.assert_called_once_with(es)
+
+    def test_spain_tells_crawlers_its_pages(self):
+        # No robots.txt, no sitemap and no structured data: crawlers had only the links between the pages.
+        es = countries.COUNTRIES["es"]
+        files = site.generated_files(es)
+        url = "https://spainciv.djinnfoundry.com/"
+        self.assertEqual(files["robots.txt"]().decode(), f"User-agent: *\nAllow: /\nSitemap: {url}sitemap.xml\n")
+        sitemap = ET.fromstring(files["sitemap.xml"]())
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
+        locs = [u.find("s:loc", ns).text for u in sitemap.findall("s:url", ns)]
+        self.assertEqual(locs, [url, url + "jugar.html", url + "play.html"])
+        play_alts = {a.get("hreflang"): a.get("href") for a in sitemap.findall("s:url", ns)[1].findall("x:link", ns)}
+        self.assertEqual(play_alts, {"es": url + "jugar.html", "en": url + "play.html"})
+        ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', site.render_index(TEMPLATE, es)).group(1)
+        self.assertEqual(json.loads(ld) | {"description": None}, {
+            "@context": "https://schema.org", "@type": "WebSite", "name": "spainciv", "url": url, "description": None,
+            "inLanguage": ["es", "en"], "isBasedOn": {"@type": "WebSite", "name": "usaciv", "url": site.USACIV_URL}})
+
+    def test_the_unciv_pages_preview_like_the_map(self):
+        # A shared «Jugar en Unciv» link previewed with no image or card.
+        es = countries.COUNTRIES["es"]
+        files = play.files(es)
+        if not files:
+            self.skipTest("Spain's Unciv map is not built")
+        url = "https://spainciv.djinnfoundry.com/"
+        for lang, path in play.PAGES.items():
+            h = Head(files[path]().decode())
+            self.assertEqual(h.meta["og:image"], url + "og-image.png")
+            self.assertEqual(h.meta["twitter:card"], "summary_large_image")
+            self.assertEqual(h.meta["og:title"], h.title)
+            self.assertEqual(h.meta["og:description"], h.meta["description"])
+            self.assertEqual(h.meta["og:url"], url + path)
+            self.assertEqual(h.meta["og:image:alt"], es.page.in_lang(lang).image_alt)
+            self.assertEqual(h.alternates, {"es": url + "jugar.html", "en": url + "play.html"})
 
     def test_no_card_is_committed(self):
         # The card is drawn from the data when the site is served or packaged; a stale copy must not shadow it.

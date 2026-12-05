@@ -20,7 +20,8 @@ web/index.html is written for the United States and is published as is for it. A
   the lens picker has a filter and group chips (web/js/ui/lenses.js), `author` when the
   help dialog's credits say who makes the map (web/js/app/help.js), in each language, and `explore`, the
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
-- the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map;
+- the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map, each page with the map's card;
+- robots.txt and sitemap.xml, and a schema.org WebSite block (JSON-LD) in the head;
 - a `<link rel="preload" as="fetch" crossorigin>` for each data file the first map paint waits for (FIRST_DATA) that
   the country has, so they download while the scripts do instead of after them (DECISIONS A305).
 
@@ -151,6 +152,12 @@ def render_index(html: str, country: Country | None = None) -> str:
     # downloads twice). No overlay: the language is chosen in the browser.
     preloads = "".join(f'<link rel="preload" href="data/{name}.json" as="fetch" crossorigin>\n  '
                        for name in FIRST_DATA if name in cfg["data"])
+    # What the page is, for search engines (schema.org WebSite): its name, address, languages and what it is based on.
+    about = {"@context": "https://schema.org", "@type": "WebSite", "name": c.product, "url": url,
+            "description": page.description, "inLanguage": list(c.langs),
+            "isBasedOn": {"@type": "WebSite", "name": "usaciv", "url": USACIV_URL}}
+    ld = json.dumps(about, ensure_ascii=False).replace("</", "<\\/")
+    script += f'\n  <script type="application/ld+json">{ld}</script>'
     html = _set(html, r'<link rel="stylesheet" href="css/style.css">', lambda m: f"{script}\n  {preloads}{m.group(0)}")
     # A heading and a main landmark for screen readers: the page is a map, so both are there but not drawn.
     html = _set(html, r"<body>", f'<body>\n  <h1 id="page-title" class="sr-only">{escape(page.title)}</h1>')
@@ -173,14 +180,35 @@ HEADERS = """/js/*
 """
 
 
+def robots_txt(country: Country) -> str:
+    """Every page may be crawled; the sitemap says which there are."""
+    return f"User-agent: *\nAllow: /\nSitemap: https://{country.site_url}/sitemap.xml\n"
+
+
+def sitemap_xml(country: Country) -> str:
+    """The map and the Unciv page in each language (each version names the others, hreflang)."""
+    url = f"https://{country.site_url}/"
+    entries: list[tuple[str, tuple[tuple[str, str], ...]]] = [(url, ())]
+    if play.load(country) is not None:
+        versions = tuple((lang, url + play.PAGES[lang]) for lang in country.langs)
+        entries += [(href, versions) for _, href in versions]
+    body = "".join(f"  <url>\n    <loc>{loc}</loc>\n"
+                   + "".join(f'    <xhtml:link rel="alternate" hreflang="{lang}" href="{href}"/>\n' for lang, href in alts)
+                   + "  </url>\n" for loc, alts in entries)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            f'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n{body}</urlset>\n')
+
+
 def generated_files(country: Country | None = None) -> dict[str, Callable[[], bytes]]:
-    """Site files made from code, by path in the site: index.html, og-image.png and the Pages `_headers` for a country
-    with a `page` (the US keeps web/og-image.png), and the Unciv page and downloads of a country with an Unciv map
-    (pipeline/play.py)."""
+    """Site files made from code, by path in the site: index.html, og-image.png, the Pages `_headers`, robots.txt and
+    sitemap.xml for a country with a `page` (the US keeps web/og-image.png), and the Unciv page and downloads of a
+    country with an Unciv map (pipeline/play.py)."""
     c = country or active()
     files = {"index.html": lambda: index_bytes(c)}
     if c.page is not None:
         files["og-image.png"] = lambda: card_png(c)
         files["_headers"] = lambda: HEADERS.encode("utf-8")
+        files["robots.txt"] = lambda: robots_txt(c).encode("utf-8")
+        files["sitemap.xml"] = lambda: sitemap_xml(c).encode("utf-8")
         files |= play.files(c)
     return files
