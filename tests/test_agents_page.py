@@ -50,7 +50,7 @@ class AgentsPageTest(unittest.TestCase):
         self.assertIn('href="agentes.html"', en)
         self.assertIn('href="./#lang=es"', es)
         for html in (es, en):
-            self.assertIn("npx -y spainciv-mcp", html)
+            self.assertIn("npx -y @djinnfoundry/spainciv-mcp", html)
             self.assertIn("claude mcp add spainciv", html)
             self.assertNotIn("$", re.sub(r"<pre>.*?</pre>", "", html, flags=re.S))
         self.assertIn(agents.WORKER_URL, es)  # the published Worker (D18)
