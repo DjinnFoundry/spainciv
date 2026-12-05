@@ -46,7 +46,7 @@ from ..sources.es.names import title_es
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_OF, community_name
 from .cities import add_ranks, footprints, free_cell, nearest_land
 from .growth import BASELINE_YEAR, rate
-from .lenses import COUNTY_LENSES, GROUPS, land_km2, land_lenses, set_domains, spread_population
+from .lenses import COUNTY_LENSES, GROUPS, _spread, land_km2, land_lenses, set_domains, spread_population, wholes
 from .lenses import compact_by_state
 from . import spain_crime, spain_daily, spain_habitantes, spain_health, spain_longevity
 from .spain_national import hexes_mean, national, residents_mean
@@ -403,12 +403,7 @@ def income_lens(adrh_p: dict, geoids: list[str], weights: list) -> dict:
     the hex's municipalities has a figure (INE leaves out the smallest for confidentiality)."""
     adrh = adrh_p["data"]
     by_code = {g: m.get("net_per_person") for g, m in adrh["municipalities"].items()}
-    per_person = [by_code.get(g) for g in geoids]
-    values = []
-    for parts in weights:
-        vals = [(per_person[k], p) for k, p in parts if per_person[k] is not None]
-        wsum = sum(p for _, p in vals)
-        values.append(round(sum(v * p for v, p in vals) / wsum) if wsum else None)
+    values = wholes(_spread(weights, [by_code.get(g) for g in geoids], 0))
     meta = COUNTY_LENSES["income"][1]
     return {
         "id": "income", **{k: meta[k] for k in ("group", "icon", "emoji", "scale", "higher_is", "ramp")},

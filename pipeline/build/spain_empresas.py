@@ -33,7 +33,7 @@ from ..sources.es.ine_dirce import PARTS, SECRET, SERVICE_GROUPS
 from ..sources.es.provinces import PROVINCES, display_name
 from . import lens_files
 from .game_copy import headline_problems, rounded, web_problems
-from .lenses import places_file
+from .lenses import _spread, places_file
 from .spain_lens_units import units as unit_figures
 from .spain_national import national
 from .spain_novedades import pct_of, signed, signed_pct
@@ -192,16 +192,7 @@ def rate(unit: dict) -> float:
 def hex_values(units: list[dict], geoids: list[str], weights: list) -> list:
     """Per hex, the mean of its municipalities' rates weighted by their residents on it; None without residents."""
     of = {c: rate(u) for u in units for c in u["members"]}
-    out = []
-    for parts in weights:
-        num = den = 0.0
-        for k, p in parts:
-            r = of.get(geoids[k])
-            if r is not None and p > 0:
-                num += p * r
-                den += p
-        out.append(round(num / den, DIGITS) if den else None)
-    return out
+    return _spread(weights, [of.get(g) for g in geoids], DIGITS)
 
 
 # ------------------------------------------------------------------ texts

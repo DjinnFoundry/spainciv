@@ -26,6 +26,7 @@ from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
 from ..sources.es.provinces import PROVINCES
 from .lenses import _spread, nice
+from .spain_longevity import held_units
 from .spain import population_weights
 from .texts_es import vintage
 
@@ -98,15 +99,7 @@ def rate(unit: dict, kind: str) -> float:
 
 def cell_units(weights: list, geoids: list[str], index: dict[str, int]) -> list:
     """Per hex, the indices of the units its municipalities are in (up to CELL_UNITS, the most residents first)."""
-    out = []
-    for parts in weights:
-        held: dict[int, float] = {}
-        for k, w in parts:
-            u = index.get(geoids[k])
-            if u is not None and w > 0:
-                held[u] = held.get(u, 0) + w
-        out.append(sorted(held, key=lambda u: (-held[u], u))[:CELL_UNITS] or None)
-    return out
+    return [held[:CELL_UNITS] if held else None for held in held_units(geoids, weights, index)]
 
 
 def shared_domain(values: list[list], owner: list[int]) -> list[float]:
