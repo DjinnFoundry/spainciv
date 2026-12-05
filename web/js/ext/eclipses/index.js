@@ -19,7 +19,7 @@
 // once, as the sun lens (A31, A60); a new moment only repaints the shadow's canvas, at most once a frame and
 // PAINT_GAP_MS apart (A171), so A18 and A26 stay intact.
 import { country } from "../../app/country.js";
-import { loadData } from "../../app/data.js";
+import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { esc } from "../../format.js";
 import { mapProjection } from "../../geo.js";
@@ -59,7 +59,7 @@ export function install(app) {
   };
   app.addLens(lens, { after: after?.id });
 
-  let doc = null, loading = null, tries = 0;
+  let doc = null;
   let cells = [], index = new Map(), lons = [];
   let ecl = null, dec = null, band = null, list = [], step = 0;
   let view = "tapado";
@@ -70,11 +70,11 @@ export function install(app) {
   const dateLabel = (e) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
     .format(new Date(e.date + "T12:00:00Z")).replace(".", "");
 
-  // app.loadData keeps a failed load as null for the page's life, so «Reintentar» asks data.js for the file itself.
-  const load = () => (loading ??= (tries++ ? loadData(FILE) : app.loadData(FILE)).catch(() => null).then((d) => {
+  // A failed load is asked again by «Reintentar» or the next opening.
+  const load = retrying(() => app.loadData(FILE).catch(() => null).then((d) => {
     if (!d?.eclipses) {
       Object.assign(lens, { description: t("ecl.loadError"), null_label: t("ecl.loadError") });
-      return false;
+      return null;
     }
     doc = d;
     cells = doc.cells;
@@ -272,7 +272,6 @@ export function install(app) {
     dock.querySelector(".ecl-body").innerHTML = `<p class="muted">${esc(t("ecl.loadError"))}</p>
       <button type="button" class="wk-btn ecl-retry">${esc(t("ecl.retry"))}</button>`;
     dock.querySelector(".ecl-retry").onclick = () => {
-      loading = null;
       Object.assign(lens, { description: t("ecl.loading"), null_label: t("ecl.loading") });
       build(dock);
     };

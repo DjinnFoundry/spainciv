@@ -303,27 +303,26 @@ class ExtensionTest(unittest.TestCase):
         self.assertLess(got["domain"][1] - got["domain"][0], 60)  # the whole of Spain within the hour
 
     def test_a_failed_load_says_so_and_retries(self):
-        script = js_app.app_script("eclipses", ["eclipses"]) + """
+        script = js_app.app_script("eclipses", ["eclipses"]) + js_app.FLAKY + """
             const { makeGrid } = await import('./web/js/hex.js');
             app.w.grid = makeGrid(world.grid);
             document.body = node();
-            app.loadData = async () => null;
-            let fetched = 0;
-            globalThis.fetch = async (path) => (fetched++, { ok: true, json: async () => read(path.slice(5, -5)) });
+            down.add('eclipses');
             await go('#lens=eclipses');
             for (let i = 0; i < 12; i++) await tick();
             await settle();
             const error = dock.querySelector('.ecl-body').innerHTML;
             const lens = app.lensById.get('eclipses');
+            down.clear();
             dock.querySelector('.ecl-retry').onclick();
             for (let i = 0; i < 12; i++) await tick();
             await settle();
-            out({ error, fetched, picks: dock.querySelector('.ecl-picks').innerHTML.length, description: lens.description });
+            out({ error, asked, picks: dock.querySelector('.ecl-picks').innerHTML.length, description: lens.description });
         """
         got = js_app.run(script)
         self.assertIn("No se han podido cargar los eclipses.", got["error"])
         self.assertIn("Reintentar", got["error"])
-        self.assertEqual(got["fetched"], 1)
+        self.assertEqual(got["asked"], ["eclipses", "eclipses"])
         self.assertGreater(got["picks"], 0)
         self.assertNotEqual(got["description"], "No se han podido cargar los eclipses.")
 
