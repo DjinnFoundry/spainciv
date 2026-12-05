@@ -128,10 +128,8 @@ WORKERS = tr("Residentes ocupados, contados donde viven (Censo anual de poblaci�
 YIELD_TEXT = {
     "food": WORKERS + tr(": agricultura, ganadería, silvicultura y pesca (sección A de la CNAE).",
                          ": agriculture, livestock, forestry and fishing (CNAE section A)."),
-    "production": WORKERS + tr(
-        ": industrias extractivas (B), industria manufacturera (C) y construcción (F), los tres sectores del mapa de "
-        "EE. UU.",
-        ": mining and quarrying (B), manufacturing (C) and construction (F), the three sectors of the US map."),
+    "production": WORKERS + tr(": industrias extractivas (B), industria manufacturera (C) y construcción (F).",
+                               ": mining and quarrying (B), manufacturing (C) and construction (F)."),
     "gold": tr(
         "Producto interior bruto a precios de mercado, en euros corrientes (Contabilidad Regional de España del INE). "
         "El INE lo publica hasta el nivel provincial, así que las ciudades no tienen oro propio.",

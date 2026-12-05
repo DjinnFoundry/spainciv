@@ -1138,6 +1138,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **La Producción ya no remite al mapa de EE. UU.** La definición de la Producción en la barra de arriba, el Almanaque
+  y su informe terminaba en «…los tres sectores del mapa de EE. UU.», un mapa que quien visita spainciv no tiene;
+  ahora acaba en «construcción (F)».
 - **El título de la pestaña.** Al cargar, la página cambiaba su título por «spainciv — España»; ahora conserva el
   suyo, «spainciv — España como mapa de un juego de estrategia», y en inglés el inglés.
 - **La barra de arriba cabe en los portátiles.** A 1280, 1366 y 1440 px el botón del Almanaque y el cambio ES/EN
