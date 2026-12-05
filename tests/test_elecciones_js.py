@@ -309,8 +309,8 @@ class PanelTest(unittest.TestCase):
         const v = lens('voto'), g = (s) => els.get(s) ?? {};
         const file2 = (id) => file(`elecciones_cuotas/${id}`);
         const opts = (id) => doc.elections.find((e) => e.id === id).options;
-        const expect = (id, key) => { const k = opts(id).findIndex((o) => o.key === key);
-          return Array.from(index, (j) => (j < 0 || file2(id).shares[k][j] == null ? null : file2(id).shares[k][j] / 1000)); };
+        const expect = (id, key) => { const k = opts(id).findIndex((o) => o.key === key), shares = file2(id).shares[k];
+          return Array.from(index, (j) => (j < 0 || shares[j] == null ? null : shares[j] / 1000)); };
         globalThis.extra = { heading: v.heading, option: v.option, ramp: v.ramp, domain: v.domain, national: v.national,
           pickHidden: !!g('[data-option-wrap]').hidden, ruleHidden: !!g('[data-rule]').hidden,
           options: g('[data-option]').innerHTML ?? '', base: g('[data-base]').textContent ?? null,
