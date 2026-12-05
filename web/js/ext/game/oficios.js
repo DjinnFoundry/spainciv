@@ -31,7 +31,7 @@ export function cityMix(data, cells) {
 const spain = new WeakMap(); // partida.json → Spain's mix
 /** Spain's mix: every land hex added up, which is the census of Spain (the builder rounds each group to it). */
 export function spainShares(data) {
-  if (!spain.has(data.part)) spain.set(data.part, cityMix(data, data.part.cells));
+  if (!spain.has(data.part)) spain.set(data.part, cityMix(data, data.cells));
   return spain.get(data.part);
 }
 

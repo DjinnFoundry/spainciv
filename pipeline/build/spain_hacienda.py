@@ -433,7 +433,7 @@ def municipal_lenses(conprel: dict, debt: dict, names: dict[str, str], pops_b: d
     return lenses, places_file(lines, hexes["labels"])
 
 
-def build(padron: dict, geoids: list[str], weights: list) -> tuple[list[dict], dict[str, dict]]:
+def build(padron: dict, geoids: list[str], weights: list, owner: list[int]) -> tuple[list[dict], dict[str, dict]]:
     """The five lenses of the group, in the order the lens list shows them, and the web data files (FILES) by name."""
     irpf, conprel, debt = (load_interim(s) for s in SOURCES)
     names = {code: m["display"] for code, m in padron["municipalities"].items()}
@@ -447,7 +447,7 @@ def build(padron: dict, geoids: list[str], weights: list) -> tuple[list[dict], d
     null = NULL["budget"].format(year=str(conprel["year"]))
     return [*tax, *town], {FILE: hacienda_doc(padron, geoids), PLACES["irpf"]: tax_places,
                            PLACES["municipal"]: town_places,
-                           spain_cien.FILE: spain_cien.cien_doc(conprel, geoids, weights, cien_cov, null),
+                           spain_cien.FILE: spain_cien.cien_doc(conprel, geoids, weights, owner, cien_cov, null),
                            spain_cien.MUNICIPIOS: spain_cien.municipios_doc(conprel, geoids,
                                                                             pops_of(padron, conprel["year"]))}
 

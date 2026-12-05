@@ -3,7 +3,8 @@
 // the tooltip says of it, Spain's bars and a province's table. No DOM, so tests/test_clima_futuro_js.py runs it in node.
 //
 // Values come as integers (× the variable's scale; the rain change in whole %) and the agreement hatch as base64
-// bitsets in the order of `cells`; both are decoded here, once per scenario-horizon file.
+// bitsets in the order of the land hexes (hex.js landCells, DECISIONS A467); both are decoded here, once per
+// scenario-horizon file.
 
 // AdapteCCa's periods and their years (clima_futuro.json `horizons` says the same; tests/test_clima_futuro_js.py
 // checks it), so the horizon row has its labels before the file loads.
@@ -59,10 +60,11 @@ function bits(text, n) {
 const changeScale = (doc, v) => (doc.vars[v].change === "rel" ? 1 : doc.vars[v].scale);
 const div = (row, s) => row.map((x) => (x == null ? null : x / s));
 
-/** clima_futuro.json on a map: ctx = {n: hexes}. Its scenario-horizon files join with addCombo. */
+/** clima_futuro.json on a map: ctx = {n: hexes, cells: the land hexes, landCells(owner), the file's rows}. Its
+ *  scenario-horizon files join with addCombo. */
 export function futureModel(doc, ctx) {
   const index = new Int32Array(ctx.n).fill(-1);
-  doc.cells.forEach((c, k) => (index[c] = k));
+  ctx.cells.forEach((c, k) => (index[c] = k));
   const ref = Object.fromEntries(Object.keys(doc.vars).map((v) => [v, doc.ref[v].map((row) => div(row, doc.vars[v].scale))]));
   return { doc, ctx, index, ref, combos: new Map() };
 }
@@ -71,7 +73,7 @@ export function futureModel(doc, ctx) {
 export function addCombo(model, file) {
   const key = comboKey(file.scenario, file.period);
   if (model.combos.has(key)) return model.combos.get(key);
-  const { doc } = model, n = doc.cells.length;
+  const { doc } = model, n = model.ctx.cells.length;
   const combo = {
     change: Object.fromEntries(Object.entries(file.change).map(([v, rows]) => [v, rows.map((r) => div(r, changeScale(doc, v)))])),
     range: Object.fromEntries(Object.entries(file.range).map(([v, r]) => [v, { min: div(r.min, changeScale(doc, v)), max: div(r.max, changeScale(doc, v)) }])),

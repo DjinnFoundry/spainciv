@@ -2,7 +2,7 @@
 // them in node): which election a link names, the per-hex values of an election for each lens, the name of a list,
 // the tooltip's lists, the order play steps through, and the coverage of an election in a few words.
 //
-// The files store land cells only, those with an owner in index order (pipeline/build/spain_elecciones.py
+// The files store land cells only, those with an owner in index order (hex.js landCells, pipeline/core/hexgrid.py
 // land_cells), and a hex's tooltip as `per` pairs [list, share of the valid vote in ‰], -1 where there are fewer.
 
 /** The lens id → the per-hex field of elecciones_votos.json it shows. */

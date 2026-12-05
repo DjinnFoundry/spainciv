@@ -2,10 +2,15 @@
 
 import json
 import math
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
-from pipeline.core.hexgrid import HexGrid
+from pipeline.core.hexgrid import HexGrid, land_cells, on_land
+from pipeline.core.paths import ROOT
+
+NODE = shutil.which("node")
 
 FIXTURE = Path(__file__).parent / "fixtures" / "hex_cases.json"
 
@@ -71,6 +76,30 @@ class HexGridTest(unittest.TestCase):
             self.assertEqual(g.center(*g.col_row(case["cell"])), (case["x"], case["y"]))
         for case in data["neighbours"]:
             self.assertEqual(g.neighbours(case["cell"]), case["neighbours"])
+
+
+class LandRowsTest(unittest.TestCase):
+    """The land hexes a file's rows follow (DECISIONS A467), in Python and in web/js/hex.js."""
+    OWNER = [-1, 0, 2, -1, 1, 0, -1]
+
+    def test_land_cells_in_index_order(self):
+        self.assertEqual(land_cells(self.OWNER), [1, 2, 4, 5])
+        self.assertEqual(land_cells([-1, -1]), [])
+
+    def test_on_land_fills_the_hexes_without_a_row(self):
+        self.assertEqual(on_land(["e", "b"], [5, 2], self.OWNER, None), [None, "b", None, "e"])
+
+    def test_a_row_off_the_land_raises(self):
+        for cell in (0, 3, 7, -1):
+            with self.assertRaisesRegex(ValueError, "not land"):
+                on_land(["x"], [cell], self.OWNER, None)
+
+    @unittest.skipUnless(NODE, "node is not installed")
+    def test_the_javascript_twin(self):
+        js = (f"import {{ landCells }} from './web/js/hex.js';"
+              f"console.log(JSON.stringify([landCells({self.OWNER}), landCells(new Int16Array([-1, 3, 0]))]));")
+        res = subprocess.run([NODE, "--input-type=module", "-e", js], cwd=ROOT, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(res.stdout), [land_cells(self.OWNER), [1, 2]])
 
 
 if __name__ == "__main__":

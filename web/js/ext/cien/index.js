@@ -23,6 +23,7 @@ import { country } from "../../app/country.js";
 import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { dropMark, flyToCells, phoneCover } from "../../app/flyToCells.js";
+import { landCells } from "../../hex.js";
 import { t } from "../../i18n.js";
 import { esc, int, longDate } from "../../format.js";
 import * as M from "./model.js";
@@ -39,7 +40,7 @@ export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const after = app.lensById.get(AFTER);
   const counties = app.data.world.counties;
-  const size = app.w.raw.owner.length;
+  const size = app.w.raw.owner.length, cells = landCells(app.w.raw.owner); // the rows of hacienda_cien.json
   const lens = {
     id: LENS_ID, group: after?.group ?? "hacienda", name: t("cien.title"), emoji: "🪙", format: "float", decimals: 1,
     scale: "linear", domain: null, higher_is: "neutral", unit: t("cien.unit.gasto"), source: "conprel_liquidaciones",
@@ -61,7 +62,7 @@ export function install(app) {
     if (!doc) return;
     const s = M.sliceOf(doc, slice);
     Object.assign(lens, {
-      values: M.cellValues(doc, slice, size), domain: doc.domain[slice.side][slice.id],
+      values: M.cellValues(doc, cells, slice, size), domain: doc.domain[slice.side][slice.id],
       heading: t(`cien.heading.${slice.side}`, { slice: s.name }), unit: t(`cien.unit.${slice.side}`),
       national: doc.spain[slice.side][slice.id], description: doc.description, null_label: doc.null_label,
       note: `${t(`cien.note.${slice.side}`, { other: app.lensById.get(BASE[slice.side])?.name ?? t(`cien.base.${slice.side}`) })} ${doc.note[slice.side]}`,
@@ -83,9 +84,9 @@ export function install(app) {
   };
 
   function gotSlices(d) {
-    if (doc || !d?.cells) return;
+    if (doc || !d?.hex) return;
     doc = d;
-    index = M.cellIndex(d);
+    index = M.cellIndex(cells);
     if (!M.parseSlice(M.sliceKey(slice), doc)) {
       slice = M.parseSlice(M.DEFAULT); // a link's slice the data does not have: the default, and the link says so
       side = slice.side;
@@ -174,9 +175,8 @@ export function install(app) {
     mark = dropMark(app, mark);
   }
   function fly(k) {
-    const cells = [];
-    doc.parts.forEach((parts, j) => { if (parts.some(([c]) => c === k)) cells.push(doc.cells[j]); });
-    mark = flyToCells(app, cells, FLY_SCALE, app.isMobile?.() ? phoneCover(app) : {});
+    const its = cells.filter((_, j) => doc.parts[j].some(([c]) => c === k));
+    mark = flyToCells(app, its, FLY_SCALE, app.isMobile?.() ? phoneCover(app) : {});
   }
 
   function build(dock) {

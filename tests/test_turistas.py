@@ -44,11 +44,15 @@ PADRON = {"municipalities": {g: {"display": n} for g, n in
                              zip(GEOIDS, ["Benidorm", "Madrid", "Palma", "Ababuj"])}}
 
 
-def built():
+def built(world=WORLD):
     with mock.patch.object(T, "load_interim_payload", return_value=interim()), \
             mock.patch.object(T, "load_interim", return_value=PADRON):
-        lenses, files = T.lenses(WORLD, WEIGHTS, POPS, 2025)
+        lenses, files = T.lenses(world, WEIGHTS, POPS, 2025)
     return lenses[0], files["turistas"]
+
+
+# the same map with hex 4 as land that no municipality has residents on (a row with null residents, A467)
+EMPTY_OWNER = [0, 0, 1, 2, 1]
 
 
 def plain(d):
@@ -66,7 +70,7 @@ class LensTest(unittest.TestCase):
 
     def test_the_counts_spread_by_residents_as_hex_totals_does(self):
         d = self.doc
-        self.assertEqual(d["cells"], [0, 1, 2, 3])
+        self.assertNotIn("cells", d)  # a row per land hex: 0, 1, 2 and 3 (A467)
         self.assertEqual(d["residents"], [600, 1400, 4000, 2500])
         aug = d["domestic"][7]
         self.assertEqual(aug[0], 240)  # 400 × 600 / 1,000
@@ -77,7 +81,7 @@ class LensTest(unittest.TestCase):
 
     def test_the_annual_lens_is_the_file_s_twelve_months_over_its_residents(self):
         d = self.doc
-        for j, cell in enumerate(d["cells"]):
+        for j, cell in enumerate([0, 1, 2, 3]):
             year = sum(d["domestic"][m][j] + d["foreign"][m][j] for m in range(12))
             self.assertAlmostEqual(self.lens["values"][cell], round(year / d["residents"][j], 2))
         self.assertIsNone(self.lens["values"][4])
@@ -87,6 +91,16 @@ class LensTest(unittest.TestCase):
         self.assertEqual((self.lens["id"], self.lens["group"], self.lens["higher_is"], self.lens["scale"]),
                          ("turistas", "life", "neutral", "log"))
         self.assertIsInstance(self.lens["description"], lang.Text)
+
+    def test_a_land_hex_without_residents_has_a_row_without_a_ratio(self):
+        lens, d = built({**WORLD, "owner": EMPTY_OWNER})
+        self.assertEqual(d["residents"], [600, 1400, 4000, 2500, None])
+        self.assertEqual({month[4] for c in ("domestic", "foreign") for month in d[c]}, {0})
+        self.assertIsNone(lens["values"][4])
+        self.assertEqual(fails(T.check_doc(plain(d), EMPTY_OWNER, 0, plain(lens))), "")
+        d = plain(d)
+        d["domestic"][7][4] = 5
+        self.assertIn("a count on a hex without residents", fails(T.check_doc(d, EMPTY_OWNER)))
 
     def test_top_lists_keep_the_floor_and_are_sorted(self):
         top = self.doc["top"]
@@ -150,9 +164,10 @@ class CheckTest(unittest.TestCase):
         self.d["foreign"][4] = self.d["foreign"][4][:3]
         self.assertIn("foreign: not twelve months", fails(T.check_doc(self.d, OWNER)))
 
-    def test_a_cell_off_land_fails(self):
-        self.d["cells"][3] = 4
-        self.assertIn("land hexes", fails(T.check_doc(self.d, OWNER)))
+    def test_rows_for_another_land_fail(self):
+        self.assertIn("one positive figure or null per land hex", fails(T.check_doc(self.d, EMPTY_OWNER)))
+        self.d["residents"][1] = 0
+        self.assertIn("one positive figure or null per land hex", fails(T.check_doc(self.d, OWNER)))
 
     def test_hexes_off_their_municipalities_fail(self):
         self.d["domestic"][7][2] += 50

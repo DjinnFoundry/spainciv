@@ -61,7 +61,7 @@ class DiscoveryTest(unittest.TestCase):
     def test_a_protected_name_is_made_by_its_area(self):
         got = run("""
             const r = rd.recipes.find((x) => x.name === 'Queso Manchego');
-            const cell = d.part.cells.find((c) => (food.labels?.[c] || []).includes(r.zone) && P.foundError(P.newGame(d, 'free'), c) === null);
+            const cell = d.cells.find((c) => (food.labels?.[c] || []).includes(r.zone) && P.foundError(P.newGame(d, 'free'), c) === null);
             const before = R.discoveries(rd, P.newGame(d, 'free')).length;
             const g = P.newGame(d, 'free');
             P.found(g, cell);
@@ -123,7 +123,7 @@ class DiscoveryTest(unittest.TestCase):
         # 110 of 189 (E520).
         got = run("""
             const by = {};
-            for (const c of d.part.cells) (by[d.regionOf(c)] ||= []).push(c);
+            for (const c of d.cells) (by[d.regionOf(c)] ||= []).push(c);
             out({ total: rd.recipes.length, by: Object.fromEntries(P.REGIONS.map((r) => [r, brute(by[r]).length])) });
         """)
         self.assertEqual(len(got["by"]), 17)

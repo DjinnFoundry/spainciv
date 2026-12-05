@@ -17,6 +17,7 @@
 import { country } from "../../app/country.js";
 import { dropMark, flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
+import { landCells } from "../../hex.js";
 import { lang, t } from "../../i18n.js";
 import { esc, fixed, int, pct, trimmed } from "../../format.js";
 import { monthLinks, monthName as nameOf, monthState, monthStrip } from "../month.js";
@@ -70,7 +71,7 @@ export function install(app) {
   function paint() {
     const m = ms.month;
     Object.assign(lens, {
-      values: M.hexValues(doc, tab, m, n), domain: doc.domain, null_label: null,
+      values: M.hexValues(doc, slot, tab, m, n), domain: doc.domain, null_label: null,
       heading: t("turistas.heading", { name: lens.name, tab: t(`turistas.tab.${tab}`), month: monthName(m), year: doc.year }),
     });
     if (ours()) app.refreshLens();
@@ -108,12 +109,12 @@ export function install(app) {
   async function load(my) {
     const data = doc || await app.loadData(FILE).catch(() => null);
     if (my !== token) return; // closed meanwhile
-    if (!data?.cells || !data.nation) {
+    if (!data?.residents || !data.nation) {
       lens.null_label = t("turistas.loadError");
       return message(panel.dock, "turistas.loadError");
     }
     doc = data;
-    slot = new Map(doc.cells.map((c, j) => [c, j]));
+    slot = M.rowsOf(doc, landCells(app.w.raw.owner));
     paint();
     build();
     render();

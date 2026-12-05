@@ -91,3 +91,19 @@ def components(cells: list[int], neighbours: Callable[[int], Iterable[int]]) -> 
                     queue.append(n)
         out.append(sorted(group))
     return out
+
+
+def land_cells(owner: list[int]) -> list[int]:
+    """The land hexes of a map, those with an owner in world.json, in index order: the hexes a data file that covers
+    the land stores its rows for, row k for land_cells(owner)[k] (web/js/hex.js landCells; DECISIONS A467)."""
+    return [c for c, o in enumerate(owner) if o >= 0]
+
+
+def on_land(rows: list, cells: list[int], owner: list[int], empty) -> list:
+    """`rows`, one per hex of `cells`, laid out on the land hexes (land_cells), `empty` for a land hex without a row: a
+    file that leaves its list of cells out has a row for every land hex (DECISIONS A467). Raises ValueError for a row
+    off the land."""
+    if off := [c for c in cells if not 0 <= c < len(owner) or owner[c] < 0]:
+        raise ValueError(f"{len(off)} rows for hexes that are not land: {off[:6]}")
+    at = dict(zip(cells, rows))
+    return [at.get(c, empty) for c in land_cells(owner)]

@@ -27,7 +27,7 @@ function undelta(col) {
   return out;
 }
 
-/** An eclipse of the file → its absolute columns per land hex (index into file.cells): UTC seconds from 00:00 of the
+/** An eclipse of the file → its absolute columns per land hex (index into hex.js landCells): UTC seconds from 00:00 of the
  *  date (c1, c2, max, c3, c4, set), the Sun covered at the visible maximum (obs, ‰), the Sun's altitude at the
  *  maximum (alt), the visible maximum (vmax: the maximum, or the sunset before it) and the central seconds with the
  *  Sun up (dur, 0 outside the path), as spain_eclipses.durations() works them out. */

@@ -86,7 +86,7 @@ export function play(data, founders, choose) {
 }
 
 /** The hexes a city may be founded on: the community's land (`region`, an INE code), or all land when null. */
-export const candidates = (data, region) => data.part.cells.filter((c) => region == null || data.regionOf(c) === region);
+export const candidates = (data, region) => data.cells.filter((c) => region == null || data.regionOf(c) === region);
 
 /** One single-city game per candidate hex: [{cell, raw, cells (its territory, a Set)}], the most points first (then the
  *  lower cell). */

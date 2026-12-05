@@ -29,7 +29,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from ..core.hexgrid import HexGrid
+from ..core.hexgrid import HexGrid, land_cells
 from ..core.lang import Text, tr
 from ..core.store import load_interim, write_web
 from ..countries import active
@@ -79,10 +79,6 @@ ISLAND_BOXES = [(-185, 270, -130, 300), (10, 380, 45, 410)]
 
 # --- PGA -------------------------------------------------------------------------------------------------------------
 
-def land_cells(world: dict) -> list[int]:
-    return [i for i, o in enumerate(world["owner"]) if o >= 0]
-
-
 def centres(world: dict, cells: list[int]) -> list[tuple[float, float]]:
     """(lon, lat) of each hex's centre."""
     proj, grid = active().world_projection(world), HexGrid(**world["grid"])
@@ -92,7 +88,7 @@ def centres(world: dict, cells: list[int]) -> list[tuple[float, float]]:
 def pga_cells(world: dict, nodes: dict) -> list[int | None]:
     """Each hex's PGA in thousandths of g (E572): None off land or without the four nodes."""
     out: list[int | None] = [None] * len(world["owner"])
-    cells = land_cells(world)
+    cells = land_cells(world["owner"])
     for c, (lon, lat) in zip(cells, centres(world, cells)):
         v = pga_src.pga_at(nodes, lon, lat)
         out[c] = None if v is None else round(v * MILLI)

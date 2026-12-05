@@ -20,6 +20,7 @@
 import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
 import { esc, int, signedPct } from "../../format.js";
+import { landCells } from "../../hex.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as S from "./series.js";
@@ -38,7 +39,7 @@ export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const lenses = LENSES.map((id) => app.lensById.get(id)).filter(Boolean);
   if (lenses.length !== LENSES.length) return;
-  const n = app.w.grid.size;
+  const n = app.w.grid.size, cells = landCells(app.w.raw.owner); // the year files' rows (A467)
   // lenses.json's month; the values of a lens that keeps them in a file of its own (app.lensValues) join when the dock
   // first opens.
   const latestOf = new Map(lenses.map((l) => [l, Object.fromEntries(MONTH_KEYS.map((k) => [k, l[k]]))]));
@@ -97,7 +98,7 @@ export function install(app) {
       }
       const k = file.months.indexOf(doc.months[my]);
       for (const l of lenses) {
-        l.values = S.hexValues(doc.cells, S.decode(l.id, file[l.id][k]), n);
+        l.values = S.hexValues(cells, S.decode(l.id, file[l.id][k]), n);
         l.heading = `${l.name} · ${fmtMonth(my)}`;
         l.national = doc.series[l.id].national[my];
         l.period = doc.months[my];

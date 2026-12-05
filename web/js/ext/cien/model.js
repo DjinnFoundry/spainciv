@@ -1,6 +1,7 @@
 // The rules of «Cada 100 € del ayuntamiento» (index.js), without the DOM: the values of a slice per hex, a town hall's
 // rows, the municipalities of a hex, the search over the map's municipalities and the link's keys. hacienda_cien.json
-// and hacienda_cien_municipios.json are pipeline/build/spain_cien.py's (docs/DATA_CONTRACTS.md).
+// and hacienda_cien_municipios.json are pipeline/build/spain_cien.py's (docs/DATA_CONTRACTS.md); the first has a row per
+// land hex, `cells` = hex.js landCells(owner) (DECISIONS A467).
 import { fixed, withCurrency } from "../../format.js";
 
 export const SIDES = ["gasto", "ingreso"];
@@ -48,16 +49,16 @@ export function parseSlice(v, doc = null) {
 export const sliceKey = ({ side, id }) => `${side}.${id}`;
 export const sliceOf = (doc, { side, id }) => doc.sides[side].slices.find((s) => s.id === id) ?? null;
 
-/** A slice's value per grid cell, in euros of every 100 (null off the doc's cells and without a liquidation). */
-export function cellValues(doc, { side, id }, size) {
+/** A slice's value per grid cell, in euros of every 100 (null off the land and without a liquidation). */
+export function cellValues(doc, cells, { side, id }, size) {
   const out = new Array(size).fill(null);
   const vals = doc.hex[side][id];
-  doc.cells.forEach((c, k) => { if (vals[k] != null) out[c] = vals[k] / 10; });
+  cells.forEach((c, k) => { if (vals[k] != null) out[c] = vals[k] / 10; });
   return out;
 }
 
-/** grid cell → its index in doc.cells. */
-export const cellIndex = (doc) => new Map(doc.cells.map((c, k) => [c, k]));
+/** grid cell → its row in the file (its index in `cells`, the land hexes). */
+export const cellIndex = (cells) => new Map(cells.map((c, k) => [c, k]));
 
 /** hacienda_cien_municipios.json by county index: {county, gasto: {id: €}, ingreso, spending, income, residents}. */
 export function municipalIndex(mdoc) {
@@ -76,7 +77,7 @@ export function municipalIndex(mdoc) {
 }
 
 /** The municipalities of a grid cell, most residents first: [{county, residents, town (null without a
- *  liquidation)}]; [] off the doc's cells. */
+ *  liquidation)}]; [] off the land. */
 export function cellTowns(doc, index, towns, cell) {
   const k = index.get(cell);
   if (k == null) return [];

@@ -34,6 +34,7 @@ GEOIDS = ["28183", "28079", "01001"]
 # Cell 0: Zarzalejo; cell 1: Zarzalejo (100 of its 200 residents) and Madrid (100 of its 1000); cell 2: Álava, no
 # liquidation; cell 3: Madrid's other 900; cell 4: nobody.
 WEIGHTS = [[(0, 100.0)], [(0, 100.0), (1, 100.0)], [(2, 50.0)], [(1, 900.0)], []]
+OWNER = [0, 1, 2, 1, -1]  # cell 4 is sea: the files have a row for each of the four land hexes (A467)
 
 
 class Slices(unittest.TestCase):
@@ -84,7 +85,7 @@ class Slices(unittest.TestCase):
             self.assertIn(en, notes[sid]["en"], sid)
         self.assertIn("Gobierno de Navarra", notes["estado"]["es"])
         self.assertEqual(notes["estado"]["es"].count("."), 0)  # one sentence where the map is read; the rest in the description
-        doc = K.cien_doc(CONPREL, GEOIDS, WEIGHTS, tr("Pocas.", "Few."), tr("Sin liquidación", "No liquidation"))
+        doc = K.cien_doc(CONPREL, GEOIDS, WEIGHTS, OWNER, tr("Pocas.", "Few."), tr("Sin liquidación", "No liquidation"))
         # the articles are those of the income classification, not of the Concierto or the Convenio
         self.assertIn("diputación foral (artículo 46 de ingresos) o del Gobierno de Navarra (artículo 45 de ingresos)",
                       pick(doc["description"], "es"))
@@ -108,13 +109,20 @@ class Slices(unittest.TestCase):
 
 class Hexes(unittest.TestCase):
     def test_a_shared_hex_pools_the_euros_of_its_town_halls(self):
-        got = K.hex_values({"28183": ZARZALEJO, "28079": MADRID}, GEOIDS, WEIGHTS)
-        self.assertEqual(got["cells"], [0, 1, 2, 3])
+        got = K.hex_values({"28183": ZARZALEJO, "28079": MADRID}, GEOIDS, WEIGHTS, OWNER)
+        self.assertNotIn("cells", got)
         self.assertEqual(got["parts"], [[[0, 100]], [[0, 100], [1, 100]], [[2, 50]], [[1, 900]]])
         # cell 1: half of Zarzalejo (50 spent, 4 on fiestas) and a tenth of Madrid (100 spent): 4 of 150, 2,7 €
         self.assertEqual(got["hex"]["gasto"]["fiestas"], [80, 27, None, 0])
         self.assertEqual(got["hex"]["gasto"]["seguridad"], [0, 667, None, 1000])
         self.assertEqual(got["hex"]["ingreso"]["ibi"], [250, 125, None, 0])  # 25 of 200 (100 + 100)
+
+    def test_a_row_for_every_land_hex_and_none_off_the_land(self):
+        land = OWNER[:4] + [0]  # cell 4 on land, with nobody: an empty row
+        got = K.hex_values({"28183": ZARZALEJO, "28079": MADRID}, GEOIDS, WEIGHTS, land)
+        self.assertEqual((got["parts"][4], got["hex"]["gasto"]["fiestas"][4]), ([], None))
+        with self.assertRaisesRegex(ValueError, "off the land"):
+            K.hex_values({}, GEOIDS, WEIGHTS, [-1] + OWNER[1:])  # Zarzalejo's cell 0 at sea
 
     def test_domains_run_from_zero_to_a_whole_euro_at_least_one(self):
         got = K.domains({"gasto": {"fiestas": [80, 27, None, 0], "deuda": [0, 0, None, 0]}})
@@ -131,9 +139,9 @@ class Figures(unittest.TestCase):
 
 
 def write_site(d: Path, conprel: dict) -> None:
-    (d / "world.json").write_text(json.dumps({"owner": [0, 1, 2, 1, -1],
+    (d / "world.json").write_text(json.dumps({"owner": OWNER,
                                               "counties": [{"geoid": g, "name": g} for g in GEOIDS]}))
-    doc = K.cien_doc(conprel, GEOIDS, WEIGHTS, tr("Pocas.", "Few."), tr("Sin liquidación", "No liquidation"))
+    doc = K.cien_doc(conprel, GEOIDS, WEIGHTS, OWNER, tr("Pocas.", "Few."), tr("Sin liquidación", "No liquidation"))
     (d / f"{K.FILE}.json").write_text(json.dumps(pick_all(doc, "es")))
     (d / f"{K.MUNICIPIOS}.json").write_text(json.dumps(K.municipios_doc(conprel, GEOIDS, {"28183": 200})))
 
@@ -143,7 +151,7 @@ CONPREL = {"year": 2024, "updated": "2025-12-16", "municipalities": {"28183": ZA
 
 class Files(unittest.TestCase):
     def test_the_doc_says_its_base_and_coverage_in_both_languages(self):
-        doc = K.cien_doc(CONPREL, GEOIDS, WEIGHTS, tr("Pocas.", "Few."), tr("Sin liquidación", "No liquidation"))
+        doc = K.cien_doc(CONPREL, GEOIDS, WEIGHTS, OWNER, tr("Pocas.", "Few."), tr("Sin liquidación", "No liquidation"))
         self.assertEqual(doc["reporting"], {"municipalities": 2, "of": 3})
         self.assertEqual([s["id"] for s in doc["sides"]["gasto"]["slices"]], K.ids("gasto"))
         es, en = pick(doc["description"], "es"), pick(doc["description"], "en")
@@ -187,7 +195,7 @@ class Files(unittest.TestCase):
             doc = json.loads(path.read_text())
             doc["hex"]["gasto"]["fiestas"].pop()
             path.write_text(json.dumps(doc))
-            self.assertIn("one value per cell", K.check(d)[0][1])
+            self.assertIn("one value per land hex", K.check(d)[0][1])
             doc["sides"]["ingreso"]["slices"].pop()
             path.write_text(json.dumps(doc))
             self.assertIn("ingreso: slices are not SLICES", " ".join(m for _, m in K.check(d)))

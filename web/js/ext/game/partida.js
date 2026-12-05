@@ -29,6 +29,7 @@
 // no advisors' games, no Heritage victory; its goal, a game convention, is to grow more than Spain (objective).
 import { t } from "../../i18n.js";
 import { approx, approxPct, deMillions, num, numberWords } from "../../approx.js";
+import { landCells } from "../../hex.js";
 import { terrainOf as worldTerrain } from "../../world.js";
 import { dailyCell, shuffled } from "./puzzle.js";
 import { ON_KM, RIVER_KM, riverReach, touchesSea } from "./shore.js";
@@ -102,14 +103,16 @@ export const yearOf = (turn, data = null) => (data?.scenario ? data.part.years[t
 export const playYear = (game) => yearOf(Math.min(game.turn, TURNS - 1), game.data);
 
 /**
- * The game's view of the data. part: partida.json; people: habitantes.json's people; lenses: Map id → lens (the
- * patrimonio lenses and those the city card names); wonders: wonders.json's list; resources: resources.json; states:
- * states.json (the province's fips and community per world state); nation: nation.json's yields.
+ * The game's view of the data. part: partida.json (or partida_1900.json), a row per land hex (`cells`, hex.js
+ * landCells; DECISIONS A467); people: habitantes.json's people; lenses: Map id → lens (the patrimonio lenses and those
+ * the city card names); wonders: wonders.json's list; resources: resources.json; states: states.json (the province's
+ * fips and community per world state); nation: nation.json's yields.
  */
 export function partidaData({ w, part, people, lenses, wonders = [], resources = null, states, nation }) {
   const { grid, raw } = w;
+  const cells = landCells(raw.owner);
   const idx = new Int32Array(grid.size).fill(-1);
-  part.cells.forEach((c, k) => (idx[c] = k));
+  cells.forEach((c, k) => (idx[c] = k));
   const lens = (id) => lenses.get(id) || null;
   const value = (id, c) => lens(id)?.values?.[c] || 0;
   const wondersAt = new Map(); // cell → its wonders, in wonders.json's order
@@ -129,13 +132,13 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
   let rivers = null;
   const scenario = part.scenario ?? null;
   return {
-    w, grid, part, people, nation: nation || {}, lens, wondersAt, itemsAt, types, id: part.id, scenario,
+    w, grid, part, cells, people, nation: nation || {}, lens, wondersAt, itemsAt, types, id: part.id, scenario,
     wonderRank: (wd) => rank.get(wd),
     isLand,
     /** The river of the map whose line passes within ON_KM of the hex's centre, by name, or null. */
     riverAt,
     /** Every river some land hex is by (riverAt), in alphabetical order. */
-    riverNames: () => (rivers ||= [...new Set(part.cells.map(riverAt).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"))),
+    riverNames: () => (rivers ||= [...new Set(cells.map(riverAt).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"))),
     /** Whether the hex has the sea beside it. */
     coastAt: (c) => touchesSea(grid, w.water, c),
     index: (c) => idx[c],
@@ -227,7 +230,7 @@ export const defaultPick = (game, k, taken = new Set()) => advisorPick(game, k, 
  *  none is left. */
 export function advisorSite(game, style, region) {
   const { data } = game, year = playYear(game), m = STYLES[style];
-  return bestBy(data.part.cells, (c) => {
+  return bestBy(data.cells, (c) => {
     if ((region != null && data.regionOf(c) !== region) || foundError(game, c)) return null;
     const cells = ring(game, c).filter((x) => region == null || data.regionOf(x) === region);
     return [m(data, cells, year), sumOf(cells, (x) => data.popOf(x, year))];
@@ -332,7 +335,7 @@ export const siteKnown = (game, cell) => ring(game, cell).every((c) => isKnown(g
 export function reach(game) {
   const { data } = game;
   if (!game.cities.length) {
-    return data.part.cells.filter((c) => (game.mode !== "daily" || data.regionOf(c) === game.region) && !isKnown(game, c));
+    return data.cells.filter((c) => (game.mode !== "daily" || data.regionOf(c) === game.region) && !isKnown(game, c));
   }
   return [...withinReach(data, game.held.keys())].filter((c) => data.isLand(c) && !isKnown(game, c)).sort((a, b) => a - b);
 }

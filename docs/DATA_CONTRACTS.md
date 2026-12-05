@@ -6,6 +6,11 @@ other than the US, see `pipeline/countries`). Change a contract here first, then
 `country.projection`), origin top-left, y **down** (see `pipeline/core/geo.py`).
 Per-cell arrays have length `grid.cols * grid.rows`, with index `row * cols + col` (pointy-top, odd-r layout, see
 `pipeline/core/hexgrid.py` ⇄ `web/js/hex.js`). `null` always means "no data". Never write `0` as a stand-in for "unknown".
+**Land rows** (DECISIONS A467): a file with one row per land hex stores no list of its cells. Row k is the hex
+`land_cells(owner)[k]` (`pipeline/core/hexgrid.py`) ⇄ `landCells(owner)[k]` (`web/js/hex.js`): the hexes with
+`owner >= 0` in world.json, in index order. A land hex the builder has nothing for gets the file's empty row
+(`hexgrid.on_land`), and a row off the land fails the build. A file that covers only some land hexes keeps its
+`cells` (clima.json, sismo.json and others).
 
 ## Pipeline conventions
 
@@ -887,11 +892,12 @@ Padrón population.
 dock's third tab, the first time it opens; DECISIONS A130, A131, A349, E374-E376, E381, E659, E660): about 530 kB,
 210 kB gzipped (the trades add 120 kB, 47 kB gzipped). `{"version": 1, "id": "<6 base-36 chars>", "sources": [7 INE
 source ids], "vintage": {"padron", "census", "rd", "gdp", "oficios"},
-"years": [2016…2025], "census_year": 2024, "rd_year": 2025, "cells": [land cells, ascending], "yields": {"food",
-"production", "science", "culture": [int per cell of cells]}, "modelled": {the same keys: [int]}, "pop": {"2016"…"2024":
+"years": [2016…2025], "census_year": 2024, "rd_year": 2025, "yields": {"food",
+"production", "science", "culture": [int per land hex]}, "modelled": {the same keys: [int]}, "pop": {"2016"…"2024":
 [int]}, "spain_pop": {"2016"…"2025": int}, "gdp_pc": {"<province fips>": {"2016"…: int}}, "gdp_stage": {"<year>":
-Text}, "oficios": {"tec", "art", "campo", "serv", "otros", "modelled": [int per cell of cells]}, "oficios_year": 2024,
-"notes": {"estimado", "science", "census", "gold", "oficios": Text}}`. Every array lines up with `cells`. Yields follow nation.json's definitions (Food
+Text}, "oficios": {"tec", "art", "campo", "serv", "otros", "modelled": [int per land hex]}, "oficios_year": 2024,
+"notes": {"estimado", "science", "census", "gold", "oficios": Text}}`. Every array is in land rows (A467); the `id`
+still hashes those hexes as `cells`, so it did not change when the list left the file. Yields follow nation.json's definitions (Food
 A, Production B + C + F, Culture R, employed residents of the 2024 census; Science (J + M) × the community's R&D
 personnel per J + M worker), shared among each municipality's hexes like every municipal lens and rounded by the
 largest remainder: Food, Production and Culture add up exactly to nation.json, Science to the communities' sum
@@ -919,14 +925,14 @@ such file and no tab.
 ciudades» when «Jugar en 1900» is first pressed; DECISIONS A352, A353, E662-E664): about 320 kB, 138 kB gzipped.
 `{"version": 1, "id": "<6 base-36 chars>", "scenario": "1900", "sources": ["ine_poblacion_censos", "ine_alteraciones",
 "ine_padron"], "vintage": {"censos", "padron"}, "years": [1900, 1910, …, 1981, 1991], "census_dates": {"<year>":
-"<ISO date>"}, "cells": [land cells, ascending], "pop": {"<year>": [int per cell of cells]}, "spain_pop": {"<year>":
+"<ISO date>"}, "pop": {"<year>": [int per land hex]}, "spain_pop": {"<year>":
 int}, "placed": {"<year>": int}, "left_out": {"<year>": [{code, name, pop}]}, "hecho_used": {"<year>": [codes]}, "notes":
 {"derecho", "units", "off", "spain": Text}}`. `pop` is each census's units (E662) spread over their hexes with the Padrón
 weights and rounded by the largest remainder to `placed`, the residents of the units with hexes; `spain_pop` is the sum
 of INE's province pages (Ceuta's and Melilla's own figures), which is the published census total but for the
 differences in `PAGE_DIFFERENCES` (E664), listed in `notes.spain`; `left_out` lists the codes with no municipality of today
-or no hex. `id` hashes `years`, `cells`, `pop`, `spain_pop` and the grid with its owners (A131). `check` fails cells
-that are not the land cells, other years or scenario, a row that does not add up to `placed`, placed and left out
+or no hex. `id` hashes `years`, the land hexes as `cells` (A467), `pop`, `spain_pop` and the grid with its owners
+(A131). `check` fails a row list that is not one per land hex, other years or scenario, a row that does not add up to `placed`, placed and left out
 above Spain's total, an `id` that is not its inputs', a file over 600 kB, a `spain_pop` that differs from the published total other than by `PAGE_DIFFERENCES`, the lens `poblacion_1900` anywhere but right
 after `density`, its `national` other than the Padrón ÷ Spain's 1900 total and, with the interims, a province whose
 municipal figures do not add up exactly to INE's total. The US has no such file.
@@ -949,7 +955,7 @@ first time the tab opens, only when the page lists it; DECISIONS A220-A223, A296
 `{"version": 2, "sources": ["wikidata_recetas", "gastronomia_es", "calidad_diferenciada", "ine_censo_cultivos",
 "ine_censo_agrario"], "vintage": {"wikidata", "census": Text}, "thresholds": {"density": 3, "ha": 100, "holdings": 10},
 "products": [{"id", "name": Text, "emoji", "kind": "crop"|"livestock"|"coast", "census": [census lines or species] |
-null}], "cells": [land cells, ascending, as partida.json], "masks": [int per cell of cells], "recipes": [{"qid",
+null}], "masks": [int per land hex], "recipes": [{"qid",
 "name", "kind": "dish"|"sweet"|"cheese"|"sausage"|"bread"|"drink"|"other"|"registered", "products": [product ids],
 "ingredients": [{"qid", "name", "products": [ids]}], "zone": int|null, "provinces": [INE province codes]}],
 "outside": [{"qid", "name", "reason": "unassigned"|"no_label"}], "notes": {"rules", "pantry", "coast", "wikidata":
@@ -958,8 +964,8 @@ hectare of SAU, at least `density` times Spain's amount, the sum of the comarcas
 from `holdings` holdings; the closest one when none reaches it) and the sea for a land hex next to ocean or coast
 water, and nothing else. A recipe's `products` are what it needs; an ingredient with no products is pantry. A recipe
 that is a protected name has `zone`, an index into the food lens's `names`, and is made by a hex with that label
-instead. Names are Wikidata's labels, each language falling back to the other. `check` fails cells that are not
-world.json's land cells, a mask list of another length, a bit beyond the products, a sea bit on any hex but the
+instead. Names are Wikidata's labels, each language falling back to the other. `check` fails a mask list that is not
+one per land hex (A467), a bit beyond the products, a sea bit on any hex but the
 coast's or missing from one of them, a recipe with neither products nor zone, an unknown product and a zone in no cell
 of the food lens; a missing file is a NOTE. The US has no such file.
 
@@ -1074,7 +1080,7 @@ residents it holds), and a municipality without a rate is left out of both sums.
 
 **`trabajo.json`** (Spain, written by `spain.py` from `spain_trabajo.lenses`; loaded by `web/js/ext/trabajo` the first
 time its panel opens): `{"vintage": {lens: text}, "months": ["2006-01", …, "2026-10"] (every month, no gap), "years":
-[2006, …], "cells": [land hex indices] (the order of every row of the year files), "denominator_break": "2021-01" (the
+[2006, …], "denominator_break": "2021-01" (the
 Padrón's residents aged 15–64 before, the census's from then), "suppressed_from": the first month with SEPE's «<5»,
 "lower_bound_from": the first with a Social Security «>=N», "domain": {lens: [lo, hi]}, "series": {lens: {"nation":
 [count per month], "provinces": {INE code: [count per month]}, "national": [rate per month]}}, "residents":
@@ -1087,9 +1093,9 @@ misses at most 4 per hidden municipality, and the affiliations miss those of no 
 beside them from `published`.
 
 **`trabajo_YYYY.json`** (one per year, loaded the first time a month of that year is shown): `{"months": ["YYYY-01",
-…], "registered_unemployment": [[rate × 10 as an integer | null per cell] per month], "affiliates": [[rate | null per
-cell] per month]}`. All `.en.json` overlays are `{}` but `trabajo.en.json`'s vintages. `check(web_dir)` fails when a
-year file is missing or not months × cells, the months of the year files are not `trabajo.json`'s, a monthly lens is
+…], "registered_unemployment": [[rate × 10 as an integer | null per land hex] per month], "affiliates": [[rate | null
+per land hex] per month]}` (land rows, A467). All `.en.json` overlays are `{}` but `trabajo.en.json`'s vintages. `check(web_dir)` fails when a
+year file is missing or not months × land hexes, the months of the year files are not `trabajo.json`'s, a monthly lens is
 not the last month (values, `domain`, `period`), SEPE's municipal sum is not its published total in a month before
 `suppressed_from`, the Social Security's is above its NACIONAL row in some month, or `national` is not the counts ÷
 `residents`; a NOTE lists the `uncovered` municipalities with their months.
@@ -2028,11 +2034,10 @@ and 322 kB gzipped (`spain_cien.CIEN_GZIP_BUDGET`, checked); the texts are in `h
                       "slices": [{"id": "fiestas", "name": Text, "codes": ["338"], "note"?: Text}, …]},   // 13
             "ingreso": {…}},                                                                             // 8
   "spain": {"gasto": {id: € of every 100, 2 decimals}, "ingreso": {…}},
-  "cells": [cell, …],                         // the land cells with municipalities (5,843)
-  "parts": [[[county, residents], …], …],      // per cell, its municipalities (world.json counties index), most first,
+  "parts": [[[county, residents], …], …],      // per land hex (land rows, A467), its municipalities (world.json counties index), most first,
                                               // those without a liquidation too; residents: its Padrón spread
                                               // evenly over its land (spain.py's weights), rounded
-  "hex": {"gasto": {id: [tenths of a € of every 100 | null] aligned with cells}, "ingreso": {…}},
+  "hex": {"gasto": {id: [tenths of a € of every 100 | null] per land hex}, "ingreso": {…}},
   "domain": {"gasto": {id: [0, whole €]}, "ingreso": {…}},   // 0 to the 98th percentile of the slice's hexes, rounded up
   "reporting": {"municipalities": 6855, "of": 8132},
   "description": Text, "note": {"gasto": Text, "ingreso": Text}, "null_label": Text   // the legend's note per side
@@ -2051,7 +2056,7 @@ and 322 kB gzipped (`spain_cien.CIEN_GZIP_BUDGET`, checked); the texts are in `h
 * `spain` and hacienda.json's `cien` add euros over the town halls with a liquidation, never shares.
 * Names come from world.json's `counties`, so the rows carry only the county index. A municipality's share is null
   when its side adds up to zero or less.
-* `spain_cien.check` fails cells off land, a slice without one value per cell, slices other than SLICES, columns
+* The build fails a municipality's hex off the land; `spain_cien.check` fails a slice without one value per land hex, slices other than SLICES, columns
   other than the builder's, a row count unlike `reporting`, or a file over its gzip budget.
 
 ### parecidos.json (lazy, Spain)
@@ -2650,8 +2655,7 @@ pick of a horizon (`clima_futuro.json`, about 1.3 MB) and then one scenario-hori
   "vars": {"temp": {"scale": 10, "change": "abs"}, "tmax": {"scale": 10, "change": "abs"},
            "prec": {"scale": 1000, "change": "rel"},       // rain in mm a day: a dry month has a few thousandths
            "frost": {"scale": 10, "change": "abs"}, "tropical": {"scale": 10, "change": "abs"}},
-  "cells": [int],                                  // land hexes with a model value, ascending
-  "ref": {var: [[int|null × len(cells)] × 13]},    // the models' 1971-2000 value × scale; index 12 = the year
+  "ref": {var: [[int|null per land hex] × 13]},    // the models' 1971-2000 value × scale; index 12 = the year (A467)
   "domains": {"temp": [lo, hi], "prec": [-a, a], "frost": [lo, 0], "tropical": [0, hi]},   // of the change
   "spain": {"ssp245_medium_future": {var: {"change": [13 numbers], "min": n, "max": n}}, …},  // min/max: the year
   "provinces": {"09": {"ssp245_medium_future": {var: {"change": n, "min": n, "max": n}}, …}, …},  // annual, 52 codes
@@ -2660,9 +2664,9 @@ pick of a horizon (`clima_futuro.json`, about 1.3 MB) and then one scenario-hori
 // clima_futuro_ssp245_medium_future.json
 {
   "version": 1, "scenario": "ssp245", "period": "medium_future", "years": "2041-2070",
-  "change": {var: [[int|null × len(cells)] × 13]},    // × scale; rain in whole % (scale 1); tmax included
+  "change": {var: [[int|null per land hex] × 13]},    // × scale; rain in whole % (scale 1); tmax included
   "range": {var: {"min": [int|null], "max": [int|null]}},  // the 11 models' annual change, the 4 map variables
-  "hatch": {var: [base64 × 13]}                        // bit k (byte k // 8, lowest bit first) of cells order
+  "hatch": {var: [base64 × 13]}                        // bit k (byte k // 8, lowest bit first): land hex k
 }
 ```
 
@@ -3686,16 +3690,16 @@ over 90 kB gzipped.
 `pipeline/build/spain_parque.py`; read by the lens and panel «Pon tu parque» (`web/js/ext/parque`) the first time the
 panel opens: `{"version": 1, "sources": ["miteco_zonificacion_renovables", "global_wind_atlas",
 "pvgis_irradiacion", "power_plants_es"] (the panel names each with its vintage from sources.json), "step_km": 0.5, "classes": [{"id": "maxima" | "muy_alta" | "alta" |
-"moderada" | "baja", "name": Text, "color": "#rrggbb"}] (MITECO's classes 0 to 4, Máxima first), "cells": [land cells
-with at least one point, ascending], "counts": {"eolica": [five counts per entry of cells, in the order of classes],
+"moderada" | "baja", "name": Text, "color": "#rrggbb"}] (MITECO's classes 0 to 4, Máxima first), "counts": {"eolica":
+[five counts per land hex (land rows, A467; all zero for a hex without points), in the order of classes],
 "solar": [...]}, "spain": {"eolica": [the five shares of all the points, %, one decimal], "solar": [...]}, "note":
 Text (the Ministry's caveats and the sampling error), "summary_url": the model's executive summary, "rule": Text (the
 game's rule, a convention)}`. The counts are the points of `spain_lattice.land_points` every 0.5 km (348 per hex)
 inside a SIANE municipality, each taking the class of the interim cell that holds it (DECISIONS F219). Wind,
 irradiation and MW are not in the file: the browser reads `wind_speed`, `solar_ghi` and `renewables_mw`. The overlay
 `parque.en.json` holds the English class names, note and rule. `check(web_dir)` fails when a technology does
-not have five whole counts ≥ 0 per cell or a cell has none, the cells are not land hexes in ascending order, a land
-hex of the Canary Islands, Ceuta or Melilla is missing, more than 0.5 % of the land hexes are missing, or the file is
+not have five whole counts ≥ 0 per land hex, a hex has points in one technology and none in the other, a land
+hex of the Canary Islands, Ceuta or Melilla has no point, more than 0.5 % of the land hexes have none, or the file is
 over 80 kB gzipped; a NOTE when a downloaded zip's sha256 is not the pinned one. Its PASS line prints the size of
 each technology's frontier, counted from the file and the two lens files with the figures rounded as the browser rounds
 them (`frontier_sizes`).
@@ -3712,10 +3716,10 @@ the file has none}` over the two windows of `rasters.py` (2760 × 1760 and 980 �
 `pipeline/build/spain_eclipses.py` (the engine is `pipeline/build/besselian.py`); read by the lens «Eclipses de Sol»
 (`web/js/ext/eclipses`) the first time its panel opens: `{"version": 1, "vintage": Text, "sources": ["nasa_eclipses",
 "ign_eclipses"], "acknowledgement": NASA's credit line, "ign_citation": "© Observatorio Astronómico Nacional. Instituto
-Geográfico Nacional, 2025", "cells": [the land cells, ascending], "eclipses": [{"id": "2027-08-02", "kind": "total" |
+Geográfico Nacional, 2025", "eclipses": [{"id": "2027-08-02", "kind": "total" |
 "annular", "date": "2027-08-02", "dt_s": 71.7, "elements": {"t0_tdt", "x", "y", "d", "l1", "l2", "mu", "tan_f1",
 "tan_f2", "valid"} (NASA's polynomials as printed), "c1", "c2", "max", "c3", "c4", "set", "obs", "alt": [one per
-`cells`], "spain": {"first_c1", "last_c4", "first_central", "last_central", "central_hexes", "longest": {"cell", "s",
+land hex (land rows, A467)], "spain": {"first_c1", "last_c4", "first_central", "last_central", "central_hexes", "longest": {"cell", "s",
 "place"}, "least": {"cell", "obs", "place"}, "min_obs", "provinces", "sunset_hexes", "sunset_before_max"}, "headline":
 Text, "fold": [Text], "note": Text (the eclipse's caveats; the sunset's only when `sunset_hexes`), "checked":
 {"municipalities", "contact_median_s", "contact_p95_s", "duration_p95_s", "central_disagree", "disagree_limit_km"}}],
@@ -3724,11 +3728,11 @@ eclipse's date: `max` the maximum, `c1`/`c2` stored as max − C1 / max − C2 a
 the sunset when the Sun sets between C1 and C4 (else null); `c2` and `c3` are null outside the central path; `obs` is
 the share of the Sun covered at the visible maximum (the maximum, or the sunset before it) in ‰, never 1000 for a
 partial eclipse; `alt` the Sun's altitude at the maximum, whole degrees. Each of these columns is then delta-coded
-along `cells`: a value is the difference from the previous non-null one of its column, and a null stays null
+along the land hexes: a value is the difference from the previous non-null one of its column, and a null stays null
 (`decode()` in the builder and in `model.js` undo it). The central seconds with the Sun up are C2 to C3, or to the
 sunset. All of it is at the hex's centre at sea level (DECISIONS A170, E453). The overlay `eclipses.en.json` holds the
-English vintage, headlines, folds, description and note. `check(web_dir)` fails when an eclipse is missing, `cells` are
-not the land hexes, a land hex lacks C1, the maximum or C4, the contacts are out of order or C2 and C3 are not both
+English vintage, headlines, folds, description and note. `check(web_dir)` fails when an eclipse is missing, a column is
+not one per land hex, a land hex lacks C1, the maximum or C4, the contacts are out of order or C2 and C3 are not both
 there or both missing, a hex sees the eclipse more than 600 s outside NASA's validity window, an obscuration is outside
 0–1000 ‰, Ceuta's hex in 2027 is outside 280–300 s or not the longest totality, the IGN median contact difference is
 above 8 s or its 95th percentile above 15 s, more than 1.5 % of the municipalities disagree on central or not, one
@@ -4165,10 +4169,9 @@ the English vintage and notes. Counts and residents only: the ratio a month and 
   "tables": {"domestic": "https://www.ine.es/jaxiT3/Tabla.htm?t=53464", "foreign": "https://www.ine.es/jaxiT3/Tabla.htm?t=52048"},
   "days": [31, 28, …],                    // the year's months
   "easter_month": 4,                      // fiesta_days.easter(year)
-  "cells": [int],                         // land hexes with Padrón residents, ascending (5,843)
-  "residents": [float × cells],           // hex_totals' residents, one decimal
-  "domestic": [[number × cells] × 12],    // trips of residents from another province: one decimal under 100, whole above
-  "foreign": [[number × cells] × 12],     // trips of foreign visitors, the same rounding
+  "residents": [float | null per land hex], // hex_totals' residents, one decimal; null without any (land rows, A467)
+  "domestic": [[number per land hex] × 12], // trips of residents from another province: one decimal under 100, whole above
+  "foreign": [[number per land hex] × 12],  // trips of foreign visitors, the same rounding; 0 where residents is null
   "nation": {"domestic": [int × 12], "foreign": [int × 12]},   // INE's national figures
   "hidden": {"domestic": [int × 12], "foreign": [int × 12]},   // nation − Σ municipalities (cells INE hides)
   "floor": 1000,                          // spain_expediciones.FLOOR: residents a municipality needs for `top`
@@ -4180,8 +4183,8 @@ the English vintage and notes. Counts and residents only: the ratio a month and 
 }
 ```
 
-`check()` fails on: cells that are not ascending land hexes; `residents` that are not one positive figure per cell;
-`days` that are not the year's; a component that is not twelve months of every cell; the hexes of a month that differ
+`check()` fails on: `residents` that are not one positive figure or null per land hex; a count on a hex without
+residents; `days` that are not the year's; a component that is not twelve months of every land hex; the hexes of a month that differ
 from its municipalities (`nation − hidden`) by more than 0.5 %; a `domain` that is not 0 < lo < hi; a top list longer
 than five, unsorted or under the floor; the lens `turistas` off the file's twelve months by more than 0.006 on a hex;
 a file over 1 MB.

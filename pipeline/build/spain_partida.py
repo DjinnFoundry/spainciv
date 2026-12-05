@@ -35,6 +35,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from ..core.hexgrid import land_cells
 from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload, read_web, write_web
 from ..countries import active
@@ -295,10 +296,16 @@ def rd_sum(rd: dict) -> int:
     return round(sum((rd["communities"].get(c) or {}).get("personnel_fte") or 0 for c in COMMUNITIES))
 
 
+def id_file(doc_: dict, owner: list[int], keys: tuple[str, ...]) -> dict:
+    """The file's part of a model id: its `keys`, "cells" being the land hexes its rows follow (A467). The file stopped
+    listing them; the id keeps them, so a model has the id it had before."""
+    return {k: land_cells(owner) if k == "cells" else doc_[k] for k in keys}
+
+
 def model_id(doc_: dict, people: list, lenses: dict, wonders: list, world: dict, nation_yields: dict) -> str:
     """Six base-36 characters of a sha256 over every input the game's model reads (A131)."""
     body = {
-        "file": {k: doc_[k] for k in ("years", "cells", "yields", "modelled", "pop", "spain_pop", "gdp_pc", "oficios")},
+        "file": id_file(doc_, world["owner"], ("years", "cells", "yields", "modelled", "pop", "spain_pop", "gdp_pc", "oficios")),
         "people": people,
         "lenses": [lenses[k] for k in PATRIMONIO],
         "wonders": [[w.get("cell"), w.get("cells"), w.get("rule")] for w in wonders],
@@ -334,7 +341,7 @@ def doc(world: dict, weights: list, pops: list, sections: dict, modelled_codes: 
         vintages: dict, rd_total: int, oficios: tuple[dict, set, dict, int]) -> dict:
     """The file without its id. oficios: ({code: occupation groups}, the modelled codes, Spain's groups, the year)."""
     owner, counties = world["owner"], world["counties"]
-    cells = [c for c, o in enumerate(owner) if o >= 0]
+    cells = land_cells(owner)  # the file's rows, which it leaves out (A467)
     owner_fips = [world["states"][o] if o >= 0 else None for o in owner]
     shares = hex_shares(weights, pops)
     vals, est = hex_yields(cells, shares, counties, sections, modelled_codes, rates)
@@ -355,7 +362,7 @@ def doc(world: dict, weights: list, pops: list, sections: dict, modelled_codes: 
                                  hits_by_code) for y in years[:-1]}
     return {
         "version": VERSION, "sources": SOURCES, "vintage": vintages,
-        "years": years, "census_year": census_year, "rd_year": rd_year, "cells": cells,
+        "years": years, "census_year": census_year, "rd_year": rd_year,
         "yields": yields, "modelled": modelled, "pop": pop_years,
         "spain_pop": {str(y): padron["nation"][str(y)] for y in years},
         "gdp_pc": gdp_per_head(pib, padron, years),
@@ -374,10 +381,7 @@ def problems(doc_: dict, owner: list[int], nation_yields: dict, rd_total: int | 
     (rd_total; None leaves Science's total unchecked), habitantes.json and Spain's people in each trade (trades: {trade:
     people}; None leaves the trades' totals unchecked). Empty when nothing is."""
     out = []
-    cells = doc_.get("cells") or []
-    land = [c for c, o in enumerate(owner) if o >= 0]
-    if cells != land:
-        out.append(f"cells must be the {len(land)} land cells in order")
+    cells = land_cells(owner)  # the file's rows (A467)
     n = len(cells)
     years = doc_.get("years") or []
     if years != list(range(FIRST_YEAR, LAST_YEAR + 1)):
@@ -458,8 +462,9 @@ def check(web_dir) -> list[tuple[str, str]]:
         bad.append(f"id {doc_.get('id')} is not the one its inputs give ({want})")
     if bad:
         return [("FAIL", f"{FILE}: {m}") for m in bad]
-    est = sum(1 for k in range(len(doc_["cells"])) if any(doc_["modelled"][y][k] for y in doc_["modelled"]))
-    return [("PASS", f"{FILE}: {len(doc_['cells'])} land hexes, yields add up to nation.json, {est} with an estimated "
+    n = len(land_cells(world["owner"]))
+    est = sum(1 for k in range(n) if any(doc_["modelled"][y][k] for y in doc_["modelled"]))
+    return [("PASS", f"{FILE}: {n} land hexes, yields add up to nation.json, {est} with an estimated "
                      f"share, trades add up to the census, residents {doc_['years'][0]}-{doc_['years'][-1]} within the Padrón's, id {doc_['id']}")]
 
 
@@ -490,8 +495,9 @@ def build() -> None:
     out = doc(world, weights, pops, sections, modelled_codes, rates, padron, events, pib_p["data"], nation_yields,
               years, occ["year"], rd["year"], vintages, rd_sum(rd), (groups, groups_modelled, cno["nation"], cno["year"]))
     out = {"version": out.pop("version"), "id": model_id(out, people, lenses, wonders, world_web, nation_yields), **out}
-    est = sum(1 for k in range(len(out["cells"])) if any(out["modelled"][y][k] for y in out["modelled"]))
-    print(f"    {len(out['cells'])} land hexes, {est} with an estimated share; id {out['id']}")
+    n = len(land_cells(world["owner"]))
+    est = sum(1 for k in range(n) if any(out["modelled"][y][k] for y in out["modelled"]))
+    print(f"    {n} land hexes, {est} with an estimated share; id {out['id']}")
     of_est = sum(1 for v in out["oficios"]["modelled"] if v)
     print(f"    trades: {of_est} hexes with an estimated share; " + ", ".join(f"{t} {sum(out['oficios'][t]):,}" for t in OFICIOS))
     for y in years[:-1]:

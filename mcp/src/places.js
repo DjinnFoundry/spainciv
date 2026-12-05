@@ -3,7 +3,7 @@
 // areas and their hexes), vuelta_padron.json (each municipality's main-town hex and its Padrón residents) and
 // habitantes.json (the residents of each hex). A place is {level, id, name, cells}; the BI tools (bi.js) read the
 // values of its cells.
-import { makeGrid } from "../../web/js/hex.js";
+import { landCells, makeGrid } from "../../web/js/hex.js";
 import { mapProjection } from "../../web/js/geo.js";
 import { haversineKm } from "../../web/js/ext/game/puzzle.js";
 
@@ -53,8 +53,7 @@ async function buildIndex(site) {
   const grid = makeGrid(world.grid);
   const proj = mapProjection(world.country.projection);
   const { owner, county } = world;
-  const land = [];
-  for (let i = 0; i < grid.size; i++) if (owner[i] >= 0) land.push(i);
+  const land = landCells(owner);
   const people = hab.people;
 
   const communities = new Map(); // code → {code, name, provinces: [state index]}

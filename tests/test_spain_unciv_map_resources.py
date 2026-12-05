@@ -41,21 +41,22 @@ class PlaceTest(unittest.TestCase):
         wind[0:2], wind[2:4], wind[4:6] = [9.0, 9.0], [8.0, None], [7.5, 7.5]  # tiles 0, 1, 2 windy
         sun[6:8] = [2100.0, 2100.0]  # tile 3 sunny
         self.lenses = {"lenses": [{"id": "wind_speed", "values": wind}, {"id": "solar_ghi", "values": sun}]}
-        # parque.json: hexes 2 and 3 (tile 1) mostly «máxima» for wind; 5 classes a hex.
-        self.parque = {"classes": [{}] * 5, "cells": [2, 3, 4], "spain": {"eolica": [51.1] * 5, "solar": [33.6] * 5},
+        # parque.json: hexes 2 and 3 (tile 1) mostly «máxima» for wind; 5 classes a hex, a row per land hex (2, 3, 4).
+        self.owner = [0 if c in (2, 3, 4) else -1 for c in range(n)]
+        self.parque = {"classes": [{}] * 5, "spain": {"eolica": [51.1] * 5, "solar": [33.6] * 5},
                        "counts": {"eolica": [3, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 1, 1, 1, 1],
                                   "solar": [0] * 15}}
 
     def test_tile_means_and_zoning(self):
         means = R.tile_means(self.lenses["lenses"][0]["values"], self.fine, self.grid)
         self.assertEqual((means[0], means[1], means[2]), (9.0, 8.0, 7.5))  # a hex without a value does not count
-        zoned = R.tile_zoned(self.parque, "eolica", self.fine, self.grid)
+        zoned = R.tile_zoned(self.parque, self.owner, "eolica", self.fine, self.grid)
         self.assertEqual(zoned, {1: 5 / 7, 2: 0.0})
 
     def test_the_cut_off_the_zoning_and_the_free_tiles(self):
         self.tiles[2].resource = "Wine"  # taken: the farm never takes a deposit or a designation
         self.tiles[4].base = "Coast"
-        out = R.place(self.lenses, self.parque, self.fine, self.grid, self.tiles)
+        out = R.place(self.lenses, self.parque, self.owner, self.fine, self.grid, self.tiles)
         w = out["wind"]
         spain = sum(self.lenses["lenses"][0]["values"][k] or 0 for k in range(24)) / 23
         self.assertAlmostEqual(w["spain_mean"], round(spain, 2))
@@ -65,7 +66,7 @@ class PlaceTest(unittest.TestCase):
 
     def test_only_on_open_land(self):
         self.tiles[0].base = "Mountain"
-        R.place(self.lenses, self.parque, self.fine, self.grid, self.tiles)
+        R.place(self.lenses, self.parque, self.owner, self.fine, self.grid, self.tiles)
         self.assertIsNone(self.tiles[0].resource)
 
 

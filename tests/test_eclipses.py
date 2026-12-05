@@ -8,6 +8,7 @@ import unittest
 
 from pipeline.build import game_copy
 from pipeline.build import spain_eclipses as E
+from pipeline.core.hexgrid import land_cells
 from pipeline.core.paths import ROOT
 
 DATA = ROOT / "sites" / "es" / "data"
@@ -40,7 +41,8 @@ class BuiltFileTest(unittest.TestCase):
         doc = self.doc
         self.assertEqual([e["id"] for e in doc["eclipses"]], list(E.ECLIPSE_IDS))
         self.assertEqual([e["kind"] for e in doc["eclipses"]], ["total", "total", "annular"])
-        n = len(doc["cells"])
+        self.assertNotIn("cells", list(doc))  # the land hexes of world.json (A467)
+        n = len(land_cells(json.loads((DATA / "world.json").read_text())["owner"]))
         for e in doc["eclipses"]:
             self.assertTrue(all(len(e[k]) == n for k in E.ARRAYS), e["id"])
             self.assertEqual(set(e["elements"]), {"t0_tdt", "x", "y", "d", "l1", "l2", "mu", "tan_f1", "tan_f2",

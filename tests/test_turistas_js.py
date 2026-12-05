@@ -25,14 +25,14 @@ BANNED = re.compile(r"\bhay\b|población real|multiplica su población|masificad
                     r"\bpeople there\b|real population|\bended\b|\boverrun|\bovercrowd|\bswamp|\binvaded", re.IGNORECASE)
 
 DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-# Three hexes: a beach town that fills in August, a ski town that peaks in January, a city with an April peak of
-# foreign visitors.
+# Three land hexes (10, 11, 12: the file's rows, A467): a beach town that fills in August, a ski town that peaks in
+# January, a city with an April peak of foreign visitors.
 BEACH = ([100] * 7 + [2000] + [100] * 4, [50] * 7 + [1500] + [50] * 4)
 SKI = ([900] + [300] * 10 + [600], [100] * 12)
 CITY = ([5000] * 12, [3000] * 3 + [9000] + [3000] * 8)
 DOC = {
     "version": 1, "year": 2025, "padron_year": 2025, "days": DAYS, "easter_month": 4, "floor": 1000,
-    "cells": [10, 11, 12], "residents": [500, 250.5, 40000],
+    "residents": [500, 250.5, 40000],
     "domestic": [[BEACH[0][m], SKI[0][m], CITY[0][m]] for m in range(12)],
     "foreign": [[BEACH[1][m], SKI[1][m], CITY[1][m]] for m in range(12)],
     "nation": {"domestic": [BEACH[0][m] + SKI[0][m] + CITY[0][m] + 40 for m in range(12)],
@@ -51,7 +51,9 @@ const LANG = __LANG__;
 setCountry({ country: { id: 'es', lang: LANG, locale: LANG === 'es' ? 'es-ES' : 'en-GB', data: ['turistas'] } }, null);
 const M = await import('./web/js/ext/turistas/model.js');
 const out = (x) => console.log(JSON.stringify(x));
-const doc = """ + json.dumps(DOC) + ";\n"
+const doc = """ + json.dumps(DOC) + """;
+const cells = [10, 11, 12], rows = M.rowsOf(doc, cells);
+"""
 
 
 def run(body: str, lang: str = "es"):
@@ -75,7 +77,7 @@ def every_sentence(real: str | None = None) -> list[tuple[str, str]]:
 @unittest.skipUnless(NODE, "node is not installed")
 class ModelTest(unittest.TestCase):
     def test_hex_values_are_the_tab_s_trips_over_residents(self):
-        got = run("out(M.TABS.map((tab) => [1, 4, 8].map((m) => M.hexValues(doc, tab, m, 14))));")
+        got = run("out(M.TABS.map((tab) => [1, 4, 8].map((m) => M.hexValues(doc, rows, tab, m, 14))));")
         self.assertEqual(len(got[0][0]), 14)
         self.assertIsNone(got[0][0][0])
         self.assertAlmostEqual(got[0][2][10], (2000 + 1500) / 500)  # the beach in August: 7 trips per resident
@@ -84,10 +86,15 @@ class ModelTest(unittest.TestCase):
         self.assertAlmostEqual(got[0][0][11], (900 + 100) / 250.5)
 
     def test_twelve_months_add_up_to_the_annual_lens(self):
-        js = run("out(doc.cells.map((c) => Array.from({ length: 12 }, (_, k) => M.hexValues(doc, 'all', k + 1, 14)[c])"
+        js = run("out(cells.map((c) => Array.from({ length: 12 }, (_, k) => M.hexValues(doc, rows, 'all', k + 1, 14)[c])"
                  ".reduce((a, b) => a + b, 0)));")
         for a, b in zip(js, T.annual(DOC)):
             self.assertAlmostEqual(a, b, places=9)
+
+    def test_a_row_without_residents_has_no_value(self):
+        got = run("""const none = { ...doc, residents: [500, null, 40000] }, r = M.rowsOf(none, cells);
+                     out([[...r], M.hexValues(none, r, 'all', 8, 14)[11]]);""")
+        self.assertEqual(got, [[[10, 0], [12, 2]], None])
 
     def test_peak_month_and_tooltip_facts(self):
         got = run("""out([[0, 1, 2].map((j) => M.peakMonth(doc, 'all', j)), M.peakMonth(doc, 'domestic', 2),
@@ -216,11 +223,12 @@ class PanelTest(unittest.TestCase):
             for (let i = 0; i < 6; i++) await tick();
             {then}
             for (let i = 0; i < 6; i++) await tick();
+            const {{ landCells }} = await import('./web/js/hex.js'), cells = landCells(world.owner);
             const benidorm = doc.top.all[7].find((r) => r.code === '03031')?.cells[0] ?? null;
             out({{ mode: app.mode, lens: app.state.lens?.id ?? null, after, group: lens().group, loads,
                    month: M.monthState(app).month, key: app.keys.get('turistas').get(), mes: app.keys.get('mes').get(),
-                   painted: lens().values.filter((v) => v != null).length, cells: doc.cells.length,
-                   tip: lens().tip(doc.cells[0]), refreshed: app.refreshed, heading: lens().heading, flown,
+                   painted: lens().values.filter((v) => v != null).length, rows: doc.residents.filter(Boolean).length,
+                   tip: lens().tip(cells[0]), refreshed: app.refreshed, heading: lens().heading, flown,
                    fmt: [lens().format_value(0.0013), lens().format_value(8.523), lens().format_value.call({{ unit: null }}, 0.05)],
                    see: app.lensById.get('turistas').see_also,
                    shown: dock()?.querySelector('[data-shown]') ? [dock().querySelector('[data-shown]').hidden,
@@ -238,7 +246,7 @@ class PanelTest(unittest.TestCase):
         self.assertEqual((got["mode"], got["lens"], got["month"], got["mes"]), ("turistas", "turistas_mes", 8, "8"))
         self.assertEqual((got["after"], got["group"]), ("turistas", "life"))
         self.assertEqual(got["loads"].count("turistas"), 1)
-        self.assertEqual(got["painted"], got["cells"])
+        self.assertEqual(got["painted"], got["rows"])
         self.assertEqual(got["domain"], got["fileDomain"])
         self.assertIsNone(got["key"])  # all tourists: left out of the URL
         self.assertIn("agosto", got["heading"])

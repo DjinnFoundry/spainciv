@@ -48,7 +48,7 @@ from pathlib import Path
 
 from ..core.disjoint import DisjointSet
 from ..core.geo import polygon_cells
-from ..core.hexgrid import HexGrid
+from ..core.hexgrid import HexGrid, land_cells
 from ..core.lang import Num, tr
 from ..core.store import write_web_folder
 from . import lens_files
@@ -873,11 +873,6 @@ def categories(used: list[dict]) -> list[dict]:
         out.append({"id": p["clave"], "name": p["siglas"][0], "color": p["color"], "description": description})
     return out + [{"id": TIE, "name": tr("Empate", "Tie"), "color": TIE_COLOR,
                    "description": tr("Dos candidaturas con los mismos votos", "Two lists with the same votes")}]
-
-
-def land_cells(owner: list[int]) -> list[int]:
-    """The cells the files store, in index order: those with an owner."""
-    return [c for c, o in enumerate(owner) if o >= 0]
 
 
 def pack(values: list, land: list[int], what: str) -> list:

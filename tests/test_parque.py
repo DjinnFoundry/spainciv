@@ -32,11 +32,14 @@ class CountsTest(unittest.TestCase):
         self.assertEqual(P.shares({}), [0.0] * 5)
 
     def test_the_document(self):
-        doc = P.document({"eolica": {3: [1, 0, 0, 0, 1], 1: [0, 2, 0, 0, 0]}, "solar": {1: [0, 0, 0, 0, 2], 3: [2, 0, 0, 0, 0]}})
+        # land hexes 1, 2 and 3 (0 is sea), a row each (A467); 2 has no point: zeros
+        doc = P.document({"eolica": {3: [1, 0, 0, 0, 1], 1: [0, 2, 0, 0, 0]}, "solar": {1: [0, 0, 0, 0, 2], 3: [2, 0, 0, 0, 0]}},
+                         [-1, 0, 0, 0])
         base = lang.split(doc, ("es", "en"))[0]
-        self.assertEqual((base["version"], base["step_km"], base["cells"], base["sources"][0]),
-                         (1, 0.5, [1, 3], "miteco_zonificacion_renovables"))
-        self.assertEqual(base["counts"], {"eolica": [0, 2, 0, 0, 0, 1, 0, 0, 0, 1], "solar": [0, 0, 0, 0, 2, 2, 0, 0, 0, 0]})
+        self.assertEqual((base["version"], base["step_km"], base["sources"][0]), (1, 0.5, "miteco_zonificacion_renovables"))
+        self.assertNotIn("cells", base)
+        self.assertEqual(base["counts"], {"eolica": [0, 2, 0, 0, 0] + [0] * 5 + [1, 0, 0, 0, 1],
+                                          "solar": [0, 0, 0, 0, 2] + [0] * 5 + [2, 0, 0, 0, 0]})
         self.assertEqual(base["spain"], {"eolica": [25.0, 50.0, 0.0, 0.0, 25.0], "solar": [50.0, 0.0, 0.0, 0.0, 50.0]})
         self.assertEqual([(c["id"], c["name"]) for c in base["classes"]],
                          [("maxima", "Máxima (no recomendado)"), ("muy_alta", "Muy alta"), ("alta", "Alta"),
@@ -60,7 +63,7 @@ class CheckTest(unittest.TestCase):
         self.addCleanup(manifest.stop)
 
     def write(self, per_cell: dict, **change) -> None:
-        doc = lang.split(P.document({"eolica": per_cell, "solar": per_cell}), ("es", "en"))[0] | change
+        doc = lang.split(P.document({"eolica": per_cell, "solar": per_cell}, self.OWNER), ("es", "en"))[0] | change
         (self.dir / P.FILE).write_text(json.dumps(doc))
 
     def level(self, needle: str = "") -> list[str]:
@@ -82,7 +85,7 @@ class CheckTest(unittest.TestCase):
 
     def test_counts_not_five_per_cell(self):
         self.write(self.GOOD, counts={"eolica": [1] * 19, "solar": [1] * 20})
-        self.assertEqual(self.level("eolica: not 5 counts per cell"), ["FAIL"])
+        self.assertEqual(self.level("eolica: not 5 counts per land hex"), ["FAIL"])
 
     def test_a_negative_count(self):
         self.write({**self.GOOD, 2: [3, -1, 0, 0, 2]})
@@ -96,9 +99,15 @@ class CheckTest(unittest.TestCase):
         self.write({c: v for c, v in self.GOOD.items() if c != 2})  # 1 of 4 is over 0.5 %
         self.assertEqual(self.level("1 of 4 land hexes without data"), ["FAIL"])
 
-    def test_cells_off_the_land(self):
-        self.write({**self.GOOD, 5: [1, 0, 0, 0, 0]})
-        self.assertEqual(self.level("not land hexes"), ["FAIL"])
+    def test_points_off_the_land_fail_the_build(self):
+        with self.assertRaisesRegex(ValueError, "not land"):
+            self.write({**self.GOOD, 5: [1, 0, 0, 0, 0]})
+
+    def test_points_in_one_technology_only(self):
+        doc = lang.split(P.document({"eolica": self.GOOD, "solar": {c: v for c, v in self.GOOD.items() if c != 3}},
+                                    self.OWNER), ("es", "en"))[0]
+        (self.dir / P.FILE).write_text(json.dumps(doc))
+        self.assertEqual(self.level("points in one technology and not the other"), ["FAIL"])
 
     def test_a_zip_that_is_not_the_pinned_one(self):
         self.write(self.GOOD)
@@ -127,7 +136,8 @@ class FrontierTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             (d / "lenses").mkdir()
-            (d / P.FILE).write_text(json.dumps({"cells": [0, 1, 2], "counts": {
+            (d / "world.json").write_text(json.dumps({"owner": [0, 0, 0]}))  # three land hexes, a row each (A467)
+            (d / P.FILE).write_text(json.dumps({"counts": {
                 "eolica": [1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0], "solar": [0, 0, 0, 0, 1] * 3}}))
             (d / "lenses" / "wind_speed.json").write_text(json.dumps({"values": [7.04, 6.96, 8.0]}))
             (d / "lenses" / "solar_ghi.json").write_text(json.dumps({"values": [1800.2, None, 1700]}))

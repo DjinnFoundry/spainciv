@@ -42,6 +42,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from ..core.disjoint import DisjointSet
+from ..core.hexgrid import land_cells
 from ..core.lang import Num, tr
 from ..core.store import load_interim_payload
 from ..sources.es.sepe_paro import month_name
@@ -240,7 +241,7 @@ def encode(lens: str, values: list) -> list:
 
 
 def year_files(series: dict[str, dict], cells: list[int]) -> dict[str, dict]:
-    """trabajo_<YYYY>.json for each year: {months, <lens>: [[value per cell of `cells`] per month]}."""
+    """trabajo_<YYYY>.json for each year: {months, <lens>: [[value per cell of `cells`, the land hexes] per month]}."""
     months = next(iter(series.values()))["months"]
     out: dict[str, dict] = {}
     for i, month in enumerate(months):
@@ -297,14 +298,14 @@ def lenses(world: dict, weights: list, pops: list) -> tuple[list[dict], dict[str
     if series["affiliates"]["months"] != months:
         raise ValueError(f"SEPE has {months[0]}…{months[-1]}, the Social Security "
                          f"{series['affiliates']['months'][0]}…{series['affiliates']['months'][-1]}")
-    cells = [c for c, o in enumerate(world["owner"]) if o >= 0]
+    cells = land_cells(world["owner"])  # the year files' rows, which no file lists (A467)
     files = year_files(series, cells)
     sepe, ss = data["sepe_paro"], data["ss_afiliados_municipios"]
     years = sorted({int(m[:4]) for m in months})
     doc = {
         "vintage": {"registered_unemployment": vintage(payload["sepe_paro"]["vintage"]),
                     "affiliates": vintage(payload["ss_afiliados_municipios"]["vintage"])},
-        "months": months, "years": years, "cells": cells,
+        "months": months, "years": years,
         "denominator_break": f"{CENSUS_FROM}-01", "suppressed_from": sepe["suppressed_from"],
         "lower_bound_from": next((m for i, m in enumerate(months) if any(v[i] for v in ss["lower_bound"].values())), None),
         "domain": {k: s["domain"] for k, s in series.items()},
@@ -465,7 +466,8 @@ def check(web_dir) -> list[tuple[str, str]]:
     if not path.exists():
         return []
     doc = json.loads(path.read_text())
-    months, cells, out, bad = doc["months"], doc["cells"], [], []
+    cells = land_cells(json.loads((web_dir / "world.json").read_text())["owner"])  # the year files' rows (A467)
+    months, out, bad = doc["months"], [], []
     got: list[str] = []
     last = {}
     for year in doc["years"]:

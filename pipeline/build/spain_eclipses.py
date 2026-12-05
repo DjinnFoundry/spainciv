@@ -25,7 +25,7 @@ import math
 import statistics
 from pathlib import Path
 
-from ..core.hexgrid import HexGrid
+from ..core.hexgrid import HexGrid, land_cells
 from ..core.lang import Num, and_list, tr
 from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
@@ -269,7 +269,7 @@ def build() -> None:
     owner, county, counties = world["owner"], world["county"], world["counties"]
     munis = siane["data"]["municipalities"]
     muni_name = {m["geoid"]: display_name(m["name"]) for m in munis}
-    cells = [c for c in range(grid.size) if owner[c] >= 0]
+    cells = land_cells(owner)
     points = [proj.inverse(*grid.center(*grid.col_row(c))) for c in cells]
     codes = [counties[county[c]] if county[c] is not None and county[c] >= 0 else None for c in cells]
     names = [muni_name.get(code, "") for code in codes]
@@ -299,7 +299,6 @@ def build() -> None:
         "sources": ["nasa_eclipses", "ign_eclipses"],
         "acknowledgement": nasa["data"]["acknowledgement"],
         "ign_citation": IGN_CITATION,
-        "cells": cells,
         "eclipses": out,
         "description": tr(
             "Cuánto se tapa el Sol, cuánto dura la totalidad o el anillo y a qué hora, en el centro de cada hexágono y "
@@ -332,11 +331,9 @@ def check(web_dir) -> list[tuple[str, str]]:
     doc = json.loads(path.read_text())
     world = json.loads(world_path.read_text())
     owner, states = world["owner"], world["states"]
-    cells = doc["cells"]
+    cells = land_cells(owner)  # the file's rows, one per land hex (A467)
     n = len(cells)
     bad = []
-    if cells != sorted(c for c in range(len(owner)) if owner[c] >= 0):
-        bad.append("cells are not the land hexes in order")
     by_id = {e["id"]: e for e in doc["eclipses"]}
     if missing := [i for i in ECLIPSE_IDS if i not in by_id]:
         bad.append(f"eclipses missing: {missing}")

@@ -23,12 +23,13 @@ def run(body: str, lang: str = "es"):
         setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{locale}', data: ['eclipses'] }} }}, null);
         const M = await import('./web/js/ext/eclipses/model.js');
         const {{ overlay }} = await import('./web/js/app/data.js');
-        const {{ makeGrid }} = await import('./web/js/hex.js');
+        const {{ makeGrid, landCells }} = await import('./web/js/hex.js');
         const {{ mapProjection }} = await import('./web/js/geo.js');
         const doc = '{lang}' === 'es' ? read('eclipses') : overlay(read('eclipses'), read('eclipses.en'));
         const grid = makeGrid(world.grid), proj = mapProjection(world.country.projection);
+        const cells = landCells(world.owner); // the file's rows (A467)
         const ecl = (id) => doc.eclipses.find((e) => e.id === id);
-        const k = (cell) => doc.cells.indexOf(cell);
+        const k = (cell) => cells.indexOf(cell);
         const lon = (cell) => proj.inverse(grid.cx(cell), grid.cy(cell))[0];
         const tip = (id, cell, near = false) => M.tipLines(ecl(id), M.decode(ecl(id)), k(cell), lon(cell), near, 10);
         const out = (x) => console.log(JSON.stringify(x));
@@ -140,7 +141,7 @@ class ModelTest(unittest.TestCase):
     def test_band_edges(self):
         got = run("""
             const d = M.decode(ecl('2027-08-02'));
-            const { edges, near } = M.bandEdges(grid, doc.cells, d.c2.map((_, i) => M.inPath(d, i)));
+            const { edges, near } = M.bandEdges(grid, cells, d.c2.map((_, i) => M.inPath(d, i)));
             const central = d.c2.filter((v) => v != null).length;
             out({ edges: edges.length, near: near.size, central,
                   nearCentral: [...near].filter((j) => M.inPath(d, j)).length, ceutaNear: near.has(k(%d)) });
@@ -153,15 +154,15 @@ class ModelTest(unittest.TestCase):
         # 2028: hexes inside the ring's path with the Sun set before C2 lie inside the limit, not on it.
         got = run("""
             const d = M.decode(ecl('2028-01-26'));
-            const inside = d.c2.map((_, i) => M.inPath(d, i)), { near } = M.bandEdges(grid, doc.cells, inside);
+            const inside = d.c2.map((_, i) => M.inPath(d, i)), { near } = M.bandEdges(grid, cells, inside);
             const dark = d.c2.map((_, i) => i).filter((i) => M.inPath(d, i) && !d.dur[i]);
             const ringNeighbour = (i) => [0, 1, 2, 3, 4, 5].some((n) => {
-              const j = doc.cells.indexOf(grid.neighbour(doc.cells[i], n));
+              const j = cells.indexOf(grid.neighbour(cells[i], n));
               return j >= 0 && d.dur[j] > 0;
             });
             out({ dark: dark.length, darkByRing: dark.filter(ringNeighbour).length,
                   limitBetween: dark.filter((i) => near.has(i) && ringNeighbour(i) && [0, 1, 2, 3, 4, 5].every((n) => {
-                    const j = doc.cells.indexOf(grid.neighbour(doc.cells[i], n));
+                    const j = cells.indexOf(grid.neighbour(cells[i], n));
                     return j < 0 || M.inPath(d, j);
                   })).length, setFirst: dark.includes(k(%d)) });
         """ % SET_FIRST_2028)
@@ -174,7 +175,7 @@ class ModelTest(unittest.TestCase):
         got = run("""
             const S = await import('./web/js/ext/eclipses/shadow.js');
             const px = 1.5, width = Math.ceil((grid.W * grid.cols + 40) * px);
-            const r = S.rasterise(grid, doc.cells, -20, -20, px, width);
+            const r = S.rasterise(grid, cells, -20, -20, px, width);
             const seen = new Set();
             let dup = 0, n = 0;
             for (let s = 0; s < r.start.length; s++) for (let j = 0; j < r.len[s]; j++) {
@@ -184,7 +185,7 @@ class ModelTest(unittest.TestCase):
               n++;
             }
             const area = 1.5 * Math.sqrt(3) * grid.R ** 2 * px * px; // a hex's area in px
-            out({ dup, perHex: n / doc.cells.length / area, pixel: S.pixel('rgba(2, 4, 8, 0.5)').toString(16) });
+            out({ dup, perHex: n / cells.length / area, pixel: S.pixel('rgba(2, 4, 8, 0.5)').toString(16) });
         """)
         self.assertEqual(got["dup"], 0)
         self.assertAlmostEqual(got["perHex"], 1, delta=0.03)
@@ -197,13 +198,13 @@ class ModelTest(unittest.TestCase):
             globalThis.document = { createElement: () => ({ getContext: () => ({
               createImageData: (w, h) => ({ width: w, data: new Uint8ClampedArray(w * h * 4) }),
               putImageData: (i) => (img = i) }) }) };
-            const cells = doc.cells.slice(0, 50), sh = S.createShadow(grid, cells);
-            const codes = new Uint8Array(cells.length).fill(2);
-            const xs = cells.map((c) => grid.cx(c)), ys = cells.map((c) => grid.cy(c));
+            const some = cells.slice(0, 50), sh = S.createShadow(grid, some);
+            const codes = new Uint8Array(some.length).fill(2);
+            const xs = some.map((c) => grid.cx(c)), ys = some.map((c) => grid.cy(c));
             const x0 = Math.min(...xs) - grid.R, y0 = Math.min(...ys) - grid.R;
             const at = (x, y) => new Uint32Array(img.data.buffer)[Math.floor((y - y0) * 1.5) * img.width + Math.floor((x - x0) * 1.5)];
             const look = () => {
-              const x = grid.cx(cells[0]), y = grid.cy(cells[0]);
+              const x = grid.cx(some[0]), y = grid.cy(some[0]);
               return [at(x, y), at(x + 0.49 * grid.R, y)].map((v) => v.toString(16));
             };
             sh.paint(codes, 'total');
@@ -294,7 +295,7 @@ class ExtensionTest(unittest.TestCase):
         got = install("#lens=eclipses&eclipse=2027-08-02&eclipse_ver=hora", f"""
             const l = app.state.lens, M = await import('./web/js/ext/eclipses/model.js');
             const doc = read('eclipses'), e = doc.eclipses.find((x) => x.id === '2027-08-02'), d = M.decode(e);
-            const k = doc.cells.indexOf({MADRID});
+            const {{ landCells }} = await import('./web/js/hex.js'), k = landCells(world.owner).indexOf({MADRID});
             out({{ madrid: l.values[{MADRID}], expect: Math.floor((d.vmax[k] + 2 * 3600) / 60),
                    domain: l.domain, bounded: l.bounded }});
         """)

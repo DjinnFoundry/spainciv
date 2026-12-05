@@ -63,3 +63,11 @@ export function hash01(i, salt = 0) {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+
+/** The land hexes of a map, those with an owner in world.json, in index order: the hexes a data file that covers the
+ *  land stores its rows for, row k for landCells(owner)[k] (pipeline/core/hexgrid.py land_cells; DECISIONS A467). */
+export function landCells(owner) {
+  const out = [];
+  for (let i = 0; i < owner.length; i++) if (owner[i] >= 0) out.push(i);
+  return out;
+}

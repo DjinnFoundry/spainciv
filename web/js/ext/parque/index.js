@@ -24,6 +24,7 @@ import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { dropMark, flyToCells, phoneCover } from "../../app/flyToCells.js";
 import { loadSaved, save } from "../../gameStore.js";
+import { landCells } from "../../hex.js";
 import { t } from "../../i18n.js";
 import { esc, int, fixed, withPct } from "../../format.js";
 import { lensSourceParts, sourceText } from "../../ui/lenses.js";
@@ -55,7 +56,7 @@ export function install(app) {
   if (!country().data?.includes(FILE)) return;
   injectCss();
   const after = app.lensById.get(AFTER);
-  const raw = app.w.raw, size = raw.owner.length;
+  const raw = app.w.raw, size = raw.owner.length, cells = landCells(raw.owner); // the rows of parque.json
   const lens = {
     id: LENS_ID, group: after?.group ?? "energy", name: t("parque.lens"), emoji: "🏗️", format: "int", scale: "linear",
     domain: [0, 100], bounded: true, higher_is: "bad", unit: t("parque.unit"), source: "miteco_zonificacion_renovables",
@@ -78,7 +79,7 @@ export function install(app) {
 
   function game(tk) {
     if (games[tk]) return games[tk];
-    const pct = M.lensValues(doc, tk, size);
+    const pct = M.lensValues(doc, cells, tk, size);
     const all = M.players(pct, res[tk], tk);
     return (games[tk] = { pct, all, byCell: new Map(all.map((p) => [p.cell, p])), front: M.frontier(all) });
   }
@@ -103,7 +104,7 @@ export function install(app) {
   // A failed load is asked again by «Reintentar» or on the next open.
   const load = retrying(() => Promise.all([app.loadData(FILE).catch(() => null), app.lensValues(M.LENS_IDS).catch(() => null)])
     .then(([d, vals]) => {
-      if (!d?.cells || !vals || vals.some((v) => !v)) {
+      if (!d?.counts || !vals || vals.some((v) => !v)) {
         failed = true;
         Object.assign(lens, { null_label: t("parque.loadError") });
         if (app.state.lens === lens) app.refreshLens();
@@ -112,7 +113,7 @@ export function install(app) {
       }
       failed = false;
       doc = d;
-      index = M.cellIndex(d);
+      index = M.cellIndex(d, cells);
       res = { eolica: vals[0], solar: vals[1] };
       mw = vals[2];
       const linked = wanted;
