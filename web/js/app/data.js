@@ -57,14 +57,16 @@ export function retrying(load) {
   };
 }
 
-/** data/<path>.json as it is, with no language overlay: the numbers of a lens file (data/lenses/<id>.json). */
+/** data/<path>.json as it is, with no language overlay: numbers in a folder of data/ (vida/, elecciones_cuotas/). */
 export const loadNumbers = fetchJSON;
 
-/** data/<name>.json, with the overlay of the chosen language when it is not the data's own. */
+/** data/<name>.json, with the overlay of the chosen language when it is not the data's own. `name` may be in a folder
+ *  of data/ whose files all have overlays (a lens file, "lenses/<id>"; DECISIONS A466). */
 export async function loadData(name) {
   const c = country();
   // A site that lists its data files (page settings `data`) has no other: an optional US-only file is not asked for.
-  if (c.data && !c.data.includes(name)) throw new Error(`data/${name}.json: not in this map`);
+  // The list names the files at the top of data/; a lens file is there when lenses.json names it.
+  if (c.data && !name.includes("/") && !c.data.includes(name)) throw new Error(`data/${name}.json: not in this map`);
   const lang = c.data_lang && c.lang !== c.data_lang ? c.lang : null;
   if (!lang) return fetchJSON(name);
   const over = `${name}.${lang}`;

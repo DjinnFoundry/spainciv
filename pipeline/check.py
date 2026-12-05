@@ -771,8 +771,8 @@ def check_counties(r: Report, doc, ctx: dict | None, city_ids: set | None) -> No
 def check_sources(r: Report, doc, web_dir: Path | None = None) -> set | None:
     """sources.json: each entry's keys and the raw files it cites, inline ("files", the United States) or, for an entry
     with "retrieved" instead, in sources/files.json next to it (build/catalog.py, DECISIONS A306): every id there and no
-    other, each list well formed, and "retrieved" the newest of its files."""
-    from .build.catalog import FILES, newest
+    other, each list well formed (only the keys «Fuentes» shows, A465), and "retrieved" the newest of its files."""
+    from .build.catalog import FILES, SHOWN, newest
 
     if not isinstance(doc, list):
         r.fail("sources.json: expected a list")
@@ -804,9 +804,11 @@ def check_sources(r: Report, doc, web_dir: Path | None = None) -> set | None:
             r.fail(f"{what}: no list of files in {FILES}" if not inline else f"{what}: files is not a list")
             continue
         n += len(files)
-        bad = [f for f in files if not isinstance(f, dict) or not {"file", "url", "retrieved", "sha256", "bytes"} <= f.keys()]
+        # inline: at least the manifest's keys; apart: exactly what «Fuentes» shows
+        want = {"file", "url", "retrieved", "sha256", "bytes"} if inline else set(SHOWN)
+        bad = [f for f in files if not isinstance(f, dict) or not (want <= f.keys() if inline else want == f.keys())]
         if bad:
-            r.fail(f"{what}: {len(bad)} file entries lack file/url/retrieved/sha256/bytes")
+            r.fail(f"{what}: {len(bad)} file entries {'lack' if inline else 'are not exactly'} {'/'.join(sorted(want))}")
         elif not inline and s["retrieved"] != newest(files):
             r.fail(f"{what}: retrieved {s['retrieved']!r}, but its newest file was retrieved {newest(files)!r}")
         if not files:

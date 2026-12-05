@@ -14,8 +14,9 @@ municipalities that have a liquidation, in euros of every 100. Null where none h
 
 Two lazy files, loaded by web/js/ext/cien when the lens first opens (docs/DATA_CONTRACTS.md):
 
-* `hacienda_cien.json`: the slices, Spain's figures, the land cells and their municipalities, each slice's value per
-  cell (tenths of a euro) and its colour domain, and the lens's texts.
+* `hacienda_cien.json`: the slices, Spain's figures, each land hex's municipalities and each slice's value per land
+  hex (tenths of a euro), a row per land hex in world.json's order (DECISIONS A467), and its colour domain, and the
+  lens's texts.
 * `hacienda_cien_municipios.json`: one row per town hall with a liquidation: its slices (hundredths of a euro of every
   100, so the panel's fold can give two decimals), its totals in euros and its residents (Padrón).
 
@@ -31,6 +32,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from ..core.hexgrid import land_cells
 from ..core.lang import Text, tr
 from ..core.stats import percentile
 from ..sources.es.conprel import PROPERTY
@@ -176,17 +178,20 @@ def figures(codes, budgets: dict) -> dict[str, dict[str, float]]:
     return out
 
 
-def hex_values(budgets: dict, geoids: list[str], weights: list) -> dict:
-    """{cells, parts, hex}: the cells with municipalities, each one's [county index, residents] (most first, those
-    without a liquidation too), and per side and slice the cell's euros of every 100 in tenths (None without any
-    liquidation): Σ f·slice ÷ Σ f·total, f the share of each municipality's territory in the cell (its Padrón spread
-    evenly over its land, so `residents` is that spread, not a count of who lives there)."""
+def hex_values(budgets: dict, geoids: list[str], weights: list, owner: list[int]) -> dict:
+    """{parts, hex}, a row per land hex (land_cells, A467): its municipalities, [county index, residents] (most first,
+    those without a liquidation too; none for a land hex without one), and per side and slice the hex's euros of every
+    100 in tenths (None without any liquidation): Σ f·slice ÷ Σ f·total, f the share of each municipality's territory
+    in the hex (its Padrón spread evenly over its land, so `residents` is that spread, not a count of who lives
+    there). Raises ValueError when a hex off the land holds a municipality."""
     whole = [0.0] * len(geoids)
     for parts in weights:
         for k, p in parts:
             whole[k] += p
     by_county = {k: slices_of(budgets[g]) for k, g in enumerate(geoids) if g in budgets}
-    cells = [i for i, parts in enumerate(weights) if parts]
+    if off := [i for i, parts in enumerate(weights) if parts and owner[i] < 0]:
+        raise ValueError(f"{FILE}: municipalities in {len(off)} hexes off the land ({off[:6]})")
+    cells = land_cells(owner)
     hexes = {side: {k: [] for k in ids(side)} for side in SIDES}
     for i in cells:
         mine = [(k, p / whole[k]) for k, p in weights[i] if k in by_county and whole[k] > 0]
@@ -196,7 +201,7 @@ def hex_values(budgets: dict, geoids: list[str], weights: list) -> dict:
                 v = share(sum(f * by_county[k][side][s] for k, f in mine), total, 1) if mine else None
                 hexes[side][s].append(None if v is None else round(v * 10))
     parts = [sorted(([k, round(p)] for k, p in weights[i]), key=lambda kp: (-kp[1], kp[0])) for i in cells]
-    return {"cells": cells, "parts": parts, "hex": hexes}
+    return {"parts": parts, "hex": hexes}
 
 
 def domains(hexes: dict) -> dict:
@@ -212,11 +217,11 @@ def sides_doc() -> dict:
     return {side: {**SIDE_NAMES[side], "slices": [one(s) for s in SLICES[side]]} for side in SIDES}
 
 
-def cien_doc(conprel: dict, geoids: list[str], weights: list, coverage: Text, null_label: Text) -> dict:
+def cien_doc(conprel: dict, geoids: list[str], weights: list, owner: list[int], coverage: Text, null_label: Text) -> dict:
     """hacienda_cien.json. `coverage` names the provinces with fewest liquidations (spain_hacienda.coverage_text)."""
     on_map = set(geoids)
     budgets = {c: b for c, b in conprel["municipalities"].items() if c in on_map}
-    computed = hex_values(budgets, geoids, weights)
+    computed = hex_values(budgets, geoids, weights, owner)
     year, updated = conprel["year"], date.fromisoformat(conprel["updated"])
     description = tr(
         "De cada 100 euros que gastan los ayuntamientos, cuántos van a cada partida, y de cada 100 que ingresan, de "
@@ -297,8 +302,8 @@ def municipios_doc(conprel: dict, geoids: list[str], pops: dict[str, int]) -> di
 
 
 def check(web_dir) -> list[tuple[str, str]]:
-    """The two files against world.json: one value per cell for every slice of SLICES, cells on land, parts and rows
-    naming counties of the map, the municipal columns, and each file within CIEN_GZIP_BUDGET. Nothing on a map without
+    """The two files against world.json: one value per land hex for every slice of SLICES, parts and rows naming
+    counties of the map, the municipal columns, and each file within CIEN_GZIP_BUDGET. Nothing on a map without
     them."""
     web_dir = Path(web_dir)
     path, munis = web_dir / f"{FILE}.json", web_dir / f"{MUNICIPIOS}.json"
@@ -308,18 +313,16 @@ def check(web_dir) -> list[tuple[str, str]]:
         return [("FAIL", f"{FILE}.json and {MUNICIPIOS}.json go together; one is missing")]
     world = json.loads((web_dir / "world.json").read_text())
     doc, rows = json.loads(path.read_text()), json.loads(munis.read_text())
-    n_cells, n_counties = len(world["owner"]), len(world["counties"])
+    n_counties = len(world["counties"])
     bad = []
-    cells = doc["cells"]
-    if any(not 0 <= c < n_cells or world["owner"][c] < 0 for c in cells):
-        bad.append("cells off the map or off land")
+    cells = land_cells(world["owner"])  # the file's rows (A467)
     if len(doc["parts"]) != len(cells) or any(not 0 <= k < n_counties for parts in doc["parts"] for k, _ in parts):
-        bad.append("parts not one list per cell of county indices")
+        bad.append("parts not one list per land hex of county indices")
     for side in SIDES:
         if [s["id"] for s in doc["sides"][side]["slices"]] != ids(side) or sorted(doc["hex"][side]) != sorted(ids(side)):
             bad.append(f"{side}: slices are not SLICES")
         elif any(len(v) != len(cells) for v in doc["hex"][side].values()):
-            bad.append(f"{side}: a slice without one value per cell")
+            bad.append(f"{side}: a slice without one value per land hex")
         elif sorted(doc["domain"][side]) != sorted(ids(side)) or sorted(doc["spain"][side]) != sorted(ids(side)):
             bad.append(f"{side}: domain or Spain's figures not one per slice")
     want = ["county", *(f"{side}.{s}" for side in SIDES for s in ids(side)), "spending", "income", "residents"]
@@ -330,7 +333,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if len(rows["rows"]) != doc["reporting"]["municipalities"]:
         bad.append(f"{MUNICIPIOS}.json: {len(rows['rows'])} rows for {doc['reporting']['municipalities']} reporting")
     out = [("FAIL", f"{FILE}: {b}") for b in bad] or [
-        ("PASS", f"{FILE}: {len(cells)} cells, {doc['reporting']['municipalities']} of {doc['reporting']['of']} "
+        ("PASS", f"{FILE}: {len(cells)} land hexes, {doc['reporting']['municipalities']} of {doc['reporting']['of']} "
                  f"town halls")]
     for file, budget in CIEN_GZIP_BUDGET.items():
         size = len(gzip.compress((web_dir / file).read_bytes(), 9))

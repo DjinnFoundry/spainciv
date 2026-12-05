@@ -102,7 +102,7 @@ class LadderTest(unittest.TestCase):
     def test_an_unknown_site_shows_no_rank(self):
         got = run("""
             const g = P.newGame(d, 'free'), z = inAragon('Zaragoza');
-            const unknown = d.part.cells.find((c) => !P.siteKnown(g, c) && P.foundError(g, c) === null);
+            const unknown = d.cells.find((c) => !P.siteKnown(g, c) && P.foundError(g, c) === null);
             out({ known: P.siteKnown(g, z), z: R.siteRank(rd, g, z), zLine: R.siteLine(rd, g, z),
                   unknown: unknown == null ? 'none' : R.siteRank(rd, g, unknown), line: unknown == null ? 'none' : R.siteLine(rd, g, unknown) });
         """)
@@ -162,7 +162,7 @@ class LadderTest(unittest.TestCase):
         # Gelsa (1,098) founds as a villa and reaches urbe by 2018, growing by default into Zaragoza.
         got = run("""
             const g0 = P.newGame(d, 'free');
-            const cuenca = d.part.cells.filter((c) => d.nameOf(c) === 'Cuenca' && P.foundError(g0, c) === null)
+            const cuenca = d.cells.filter((c) => d.nameOf(c) === 'Cuenca' && P.foundError(g0, c) === null)
               .map((c) => R.rankOf(rd, R.peopleOf(d, P.ring(g0, c), 2016)));
             const g = P.newGame(d, 'free');
             P.found(g, inAragon('Gelsa'));
@@ -185,7 +185,7 @@ class CopyTest(unittest.TestCase):
                 const g = scripted(), f = P.newGame(d, 'free');
                 P.found(f, inAragon('Jaca'));
                 P.found(f, inAragon('Zaragoza'));
-                const sites = d.part.cells.filter((c) => P.siteKnown(f, c) && P.foundError(f, c) === null).slice(0, 30);
+                const sites = d.cells.filter((c) => P.siteKnown(f, c) && P.foundError(f, c) === null).slice(0, 30);
                 out({ prose: [...R.prose(rd, g), ...R.prose(rd, f), ...sites.map((c) => R.siteLine(rd, f, c))].filter(Boolean),
                       rules: R.rules(rd), share: R.shareLine(rd, g) });
             """, lang)
@@ -313,7 +313,7 @@ class PanelTest(unittest.TestCase):
               const trial = P.decode(d, P.encode(g), { ended: g.turn }).game;
               P.explore(trial, c);
               P.endTurn(trial); // a trip spends the turn: the site can be founded on the next
-              site = d.part.cells.find((x) => P.siteKnown(trial, x) && P.foundError(trial, x) === null);
+              site = d.cells.find((x) => P.siteKnown(trial, x) && P.foundError(trial, x) === null);
               if (site != null) { target = c; P.explore(g, c); P.endTurn(g); break; }
             }
             el.find('.pt-explore').onclick();

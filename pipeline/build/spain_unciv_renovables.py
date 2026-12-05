@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ..core.hexgrid import HexGrid
+from ..core.hexgrid import HexGrid, land_cells
 from ..core.lang import Text, num, pick, tr
 from ..core.store import read_web
 from .spain_unciv_repoblar import BASE_IMPROVEMENTS
@@ -87,12 +87,12 @@ def tile_means(values: list, fine: HexGrid, grid: Grid) -> dict[int, float]:
     return {t: sums[t] / counts[t] for t in sums}
 
 
-def tile_zoned(parque: dict, tech: str, fine: HexGrid, grid: Grid) -> dict[int, float]:
-    """Unciv tile → the share of its zoned points in «máxima» for `tech` (parque.json)."""
+def tile_zoned(parque: dict, owner: list[int], tech: str, fine: HexGrid, grid: Grid) -> dict[int, float]:
+    """Unciv tile → the share of its zoned points in «máxima» for `tech` (parque.json, a row per land hex of `owner`)."""
     n = len(parque["classes"])
     counts = parque["counts"][tech]
     maxima, total = defaultdict(int), defaultdict(int)
-    for k, cell in enumerate(parque["cells"]):
+    for k, cell in enumerate(land_cells(owner)):
         t = grid.locate(*fine.center(*fine.col_row(cell)))
         if t >= 0:
             row = counts[n * k:n * (k + 1)]
@@ -101,7 +101,7 @@ def tile_zoned(parque: dict, tech: str, fine: HexGrid, grid: Grid) -> dict[int, 
     return {t: maxima[t] / total[t] for t in total if total[t]}
 
 
-def place(lenses: dict, parque: dict, fine: HexGrid, grid: Grid, tiles) -> dict:
+def place(lenses: dict, parque: dict, owner: list[int], fine: HexGrid, grid: Grid, tiles) -> dict:
     """Put the wind and the sun on the tiles that reach their cut-off and are not mostly «máxima», on the tiles still
     free, the highest first; summary.renewables (without its texts) with what was placed and what was not."""
     from .unciv import place_first  # unciv.py imports MOD_RESOURCES from here
@@ -112,7 +112,7 @@ def place(lenses: dict, parque: dict, fine: HexGrid, grid: Grid, tiles) -> dict:
         land = [v for v in values if v is not None]
         spain = sum(land) / len(land)
         cutoff = k.times * spain
-        means, zoned = tile_means(values, fine, grid), tile_zoned(parque, k.zoning, fine, grid)
+        means, zoned = tile_means(values, fine, grid), tile_zoned(parque, owner, k.zoning, fine, grid)
         above = sorted((t for t, m in means.items() if m >= cutoff and tiles[t].is_land), key=lambda t: (-means[t], t))
         dropped = [t for t in above if zoned.get(t, 0.0) >= MAX_ZONED]
         placed = [t for t in above if t not in dropped and place_first(k.resource, tiles, [t]) >= 0]

@@ -6,6 +6,7 @@ import json
 import unittest
 
 from pipeline.build import spain_partida as SP
+from pipeline.core.hexgrid import land_cells
 from pipeline.core.paths import ROOT
 
 WEB = ROOT / "sites" / "es" / "data"
@@ -134,8 +135,8 @@ class LargestRemainderTest(unittest.TestCase):
 
 
 def tiny_doc(**change):
-    """A valid file for a map of three cells, two of them land."""
-    d = {"years": list(range(2016, 2026)), "cells": [0, 2],
+    """A valid file for a map of three cells, two of them land (0 and 2: its rows, A467)."""
+    d = {"years": list(range(2016, 2026)),
          "yields": {"food": [3, 2], "production": [5, 5], "science": [1, None], "culture": [0, 1]},
          "modelled": {"food": [1, 0], "production": [0, 0], "science": [0, 0], "culture": [0, 0]},
          "pop": {str(y): [60, 40] for y in range(2016, 2025)},
@@ -160,7 +161,6 @@ class ProblemsTest(unittest.TestCase):
 
     def test_each_fault_is_caught(self):
         cases = {
-            "cells must be": tiny_doc(cells=[0, 1]),
             "food adds up to 6": tiny_doc(yields={**tiny_doc()["yields"], "food": [4, 2]}),
             "science adds up to 1, not 2": tiny_doc(),
             "modelled above the yield": tiny_doc(modelled={**tiny_doc()["modelled"], "culture": [1, 0]}),
@@ -176,6 +176,17 @@ class ProblemsTest(unittest.TestCase):
             rd = 2 if want.startswith("science") else 1
             got = self.problems(d, rd)
             self.assertTrue(any(want in m for m in got), (want, got))
+
+    def test_rows_for_another_land_fail(self):
+        # the same file on a map with three land hexes: every row list is one short
+        got = SP.problems(tiny_doc(), [0, 0, 1], self.NATION, 1, [60, 0, 40], self.TRADES)
+        self.assertTrue(any("one value per land cell" in m for m in got), got)
+
+    def test_the_id_keeps_the_land_cells_the_file_no_longer_lists(self):
+        # A467: the id hashes the land hexes as "cells", so a model's id is the one it had when the file listed them
+        keys = ("years", "cells", "pop")
+        self.assertEqual(SP.id_file(tiny_doc(), self.OWNER, keys), {**{k: tiny_doc()[k] for k in keys if k != "cells"},
+                                                                    "cells": [0, 2]})
 
 
 @unittest.skipUnless((WEB / SP.FILE).exists(), "partida.json not built")
@@ -199,7 +210,7 @@ class BuiltTest(unittest.TestCase):
 
     def test_ceuta_and_melilla_have_no_science(self):
         states = self.world["states"]
-        for k, c in enumerate(self.doc["cells"]):
+        for k, c in enumerate(land_cells(self.world["owner"])):
             in_cm = states[self.world["owner"][c]]["fips"] in ("51", "52")
             self.assertEqual(self.doc["yields"]["science"][k] is None, in_cm, c)
 
@@ -208,15 +219,15 @@ class BuiltTest(unittest.TestCase):
         for y in map(str, range(2016, 2025)):
             got, ref = sum(self.doc["pop"][y]), self.doc["spain_pop"][y]
             self.assertLess(abs(got - ref), 0.0001 * ref, y)  # far inside spain_habitantes.TOLERANCE
-        got = sum(self.people[c] for c in self.doc["cells"])
+        got = sum(self.people[c] for c in land_cells(self.world["owner"]))
         self.assertLess(abs(got - self.doc["spain_pop"]["2025"]), 0.0001 * self.doc["spain_pop"]["2025"])
 
     def test_the_id_is_its_inputs(self):
         inputs = SP.model_inputs(WEB)
         self.assertEqual(self.doc["id"], SP.model_id(self.doc, *inputs))
         self.assertRegex(self.doc["id"], r"^[0-9a-z]{6}$")
-        other = {**self.doc, "cells": self.doc["cells"][:-1]}
-        self.assertNotEqual(self.doc["id"], SP.model_id(other, *inputs))
+        pop = {**self.doc["pop"], "2016": [self.doc["pop"]["2016"][0] + 1, *self.doc["pop"]["2016"][1:]]}
+        self.assertNotEqual(self.doc["id"], SP.model_id({**self.doc, "pop": pop}, *inputs))
         tec = [*self.doc["oficios"]["tec"]]
         tec[0] += 1
         other = {**self.doc, "oficios": {**self.doc["oficios"], "tec": tec}}

@@ -6,7 +6,8 @@ F218, F219).
   undone) and kept only inside a SIANE municipality, as the energy lenses do (E233): the sea and Gibraltar, which the
   zoning gives a class, drop out.
 * **Classes**: the class of the interim's 0.005° cell under each point (spain_renewables.sampler), counted per hex
-  and technology, in the order of CLASSES (Máxima first). A hex with no point on a class is left out of `cells`.
+  and technology, in the order of CLASSES (Máxima first), a row per land hex in world.json's order (DECISIONS A467):
+  a land hex with no point counts zero in every class.
 * **Spain's shares**: the classes of all the points, to one decimal.
 
 Wind, irradiation and the MW already installed are not copied here: the browser reads them from the lenses
@@ -22,7 +23,7 @@ import math
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from ..core.hexgrid import HexGrid
+from ..core.hexgrid import HexGrid, land_cells, on_land
 from ..core.lang import tr
 from ..core.store import load_interim, write_web
 from ..countries import active
@@ -94,17 +95,16 @@ def shares(per_cell: dict[int, list[int]]) -> list[float]:
     return [round(100 * t / n, 1) for t in total]
 
 
-def document(per_tech: dict[str, dict[int, list[int]]]) -> dict:
-    """parque.json from the counts of each technology (the cells with data in either)."""
-    cells = sorted(set().union(*per_tech.values()))
+def document(per_tech: dict[str, dict[int, list[int]]], owner: list[int]) -> dict:
+    """parque.json from the counts of each technology, five per land hex (zero where neither has a point)."""
     empty = [0] * len(CLASSES)
     return {
         "version": VERSION,
         "sources": SOURCES,
         "step_km": STEP_KM,
         "classes": [{"id": k, "name": CLASS_NAMES[k], "color": CLASS_COLORS[k]} for k in CLASSES],
-        "cells": cells,
-        "counts": {t: [v for c in cells for v in per_tech[t].get(c, empty)] for t in TECHS},
+        "counts": {t: [v for row in on_land(list(per_tech[t].values()), list(per_tech[t]), owner, empty) for v in row]
+                   for t in TECHS},
         "spain": {t: shares(per_tech[t]) for t in TECHS},
         "note": NOTE,
         "summary_url": SUMMARY,
@@ -125,7 +125,7 @@ def build() -> None:
     print(f"    parque: {sum(map(len, points.values()))} points on {len(points)} land hexes; "
           + ", ".join(f"{t} {len(c)} hexes, Máxima {shares(c)[0]} %" for t, c in per_tech.items())
           + f" (of {land})")
-    write_web(FILE, document(per_tech))
+    write_web(FILE, document(per_tech, world["owner"]))
 
 
 # --- check -------------------------------------------------------------------------------------------------------
@@ -165,20 +165,20 @@ def frontier(players: list[tuple[float, int]]) -> int:
 
 
 def frontier_sizes(web_dir) -> dict[str, int] | None:
-    """The size of the frontier the panel draws for each technology, from parque.json and the lens files, with the
-    figures rounded as the browser rounds them; None without the files."""
+    """The size of the frontier the panel draws for each technology, from parque.json, world.json and the lens files,
+    with the figures rounded as the browser rounds them; None without the files."""
     web_dir = Path(web_dir)
-    paths = [web_dir / FILE] + [web_dir / "lenses" / f"{lens}.json" for lens, _ in RESOURCE.values()]
+    paths = [web_dir / FILE, web_dir / "world.json"] + [web_dir / "lenses" / f"{lens}.json" for lens, _ in RESOURCE.values()]
     if not all(p.exists() for p in paths):
         return None
-    doc = json.loads(paths[0].read_text())
+    doc, cells = json.loads(paths[0].read_text()), land_cells(json.loads(paths[1].read_text())["owner"])
     n = len(CLASSES)
     out = {}
     for t, (lens, decimals) in RESOURCE.items():
         values = json.loads((web_dir / "lenses" / f"{lens}.json").read_text())["values"]
         counts = doc["counts"][t]
         players = []
-        for k, c in enumerate(doc["cells"]):
+        for k, c in enumerate(cells):
             cs = counts[k * n:(k + 1) * n]
             if sum(cs) and values[c] is not None:
                 players.append((js_fixed(values[c], decimals), js_round(100 * cs[0] / sum(cs))))
@@ -187,9 +187,9 @@ def frontier_sizes(web_dir) -> dict[str, int] | None:
 
 
 def check(web_dir) -> list[tuple[str, str]]:
-    """parque.json has five non-negative counts per cell and technology, its cells are land hexes in order, every land
-    hex of the Canary Islands, Ceuta and Melilla is there, and at most MAX_MISSING of the land hexes is missing; a NOTE
-    when a zip is not the pinned one."""
+    """parque.json has five non-negative counts per land hex and technology, a hex with points in one technology has
+    points in the other, every land hex of the Canary Islands, Ceuta and Melilla has points, and at most MAX_MISSING of
+    the land hexes has none; a NOTE when a zip is not the pinned one."""
     web_dir = Path(web_dir)
     path, world_path = web_dir / FILE, web_dir / "world.json"
     is_es = world_path.exists() and json.loads(world_path.read_text()).get("country", {}).get("id") == "es"
@@ -198,23 +198,25 @@ def check(web_dir) -> list[tuple[str, str]]:
     doc = json.loads(path.read_text())
     world = json.loads(world_path.read_text())
     owner, states = world["owner"], world["states"]
-    land = [c for c, o in enumerate(owner) if o >= 0]
-    cells, n = doc.get("cells", []), len(CLASSES)
+    land, n = land_cells(owner), len(CLASSES)  # the file's rows (A467)
     bad = []
-    if cells != sorted(set(cells)) or any(owner[c] < 0 for c in cells if 0 <= c < len(owner)) \
-            or any(not 0 <= c < len(owner) for c in cells):
-        bad.append("cells are not land hexes in ascending order")
+    rows = {}  # tech → its counts per land hex
     for t in TECHS:
         values = doc.get("counts", {}).get(t)
-        if not isinstance(values, list) or len(values) != n * len(cells):
-            bad.append(f"{t}: not {n} counts per cell")
+        if not isinstance(values, list) or len(values) != n * len(land):
+            bad.append(f"{t}: not {n} counts per land hex")
         elif any(not isinstance(v, int) or v < 0 for v in values):
             bad.append(f"{t}: a count that is not a whole number ≥ 0")
-        elif any(not any(values[k * n:(k + 1) * n]) for k in range(len(cells))):
-            bad.append(f"{t}: a cell without any point")
+        else:
+            rows[t] = [values[k * n:(k + 1) * n] for k in range(len(land))]
         if len(doc.get("spain", {}).get(t, [])) != n:
             bad.append(f"{t}: Spain's shares are not {n}")
-    have = set(cells)
+    if len(rows) < len(TECHS):
+        return [("FAIL", f"{FILE}: " + "; ".join(bad))] + pinned_files()
+    pointed = [[any(rows[t][k]) for t in TECHS] for k in range(len(land))]
+    if any(any(p) and not all(p) for p in pointed):
+        bad.append("a hex with points in one technology and not the other")
+    have = {c for c, p in zip(land, pointed) if any(p)}
     if gaps := [c for c in land if c not in have and states[owner[c]].get("fips") in ENCLAVES]:
         bad.append(f"{len(gaps)} land hexes of the Canary Islands, Ceuta or Melilla without data: {gaps[:6]}")
     missing = [c for c in land if c not in have]
@@ -228,5 +230,5 @@ def check(web_dir) -> list[tuple[str, str]]:
     spain = ", ".join(f"{t} Máxima {doc['spain'][t][0]} %, Baja {doc['spain'][t][-1]} %" for t in TECHS)
     front = frontier_sizes(web_dir)
     front = "; frontier " + ", ".join(f"{t} {k}" for t, k in front.items()) if front else ""
-    return [("PASS", f"{FILE}: {len(cells)} of {len(land)} land hexes ({len(missing)} without data); {spain}"
+    return [("PASS", f"{FILE}: {len(have)} of {len(land)} land hexes ({len(missing)} without data); {spain}"
                      f"{front}; {size / 1e3:.0f} kB gzipped")] + pinned_files()

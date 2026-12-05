@@ -8,6 +8,7 @@ import re
 import unittest
 
 from pipeline.build.game_copy import web_problems
+from pipeline.core.hexgrid import land_cells
 from pipeline.core.paths import ROOT
 from tests import js_app
 from test_lens_panel_js import NODE, run
@@ -19,8 +20,10 @@ const M = await import('./web/js/ext/parque/model.js');
 const out = (x) => console.log(JSON.stringify(x));
 const lang = (l) => setCountry({ country: { id: 'es', lang: l, locale: l === 'es' ? 'es-ES' : 'en-IE', currency: 'EUR' } }, null);
 lang('es');
-// Cells 1, 2 and 4 of a six-cell grid: 1 all Máxima for wind, 2 a quarter, 4 none; for the sun, 4 is all Baja.
-const DOC = { cells: [1, 2, 4], step_km: 0.5,
+// The land hexes 1, 2 and 4 of a six-cell grid, the file's rows (A467): 1 all Máxima for wind, 2 a quarter, 4 none;
+// for the sun, 4 is all Baja.
+const CELLS = [1, 2, 4];
+const DOC = { step_km: 0.5,
   counts: { eolica: [10, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 3, 5], solar: [0, 0, 0, 0, 10, 2, 0, 0, 0, 2, 0, 0, 0, 0, 8] } };
 const P = (cell, r, s) => ({ cell, r, s });
 """
@@ -33,7 +36,7 @@ def model(body: str):
 @unittest.skipUnless(NODE, "node is not installed")
 class LensTest(unittest.TestCase):
     def test_the_lens_values_per_technology(self):
-        got = model("out([M.lensValues(DOC, 'eolica', 6), M.lensValues(DOC, 'solar', 6), M.maximaPct([0, 0, 0, 0, 0])]);")
+        got = model("out([M.lensValues(DOC, CELLS, 'eolica', 6), M.lensValues(DOC, CELLS, 'solar', 6), M.maximaPct([0, 0, 0, 0, 0])]);")
         self.assertEqual(got, [[None, 100, 25, None, 0, None], [None, 0, 50, None, 0, None], None])
 
     def test_the_resource_as_the_lenses_show_it(self):
@@ -238,7 +241,8 @@ class ExtensionTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.doc = json.loads((DATA / "parque.json").read_text())
-        cls.cell = cls.doc["cells"][2000]
+        cls.cells = land_cells(json.loads((DATA / "world.json").read_text())["owner"])  # the file's rows (A467)
+        cls.cell = cls.cells[2000]
 
     def test_a_map_without_the_file_gets_no_lens(self):
         got = extension("#lens=parque", data=())
@@ -246,15 +250,16 @@ class ExtensionTest(unittest.TestCase):
 
     def test_the_link_opens_the_panel_on_its_technology_and_hex(self):
         got = extension(f"#lens=parque&parque=solar-{self.cell}", f"""
-            const M = await import('./web/js/ext/parque/model.js');
+            const M = await import('./web/js/ext/parque/model.js'), {{ landCells }} = await import('./web/js/hex.js');
             got.values = l.values.filter((v) => v != null).length;
-            got.same = JSON.stringify(l.values) === JSON.stringify(M.lensValues(read('parque'), 'solar', l.values.length));
+            got.same = JSON.stringify(l.values) === JSON.stringify(M.lensValues(read('parque'), landCells(world.owner), 'solar', l.values.length));
             got.card = dock.querySelector('[data-card]').innerHTML;
             got.highlight = [...(app.state.highlight?.cells ?? [])];""")
         self.assertEqual((got["open"], got["mode"]), ("parque", "parque"))
         self.assertEqual(got["loads"], ["parque"])
         self.assertTrue(got["same"])
-        self.assertEqual(got["values"], len(self.doc["cells"]))
+        solar = self.doc["counts"]["solar"]
+        self.assertEqual(got["values"], sum(any(solar[5 * k:5 * k + 5]) for k in range(len(self.cells))))
         self.assertEqual(got["heading"], "Tierra desaconsejada para una planta solar")
         self.assertIn(f"parque=solar-{self.cell}", got["hash"])
         self.assertEqual(got["highlight"], [self.cell])
@@ -302,7 +307,7 @@ class ExtensionTest(unittest.TestCase):
             steps.push(stored());
             click({self.cell});
             steps.push(stored());
-            press('[data-fly]', {{ fly: '{self.doc["cells"][10]}' }});
+            press('[data-fly]', {{ fly: '{self.cells[10]}' }});
             steps.push(stored());
             got.steps = steps;
             got.best = dock.querySelector('[data-best]').innerHTML;""")
@@ -345,10 +350,10 @@ class FrontierTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.got = extension("#lens=parque", """
-            const M = await import('./web/js/ext/parque/model.js');
+            const M = await import('./web/js/ext/parque/model.js'), { landCells } = await import('./web/js/hex.js');
             const doc = read('parque'), lens = (id) => read(`lenses/${id}`).values;
             const game = (tech) => {
-              const all = M.players(M.lensValues(doc, tech, lens('wind_speed').length), lens(M.RESOURCE[tech]), tech);
+              const all = M.players(M.lensValues(doc, landCells(world.owner), tech, lens('wind_speed').length), lens(M.RESOURCE[tech]), tech);
               const by = new Map(all.map((p) => [p.cell, p]));
               return { all, front: M.frontier(all).map((c) => by.get(c)) };
             };

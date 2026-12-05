@@ -14,7 +14,7 @@ GAME = ROOT / "web" / "js" / "ext" / "game"
 
 # Spain's data and the game's view of it (node_site.PARTIDA: P, d), with a scripted game.
 PRELUDE = node_site.PARTIDA + """
-const inAragon = (n) => d.part.cells.find((c) => d.nameOf(c) === n && d.regionOf(c) === '02');
+const inAragon = (n) => d.cells.find((c) => d.nameOf(c) === n && d.regionOf(c) === '02');
 const ARAGON_DAY = 3; // dailyRegion(3) is Aragón (see DailyTest)
 const { t } = await import('./web/js/i18n.js');
 const O = await import('./web/js/ext/game/oficios.js');
@@ -80,7 +80,7 @@ class YieldsTest(unittest.TestCase):
 
     def test_all_of_spain_is_ten_thousand(self):
         got = run("""
-            const all = d.part.cells;
+            const all = d.cells;
             const y = P.territoryYields(d, all, 2025);
             out({ ...Object.fromEntries(P.YIELDS.map((k) => [k, P.perMyriad(y[k], nation[k])])),
                   people: P.perMyriad(y.people, d.spainPop(2025)), people2016: P.perMyriad(P.territoryYields(d, all, 2016).people, d.spainPop(2016)) });
@@ -129,7 +129,7 @@ class RulesTest(unittest.TestCase):
         # the log, the advisors' lines and the share card name them by name alone, so each one is told apart.
         got = run("""
             const g = P.newGame(d, 'free');
-            for (const c of d.part.cells.filter((c) => d.cityNameOf(c) === 'Zaragoza')) {
+            for (const c of d.cells.filter((c) => d.cityNameOf(c) === 'Zaragoza')) {
               if (g.cities.length < P.CITIES && !P.foundError(g, c)) P.found(g, c);
             }
             out(g.cities.map((c) => c.name));
@@ -139,7 +139,7 @@ class RulesTest(unittest.TestCase):
     def test_founding(self):
         got = run("""
             const g = P.newGame(d, 'daily', ARAGON_DAY);
-            const z = inAragon('Zaragoza'), madrid = d.part.cells.find((c) => d.nameOf(c) === 'Madrid');
+            const z = inAragon('Zaragoza'), madrid = d.cells.find((c) => d.nameOf(c) === 'Madrid');
             const sea = w.raw.owner.findIndex((o) => o < 0);
             const out_ = [P.foundError(g, sea), P.foundError(g, madrid), P.found(g, z), P.found(g, z)];
             const free = P.newGame(d, 'free');
@@ -203,7 +203,7 @@ class RulesTest(unittest.TestCase):
     def test_an_enclosed_city_stops_growing(self):
         got = run("""
             // Ceuta: one land hex, no land neighbour.
-            const ceuta = d.part.cells.find((c) => d.provinceOf(c).fips === '51');
+            const ceuta = d.cells.find((c) => d.provinceOf(c).fips === '51');
             const g = P.newGame(d, 'free');
             P.found(g, ceuta);
             const pick = P.defaultPick(g, 0);
@@ -287,7 +287,7 @@ class KnowledgeTest(unittest.TestCase):
         got = run("""
             const g = P.newGame(d, 'daily', ARAGON_DAY), z = inAragon('Zaragoza'), te = inAragon('Teruel');
             const before = { site: P.siteKnown(g, te), sentence: P.previewSentence(g, te, LANG) === t('game.pt.s.unknownSite'),
-                             reach: P.reach(g).length, aragon: d.part.cells.filter((c) => d.regionOf(c) === '02').length,
+                             reach: P.reach(g).length, aragon: d.cells.filter((c) => d.regionOf(c) === '02').length,
                              reachAragon: P.reach(g).every((c) => d.regionOf(c) === '02') };
             P.found(g, z);
             const front = P.frontier(g, 0), held = [...g.held.keys()];
@@ -297,15 +297,15 @@ class KnowledgeTest(unittest.TestCase):
             const allTwo = [...two].filter((c) => d.isLand(c) && !P.isKnown(g, c)).length === reach.length;
             P.endTurn(g);
             const target = P.reach(g)[0], siteBefore = P.siteKnown(g, target);
-            const knownBefore = d.part.cells.filter((c) => P.isKnown(g, c)).length;
+            const knownBefore = d.cells.filter((c) => P.isKnown(g, c)).length;
             const unknownSeen = P.revealed(d, target).filter((c) => !P.isKnown(g, c)).length;
             P.explore(g, target);
             const expected = [target, ...landAround(target)].sort((a, b) => a - b);
-            const newly = d.part.cells.filter((c) => P.isKnown(g, c)).length - knownBefore;
+            const newly = d.cells.filter((c) => P.isKnown(g, c)).length - knownBefore;
             const after = { seen: [...g.seen].sort((a, b) => a - b), expected, site: P.siteKnown(g, target), siteBefore };
             while (!g.over) P.endTurn(g);
             out({ before, sizes: [held.length, front.length, reach.length], knownFront, reachOk, allTwo, after,
-                  newly, unknownSeen, overAll: d.part.cells.every((c) => P.isKnown(g, c)),
+                  newly, unknownSeen, overAll: d.cells.every((c) => P.isKnown(g, c)),
                   overSite: P.siteKnown(g, te) });
         """)
         b = got["before"]
@@ -354,7 +354,7 @@ class ExploreTest(unittest.TestCase):
             errors.last = P.exploreError(g, P.reach(g)[0]);
             P.endTurn(g);
             errors.over = P.exploreError(g, P.reach(g)[0] ?? z);
-            const fresh = P.newGame(d, 'daily', ARAGON_DAY), madrid = d.part.cells.find((c) => d.nameOf(c) === 'Madrid');
+            const fresh = P.newGame(d, 'daily', ARAGON_DAY), madrid = d.cells.find((c) => d.nameOf(c) === 'Madrid');
             errors.exploreOutside = P.exploreError(fresh, madrid);
             const free = P.newGame(d, 'free');
             errors.freeFar = P.exploreError(free, madrid); // the free game before its first city: anywhere on land
@@ -407,7 +407,7 @@ class ScoreTest(unittest.TestCase):
             const z = g.cities[2], y = P.territoryYields(d, z.cells, 2025);
             // The oficios by hand (E659): a trade above Spain's share of stated workers adds 10 % of its yield's ‱.
             const of = d.part.oficios, stated = (cells) => O.GROUPS.reduce((a, gr) => a + cells.reduce((b, c) => b + d.oficiosOf(gr, c), 0), 0);
-            const zs = stated(z.cells), es = stated(d.part.cells);
+            const zs = stated(z.cells), es = stated(d.cells);
             const trades = Object.entries({ tec: 'science', art: 'production', campo: 'food' }).filter(([gr]) =>
               z.cells.reduce((a, c) => a + d.oficiosOf(gr, c), 0) / zs > of[gr].reduce((a, v) => a + v, 0) / es);
             const last = P.YIELDS.reduce((a, k) => a + 1e4 * y[k] / nation[k], 0) + 1e4 * y.people / d.spainPop(2025)
@@ -457,7 +457,7 @@ class EntornoTest(unittest.TestCase):
         got = run("""
             // A land hex beside exactly one wonder hex, with none of its own.
             const near = (c) => [0, 1, 2, 3, 4, 5].map((k) => d.grid.neighbour(c, k)).filter((j) => d.isLand(j));
-            const pick = d.part.cells.find((c) => !d.wondersAt.has(c) && near(c).filter((j) => d.wondersAt.has(j)).length === 1);
+            const pick = d.cells.find((c) => !d.wondersAt.has(c) && near(c).filter((j) => d.wondersAt.has(j)).length === 1);
             const wc = near(pick).find((j) => d.wondersAt.has(j));
             const has = (held) => P.entornoOf(d, held, pick).find((x) => x.kind === 'wonder') || null;
             out({ held: has(new Set([pick, wc])), not: has(new Set([pick])), first: d.wondersAt.get(wc)[0].name });
@@ -467,11 +467,11 @@ class EntornoTest(unittest.TestCase):
 
     def test_each_kind_adds_ten_percent_of_the_yields_and_never_touches_residents(self):
         got = run("""
-            const all = new Set(d.part.cells); // every wonder held
+            const all = new Set(d.cells); // every wonder held
             const mine = (c) => P.YIELDS.reduce((s, k) => s + P.perMyriad(d.yieldOf(k, c) || 0, d.nation[k]), 0);
             let worst = 0, untouched = true;
             const byKinds = [0, 0, 0, 0];
-            for (const c of d.part.cells) {
+            for (const c of d.cells) {
               const n = P.entornoOf(d, all, c).length;
               byKinds[n]++;
               worst = Math.max(worst, Math.abs(P.entornoPoints(d, all, [c]) - (P.ENTORNO_PCT / 100) * n * mine(c)));
@@ -536,7 +536,7 @@ class EntornoTest(unittest.TestCase):
             const total = (held, cities) => cities.reduce((s, cells) => s + P.turnPoints(P.turnParts(d, cells, year, held)), 0);
             const before = total(g.held, g.cities.map((c) => c.cells));
             let worst = 0, n = 0, spill = 0;
-            for (const c of d.part.cells) {
+            for (const c of d.cells) {
               if (P.foundError(g, c)) continue;
               const cells = P.ring(g, c), held = new Map(g.held);
               for (const x of cells) held.set(x, 2);
@@ -560,7 +560,7 @@ class EntornoTest(unittest.TestCase):
             const W = 8966, g = P.newGame(d, 'free');
             // Found two hexes away, so that W is on the border and not in the ring.
             const beside = (x) => [0, 1, 2, 3, 4, 5].some((k) => d.grid.neighbour(x, k) === W);
-            const far = d.part.cells.find((c) => P.foundError(g, c) === null && !P.ring(g, c).includes(W)
+            const far = d.cells.find((c) => P.foundError(g, c) === null && !P.ring(g, c).includes(W)
               && P.ring(g, c).some((x) => beside(x) && !P.ring(g, c).some((y) => d.wondersAt.has(y))));
             P.found(g, far);
             const year = P.playYear(g), more = new Set([...g.held.keys(), W]);
@@ -584,13 +584,13 @@ class EntornoTest(unittest.TestCase):
             const d = T.partidaData({ w, part: load('partida'), people: load('habitantes').people, lenses, wonders: load('wonders').wonders,
                                       resources: load('resources'), states: load('states'), nation: load('nation').nation.yields });
             let differ = 0, by = 0;
-            for (const c of d.part.cells) {
+            for (const c of d.cells) {
               const p = g.river(c);
               if (p?.by !== 'on') continue;
               by++;
               if (d.riverAt(c) !== p.name) differ++;
             }
-            const at = (n) => { const c = d.part.cells.find((x) => d.nameOf(x) === n); return [g.river(c)?.by === 'on' ? g.river(c).name : null, d.riverAt(c)]; };
+            const at = (n) => { const c = d.cells.find((x) => d.nameOf(x) === n); return [g.river(c)?.by === 'on' ? g.river(c).name : null, d.riverAt(c)]; };
             out({ by, differ, rivers: d.riverNames(), membrio: at('Membrío'), vielha: at('Vielha e Mijaran') });
         """, "es", G.PRELUDE)
         self.assertGreater(got["by"], 400)
@@ -633,11 +633,11 @@ class OficiosTest(unittest.TestCase):
         got = run("""
             const of = { tec: [10, 10, 10], art: [4, 8, 8], campo: [0, 5, 5], serv: [3, 7, 10], otros: [3, 10, 7], modelled: [0, 2, 0] };
             const yields = { food: [100, 0, 0], production: [200, 0, 0], science: [50, 0, 0] };
-            const dd = { part: { cells: [0, 1, 2], oficios: of }, nation: { food: 1000, production: 1000, science: 1000 },
+            const dd = { cells: [0, 1, 2], part: { oficios: of }, nation: { food: 1000, production: 1000, science: 1000 },
                          oficiosOf: (g, c) => of[g][c], oficiosModelledOf: (c) => of.modelled[c], yieldOf: (k, c) => yields[k]?.[c] ?? 0 };
             out({ mix: O.cityMix(dd, [0]), bonuses: O.oficiosBonuses(dd, [0]), pts: O.oficiosPoints(dd, [0]),
-                  all: O.oficiosBonuses(dd, [0, 1, 2]), none: O.oficiosBonuses({ ...dd, part: { cells: [0] } }, [0]),
-                  empty: O.oficiosPoints(dd, []), noFile: O.oficiosBonuses({ ...dd, part: { cells: [0, 1, 2] } }, [0]) });
+                  all: O.oficiosBonuses(dd, [0, 1, 2]), none: O.oficiosBonuses({ ...dd, cells: [0], part: {} }, [0]),
+                  empty: O.oficiosPoints(dd, []), noFile: O.oficiosBonuses({ ...dd, part: {} }, [0]) });
         """)
         self.assertEqual(got["mix"], {"tec": 10, "art": 4, "campo": 0, "serv": 3, "otros": 3, "stated": 20, "modelled": 0})
         self.assertEqual(got["bonuses"], ["tec"])
@@ -668,7 +668,7 @@ class OficiosTest(unittest.TestCase):
         # the loss and the preview says so without a figure.
         got = run("""
             let lose = null, gain = null;
-            for (const c of d.part.cells) {
+            for (const c of d.cells) {
               if (d.regionOf(c) !== '02' || (lose && gain)) continue;
               const g = P.newGame(d, 'free');
               P.found(g, c);
@@ -693,7 +693,7 @@ class OficiosTest(unittest.TestCase):
         # with the minus sign the Oficios chip writes. The flip line gives the city's share with the hex and Spain's.
         for lang in ("es", "en"):
             got = run("""
-                const site = d.part.cells.find((c) => d.nameOf(c) === 'Pradell de la Teixeta');
+                const site = d.cells.find((c) => d.nameOf(c) === 'Pradell de la Teixeta');
                 const g = P.newGame(d, 'free');
                 P.found(g, site);
                 const own = g.cities[0].cells, m = P.frontier(g, 0).find((x) => d.nameOf(x) === 'Margalef');
@@ -734,7 +734,7 @@ class OficiosTest(unittest.TestCase):
     def test_the_log_and_the_copy(self):
         for lang in ("es", "en"):
             got = run("""
-                const g = scripted(), sites = d.part.cells.filter((c) => d.regionOf(c) === '02');
+                const g = scripted(), sites = d.cells.filter((c) => d.regionOf(c) === '02');
                 const lines = P.oficiosLog(g), flips = [];
                 for (const c of sites.slice(0, 60)) {
                   const f = P.newGame(d, 'free');
@@ -775,7 +775,7 @@ class BiasTest(unittest.TestCase):
             const res = {};
             for (const reg of ['13', '09', '01', '02']) {
               const pts = [];
-              for (const c of d.part.cells) {
+              for (const c of d.cells) {
                 if (d.regionOf(c) !== reg) continue;
                 const g = P.newGame(d, 'free');
                 P.found(g, c);
@@ -870,7 +870,7 @@ class CodeTest(unittest.TestCase):
             P.found(f, inAragon('Jaca'));
             P.pick(f, 0, P.frontier(f, 0).at(-1));
             P.endTurn(f);
-            P.found(f, d.part.cells.find((c) => d.nameOf(c) === 'Cuenca'));
+            P.found(f, d.cells.find((c) => d.nameOf(c) === 'Cuenca'));
             P.pick(f, 1, P.frontier(f, 1)[0]);
             while (!f.over) P.endTurn(f);
             const fc = P.encode(f), fr = P.decode(d, fc);
@@ -953,11 +953,11 @@ class CodeTest(unittest.TestCase):
         got = run("""
             const g = scripted(), code = P.encode(g), id = d.id;
             const sea = w.raw.owner.findIndex((o) => o < 0);
-            const madrid = d.part.cells.find((c) => d.nameOf(c) === 'Madrid');
+            const madrid = d.cells.find((c) => d.nameOf(c) === 'Madrid');
             const z = inAragon('Zaragoza');
             const c3 = P.cellCode;
             const front = (() => { const x = P.newGame(d, 'free'); P.found(x, z); return P.frontier(x, 0); })();
-            const far = d.part.cells.find((c) => !front.includes(c) && d.nameOf(c) === 'Cuenca');
+            const far = d.cells.find((c) => !front.includes(c) && d.nameOf(c) === 'Cuenca');
             const tries = {
               notLand: `P3-${id}-l-f${c3(sea)}`,
               outside: `P3-${id}-d${ARAGON_DAY}-f${c3(madrid)}`,
@@ -1123,7 +1123,7 @@ class CopyTest(unittest.TestCase):
                 const z = P.newGame(d, 'free');
                 P.found(z, inAragon('Zaragoza'));
                 const zb = P.frontier(z, 0);
-                const coast = d.part.cells.find((c) => d.coastAt(c) && !z.held.has(c));
+                const coast = d.cells.find((c) => d.coastAt(c) && !z.held.has(c));
                 const entorno = [...zb.map((c) => P.entornoSentence(z, [c], LANG)), P.entornoSentence(z, P.ring(z, coast), LANG),
                                  ...border.map((c) => P.entornoSentence(f, [c], LANG))];
                 out({ prose: [...P.prose(g, LANG), ...P.prose(g, LANG, true), P.previewSentence(f, inAragon('Teruel'), LANG),
@@ -1198,7 +1198,7 @@ class CopyTest(unittest.TestCase):
 class ResourcesTest(unittest.TestCase):
     def test_fiestas_by_name_alone(self):
         got = run("""
-            const l = d.lens('fiestas'), withFiesta = d.part.cells.filter((c) => l.labels?.[c]?.length);
+            const l = d.lens('fiestas'), withFiesta = d.cells.filter((c) => l.labels?.[c]?.length);
             const r = P.resourcesIn(d, withFiesta.slice(0, 200));
             out({ n: r.fiestas.n, names: r.fiestas.names, raw: l.names.filter((x) => /\\)$/.test(x)).length });
         """)
@@ -1271,10 +1271,10 @@ class DelegationTest(unittest.TestCase):
         got = run("""
             const g = scripted(), games = P.advisorGames(g);
             const madrid = P.newGame(d, 'free');
-            P.found(madrid, d.part.cells.find((c) => d.nameOf(c) === 'Madrid'));
+            P.found(madrid, d.cells.find((c) => d.nameOf(c) === 'Madrid'));
             while (!madrid.over) P.endTurn(madrid);
             const ceuta = P.newGame(d, 'free');
-            P.found(ceuta, d.part.cells.find((c) => d.provinceOf(c).fips === '51'));
+            P.found(ceuta, d.cells.find((c) => d.provinceOf(c).fips === '51'));
             while (!ceuta.over) P.endTurn(ceuta);
             const empty = P.newGame(d, 'free');
             while (!empty.over) P.endTurn(empty);
@@ -1383,7 +1383,7 @@ class DelegationTest(unittest.TestCase):
             const z = P.newGame(d, 'daily', ARAGON_DAY);
             P.found(z, inAragon('Alcañiz'));
             P.govern(z, 'land');
-            const zero = { ...z.log[0], cell: d.part.cells.find((c) => d.nameOf(c) === 'Buendía') };
+            const zero = { ...z.log[0], cell: d.cells.find((c) => d.nameOf(c) === 'Buendía') };
             out_.zero = [P.STYLES.land(d, [zero.cell]), P.logLine(z, zero, LANG), P.logLine(z, { ...zero, by: undefined }, LANG)];
             out(out_);
         """)
@@ -1434,14 +1434,14 @@ class DelegationTest(unittest.TestCase):
         # and the five advisors' own games are five different games.
         got = run("""
             const g = P.newGame(d, 'daily', 7);
-            P.found(g, d.part.cells.find((c) => d.nameOf(c) === 'Toledo' && d.regionOf(c) === '08'));
+            P.found(g, d.cells.find((c) => d.nameOf(c) === 'Toledo' && d.regionOf(c) === '08'));
             P.govern(g, 'land');
             const ratio = (cells) => P.STYLES.land(d, cells);
-            const day = (n) => { const x = P.newGame(d, 'daily', n); P.found(x, d.part.cells.find((c) => !P.foundError(x, c)));
+            const day = (n) => { const x = P.newGame(d, 'daily', n); P.found(x, d.cells.find((c) => !P.foundError(x, c)));
               while (!x.over) P.endTurn(x); return P.advisorGames(x).map((a) => a.game.cities.map((c) => c.cell).join()); };
             out({ madrid: [...P.territory(g)].filter((c) => d.regionOf(c) === '13').length, region: g.region,
-                  measured: P.STYLES.land(d, [d.part.cells.find((c) => d.nameOf(c) === 'Buendía')]),
-                  share: ratio([...P.territory(g)]), spain: ratio(d.part.cells),
+                  measured: P.STYLES.land(d, [d.cells.find((c) => d.nameOf(c) === 'Buendía')]),
+                  share: ratio([...P.territory(g)]), spain: ratio(d.cells),
                   distinct: [1, 3, 7, 13, 14].map((n) => new Set(day(n)).size) });
         """)
         self.assertEqual(got["region"], "08")
@@ -1456,10 +1456,10 @@ class DelegationTest(unittest.TestCase):
             const docs = P.ADVISORS.map((key) => ({ key, doc: load(`consejeros_${key}`) }));
             const lines = (g) => P.foundingVoices(docs, g.cities, d.stateOf);
             const madrid = P.newGame(d, 'daily', 14);
-            P.found(madrid, d.part.cells.find((c) => !P.foundError(madrid, c)));
+            P.found(madrid, d.cells.find((c) => !P.foundError(madrid, c)));
             P.govern(madrid, 'people');
             const day1 = P.newGame(d, 'daily', 1);
-            P.found(day1, d.part.cells.find((c) => !P.foundError(day1, c)));
+            P.found(day1, d.cells.find((c) => !P.foundError(day1, c)));
             while (!day1.over) P.endTurn(day1);
             const murcia = P.advisorGames(day1).find((a) => a.key === 'people').game;
             const vs = [madrid, murcia].map(lines);
@@ -1521,7 +1521,7 @@ SCENARIO = """
 const part9 = load('partida_1900');
 const d9 = P.partidaData({ w, part: part9, people: null, lenses: new Map(), wonders: [], resources: null,
                            states: load('states'), nation: null });
-const in9 = (n, region) => d9.part.cells.find((c) => d9.nameOf(c) === n && (region == null || d9.regionOf(c) === region));
+const in9 = (n, region) => d9.cells.find((c) => d9.nameOf(c) === n && (region == null || d9.regionOf(c) === region));
 // A free game of 1900: Madrid in 1900, Bilbao in 1901 (the census of 1910), Sevilla in 1920, every border by default.
 function played9() {
   const g = P.newGame(d9, 'free');
@@ -1555,7 +1555,7 @@ class ScenarioTest(unittest.TestCase):
         got = self.run9("""
             const g = played9(), s = P.score(g);
             const madrid1900 = P.perMyriad(P.territoryYields(d9, P.ring(P.newGame(d9, 'free'), in9('Madrid')), 1900).people, d9.spainPop(1900));
-            const all = Object.fromEntries(d9.part.years.map((y) => [y, P.perMyriad(P.territoryYields(d9, d9.part.cells, y).people, d9.spainPop(y))]));
+            const all = Object.fromEntries(d9.part.years.map((y) => [y, P.perMyriad(P.territoryYields(d9, d9.cells, y).people, d9.spainPop(y))]));
             out({ parts: s.parts, total: s.total, first: g.points[0][0].people, madrid1900, all,
                   placed: Object.fromEntries(d9.part.years.map((y) => [y, d9.part.placed[y] / d9.part.spain_pop[y]])),
                   victory: P.heritageVictory(d9, P.territory(g)), entorno: P.entornoGain(g, [P.frontier(g, 0)[0]]) });
@@ -1693,7 +1693,7 @@ class ScenarioDockTest(unittest.TestCase):
         const d9 = PT.partidaData({ w, part: load('partida_1900'), people: null, lenses: new Map(), wonders: [], resources: null,
                                     states, nation: null });
         const free9 = PT.newGame(d9, 'free');
-        PT.found(free9, d9.part.cells.find((c) => d9.nameOf(c) === 'Madrid'));
+        PT.found(free9, d9.cells.find((c) => d9.nameOf(c) === 'Madrid'));
         while (!free9.over) PT.endTurn(free9);
         const code9 = PT.encode(free9);
     """
@@ -1717,7 +1717,7 @@ class ScenarioDockTest(unittest.TestCase):
             // Then a today's link arrives while the tab is open: the hash sets every key, #partida1900 to null.
             const dd = await (await import('./web/js/ext/game/partidaPanel.js')).loadPartida(h.app, w);
             const today = PT.newGame(dd, 'free');
-            PT.found(today, dd.part.cells.find((c) => dd.nameOf(c) === 'Madrid'));
+            PT.found(today, dd.cells.find((c) => dd.nameOf(c) === 'Madrid'));
             while (!today.over) PT.endTurn(today);
             h.hashes.partida1900.set(null);
             h.hashes.partida.set(PT.encode(today));
@@ -1735,7 +1735,7 @@ class ScenarioDockTest(unittest.TestCase):
             panelEl().querySelector('.pt-switch').onclick(); // «Jugar en 1900»
             const shown = await settle(scenarioTitle);
             // A daily game of 1900: one city founded in the day's community, then every turn to the end.
-            for (const c of d9.part.cells) { if (h.click(c) && JSON.parse(stored('partida1900') || '{}').daily?.code?.includes('f')) break; }
+            for (const c of d9.cells) { if (h.click(c) && JSON.parse(stored('partida1900') || '{}').daily?.code?.includes('f')) break; }
             for (let k = 0; k < 10; k++) panelEl().querySelector('.pt-end-turn').onclick?.();
             const finished = await settle((x) => x.includes('pt-end'));
             const saved1900 = JSON.parse(stored('partida1900'));
@@ -1773,7 +1773,7 @@ class ScenarioDockTest(unittest.TestCase):
     def test_a_shared_scenario_game_of_today_says_1900(self):
         got = G.run(self.DOCK + """
             const sg = PT.newGame(d9, 'daily', P.dayNumber());
-            for (const c of d9.part.cells) if (!PT.foundError(sg, c)) { PT.found(sg, c); break; }
+            for (const c of d9.cells) if (!PT.foundError(sg, c)) { PT.found(sg, c); break; }
             while (!sg.over) PT.endTurn(sg);
             h.hashes.partida1900.set(PT.encode(sg));
             h.hashes.juego.set('partida');
@@ -1794,7 +1794,7 @@ const recording = { get: (id) => (asked.add(id), lenses.get(id)), has: (id) => l
 
             const rd = P.partidaData({ w, part, people: hab.people, lenses: recording, wonders: load('wonders').wonders,
                                        resources: load('resources'), states: load('states'), nation });
-            const cells = rd.part.cells.filter((_, k) => k % 5 === 0);
+            const cells = rd.cells.filter((_, k) => k % 5 === 0);
             P.resourcesIn(rd, cells);
             cells.forEach((c) => { rd.patrimonio(c); P.reason(rd, c, 2016); });
             out({ asked: [...asked].sort(), ids: [...P.LENS_IDS] });

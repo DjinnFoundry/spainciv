@@ -1103,6 +1103,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   nombre y el navegador los guarda un año; solo la página se vuelve a pedir. En un móvil lento, la segunda visita
   pinta el mapa en 1,3 s en lugar de 6,7 (medido en local). La página precarga los módulos de la primera carga, y
   `check` limita su peso a 571 kB con gzip. Los ficheros de `data/` siguen también en su ruta de siempre (A437, A438).
+- **Nueve ficheros sin la lista de hexágonos de tierra.** Eclipses, el clima futuro, «Cada 100 € del ayuntamiento», «Pon tu parque», «Tres ciudades» (hoy y 1900), el recetario, el paro y la afiliación, y los turistas dejan de repetir la lista de los 5.843 hexágonos de tierra, que el navegador saca de world.json: 126 kB menos con gzip entre todos (A467).
+- **El mapa abre con 52 kB menos.** Los nombres que enseña el tooltip de cinco lentes (museos, platos, castillos, esperanza de vida a los 65 y zonas de longevidad) se descargan con sus valores, al abrir la lente; cada fichero de lente tiene su capa en inglés (A466).
+- **«Fuentes» del Almanaque descarga menos.** La lista de ficheros de cada fuente deja el nombre y el hash, que la página no enseña: 163 kB con gzip en lugar de 456 (A465).
 - **Menos trabajo al cambiar de lente y al mover el mapa.** El minimapa no se pinta mientras está oculto (en el móvil,
   o con un panel encima) y se rehace al mostrarse; su miniatura se escribe por píxeles en vez de con una llamada por
   hexágono. Un banderín sujeto al borde de la pantalla ya no se vuelve a dibujar en cada fotograma de un arrastre.

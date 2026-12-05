@@ -27,6 +27,7 @@ import { t } from "../../i18n.js";
 import { css, parseHex, rampColor } from "../../color.js";
 import { esc, fixed, int } from "../../format.js";
 import { mapProjection } from "../../geo.js";
+import { landCells } from "../../hex.js";
 import { glyph } from "../../ui/icon.js";
 import { formatLensValue } from "../../ui/lenses.js";
 import { lensScale, stateCodeAt } from "../../world.js";
@@ -210,8 +211,8 @@ export function install(app) {
   // --- the future mode -------------------------------------------------------------------------------------------
   function loadFuture() {
     futureLoad ??= app.loadData("clima_futuro").then((doc) => {
-      if (!doc?.cells) throw new Error("clima_futuro.json");
-      future = F.futureModel(doc, { n });
+      if (!doc?.ref) throw new Error("clima_futuro.json");
+      future = F.futureModel(doc, { n, cells: landCells(w.raw.owner) });
       return future;
     }).catch((err) => {
       futureLoad = null; // a later pick tries again
@@ -313,7 +314,7 @@ export function install(app) {
       const L = F.futureLayer(future, variableOf(app.state.lens), ms.month, pick);
       const R = w.grid.R, a = 0.3 * R, px = R / o.Rpx; // km per css px
       ctx.beginPath();
-      for (const c of future.doc.cells) {
+      for (const c of future.ctx.cells) {
         if (!L.hatched(c)) continue;
         const x = w.grid.cx(c), y = w.grid.cy(c);
         if (x + R < vp.x0 || x - R > vp.x1 || y + R < vp.y0 || y - R > vp.y1) continue;

@@ -1,5 +1,6 @@
 // The published site's data, as the web app loads it: data/<name>.json with the overlay of the chosen language
-// (web/js/app/data.js overlay), lens values from data/lenses/<id>.json (web/js/app/lensValues.js), and the country
+// (web/js/app/data.js overlay), lens values and names from data/lenses/<id>.json and its overlay
+// (web/js/app/lensValues.js), and the country
 // and language every web module reads through app/country.js. The fetch is injected: a disk-cached fetch of
 // spainciv.djinnfoundry.com in node (node/fetch.js), the Cache API in the Worker (worker/index.js), a folder in tests.
 import { setCountry } from "../../web/js/app/country.js";
@@ -28,7 +29,7 @@ export function createSite({ fetchJSON, lang = DATA_LANG, base = "https://spainc
     const [doc, patch] = await Promise.all([fetchJSON(name), fetchJSON(`${name}.${lang}`)]);
     return overlay(doc, patch);
   });
-  /** data/<path>.json as it is: numbers with no language (lens files). */
+  /** data/<path>.json as it is: numbers with no language (a folder of data/: vida/, elecciones_cuotas/). */
   const numbers = (path) => once(`#${path}`, () => fetchJSON(path));
 
   const lensMap = () => once("#lensMap", async () => {
@@ -36,7 +37,7 @@ export function createSite({ fetchJSON, lang = DATA_LANG, base = "https://spainc
     const byId = new Map(doc.lenses.map((l) => [l.id, l]));
     // A province lens that lenses.json carries whole: spread over the hexes as main.js does when it loads.
     for (const l of doc.lenses) if (l.values_by === "state" && Array.isArray(l.values)) l.values = spreadByState(l.values, world.owner);
-    return { doc, byId, values: createLensValues({ fetchJSON: numbers, owner: world.owner, byId: (id) => byId.get(id), warn: () => {} }) };
+    return { doc, byId, values: createLensValues({ fetchJSON: data, owner: world.owner, byId: (id) => byId.get(id), warn: () => {} }) };
   });
 
   return {

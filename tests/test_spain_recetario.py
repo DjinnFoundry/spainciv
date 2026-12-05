@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pipeline.build import spain_recetario as R
-from pipeline.core.hexgrid import HexGrid
+from pipeline.core.hexgrid import HexGrid, land_cells
 from pipeline.core.store import read_web
 from pipeline.countries import COUNTRIES
 
@@ -247,11 +247,12 @@ class RealDataTest(unittest.TestCase):
         # E520's measure: the first ring (radius 1) of every tenth land hex, and the median of what it makes.
         world = json.loads((WEB / "world.json").read_text())
         grid = HexGrid(**world["grid"])
-        at = dict(zip(self.doc["cells"], self.doc["masks"]))
+        cells = land_cells(world["owner"])  # the file's rows (A467)
+        at = dict(zip(cells, self.doc["masks"]))
         bit = {p["id"]: k for k, p in enumerate(self.doc["products"])}
         need = [sum(1 << bit[p] for p in r["products"]) for r in self.doc["recipes"] if r["zone"] is None]
         counts = []
-        for c in self.doc["cells"][::10]:
+        for c in cells[::10]:
             m = at[c]
             for j in grid.neighbours(c):
                 m |= at.get(j, 0)
@@ -265,11 +266,11 @@ class CheckTest(unittest.TestCase):
         self.grid = HexGrid(1.0, 3, 3)
         self.owner = [0, 0, -1, 0, 0, -1, 0, 0, 0]
         self.water = [0, 0, 3, 0, 0, 1, 0, 0, 0]
-        cells = [c for c, o in enumerate(self.owner) if o >= 0]
+        self.cells = land_cells(self.owner)  # the file's rows (A467)
         coast = R.coast_cells(self.owner, self.water, self.grid)
         sea = R.mask({"mar"})
         self.labels = [[0] if c == 0 else None for c in range(9)]
-        self.doc = {"cells": cells, "masks": [sea if c in coast else 0 for c in cells],
+        self.doc = {"masks": [sea if c in coast else 0 for c in self.cells],
                     "products": [{"id": p["id"]} for p in R.PRODUCTS],
                     "recipes": [{"qid": "Q1", "products": ["mar"], "zone": None}, {"qid": "Q2", "products": [], "zone": 0}]}
 
@@ -281,12 +282,12 @@ class CheckTest(unittest.TestCase):
 
     def test_failures(self):
         self.assertTrue(self.bad(masks=self.doc["masks"][:-1]))
-        self.assertTrue(self.bad(cells=self.doc["cells"][1:]))
+        self.assertTrue(self.bad(masks=self.doc["masks"] + [0]))  # a row more than the land hexes
         self.assertTrue(self.bad(masks=[1 << len(R.PRODUCTS)] + self.doc["masks"][1:]))
         self.assertTrue(self.bad(masks=[0] * len(self.doc["masks"])))  # the sea bits are gone
         sea = R.mask({"mar"})
         self.assertTrue(self.bad(masks=[sea] * len(self.doc["masks"])))  # the sea far from the coast
-        inland = [sea if c in (0, *R.coast_cells(self.owner, self.water, self.grid)) else 0 for c in self.doc["cells"]]
+        inland = [sea if c in (0, *R.coast_cells(self.owner, self.water, self.grid)) else 0 for c in self.cells]
         self.assertTrue(self.bad(masks=inland))  # cell 0 lies in a protected area, which gives no product
         self.assertTrue(self.bad(recipes=[{"qid": "Q3", "products": [], "zone": None}]))
         self.assertTrue(self.bad(recipes=[{"qid": "Q4", "products": [], "zone": 5}]))  # a zone in no cell

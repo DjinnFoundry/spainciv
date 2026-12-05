@@ -130,15 +130,18 @@ class EncodingTest(unittest.TestCase):
 
 
 def good_files(n=3, owner_land=3) -> dict:
-    tf = [[10] * n] * NT
-    doc = {"version": 1, "cells": list(range(1, n + 1)), "ref": {v: tf for v in F.VARS},
+    """The files on a map of `owner_land` land hexes, a row each (A467): `n` with a model value, the rest null (no
+    model point within one spacing)."""
+    gap = [None] * (owner_land - n)
+    tf = [[10] * n + gap] * NT
+    doc = {"version": 1, "ref": {v: tf for v in F.VARS},
            "domains": {"temp": [0, 6], "prec": [-30, 30], "frost": [-40, 0], "tropical": [0, 20]},
            "spain": {c: {} for c in F.COMBOS}, "provinces": {f"{k:02d}": {} for k in range(1, 53)},
            "control": {"tmean_anom_Jul": {"max_diff": 0.01, "hexes": n, "unit": "°C"},
                        "pr_relanom_Jul": {"max_diff": 0.4, "hexes": n, "unit": "pp"}}}
     combo = {"change": {v: tf for v in F.VARS},
-             "range": {v: {"min": [1] * n, "max": [2] * n} for v in F.MAP_VARS},
-             "hatch": {v: [F.bitset([False] * n)] * NT for v in F.MAP_VARS}}
+             "range": {v: {"min": [1] * n + gap, "max": [2] * n + gap} for v in F.MAP_VARS},
+             "hatch": {v: [F.bitset([False] * owner_land)] * NT for v in F.MAP_VARS}}
     world = {"country": {"id": "es"}, "owner": [-1] + [0] * owner_land}
     return {"doc": doc, "combo": combo, "world": world}
 

@@ -539,7 +539,7 @@ export const SERIES = [
     sources: ["ine_padron"],
     async read(site, idx, p) {
       const [part, hab] = await Promise.all([site.data("partida"), site.data("habitantes")]);
-      const pos = new Map(part.cells.map((c, k) => [c, k]));
+      const pos = new Map(idx.land.map((c, k) => [c, k])); // partida.json's rows: the land hexes (A467)
       const years = [...part.years];
       const values = years.map((y) => {
         if (String(y) === "2025" || !part.pop[y]) return p.cells.reduce((s, i) => s + (hab.people[i] || 0), 0);
@@ -566,7 +566,7 @@ export const SERIES = [
     async read(site, idx, p) {
       const part = await site.data("partida");
       const ks = provincesOf(idx, p);
-      const pos = new Map(part.cells.map((c, k) => [c, k]));
+      const pos = new Map(idx.land.map((c, k) => [c, k])); // partida.json's rows: the land hexes (A467)
       const hab = await site.data("habitantes");
       const years = Object.keys(part.gdp_pc[idx.world.states[ks[0]].fips] || {}).sort();
       const pop = (k, y) => idx.land.filter((i) => idx.world.owner[i] === k)

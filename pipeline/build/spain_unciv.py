@@ -666,7 +666,7 @@ def build() -> None:
     spa_placed, spa_unplaced = place_points(balnearios.SPA_WATERS, balnearios.points(spa_doc, fine), grid, tiles)
     placed[balnearios.SPA_WATERS] += spa_placed
     unplaced[balnearios.SPA_WATERS] += spa_unplaced
-    renewables = renovables.place(lens_files.load(), load_web("parque.json"), fine, grid, tiles)
+    renewables = renovables.place(lens_files.load(), load_web("parque.json"), world["owner"], fine, grid, tiles)
     for k in renovables.KINDS:
         placed[k.resource] += renewables[k.key]["tiles"]
     census_areas = {**livestock, **crops}

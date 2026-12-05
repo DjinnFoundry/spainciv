@@ -30,6 +30,7 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
+from ..core.hexgrid import land_cells
 from ..core.lang import Num, Text, join_texts, tr
 from ..core.store import load_interim, load_interim_payload, read_web, write_web
 from ..countries import active
@@ -393,16 +394,16 @@ def lens(world: dict, weights: list, padron: dict) -> tuple[dict, dict]:
 
 def model_id(doc_: dict, world: dict) -> str:
     """Six base-36 characters of a sha256 over the game's inputs (A131): this file's figures and the grid."""
-    from .spain_partida import short_id  # spain_partida imports spain, which imports this module
+    from .spain_partida import id_file, short_id  # spain_partida imports spain, which imports this module
 
-    return short_id({"file": {k: doc_[k] for k in ("years", "cells", "pop", "spain_pop")},
+    return short_id({"file": id_file(doc_, world["owner"], ("years", "cells", "pop", "spain_pop")),
                      "world": [world["owner"], world["grid"]]})
 
 
 def doc(world: dict, weights: list, padron: dict, censos: dict, alt: dict, vintages: dict) -> tuple[dict, dict]:
     """(the file without its id, the build's report per census)."""
     owner, counties = world["owner"], world["counties"]
-    cells = [c for c, o in enumerate(owner) if o >= 0]
+    cells = land_cells(owner)  # the file's rows, which it leaves out (A467)
     year = padron["year"]
     current = sorted(c for c, m in padron["municipalities"].items() if m["pop"].get(str(year)))
     events = all_events(censos, alt)
@@ -421,7 +422,7 @@ def doc(world: dict, weights: list, padron: dict, censos: dict, alt: dict, vinta
         report[y] = made
     out = {
         "version": VERSION, "scenario": SCENARIO, "sources": SOURCES, "vintage": vintages,
-        "years": list(YEARS), "census_dates": {str(y): d for y, d in CENSUS_DATES.items()}, "cells": cells,
+        "years": list(YEARS), "census_dates": {str(y): d for y, d in CENSUS_DATES.items()},
         "pop": pop, "spain_pop": {str(y): spain_total(censos, y) for y in YEARS}, "placed": placed,
         "left_out": left, "hecho_used": hecho, "notes": {**NOTES, "spain": spain_note()},
     }
@@ -464,9 +465,7 @@ def reconcile(censos: dict) -> list[str]:
 
 def problems(doc_: dict, owner: list[int]) -> list[str]:
     out = []
-    land = [c for c, o in enumerate(owner) if o >= 0]
-    if doc_.get("cells") != land:
-        out.append(f"cells must be the {len(land)} land cells in order")
+    land = land_cells(owner)  # the file's rows (A467)
     if doc_.get("years") != list(YEARS):
         out.append(f"years must be {list(YEARS)}")
     if doc_.get("scenario") != SCENARIO:
@@ -532,6 +531,6 @@ def check(web_dir) -> list[tuple[str, str]]:
         return out
     left = {y: sum(x["pop"] for x in v) for y, v in doc_["left_out"].items()}
     shares = ", ".join(f"{y}: {doc_['placed'][y] / doc_['spain_pop'][y]:.3%}" for y in map(str, YEARS))
-    return [("PASS", f"{FILE}: {len(doc_['cells'])} land hexes, censuses {YEARS[0]}-{YEARS[-1]} placed on them "
+    return [("PASS", f"{FILE}: {len(land_cells(world['owner']))} land hexes, censuses {YEARS[0]}-{YEARS[-1]} placed on them "
                      f"({shares} of Spain), left out {left}, by hecho {doc_['hecho_used']}, id {doc_['id']}"
                      + ("; every province adds up to INE's total" if censos else ""))]

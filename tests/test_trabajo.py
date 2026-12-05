@@ -460,7 +460,7 @@ class CheckTest(unittest.TestCase):
             self.assertEqual(T.check(Path(d)), [])
 
     def check_files(self, d: Path, **change):
-        doc = {"months": ["2026-01", "2026-02"], "years": [2026], "cells": [0, 2], "suppressed_from": None,
+        doc = {"months": ["2026-01", "2026-02"], "years": [2026], "suppressed_from": None,
                "domain": {"registered_unemployment": [0, 20], "affiliates": [0, 100]},
                "series": {"registered_unemployment": {"nation": [30, 31], "provinces": {"28": [10, 11], "08": [20, 20]},
                                                       "national": [7.5, 7.8]},
@@ -476,6 +476,7 @@ class CheckTest(unittest.TestCase):
         lenses = {"lenses": [
             {"id": "registered_unemployment", "values": [12.5, None, 3.0], "domain": [0, 20], "period": "2026-02"},
             {"id": "affiliates", "values": [60, None, 70], "domain": [0, 100], "period": "2026-02"}]}
+        (d / "world.json").write_text(json.dumps({"owner": [0, -1, 0]}))  # land hexes 0 and 2: the files' rows (A467)
         (d / "trabajo.json").write_text(json.dumps(doc))
         (d / "trabajo_2026.json").write_text(json.dumps(year))
         (d / "lenses.json").write_text(json.dumps(lenses))

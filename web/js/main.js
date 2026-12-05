@@ -86,7 +86,7 @@ async function main() {
   // takes its province's, so everything downstream sees one value per hex as usual.
   for (const l of lensFile.lenses) if (l.values_by === "state" && Array.isArray(l.values)) l.values = spreadByState(l.values, world.owner);
   // A lens with `values_from` gets its values the first time something asks (app/lensValues.js, DECISIONS A178).
-  const lensValues = createLensValues({ fetchJSON: loadNumbers, owner: world.owner, byId: (id) => lensById.get(id) });
+  const lensValues = createLensValues({ fetchJSON: loadJSON, owner: world.owner, byId: (id) => lensById.get(id) });
   // The data file that names the people of the people lenses (lenses.json names_from), if this map has one.
   const peopleFile = lensFile.lenses.find((l) => l.names_from)?.names_from ?? null;
   const cityById = new Map(cities.map((c) => [c.id, c]));

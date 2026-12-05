@@ -5,6 +5,7 @@ without it."""
 import json
 import unittest
 
+from pipeline.core.hexgrid import land_cells
 from pipeline.core.paths import ROOT
 from tests import js_app
 from test_lens_panel_js import NODE, run
@@ -16,8 +17,10 @@ const M = await import('./web/js/ext/cien/model.js');
 const out = (x) => console.log(JSON.stringify(x));
 const lang = (l) => setCountry({ country: { id: 'es', lang: l, locale: l === 'es' ? 'es-ES' : 'en-IE', currency: 'EUR' } }, null);
 lang('es');
-// Two land cells of a five-cell grid: cell 1 with Zarzalejo (k 0) only, cell 3 with Madrid (k 1) and Álava (k 2, no row).
-const DOC = { cells: [1, 3], parts: [[[0, 100]], [[1, 900], [2, 50]]],
+// Two land cells of a five-cell grid, the file's rows (A467): cell 1 with Zarzalejo (k 0) only, cell 3 with Madrid (k 1)
+// and Álava (k 2, no row).
+const CELLS = [1, 3];
+const DOC = { parts: [[[0, 100]], [[1, 900], [2, 50]]],
   sides: { gasto: { name: 'En qué gasta', slices: [{ id: 'fiestas', name: 'Fiestas', codes: ['338'] }, { id: 'gobierno', name: 'Gobierno', codes: ['9'] }] },
            ingreso: { name: 'De dónde saca', slices: [{ id: 'ibi', name: 'IBI', codes: ['112'] }] } },
   spain: { gasto: { fiestas: 1.76, gobierno: 18.99 }, ingreso: { ibi: 20.97 } },
@@ -36,13 +39,13 @@ def model(body: str):
 @unittest.skipUnless(NODE, "node is not installed")
 class ModelTest(unittest.TestCase):
     def test_a_slices_values_per_cell(self):
-        got = model("out([M.cellValues(DOC, { side: 'gasto', id: 'fiestas' }, 5), M.cellValues(DOC, { side: 'gasto', id: 'gobierno' }, 5)]);")
+        got = model("out([M.cellValues(DOC, CELLS, { side: 'gasto', id: 'fiestas' }, 5), M.cellValues(DOC, CELLS, { side: 'gasto', id: 'gobierno' }, 5)]);")
         self.assertEqual(got, [[None, 8.4, None, 0, None], [None, 91.6, None, None, None]])
 
     def test_the_towns_of_a_cell_most_residents_first_with_or_without_a_liquidation(self):
         got = model("""const towns = M.municipalIndex(MUNIS);
-          out([M.cellTowns(DOC, M.cellIndex(DOC), towns, 3).map((x) => [x.county, x.residents, x.town?.spending ?? null]),
-               M.cellTowns(DOC, M.cellIndex(DOC), towns, 0), towns.get(0).gasto, towns.get(1).ingreso]);""")
+          out([M.cellTowns(DOC, M.cellIndex(CELLS), towns, 3).map((x) => [x.county, x.residents, x.town?.spending ?? null]),
+               M.cellTowns(DOC, M.cellIndex(CELLS), towns, 0), towns.get(0).gasto, towns.get(1).ingreso]);""")
         self.assertEqual(got, [[[1, 900, 1000], [2, 50, None]], [], {"fiestas": 8.4, "gobierno": 91.6}, {"ibi": None}])
 
     def test_a_town_halls_rows_largest_first_with_spains_figure(self):
@@ -114,6 +117,7 @@ class ExtensionTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.doc = json.loads((DATA / "hacienda_cien.json").read_text())
+        cls.cells = land_cells(json.loads((DATA / "world.json").read_text())["owner"])  # its rows (A467)
 
     def test_a_map_without_the_file_gets_no_lens(self):
         got = extension("#lens=cada_100", data=())
@@ -142,13 +146,13 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(default["national"], self.doc["spain"]["gasto"]["fiestas"])
 
     def test_a_tap_on_a_hex_lists_its_municipalities_and_selects_the_first(self):
-        cell = next(c for c, parts in zip(self.doc["cells"], self.doc["parts"]) if len(parts) >= 3)
+        cell = next(c for c, parts in zip(self.cells, self.doc["parts"]) if len(parts) >= 3)
         got = extension("#lens=cada_100", f"""
             app.emit('mapclick', {{ cell: {cell}, city: null }});
             await settle();
             got.after = location.hash;""")
         world = json.loads((DATA / "world.json").read_text())
-        k = self.doc["parts"][self.doc["cells"].index(cell)][0][0]
+        k = self.doc["parts"][self.cells.index(cell)][0][0]
         self.assertIn(f"ayto={world['counties'][k]['geoid']}", got["after"])
 
     def test_a_slice_the_data_lacks_falls_back_to_the_default_in_the_link_too(self):
@@ -201,7 +205,7 @@ class ExtensionTest(unittest.TestCase):
         self.assertIsNone(got["hintClosed"])
 
     def test_the_residents_of_a_hex_are_an_even_spread_rounded(self):
-        cell, parts = next((c, p) for c, p in zip(self.doc["cells"], self.doc["parts"])
+        cell, parts = next((c, p) for c, p in zip(self.cells, self.doc["parts"])
                            if len(p) >= 2 and p[0][1] > 1000 and p[0][1] % 100)
         got = extension("#lens=cada_100", f"""
             app.emit('mapclick', {{ cell: {cell}, city: null }});

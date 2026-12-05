@@ -352,7 +352,7 @@ class PanelTest(unittest.TestCase):
                 // The first site of Aragón, in cell order, with a trade and a border hex that flips one.
                 const game = (c) => { const g = P.newGame(d, 'daily', ARAGON_DAY); P.explore(g, c); P.endTurn(g); return g; };
                 let site = -1, flip = -1, mix = null;
-                for (const c of d.part.cells) {
+                for (const c of d.cells) {
                   if (d.regionOf(c) !== '02') continue;
                   const g = game(c), ring = P.ring(g, c);
                   if (!O.oficiosBonuses(d, ring).length) continue;
@@ -405,7 +405,7 @@ class PanelTest(unittest.TestCase):
                   tab.hover(site);
                   return el.find('.pt-preview').innerHTML;
                 };
-                out({ buendia: html(9500), madrid: html(d.part.cells.find((c) => d.nameOf(c) === 'Madrid')), est: t('game.pt.estimado') });
+                out({ buendia: html(9500), madrid: html(d.cells.find((c) => d.nameOf(c) === 'Madrid')), est: t('game.pt.estimado') });
             """, lang)
             b, z = got["buendia"], got["madrid"]
             self.assertIn("pt-chip pt-oficios", b)
@@ -440,7 +440,7 @@ class PanelTest(unittest.TestCase):
         got = self.panel("""
             const g = P.newGame(d, 'free');
             while (g.turn < P.TURNS - 1) P.endTurn(g);
-            const year = P.playYear(g), cell = d.part.cells.filter((c) => !P.foundError(g, c))
+            const year = P.playYear(g), cell = d.cells.filter((c) => !P.foundError(g, c))
               .reduce((a, c) => (P.hexPoints(d, c, year) < P.hexPoints(d, a, year) ? c : a));
             P.found(g, cell);
             P.endTurn(g);

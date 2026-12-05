@@ -25,10 +25,10 @@ const bitCount = (x) => {
 };
 
 /** The recetario's view of recetario.json for a game's data (partida.js's partidaData: its food lens gives the
- *  protected areas). */
+ *  protected areas; its land hexes, the file's rows, A467). */
 export function recetarioData(doc, data) {
   const bit = new Map(doc.products.map((p, k) => [p.id, k]));
-  const at = new Map(doc.cells.map((c, k) => [c, doc.masks[k]]));
+  const at = new Map(data.cells.map((c, k) => [c, doc.masks[k]]));
   const need = (ids) => ids.reduce((m, id) => m | (1 << bit.get(id)), 0);
   const recipes = doc.recipes.map((r, index) => ({ ...r, index, need: need(r.products) }));
   return {

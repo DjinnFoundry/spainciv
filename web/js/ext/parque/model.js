@@ -24,11 +24,16 @@ const lang = () => String(uiLang()).slice(0, 2);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const whole = (share) => share < 1 && about(100 * share) === 100; // a share that would round to «cerca del 100 %»
 
-/** cell → its index in parque.json's cells. */
-export const cellIndex = (doc) => new Map(doc.cells.map((c, k) => [c, k]));
-
-/** The five counts of the cell at index k, Máxima first. */
+/** The five counts of row k of parque.json, Máxima first. */
 export const countsAt = (doc, tech, k) => doc.counts[tech].slice(k * N, (k + 1) * N);
+
+/** cell → its row in parque.json (its index in `cells`, the land hexes: hex.js landCells, DECISIONS A467), for the
+ *  hexes with points: a land hex without any is not in the file's sample. */
+export function cellIndex(doc, cells) {
+  const out = new Map();
+  cells.forEach((c, k) => { if (TECHS.some((tech) => countsAt(doc, tech, k).some(Boolean))) out.set(c, k); });
+  return out;
+}
 
 /** The whole per cent of the counts in class Máxima (the lens's figure); null without points. */
 export function maximaPct(counts) {
@@ -36,10 +41,10 @@ export function maximaPct(counts) {
   return n ? Math.round((100 * counts[MAXIMA]) / n) : null;
 }
 
-/** The lens's values for a technology: maximaPct per land hex of parque.json, null elsewhere. */
-export function lensValues(doc, tech, size) {
+/** The lens's values for a technology: maximaPct per land hex (`cells`, the file's rows), null elsewhere. */
+export function lensValues(doc, cells, tech, size) {
   const out = new Array(size).fill(null);
-  doc.cells.forEach((c, k) => { out[c] = maximaPct(countsAt(doc, tech, k)); });
+  cells.forEach((c, k) => { out[c] = maximaPct(countsAt(doc, tech, k)); });
   return out;
 }
 

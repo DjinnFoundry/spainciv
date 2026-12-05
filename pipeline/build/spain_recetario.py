@@ -6,7 +6,8 @@ ciudades» (web/js/ext/game/recetario.js; DECISIONS A220-A223, E520-E523, F210, 
   out in: those it has, per hectare of farmland (SAU), at least DENSITY times as much of as Spain (the sum of the
   comarcas), MOST of them at most, counting a crop from THRESHOLD_HA hectares and a species from THRESHOLD_HOLDINGS
   holdings; a comarca where none reaches DENSITY has its highest. A land hex next to the sea has "mar", a convention about access to a
-  port. Each land hex's products are one int, bit k for PRODUCTS[k] (`masks`), so the browser only ORs and ANDs them.
+  port. Each land hex's products are one int, bit k for PRODUCTS[k] (`masks`, in world.json's land order, A467), so the
+  browser only ORs and ANDs them.
 * **Recipes** (E521, E522): the Spanish foods Wikidata records a material for (wikidata_recetas): Spain is among their
   countries of origin, or they have none and the Spanish Wikipedia files them under a province (`spanish`). Each ingredient resolves to the products of the land it comes from (`resolve`): a taxon or food class
   of ROOTS, else its taxa (P1582, then up the P171 tree), else its materials (P186), else its classes (P279); one
@@ -25,7 +26,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from ..core.hexgrid import HexGrid
+from ..core.hexgrid import HexGrid, land_cells
 from ..core.lang import Text, pick, tr
 from ..core.store import load_interim, load_interim_payload, read_web, web_dir, write_web
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_OF
@@ -424,7 +425,7 @@ def doc(graph: dict, gastronomia: list[dict], cd_names: list[dict], food_lens: d
     log = Counter() if log is None else log
     owner, water = world_web["owner"], world_web["water"]
     grid = HexGrid(**world_web["grid"])
-    cells = [c for c, o in enumerate(owner) if o >= 0]
+    cells = land_cells(owner)  # the file's rows, which it leaves out (A467)
     by_comarca = comarca_cells(world["counties"], world["county"], livestock["comarca_of"])
     cell_comarca = {c: code for code, hexes in by_comarca.items() for c in hexes}
     per = {code: amounts((crops["comarcas"].get(code) or {}).get("ha"),
@@ -442,7 +443,7 @@ def doc(graph: dict, gastronomia: list[dict], cd_names: list[dict], food_lens: d
         "thresholds": {"density": DENSITY, "most": MOST, "ha": THRESHOLD_HA, "holdings": THRESHOLD_HOLDINGS},
         "products": [{"id": p["id"], "name": p["name"], "emoji": p["emoji"], "kind": p["kind"], "census": p["census"]}
                      for p in PRODUCTS],
-        "cells": cells, "masks": masks, "recipes": recs, "outside": outside, "notes": NOTES,
+        "masks": masks, "recipes": recs, "outside": outside, "notes": NOTES,
     }
 
 
@@ -451,12 +452,9 @@ def doc(graph: dict, gastronomia: list[dict], cd_names: list[dict], food_lens: d
 def problems(doc_: dict, owner: list[int], water: list[int], grid: HexGrid, food_labels: list | None) -> list[str]:
     """What is wrong with a recetario.json against world.json (and the food lens's labels, None to skip the zones)."""
     out = []
-    land = [c for c, o in enumerate(owner) if o >= 0]
-    cells, masks = doc_.get("cells"), doc_.get("masks")
-    if cells != land:
-        out.append(f"cells must be the {len(land)} land cells in order")
-    if not isinstance(masks, list) or len(masks) != len(cells or []):
-        out.append("masks: one int per cell")
+    cells, masks = land_cells(owner), doc_.get("masks")  # the file's rows (A467)
+    if not isinstance(masks, list) or len(masks) != len(cells):
+        out.append("masks: one int per land cell")
         return out
     ids = [p["id"] for p in doc_.get("products", [])]
     if ids != [p["id"] for p in PRODUCTS]:
@@ -494,7 +492,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if bad:
         return [("FAIL", f"{FILE}: {m}") for m in bad]
     zones = sum(1 for r in doc_["recipes"] if r["zone"] is not None)
-    return [("PASS", f"{FILE}: {len(doc_['cells'])} land hexes, {len(doc_['products'])} products, "
+    return [("PASS", f"{FILE}: {len(doc_['masks'])} land hexes, {len(doc_['products'])} products, "
                      f"{len(doc_['recipes'])} recipes ({zones} by a protected area), {len(doc_['outside'])} outside")]
 
 
@@ -502,7 +500,7 @@ def upper_bounds(doc_: dict, owner: list[int], states: list[str], food_labels: l
     """{community code: the recipes a territory of the whole community would make}."""
     have: dict[str, int] = {}
     zones: dict[str, set[int]] = {}
-    for c, m in zip(doc_["cells"], doc_["masks"]):
+    for c, m in zip(land_cells(owner), doc_["masks"]):
         code = COMMUNITY_OF[states[owner[c]]]
         have[code] = have.get(code, 0) | m
         zones.setdefault(code, set()).update(food_labels[c] or ())
@@ -528,7 +526,7 @@ def build() -> None:
               {"wikidata": vintage(graph_p["vintage"]), "census": vintage(crops_p["vintage"])}, log)
     zones = sum(1 for r in out["recipes"] if r["zone"] is not None)
     print(f"    {len(out['recipes'])} recipes ({zones} by a protected area), {len(out['outside'])} outside; "
-          f"{sum(1 for m in out['masks'] if m)} of {len(out['cells'])} land hexes give a product")
+          f"{sum(1 for m in out['masks'] if m)} of {len(out['masks'])} land hexes give a product")
     bounds = upper_bounds(out, world_web["owner"], [s["fips"] for s in world_web["states"]], food["labels"])
     print("    a whole community makes: " + ", ".join(f"{COMMUNITIES[c][0]} {n}" for c, n in bounds.items()))
     if log:

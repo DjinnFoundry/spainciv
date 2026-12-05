@@ -16,7 +16,7 @@ Spain's climate on the hexes, for the future mode of "Clima del mes" (web/js/ext
 * **Domains**: one per map variable, the 0.2nd-99.8th percentile of the hex changes over the 12 combinations and the
   12 months: temperature from at most 0, rain symmetric around 0, frost up to 0 and tropical nights from 0.
 * **Encoding**: values are integers (value × `scale`, rain change in whole %), and the hatch is a base64 bitset per
-  month in the order of `cells` (bit k of byte k // 8, lowest bit first).
+  month in the order of the land hexes (bit k of byte k // 8, lowest bit first).
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ import json
 import math
 from pathlib import Path
 
-from ..core.hexgrid import HexGrid
+from ..core.hexgrid import HexGrid, land_cells, on_land
 from ..core.lang import tr
 from ..core.store import load_interim_payload, write_web
 from ..countries import active
@@ -273,14 +273,18 @@ def build() -> None:
     r = compute(src, proj, grid, owner, province_of)
     cells = r["cells"]
     print(f"    {len(cells)} land hexes with a model value ({r['counts'].count(0)} from the nearest point)")
+
+    def land(rows: list, empty) -> list:  # a row per land hex, `empty` where no model point reaches (A467)
+        return on_land(rows, cells, owner, empty)
+    no_value = [None] * len(TIME_FILTERS)
     rnd = lambda x, d=2: None if x is None else round(x, d)  # noqa: E731
     pool = {v: [x for c in COMBOS for row in r["change"][c][v] for x in row[:YEAR]] for v in MAP_VARS}
     write_web(f"{FILE}.json", {
         "version": VERSION, "vintage": payload["vintage"],
         "sources": ["adaptecca_cmip6", "aemet_rocio"], "reference": src["reference"],
         "horizons": dict(PERIODS), "scenarios": list(SCENARIOS), "models": len(src["members"]["tmean"]),
-        "rules": RULES, "vars": PUBLISHED_VARS, "cells": cells,
-        "ref": {v: [[encode(h[m], VARS[v]["scale"]) for h in r["ref"][v]] for m in range(len(TIME_FILTERS))]
+        "rules": RULES, "vars": PUBLISHED_VARS,
+        "ref": {v: [[encode(h[m], VARS[v]["scale"]) for h in land(r["ref"][v], no_value)] for m in range(len(TIME_FILTERS))]
                 for v in VARS},
         "domains": {v: domain(v, pool[v]) for v in MAP_VARS},
         "spain": {c: {v: {"change": [rnd(x) for x in d["change"]], **({"min": rnd(d["min"]), "max": rnd(d["max"])}
@@ -294,12 +298,13 @@ def build() -> None:
         s, p = c.split("_", 1)
         write_web(f"{FILE}_{c}.json", {
             "version": VERSION, "scenario": s, "period": p, "years": PERIODS[p],
-            "change": {v: [[encode(h[m], CHANGE_SCALE[v]) for h in r["change"][c][v]] for m in range(len(TIME_FILTERS))]
-                       for v in VARS},
-            "range": {v: {"min": [encode(a, CHANGE_SCALE[v]) for a, _ in r["range"][c][v]],
-                          "max": [encode(b, CHANGE_SCALE[v]) for _, b in r["range"][c][v]]} for v in MAP_VARS},
-            "hatch": {v: [bitset([h[m] for h in r["hatch"][c][v]]) for m in range(len(TIME_FILTERS))]
+            "change": {v: [[encode(h[m], CHANGE_SCALE[v]) for h in land(r["change"][c][v], no_value)]
+                           for m in range(len(TIME_FILTERS))] for v in VARS},
+            "range": {v: {"min": [encode(a, CHANGE_SCALE[v]) for a, _ in land(r["range"][c][v], (None, None))],
+                          "max": [encode(b, CHANGE_SCALE[v]) for _, b in land(r["range"][c][v], (None, None))]}
                       for v in MAP_VARS},
+            "hatch": {v: [bitset([h[m] for h in land(r["hatch"][c][v], [False] * len(TIME_FILTERS))])
+                          for m in range(len(TIME_FILTERS))] for v in MAP_VARS},
         })
 
 
@@ -348,11 +353,8 @@ def check(web_dir) -> list[tuple[str, str]]:
     if not path.exists():
         return [("NOTE", f"{FILE}.json: missing (the future climate is off)")]
     doc = json.loads(path.read_text())
-    cells, n = doc.get("cells", []), len(doc.get("cells", []))
-    owner = world.get("owner", [])
+    n = len(land_cells(world.get("owner", [])))  # a row per land hex (A467)
     lines, errs = [], []
-    if cells != sorted(set(cells)) or any(not 0 <= c < len(owner) or owner[c] < 0 for c in cells):
-        errs.append("cells: not ascending distinct land hexes")
     for v in VARS:
         rows = doc.get("ref", {}).get(v)
         if not _rows_ok(rows, n):
@@ -388,9 +390,8 @@ def check(web_dir) -> list[tuple[str, str]]:
             lines.append(("FAIL", f"{FILE}.json: change up to {d} {c['unit']} from AdapteCCa's {key}"))
     if not doc.get("control"):
         lines.append(("WARN", f"{FILE}.json: no comparison with AdapteCCa's own anomaly layers"))
-    land = sum(o >= 0 for o in owner)
-    gaps = land - n
-    if gaps > GAP_WARN * land:
+    gaps = sum(all(x is None for x in col) for col in zip(*doc["ref"]["temp"]))  # land hexes no model point reaches
+    if gaps > GAP_WARN * n:
         lines.append(("WARN", f"{FILE}.json: {gaps} land hexes with no model grid point within one spacing"))
     elif gaps:
         lines.append(("NOTE", f"{FILE}.json: {gaps} land hexes with no model grid point within one spacing"))

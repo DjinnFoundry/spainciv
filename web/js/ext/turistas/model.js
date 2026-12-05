@@ -17,23 +17,25 @@ export const formatTab = (tab) => HASH[tab] ?? null;
 
 const parts = (tab) => (tab === "all" ? ["domestic", "foreign"] : [tab]);
 
-/** The trips of month `m` (1-12) in cell j of the file (its index in doc.cells) for a tab. */
+/** hex → its row j in the file, for the hexes with residents. `cells` are the file's rows, the land hexes (hex.js
+ *  landCells, DECISIONS A467); a row without residents has no ratio. */
+export const rowsOf = (doc, cells) => new Map(cells.flatMap((c, j) => (doc.residents[j] ? [[c, j]] : [])));
+
+/** The trips of month `m` (1-12) in row j of the file for a tab. */
 export const count = (doc, tab, m, j) => parts(tab).reduce((s, c) => s + doc[c][m - 1][j], 0);
 
 /** Spain's trips (INE's national figures) of month `m` for a tab. */
 export const nation = (doc, tab, m) => parts(tab).reduce((s, c) => s + doc.nation[c][m - 1], 0);
 
-/** Each hex's tourists per resident in month `m` for a tab: null off the file's cells. A fresh array, so a switch
+/** Each hex's tourists per resident in month `m` for a tab: null off `rows` (rowsOf). A fresh array, so a switch
  *  replaces the lens's values. `n` is the number of hexes on the map. */
-export function hexValues(doc, tab, m, n) {
+export function hexValues(doc, rows, tab, m, n) {
   const out = new Array(n).fill(null);
-  doc.cells.forEach((cell, j) => {
-    out[cell] = count(doc, tab, m, j) / doc.residents[j];
-  });
+  for (const [cell, j] of rows) out[cell] = count(doc, tab, m, j) / doc.residents[j];
   return out;
 }
 
-/** The month (1-12) with the most trips of a tab in cell j; the earliest on a tie, null with none all year. */
+/** The month (1-12) with the most trips of a tab in row j; the earliest on a tie, null with none all year. */
 export function peakMonth(doc, tab, j) {
   let best = null, top = 0;
   for (let m = 1; m <= 12; m++) {
@@ -43,7 +45,7 @@ export function peakMonth(doc, tab, j) {
   return best;
 }
 
-/** The tooltip's figures for cell j: {value: tourists per resident, domestic and foreign shares of the month's trips
+/** The tooltip's figures for row j: {value: tourists per resident, domestic and foreign shares of the month's trips
  *  (null with none), peak: the peak month of the tab shown}. */
 export function facts(doc, tab, m, j) {
   const d = doc.domestic[m - 1][j], f = doc.foreign[m - 1][j];

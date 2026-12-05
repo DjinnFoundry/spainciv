@@ -9,7 +9,8 @@ A379-A381, E689-E691, F293). A helper of spain.py, which calls `lenses` and writ
 * A hex takes its share of each municipality's count by the residents it holds of it (spain_fiesta.hex_totals, the
   rule of «Viviendas turísticas»), so its ratio is the population-weighted mean of its municipalities'. A municipality
   or month INE leaves out (a hidden cell) counts 0 (E691).
-* turistas.json holds counts and residents only; the ratio of a month and tab is computed in the browser
+* turistas.json holds counts and residents only, a row per land hex in world.json's order (A467); a hex without
+  residents has null residents and no ratio. The ratio of a month and tab is computed in the browser
   (web/js/ext/turistas/model.js). The annual lens is the twelve months of both components over the same residents, so
   the two agree (a test ties them). Counts under 100 keep one decimal, the rest are whole, so a hex with few residents
   keeps its ratio.
@@ -26,6 +27,7 @@ import json
 import math
 from pathlib import Path
 
+from ..core.hexgrid import land_cells
 from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload, read_web
 from ..countries import active
@@ -85,22 +87,23 @@ def tab_counts(doc: dict, tab: str, m: int) -> list[float]:
     return doc[tab][m]
 
 
-def ratios(doc: dict, tab: str, m: int) -> list[float]:
-    """Tourists per resident on each cell of the file for a month and tab (what model.js paints)."""
-    return [c / r for c, r in zip(tab_counts(doc, tab, m), doc["residents"])]
+def ratios(doc: dict, tab: str, m: int) -> list[float | None]:
+    """Tourists per resident on each row of the file for a month and tab (what model.js paints), None without
+    residents."""
+    return [c / r if r else None for c, r in zip(tab_counts(doc, tab, m), doc["residents"])]
 
 
-def annual(doc: dict) -> list[float]:
-    """Each cell's tourists of the year (both components) per resident."""
-    totals = [0.0] * len(doc["cells"])
+def annual(doc: dict) -> list[float | None]:
+    """Each row's tourists of the year (both components) per resident, None without residents."""
+    totals = [0.0] * len(doc["residents"])
     for comp in COMPONENTS:
         for month in doc[comp]:
             totals = [t + c for t, c in zip(totals, month)]
-    return [t / r for t, r in zip(totals, doc["residents"])]
+    return [t / r if r else None for t, r in zip(totals, doc["residents"])]
 
 
 def domain(doc: dict) -> list[float]:
-    vals = sorted(v for tab in TABS for m in range(12) for v in ratios(doc, tab, m) if v > 0)
+    vals = sorted(v for tab in TABS for m in range(12) for v in ratios(doc, tab, m) if v)
     lo, hi = vals[int(TAIL * (len(vals) - 1))], vals[int((1 - TAIL) * (len(vals) - 1))]
     return [step(lo, False), step(hi, True)]
 
@@ -208,16 +211,16 @@ def lenses(world: dict, weights: list, pops: list, padron_year: int) -> tuple[li
             totals = hex_totals({g: v[c][m] for g, v in munis.items()}, geoids, pops, weights)
             per[c].append(totals)
             residents = residents or totals
-    cells = [i for i, t in enumerate(residents) if t is not None and round(t[1], 1) > 0]
+    cells = land_cells(world["owner"])  # the file's rows, which it leaves out (A467)
+    people = [round(residents[i][1], 1) if residents[i] is not None else 0 for i in cells]
     year = src["year"]
     doc = {
         "version": 1, "source": SOURCE, "vintage": vintage(payload["vintage"]), "year": year,
         "padron_year": padron_year,
         "tables": src["tables"], "days": [calendar.monthrange(year, m)[1] for m in range(1, 13)],
         "easter_month": easter(year).month,
-        "cells": cells,
-        "residents": [round(residents[i][1], 1) for i in cells],
-        **{c: [[keep(per[c][m][i][0]) for i in cells] for m in range(12)] for c in COMPONENTS},
+        "residents": [p or None for p in people],
+        **{c: [[keep(per[c][m][i][0]) if p else 0 for i, p in zip(cells, people)] for m in range(12)] for c in COMPONENTS},
         "nation": src["nation"], "hidden": src["hidden"], "floor": FLOOR,
     }
     doc["domain"] = domain(doc)
@@ -226,7 +229,8 @@ def lenses(world: dict, weights: list, pops: list, padron_year: int) -> tuple[li
 
     values: list = [None] * len(world["owner"])
     for i, v in zip(cells, annual(doc)):
-        values[i] = round(v, 2)
+        if v is not None:
+            values[i] = round(v, 2)
     spain_people = sum(p for p in pops if p)
     trips = sum(sum(src["nation"][c]) for c in COMPONENTS)
     rates = {g: sum(sum(munis[g][c]) for c in COMPONENTS) / p for g, p in zip(geoids, pops) if p and g in munis}
@@ -285,22 +289,24 @@ def check(web_dir) -> list[tuple[str, str]]:
 
 
 def check_doc(d: dict, owner: list[int], size: int = 0, lens: dict | None = None) -> list[tuple[str, str]]:
-    """Twelve months of each component on every cell, the cells on land and ascending, the hexes of each month adding
-    up to its municipalities (Spain less the hidden cells) within SUM_TOLERANCE, the top lists above the floor and
-    sorted, the annual lens equal to the file's twelve months and the size budget."""
+    """Twelve months of each component on every land hex (the file's rows, A467), residents positive or null (then
+    every count 0), the hexes of each month adding up to its municipalities (Spain less the hidden cells) within
+    SUM_TOLERANCE, the top lists above the floor and sorted, the annual lens equal to the file's twelve months and the
+    size budget."""
     bad = []
-    cells, n = d.get("cells") or [], len(d.get("cells") or [])
-    if cells != sorted(set(cells)) or any(not (0 <= c < len(owner)) or owner[c] < 0 for c in cells):
-        bad.append("cells are not ascending land hexes")
-    if len(d.get("residents") or []) != n or any(r <= 0 for r in d.get("residents") or []):
-        bad.append("residents are not one positive figure per cell")
+    cells = land_cells(owner)
+    n, people = len(cells), d.get("residents") or []
+    if len(people) != n or any(r is not None and r <= 0 for r in people):
+        bad.append("residents are not one positive figure or null per land hex")
     if d.get("days") != [calendar.monthrange(d.get("year", 2001), m)[1] for m in range(1, 13)]:
         bad.append(f"days are not {d.get('year')}'s")
     for c in COMPONENTS:
         months = d.get(c)
         if not (isinstance(months, list) and len(months) == 12 and all(len(m) == n for m in months)):
-            bad.append(f"{c}: not twelve months of {n} cells")
+            bad.append(f"{c}: not twelve months of {n} land hexes")
             continue
+        if len(people) == n and any(v for month in months for v, r in zip(month, people) if r is None):
+            bad.append(f"{c}: a count on a hex without residents")
         for m in range(12):
             want = d["nation"][c][m] - d["hidden"][c][m]
             got = sum(months[m])
@@ -316,12 +322,13 @@ def check_doc(d: dict, owner: list[int], size: int = 0, lens: dict | None = None
             if len(rows) > TOP or r != sorted(r, reverse=True) or any(x["residents"] < d.get("floor", FLOOR) for x in rows):
                 bad.append(f"top {tab} month {m + 1}: more than {TOP}, unsorted or under the floor")
     if lens is not None and not bad:
-        off = [i for i, v in zip(cells, annual(d)) if lens["values"][i] is None or abs(lens["values"][i] - v) > 0.006]
+        off = [i for i, v in zip(cells, annual(d)) if (lens["values"][i] is None) != (v is None)
+               or v is not None and abs(lens["values"][i] - v) > 0.006]
         if off:
             bad.append(f"the lens {LENS_ID} differs from the file's twelve months on {len(off)} hexes")
     if size > SIZE_LIMIT_KB * 1000:
         bad.append(f"{size / 1e3:.0f} kB, over the budget of {SIZE_LIMIT_KB} kB")
     if bad:
         return [("FAIL", f"{FILE}.json: " + "; ".join(bad[:5]))]
-    return [("PASS", f"{FILE}.json: {d['year']}, {n} hexes × 12 months × {len(COMPONENTS)} components add up to the "
+    return [("PASS", f"{FILE}.json: {d['year']}, {sum(1 for r in people if r)} hexes with residents × 12 months × {len(COMPONENTS)} components add up to the "
                      f"municipalities; {size / 1e3:.0f} kB")]

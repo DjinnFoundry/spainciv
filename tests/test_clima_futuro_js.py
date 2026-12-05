@@ -18,9 +18,10 @@ const F = await import('./web/js/ext/clima/future.js');
 const bits = (flags) => Buffer.from(Uint8Array.from({ length: Math.ceil(flags.length / 8) },
   (_, b) => flags.slice(8 * b, 8 * b + 8).reduce((a, f, k) => a | (f ? 1 << k : 0), 0))).toString('base64');
 const rows = (f) => Array.from({ length: 13 }, (_, m) => f(m));
-// Four hexes on a map of six: cells 1, 2, 4, 5 (0 and 3 have no model value).
+// Four land hexes on a map of six, 1, 2, 4 and 5, the file's rows (0 and 3 are sea; A467).
+const cells = [1, 2, 4, 5];
 const doc = {
-  cells: [1, 2, 4, 5], models: 11, scenarios: ['ssp126', 'ssp245', 'ssp370', 'ssp585'],
+  models: 11, scenarios: ['ssp126', 'ssp245', 'ssp370', 'ssp585'],
   horizons: { near_future: '2011-2040', medium_future: '2041-2070', far_future: '2071-2100' },
   vars: { temp: { scale: 10, change: 'abs' }, tmax: { scale: 10, change: 'abs' }, prec: { scale: 100, change: 'rel' },
           frost: { scale: 10, change: 'abs' }, tropical: { scale: 10, change: 'abs' } },
@@ -40,7 +41,7 @@ const file = { scenario: 'ssp245', period: 'medium_future',
   hatch: { temp: rows(() => bits([false, true, false, false])), prec: rows(() => bits([true, true, false, false])),
            frost: rows(() => bits([false, false, false, false])), tropical: rows(() => bits([false, false, false, true])) },
 };
-const model = F.futureModel(doc, { n: 6 });
+const model = F.futureModel(doc, { n: 6, cells });
 F.addCombo(model, file);
 const pick = { scenario: 'ssp245', period: 'medium_future' };
 """

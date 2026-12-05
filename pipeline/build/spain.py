@@ -815,7 +815,7 @@ def build() -> None:
     crime_lenses, crime_files = spain_crime.lenses(load_interim("balance_criminalidad"), padron, lau["municipalities"],
                                                    world["counties"], weights)
     lenses += crime_lenses
-    hacienda_lenses, hacienda_files = spain_hacienda.build(padron, world["counties"], weights)
+    hacienda_lenses, hacienda_files = spain_hacienda.build(padron, world["counties"], weights, world["owner"])
     lenses += hacienda_lenses
     debt_years, debt_years_files = spain_deuda_anos.build(padron, world["counties"], weights)  # after municipal_debt
     lenses += debt_years

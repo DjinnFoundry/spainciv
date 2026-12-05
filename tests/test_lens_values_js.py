@@ -4,8 +4,11 @@ an extension's own values and tries a failed file again; the lens switch keeps t
 values are in, and a link that names a lazy lens keeps naming it while it loads (app/api.js createHashState). Run with
 node; skipped without it."""
 
+import json
 import unittest
 
+from pipeline.build import node_site
+from pipeline.core.paths import ROOT
 from tests.js_app import NODE, run
 from tests.node_browser import BROWSER
 
@@ -16,7 +19,7 @@ const { createLensValues, createLensSwitch, valuesReady, spreadByState } = await
 const files = {
   'lenses/income': { values: [10, 20, null, 40] },
   'lenses/votes': { values: [7, 9] },
-  'lenses/museums': { values: [1, 0, null, 2], labels: [[0], null, null, [1, 0]] },
+  'lenses/museums': { values: [1, 0, null, 2], labels: [[0], null, null, [1, 0]], names: ['Prado', 'Thyssen'] },
 };
 const asked = [], waiting = [], warned = [];
 const fetchJSON = (path) => new Promise((ok, fail) => {
@@ -73,17 +76,19 @@ class LensValuesTest(unittest.TestCase):
         # values_by state: one value per province, spread over its hexes through owner (null off the map)
         self.assertEqual(got["got"], [[10, 20, None, 40], [7, 9, None, 9], None])
 
-    def test_a_file_with_labels_sets_them_with_the_values(self):
+    def test_a_file_with_labels_and_names_sets_them_with_the_values(self):
+        """The tooltip lines of a lazy lens and the names they index arrive together with its values (A466)."""
         got = js("""
-            const museums = lens('museums', { names: ['Prado', 'Thyssen'] }), values = make([museums]);
-            const before = museums.labels ?? null;
+            const museums = lens('museums'), values = make([museums]);
+            const before = [museums.labels ?? null, museums.names ?? null];
             const p = values('museums');
             await tick();
             releaseAll();
             await p;
-            out({ before, values: museums.values, labels: museums.labels });
+            out({ before, values: museums.values, labels: museums.labels, names: museums.names });
         """)
-        self.assertEqual(got, {"before": None, "values": [1, 0, None, 2], "labels": [[0], None, None, [1, 0]]})
+        self.assertEqual(got, {"before": [None, None], "values": [1, 0, None, 2], "labels": [[0], None, None, [1, 0]],
+                               "names": ["Prado", "Thyssen"]})
 
     def test_a_lens_with_its_values_resolves_at_once(self):
         got = js("""
@@ -229,6 +234,26 @@ class LazyLensLinkTest(unittest.TestCase):
         self.assertIn("lens=income", got["hash"])
         self.assertEqual(got["shown"], "income")
         self.assertEqual(got["values"], [10, 20, None, 40])
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class BuiltNamesTest(unittest.TestCase):
+    """Spain's built data: a lazy lens's names come with its values, in the page's language, through the lens file's
+    overlay (A466), on the map (main.js) and in node_site, which the game tests and spain_partida_mejor use."""
+
+    def test_the_english_page_gets_the_english_names_of_a_lens_file(self):
+        en = json.loads((node_site.ES_DATA / "lenses" / "food.en.json").read_text())["names"]
+        k = int(next(iter(en)))
+        body = "await lensValues(['food']); const l = lenses.get('food'); out([l.names.length, l.names[%d]]);" % k
+        es_n, es_name = node_site.run(body, "es")
+        en_n, en_name = node_site.run(body, "en")
+        self.assertEqual(es_n, en_n)
+        self.assertEqual(en_name, en[str(k)])
+        self.assertNotEqual(es_name, en_name)
+
+    def test_the_map_loads_lens_files_with_their_overlay(self):
+        src = (ROOT / "web" / "js" / "main.js").read_text(encoding="utf-8")
+        self.assertIn("createLensValues({ fetchJSON: loadJSON,", src)  # loadJSON: app/data.js loadData
 
 
 if __name__ == "__main__":

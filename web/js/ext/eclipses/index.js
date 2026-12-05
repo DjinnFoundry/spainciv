@@ -23,6 +23,7 @@ import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { esc } from "../../format.js";
 import { mapProjection } from "../../geo.js";
+import { landCells } from "../../hex.js";
 import { t } from "../../i18n.js";
 import { bindPlayControl, player, playControl, syncPlayControl } from "../playback.js";
 import { spainToday } from "../sun/solar.js";
@@ -77,7 +78,7 @@ export function install(app) {
       return null;
     }
     doc = d;
-    cells = doc.cells;
+    cells = landCells(w.raw.owner); // the file's rows, one per land hex (A467)
     index = new Map(cells.map((c, k) => [c, k]));
     lons = proj ? cells.map((c) => proj.inverse(w.grid.cx(c), w.grid.cy(c))[0]) : cells.map(() => 0);
     lens.description = doc.description;
