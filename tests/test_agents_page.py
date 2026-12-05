@@ -53,7 +53,7 @@ class AgentsPageTest(unittest.TestCase):
             self.assertIn("npx -y spainciv-mcp", html)
             self.assertIn("claude mcp add spainciv", html)
             self.assertNotIn("$", re.sub(r"<pre>.*?</pre>", "", html, flags=re.S))
-        self.assertIn("aún sin publicar", es)  # no Worker URL until it is deployed
+        self.assertIn(agents.WORKER_URL, es)  # the published Worker (D18)
 
     def test_a_deployed_worker_shows_its_url(self):
         old = agents.WORKER_URL
