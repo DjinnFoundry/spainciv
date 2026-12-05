@@ -3,17 +3,18 @@
 A country with a `page` (Spain) is packaged with every file in a folder of the site (scripts, styles, data, the Unciv
 page's screenshots) copied to `a/<folder>/<name>.<hash>.<ext>`, where the hash covers the file and everything it
 references, so its URL changes whenever what it serves changes and a browser may keep it a year (`_headers`, HEADERS).
-What must keep its URL stays where it is and revalidates on every visit, Pages' default: the files at the root (the
-pages, robots.txt, sitemap.xml, og-image.png, the source zip, LICENSE, NOTICE), the Unciv downloads that Unciv and the
-mod's repository link to (STABLE), and data/, which the MCP server (mcp/src/node/fetch.js, mcp/worker) and anyone else
-read by name; data/ is copied, not moved.
+What must keep its URL stays where it is and revalidates on every visit, Pages' default: the pages, at the root or in
+a folder (the lenses' share pages, lente/<id>.html), the other files at the root (robots.txt, sitemap.xml,
+og-image.png, the emblem's icons, the source zip, LICENSE, NOTICE), the Unciv downloads that Unciv and the mod's
+repository link to (STABLE), and data/, which the MCP server (mcp/src/node/fetch.js, mcp/worker) and anyone else read
+by name; data/ is copied, not moved.
 
 References are rewritten in place, keeping each file's folder under a/, so a relative path still resolves:
 
 * in scripts and styles, every quoted relative path (`"./x.js"`, `"../../../css/x.css"`): static imports, `import()`,
   the extension list of web/js/ext/index.js and the `new URL(…, import.meta.url)` of a stylesheet alike; and `url(…)`
   in styles. A relative path to a file the site does not have stops the package;
-* in the pages at the root, `src` and `href` that name a file under a/.
+* in the pages, `src` and `href` that name a file under a/, from the page's own folder (`../a/…` in lente/).
 
 The data URLs are built in the browser (web/js/app/data.js), so the index page's settings carry `data_hashes`
 ({path in data/ without .json: hash}) and data.js fetches `a/data/<path>.<hash>.json`; the first paint's preloads point
@@ -103,8 +104,8 @@ def hashed_name(rel: str, digest: str) -> str:
 
 
 def is_asset(rel: str) -> bool:
-    """A file served under a hashed URL: in a folder of the site, and not one of the STABLE downloads."""
-    return "/" in rel and rel not in STABLE and not rel.startswith(f"{ASSETS}/")
+    """A file served under a hashed URL: in a folder of the site, and not a page or one of the STABLE downloads."""
+    return "/" in rel and not rel.endswith(".html") and rel not in STABLE and not rel.startswith(f"{ASSETS}/")
 
 
 def data_hashes(names: dict[str, str]) -> dict[str, str]:
@@ -118,8 +119,8 @@ def data_hashes(names: dict[str, str]) -> dict[str, str]:
 
 def fingerprint(site: Path) -> dict[str, str]:
     """Copy each asset of the packaged site at `site` to its hashed name with its references rewritten, delete the
-    originals but data/'s, and rewrite the pages at the root (the index page also gets `data_hashes` and its module
-    preloads, site.hashed_index). Returns {path: hashed path}."""
+    originals but data/'s, and rewrite the pages (the index page also gets `data_hashes` and its module preloads,
+    site.hashed_index). Returns {path: hashed path}."""
     from .site import hashed_index  # site imports this module for HEADERS
 
     files = sorted(p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file())
@@ -171,11 +172,16 @@ def fingerprint(site: Path) -> dict[str, str]:
         if folder.is_dir() and not any(folder.iterdir()):
             folder.rmdir()
 
-    root = PurePosixPath(".")
-    for page in sorted(site.glob("*.html")):
-        html = _HTML_REF.sub(lambda m: m.group(1) + names.get(_resolve(root, m.group(2)), m.group(2)) + m.group(3),
-                             page.read_text(encoding="utf-8"))
-        if page.name == "index.html" and modules:
+    for page in sorted(p for p in site.rglob("*.html") if p.relative_to(site).parts[0] != ASSETS):
+        folder = PurePosixPath(page.relative_to(site).as_posix()).parent
+        up = "../" * len(folder.parts)
+
+        def swap(m: re.Match) -> str:
+            target = names.get(_resolve(folder, m.group(2)))
+            return m.group(1) + (up + target if target else m.group(2)) + m.group(3)
+
+        html = _HTML_REF.sub(swap, page.read_text(encoding="utf-8"))
+        if page == site / "index.html" and modules:
             html = hashed_index(html, data_hashes(names), [names[rel] for rel in modules[1:]])
         page.write_text(html, encoding="utf-8")
     return names

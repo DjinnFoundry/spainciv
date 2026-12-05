@@ -41,6 +41,9 @@ class Page:
     # (og:title, og:description) of the game's own share page, <site_url>/juego (pipeline/site.py game_html): the game's
     # shared links go there, so their previews say it is the daily game, and it opens the game. None: links to the map.
     game_card: tuple[str, str] | None = None
+    # A share page per lens of lenses.json and language, <site_url>/lente/<id> and /lens/<id> (pipeline/site.py
+    # lens_pages): the share button's link goes there while that lens is on, so its preview names the lens (A462, A463).
+    lens_cards: bool = False
     sunset: bool = False  # the sun lens "Sol y reloj" (web/js/ext/sun): the country's clocks are in web/js/ext/sun/solar.js
     # The comparative legend (web/js/ext/compare): the hovered hex, the country's own figure (lens `national`), the
     # histogram by residents (data/habitantes.json) and a selected region against the country.

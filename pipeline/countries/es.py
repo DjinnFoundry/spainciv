@@ -88,6 +88,7 @@ COUNTRY = Country(
                       " públicos, cumple el encargo de un consejero y funda tres ciudades.",
                       "Three new games every day on the map of Spain: guess a hex from clues of public data, meet an"
                       " advisor's request and found three cities.")),
+        lens_cards=True,
         sunset=True,
         compare=True,
         welcome=True,

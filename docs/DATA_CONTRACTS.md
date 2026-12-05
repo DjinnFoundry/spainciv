@@ -2886,7 +2886,8 @@ after the first frame, only when storage works and the visitor has a record (onc
 `vintages` are `embalses.json` `vintage`, the last day `avisos.json` counts (the end of its last year in `partial`, or
 31 December when that year is whole) and `nation.json` `year`. An offset counts days back from `end` (0 is `end`);
 offsets are ascending, within `0..days-1`, and `r ⊆ o`. A zone's days are `spain_avisos.group_days` over every
-phenomenon, avisos.json's group `todos`. `vuelta_padron.json` is loaded when a place is set or being chosen:
+phenomenon, avisos.json's group `todos`. `vuelta_padron.json` is loaded when a place is set or being chosen, and by
+the top bar's search at the first keystroke, which takes each municipality's `cell` and `now` (DECISIONS A460):
 `{"year": 2025, "previous": 2024, "now": [residents | null per world.counties], "change": [now minus previous | null],
 "states": [[residents, change] | null per world.states], "cell": [hex per world.counties], "zone": [index into
 avisos.json zones per world.counties], "basin": [index into embalses.json basins | -1 per world.counties]}` from table

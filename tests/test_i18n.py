@@ -287,7 +287,7 @@ class TranslateTest(unittest.TestCase):
 
     def test_spain_in_english_takes_its_own_strings(self):
         got = self.run_t({"id": "es", "lang": "en", "locale": "en-IE"}, "[t('page.search.placeholder'), t('page.loading')]")
-        self.assertEqual(got, ["Search cities, provinces or people", "Surveying the land…"])
+        self.assertEqual(got, ["Search places or people", "Surveying the land…"])
         self.assertEqual(self.run_t({}, "t('page.search.placeholder')"), "Search cities & states")
 
     def test_placeholders_plurals_and_fallback(self):

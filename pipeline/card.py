@@ -4,7 +4,8 @@ The map is the terrain view of world.json: each hex in its land-cover colour wit
 web map (mirrors `terrainRGB` in web/js/world.js; the colours themselves come from world.json `tables`), the sea by
 depth, foreign land fogged, region borders, the national border, the coast and the rivers. It is framed on the
 country's own hexes, insets included (their boxes outlined), and the largest cities are labelled. A side panel
-carries the product name, `page.card_title`, the address and the licence notices the map must show.
+carries the country's emblem (pipeline/emblem.py), the product name, `page.card_title`, the address and the licence
+notices the map must show.
 
 Everything comes from the built data and Country.page, so `pipeline package` redraws the card whenever they change.
 Standard library only: core.raster draws, core.font reads the bundled Cinzel, core.png encodes.
@@ -23,6 +24,7 @@ from .core.font import Font, cinzel
 from .core.hexgrid import HexGrid
 from .core.raster import Canvas, circle, hex_rgb, mix
 from .countries import Country, active
+from .emblem import draw as draw_emblem, outline
 
 WIDTH, HEIGHT = 1200, 630
 PANEL_X = 800  # the text panel starts here; the map is framed in the space to its left
@@ -252,7 +254,7 @@ def _overlap(a, b) -> bool:
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
-def draw_panel(canvas: Canvas, country: Country, font: Font) -> None:
+def draw_panel(canvas: Canvas, country: Country, font: Font, world: dict) -> None:
     page = country.page.in_lang(country.lang)  # link previews never see the language chosen in the page
     x0 = PANEL_X
     # A dark panel fading in over the map's edge, with a gold rule.
@@ -265,12 +267,7 @@ def draw_panel(canvas: Canvas, country: Country, font: Font) -> None:
     cx = (x0 + 6 + WIDTH) / 2
     inner = WIDTH - x0 - 70
 
-    # Emblem: the share image's gold ring and star.
-    ey = 128
-    canvas.fill([_disc(cx, ey, 40)], INK)
-    canvas.fill([_disc(cx, ey, 37.5)], GOLD)
-    canvas.fill([_disc(cx, ey, 32.5)], hex_rgb("#2a4d8f"))
-    canvas.fill([_star(cx, ey + 1.5, 19, 8)], hex_rgb("#f8f0d8"))
+    draw_emblem(canvas, outline(world), cx, 128, 44)
 
     title = country.product.upper()
     size = 64.0
@@ -313,11 +310,6 @@ def _disc(x: float, y: float, r: float) -> list[tuple[float, float]]:
     return circle(x, y, r, 28)
 
 
-def _star(x: float, y: float, r: float, r_in: float) -> list[tuple[float, float]]:
-    radii = [r if k % 2 == 0 else r_in for k in range(10)]
-    return [(x + rk * math.sin(math.pi * k / 5), y - rk * math.cos(math.pi * k / 5)) for k, rk in enumerate(radii)]
-
-
 def render(world: dict, cities: list[dict], country: Country) -> Canvas:
     font = cinzel()
     canvas = Canvas(WIDTH, HEIGHT, OCEAN_DEEP)
@@ -326,7 +318,7 @@ def render(world: dict, cities: list[dict], country: Country) -> Canvas:
     draw_rivers(canvas, world, view)
     draw_insets(canvas, world, view)
     draw_cities(canvas, cities, view, country.capital_city, font)
-    draw_panel(canvas, country, font)
+    draw_panel(canvas, country, font, world)
     return canvas
 
 

@@ -5,7 +5,8 @@
 // stored; every figure is computed from the current files.
 import { t } from "../../i18n.js";
 import { approx, num } from "../../approx.js";
-import { norm } from "../../app/search.js";
+import { nameKeys, norm } from "../../app/search.js";
+import { countyCells } from "../../app/municipalities.js";
 import { int, isoDate, pct } from "../../format.js";
 import { seen as welcomeSeen } from "../welcome/model.js";
 import { basinPct, national } from "../embalses/series.js";
@@ -96,17 +97,12 @@ export function shouldOpen({ hash, storage, product, doc, welcome = true }) {
 // basin, from its main town's point (E390), and its hex, the one holding that town, which for 4311 of the 8132
 // municipalities is a hex that another municipality owns.
 const indexes = new WeakMap();
-// A leading article the search skips, as in «A Coruña», «L'Hospitalet», «Es Mercadal» (after norm()).
-const ARTICLE = /^(?:a|o|os|as|el|la|los|las|l|les|els|es|sa|ses) (?=\S)/;
-/** The names a municipality is found by: each part of a name in two languages («Donostia/San Sebastián»), with and
- *  without its leading article, normalised. */
-const keysOf = (name) => String(name).split("/").map(norm).filter(Boolean).flatMap((n) => (ARTICLE.test(n) ? [n, n.replace(ARTICLE, "")] : [n]));
 /** geoid → index in raw.counties, province code → index in raw.states, and each municipality's search keys. */
 function indexOf(raw) {
   let ix = indexes.get(raw);
   if (!ix) {
     ix = { county: new Map(raw.counties.map((c, k) => [c.geoid, k])), state: new Map(raw.states.map((s, k) => [s.fips, k])),
-           keys: raw.counties.map((c) => keysOf(c.name)) };
+           keys: raw.counties.map((c) => nameKeys(c.name)) };
     indexes.set(raw, ix);
   }
   return ix;
@@ -154,9 +150,6 @@ export function searchHomes(raw, detail, query, max = 8) {
   hits.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
   return hits.slice(0, max).map(([, , k]) => ({ geoid: raw.counties[k].geoid }));
 }
-
-/** The hexes of municipality `county`. */
-export const countyCells = (raw, county) => raw.county.reduce((a, k, c) => (k === county && a.push(c), a), []);
 
 // --- the series -----------------------------------------------------------------------------------------------------
 

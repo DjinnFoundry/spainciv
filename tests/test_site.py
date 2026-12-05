@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 import pipeline.__main__ as cli
-from pipeline import agents, assets, countries, package, play, site
+from pipeline import agents, assets, countries, emblem, package, play, site
 from pipeline.core.paths import ROOT, WEB
 
 TEMPLATE = (WEB / "index.html").read_text(encoding="utf-8")
@@ -125,14 +125,14 @@ class RenderTest(unittest.TestCase):
         self.assertIn(mitrams, html)
         self.assertIn(mitrams, site.credits_inner(es, "en"))
         english = {"title": en.title, "data_credit": en.data_credit, "notices": list(en.notices), "author": en.author, "explore": groups(en), "play": "play.html", "agents": "agents.html",
-                   "description": en.description, "credits": site.credits_inner(es, "en")}
+                   "lens_page": "lens", "description": en.description, "credits": site.credits_inner(es, "en")}
         self.assertEqual(h.config, {"lang": "es", "site_url": es.site_url, "title": page.title, "data_credit": page.data_credit, "notices": list(page.notices),
                                     "author": page.author,
                                     "explore": groups(page), "play": "jugar.html", "agents": "agentes.html", "langs": {"es": "es-ES", "en": "en-IE"}, "texts": {"en": english},
                                     "data": sorted(p.stem for p in es.web_data_dir.glob("*.json") if "." not in p.stem),
                                     "game": True, "game_page": "juego", "sunset": True, "compare": True,
                                     "welcome": True, "phone_labels": True, "credits_fold": True, "share_source": True,
-                                    "lens_filter": True})
+                                    "lens_filter": True, "emblem": "emblem.svg", "lens_page": "lente"})
         self.assertIn("habitantes", h.config["data"])  # the comparative legend's residents, loaded lazily
         self.assertIn("lenses", h.config["data"])
         self.assertNotIn("lenses.en", h.config["data"])
@@ -221,7 +221,8 @@ class GeneratedFilesTest(unittest.TestCase):
         es = countries.COUNTRIES["es"]
         files = site.generated_files(es)
         self.assertEqual(set(files), {"index.html", "og-image.png", "_headers", "robots.txt", "sitemap.xml", "juego.html"}
-                         | set(play.files(es)) | set(agents.files(es)))
+                         | set(play.files(es)) | set(agents.files(es)) | set(emblem.files(es.web_data_dir))
+                         | set(site.lens_pages(es)))
         self.assertEqual(set(agents.files(es)), set(agents.PAGES.values()))
         self.assertEqual(files["_headers"]().decode(), "/a/*\n  Cache-Control: public, max-age=31536000, immutable\n")
         self.assertTrue(set(play.PAGES.values()) <= set(files))
@@ -249,6 +250,76 @@ class GeneratedFilesTest(unittest.TestCase):
         self.assertNotEqual(title, page.card_title)
         self.assertIn('<meta http-equiv="refresh" content="0; url=./#juego">', html)
         self.assertIn('location.replace("./" + (location.hash || "#juego"));', html)
+
+    def test_spains_lens_pages_name_the_lens_and_open_it(self):
+        """A shared link with a lens goes to /lente/<id> (DECISIONS A462): the preview gives the lens's name and the
+        start of its description, in Spanish like the map's, and the page goes on to the map with the link's hash."""
+        es = countries.COUNTRIES["es"]
+        lenses = json.loads((es.web_data_dir / "lenses.json").read_text(encoding="utf-8"))["lenses"]
+        pages = site.lens_pages(es)
+        self.assertEqual(set(pages), {f"{folder}/{lens['id']}.html" for lens in lenses for folder in ("lente", "lens")})
+        density = next(lens for lens in lenses if lens["id"] == "density")
+        html = pages["lente/density.html"]().decode()
+        h = Head(html)
+        url = "https://spainciv.djinnfoundry.com/"
+        title = "Densidad de población — spainciv"
+        self.assertEqual((h.lang, h.title, h.links["canonical"]), ("es", title, url + "lente/density"))
+        for k in ("og:title", "twitter:title"):
+            self.assertEqual(h.meta[k], title)
+        for k in ("description", "og:description", "twitter:description"):
+            self.assertEqual(h.meta[k], site.summary(density["description"]))
+        self.assertTrue(density["description"].startswith(h.meta["description"]))
+        self.assertEqual((h.meta["og:url"], h.meta["og:image"]), (url + "lente/density", url + "og-image.png"))
+        self.assertIn('<meta http-equiv="refresh" content="0; url=../#lens=density">', html)
+        self.assertIn('location.replace("../" + (location.hash || "#lens=density"));', html)
+        self.assertIn('<link rel="icon" type="image/svg+xml" href="../emblem.svg">', html)
+        for path, make in pages.items():  # every preview carries whole sentences or clauses of its lens, within the limit
+            with self.subTest(path):
+                d = Head(make().decode()).meta["description"]
+                self.assertLessEqual(len(d), site.SUMMARY_CHARS, d)
+                self.assertTrue(d.endswith((".", ")", "»", "…")), d)
+
+    def test_spains_lens_pages_in_english_name_the_lens_in_english(self):
+        """A462, A463: a link shared from the map in English goes to /lens/<id>, whose preview is in English (the
+        lenses.en.json overlay) and which opens the map on the lens in English when the link has no hash."""
+        es = countries.COUNTRIES["es"]
+        english = json.loads((es.web_data_dir / "lenses.en.json").read_text(encoding="utf-8"))["lenses"]
+        lenses = json.loads((es.web_data_dir / "lenses.json").read_text(encoding="utf-8"))["lenses"]
+        k = next(k for k, lens in enumerate(lenses) if lens["id"] == "density")
+        html = site.lens_pages(es)["lens/density.html"]().decode()
+        h = Head(html)
+        url = "https://spainciv.djinnfoundry.com/"
+        self.assertEqual((h.lang, h.title, h.links["canonical"], h.meta["og:url"]),
+                         ("en", "Population density — spainciv", url + "lens/density", url + "lens/density"))
+        self.assertEqual(h.meta["og:description"], site.summary(english[str(k)]["description"]))
+        self.assertEqual(h.meta["og:image:alt"], es.page.in_lang("en").image_alt)
+        self.assertIn('location.replace("../" + (location.hash || "#lens=density&lang=en"));', html)
+
+    def test_a_summary_keeps_whole_sentences(self):
+        text = "Primera frase. Segunda, con «comillas». (Tercera entre paréntesis.) Cuarta, " + "x" * 300 + "."
+        self.assertEqual(site.summary(text), "Primera frase. Segunda, con «comillas». (Tercera entre paréntesis.)")
+        long = "Una frase larga, con una coma (y un paréntesis, que no cuenta), y luego " + "palabras " * 30 + "."
+        self.assertEqual(site.summary(long), "Una frase larga, con una coma (y un paréntesis, que no cuenta)…")
+        self.assertEqual(site.summary("Larga " * 50), "Larga " * 32 + "Larga…")  # no clause: the last word that fits
+        self.assertEqual(site.summary("Lista: " + "uno, " * 60 + "fin."), "Lista: " + "uno, " * 37 + "uno…")
+        self.assertEqual(site.summary("El art. 17 de la ley. Otra frase.", limit=25), "El art. 17 de la ley.")
+        self.assertEqual(site.summary("Uno.\n  Dos.", limit=4), "Uno.")
+
+    def test_spain_shows_its_emblem_and_the_us_keeps_the_star(self):
+        es = countries.COUNTRIES["es"]
+        html = site.render_index(TEMPLATE, es)
+        self.assertIn(emblem.icon_links(), html)
+        self.assertNotIn("data:image/svg+xml", html)  # usaciv's star favicon
+        self.assertIn('<img class="brand-emblem brand-img" src="emblem.svg" alt="" aria-hidden="true">', html)
+        self.assertNotIn("★", html)
+        self.assertIn('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,', TEMPLATE)
+        self.assertIn('<span class="brand-emblem" aria-hidden="true">★</span>', TEMPLATE)
+        self.assertIn(emblem.icon_links(), site.game_html(es))
+        for module in (play, agents):
+            for path, make in module.files(es).items():
+                if path.endswith(".html"):
+                    with self.subTest(path):
+                        self.assertIn(emblem.icon_links(), make().decode())
 
     def test_spain_tells_crawlers_its_pages(self):
         # No robots.txt, no sitemap and no structured data: crawlers had only the links between the pages.
@@ -427,20 +498,31 @@ class SpainPackageTest(unittest.TestCase):
         self.assertEqual({k: v for k, v in self.config.items() if k != "data_hashes"}, site.page_config(self.es))
 
     def test_only_assets_moved_and_data_is_also_kept_by_name(self):
-        self.assertEqual(sorted(p.name for p in self.out.iterdir() if p.is_dir()), ["a", "data", "unciv"])
+        self.assertEqual(sorted(p.name for p in self.out.iterdir() if p.is_dir()), ["a", "data", "lens", "lente", "unciv"])
+        # The lenses' share pages keep their URLs (/lente/<id>, /lens/<id>), like the pages and icons at the root.
+        for path in [*site.lens_pages(self.es), *emblem.files(self.es.web_data_dir), "juego.html", *agents.PAGES.values()]:
+            self.assertTrue((self.out / path).is_file(), path)
         built = {p.relative_to(self.es.web_data_dir).as_posix() for p in self.es.web_data_dir.rglob("*") if p.is_file()}
         self.assertEqual({p.relative_to(self.out / "data").as_posix() for p in (self.out / "data").rglob("*") if p.is_file()}, built)
         self.assertEqual(len(self.config["data_hashes"]), len([n for n in built if n.endswith(".json")]))
         for path, h in self.config["data_hashes"].items():
             self.assertEqual((self.out / "a" / "data" / f"{path}.{h}.json").read_bytes(), (self.out / "data" / f"{path}.json").read_bytes())
+        # Among them the lens files' English overlays (A466) and what the search loads on its first keystroke (A460).
+        lazy = [p.stem for p in (self.es.web_data_dir / "lenses").glob("*.en.json")]
+        self.assertTrue(lazy)
+        for path in [*(f"lenses/{stem}" for stem in lazy), "vuelta_padron"]:
+            self.assertIn(path, self.config["data_hashes"])
 
     def test_every_reference_reaches_a_file(self):
         """The pages' src and href, the scripts' and styles' relative paths, the data URLs data.js builds and the
         module preloads all name files of the package."""
         refs = 0
-        for page in self.out.glob("*.html"):
+        pages = [p for p in self.out.rglob("*.html") if p.relative_to(self.out).parts[0] != "a"]
+        self.assertTrue({"index.html", "juego.html", "agentes.html", "lente/density.html", "lens/density.html"}
+                        <= {p.relative_to(self.out).as_posix() for p in pages})
+        for page in pages:
             for ref in re.findall(r'\s(?:src|href)="([^"#?:]+)"', page.read_text(encoding="utf-8")):
-                self.assertTrue((self.out / ref).is_file(), f"{page.name}: {ref}")
+                self.assertTrue((page.parent / ref).resolve().is_file(), f"{page.relative_to(self.out)}: {ref}")
                 refs += 1
         for f in (self.out / "a").rglob("*"):
             if f.suffix in (".js", ".css"):
@@ -450,8 +532,8 @@ class SpainPackageTest(unittest.TestCase):
                     refs += 1
         self.assertGreater(refs, 1000)
         # Nothing names a script, style or screenshot by its old path any more.
-        for page in self.out.glob("*.html"):
-            self.assertNotRegex(page.read_text(encoding="utf-8"), r'(src|href)="(js|css)/|src="unciv/')
+        for page in pages:
+            self.assertNotRegex(page.read_text(encoding="utf-8"), r'(src|href)="(\.\./)*(js|css)/|src="(\.\./)*unciv/')
 
     def test_the_index_preloads_main_js_static_graph(self):
         preloads = re.findall(r'<link rel="modulepreload" href="([^"]+)">', self.index)

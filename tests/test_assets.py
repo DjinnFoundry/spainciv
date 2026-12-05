@@ -25,6 +25,9 @@ INDEX = """<!doctype html>
 SITE = {
     "index.html": INDEX,
     "jugar.html": '<link rel="stylesheet" href="css/style.css"><img src="unciv/partida.jpg"><a href="unciv/espana">map</a>',
+    # A page in a folder (a lens's share page, lente/<id>.html): it keeps its URL, and its links go up to the root.
+    "lente/x.html": '<link rel="icon" href="../favicon.png"><link rel="stylesheet" href="../css/style.css"><a href="../#lens=x">x</a>',
+    "favicon.png": "ico",
     "og-image.png": "png",
     "js/main.js": 'import { a } from "./a.js";\nimport "./ui/b.js";\nconst ext = ["./ext/one.js"];\nconst lazy = () => import(ext[0]);\n',
     "js/a.js": "import { b } from './ui/b.js';\nexport const a = 1;\n",
@@ -56,7 +59,7 @@ class FingerprintTest(unittest.TestCase):
 
     def test_assets_move_under_a_with_their_hash_and_stable_files_stay(self):
         tmp, names = self.names()
-        self.assertEqual(set(names), {rel for rel in SITE if "/" in rel and rel != "unciv/espana"})
+        self.assertEqual(set(names), {rel for rel in SITE if "/" in rel and rel != "unciv/espana" and not rel.endswith(".html")})
         for rel, new in names.items():
             self.assertRegex(new, rf"^a/{re.escape(str(Path(rel).parent))}/{re.escape(Path(rel).name.rsplit('.', 1)[0])}"
                                   rf"\.[0-9a-f]{{{assets.HASH_LEN}}}\.{Path(rel).suffix[1:]}$")
@@ -64,7 +67,7 @@ class FingerprintTest(unittest.TestCase):
         self.assertFalse((tmp / "js").exists())
         self.assertFalse((tmp / "css").exists())
         self.assertFalse((tmp / "unciv" / "partida.jpg").exists())
-        for rel in ("index.html", "og-image.png", "unciv/espana", "data/world.json", "data/lenses/x.json"):
+        for rel in ("index.html", "lente/x.html", "og-image.png", "unciv/espana", "data/world.json", "data/lenses/x.json"):
             self.assertTrue((tmp / rel).is_file(), rel)
         self.assertEqual((tmp / names["data/lenses/x.json"]).read_bytes(), (tmp / "data/lenses/x.json").read_bytes())
 
@@ -76,9 +79,12 @@ class FingerprintTest(unittest.TestCase):
         self.assertIn(f'"../../css/{Path(names["css/one.css"]).name}"', (tmp / names["js/ext/one.js"]).read_text())
         self.assertIn(f'url("../img/{Path(names["img/dot.png"]).name}")', (tmp / names["css/style.css"]).read_text())
         self.assertIn("url(data:image/png;base64,AA)", (tmp / names["css/style.css"]).read_text())
-        for page in ("index.html", "jugar.html"):
+        for page in ("index.html", "jugar.html", "lente/x.html"):
             for ref in re.findall(r'(?:src|href)="([^"#:]+)"', (tmp / page).read_text()):
-                self.assertTrue((tmp / ref).is_file(), f"{page}: {ref}")
+                self.assertTrue((tmp / page).parent.joinpath(ref).resolve().is_file(), f"{page}: {ref}")
+        lens = (tmp / "lente/x.html").read_text()
+        self.assertIn(f'href="../{names["css/style.css"]}"', lens)
+        self.assertIn('href="../favicon.png"', lens)
         jugar = (tmp / "jugar.html").read_text()
         self.assertIn(f'src="{names["unciv/partida.jpg"]}"', jugar)
         self.assertIn('href="unciv/espana"', jugar)

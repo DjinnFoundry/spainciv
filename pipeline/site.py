@@ -20,12 +20,17 @@ web/index.html is written for the United States and is published as is for it. A
   the lens picker has a filter and group chips (web/js/ui/lenses.js), `author` when the
   help dialog's credits say who makes the map (web/js/app/help.js), in each language, and `explore`, the
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
+- the emblem (pipeline/emblem.py): its favicons and apple-touch icon, linked from every page's head, and the top bar's
+  emblem in place of usaciv's star (`emblem` in the page settings: the share image draws it too);
 - the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map, each page with the map's card;
 - robots.txt and sitemap.xml, and a schema.org WebSite block (JSON-LD) in the head;
 - the «Agentes» page (pipeline/agents.py) when it has the MCP server's data (Spain), with the map's card too;
 - `juego.html`, the daily game's share page, when the page has a `game_card` (`game_page` in the page settings): the
   game's shared links point there (Pages serves it at /juego), so a link preview gets the game's title and
   description, and the page opens the game with the link's hash;
+- `lente/<id>.html` (and `lens/<id>.html` in English), a share page for each lens of lenses.json, when the page has
+  `lens_cards` (`lens_page` in the page settings, in each language): the share button's link points there while such
+  a lens is on, so its preview names the lens in the language the map is shown in;
 - a `<link rel="preload" as="fetch" crossorigin>` for each data file the first map paint waits for (FIRST_DATA) that
   the country has, so they download while the scripts do instead of after them (DECISIONS A305).
 
@@ -38,19 +43,28 @@ language is chosen (web/js/app/country.js).
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 from html import escape
 from typing import Callable
 
-from . import agents, play
+from . import agents, emblem, play
 from .assets import HEADERS
 from .card import card_png
+from .core import lang as langs
 from .core.paths import WEB
 from .countries import Country, active
 
 USACIV_URL = "https://karpathy.ai/usaciv/"
 GAME_PAGE = "juego"  # the daily game's share page, juego.html, served by Pages at /juego
+# The lenses' share pages in each language, lente/<id>.html and lens/<id>.html, served at /lente/<id> and /lens/<id>.
+LENS_PAGES = {"es": "lente", "en": "lens"}
+LENS_ID = re.compile(r"[a-z0-9_]+")  # a lens id that is also a file name
+SUMMARY_CHARS = 200  # about what a link preview shows of a description
+# The end of a sentence (its stop, maybe inside a bracket or quote) and the start of the next, a capital or what opens
+# one: «art. 17» goes on.
+SENTENCE = re.compile(r"(?:(?<=[.!?])|(?<=[.!?][)»]))\s+(?=[«¿¡(A-ZÁÉÍÓÚÑ])")
 
 # The data files main.js loads before the first map paint, in the order of its first Promise.all (tests/test_site.py
 # keeps the two the same).
@@ -120,11 +134,13 @@ def page_config(country: Country) -> dict:
             out["play"] = play.PAGES[lang]
         if has_agents:
             out["agents"] = agents.PAGES[lang]
+        if country.page.lens_cards:
+            out["lens_page"] = LENS_PAGES[lang]
         return out
 
     # The data files the site has, so the browser does not ask for the US-only ones (and log a 404 for each).
     data = sorted(p.stem for p in country.web_data_dir.glob("*.json") if "." not in p.stem)
-    config = {"lang": country.lang, "site_url": country.site_url, **texts(country.lang), "data": data}
+    config = {"lang": country.lang, "site_url": country.site_url, **texts(country.lang), "data": data, "emblem": emblem.SVG}
     flags = ("game", "sunset", "compare", "welcome", "phone_labels", "credits_fold", "share_source", "lens_filter")
     config |= {flag: True for flag in flags if getattr(country.page, flag)}
     if country.page.game and country.page.game_card:
@@ -148,6 +164,9 @@ def render_index(html: str, country: Country | None = None) -> str:
     html = _set(html, r"<title>[^<]*</title>", f"<title>{escape(page.title)}</title>")
     html = _meta(html, "name", "description", page.description)
     html = _set(html, r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{_attr(url)}">')
+    html = _set(html, r'<link rel="icon" [^>]*>', emblem.icon_links())
+    html = _set(html, r'<span class="brand-emblem" aria-hidden="true">★</span>',
+                f'<img class="brand-emblem brand-img" src="{emblem.SVG}" alt="" aria-hidden="true">')
     for prop, value in (
         ("og:site_name", c.product),
         ("og:title", page.card_title),
@@ -184,12 +203,15 @@ def render_index(html: str, country: Country | None = None) -> str:
                 lambda m: f'<main class="map-main">{m.group(0)}</main>\n  ' + credits_html(c))
 
 
-def game_html(country: Country) -> str:
-    """The game's share page: the map's head with the game's title and description, then straight on to the game with
-    the link's hash (#juego=encargo, #partida=…), or #juego. A crawler reads the head and never runs the script."""
-    page = country.page.in_lang(country.lang)
-    title, description = page.game_card
+def share_page(country: Country, path: str, title: str, description: str, target: str, lang: str | None = None) -> str:
+    """A share page at `path` in the site, in `lang` (the country's first language without one): the map's head with
+    its own title and description, then straight on to the map with the link's hash, or `target` (a hash) without one.
+    A crawler reads the head and never runs the script. Its links go up to the site's root from a page in a folder
+    (lente/<id>)."""
+    lang = lang or country.lang
+    page = country.page.in_lang(lang)
     url = f"https://{country.site_url}/"
+    up = "../" * path.count("/")
     metas = "\n  ".join(
         f'<meta {attr}="{name}" content="{_attr(value)}">' for attr, name, value in (
             ("name", "description", description),
@@ -197,7 +219,7 @@ def game_html(country: Country) -> str:
             ("property", "og:site_name", country.product),
             ("property", "og:title", title),
             ("property", "og:description", description),
-            ("property", "og:url", url + GAME_PAGE),
+            ("property", "og:url", url + path),
             ("property", "og:image", url + "og-image.png"),
             ("property", "og:image:width", "1200"),
             ("property", "og:image:height", "630"),
@@ -208,20 +230,92 @@ def game_html(country: Country) -> str:
             ("name", "twitter:image", url + "og-image.png"),
             ("name", "twitter:image:alt", page.image_alt),
         ))
+    base = up or "./"
+    home = base + target
     return f"""<!doctype html>
-<html lang="{_attr(country.lang)}">
+<html lang="{_attr(lang)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{escape(title)}</title>
-  <link rel="canonical" href="{_attr(url + GAME_PAGE)}">
+  <link rel="canonical" href="{_attr(url + path)}">
+  {emblem.icon_links(up)}
   {metas}
-  <meta http-equiv="refresh" content="0; url=./#juego">
-  <script>location.replace("./" + (location.hash || "#juego"));</script>
+  <meta http-equiv="refresh" content="0; url={_attr(home)}">
+  <script>location.replace({json.dumps(base)} + (location.hash || {json.dumps(target)}));</script>
 </head>
-<body><p><a href="./#juego">{escape(title)}</a></p></body>
+<body><p><a href="{_attr(home)}">{escape(title)}</a></p></body>
 </html>
 """
+
+
+def game_html(country: Country) -> str:
+    """The game's share page (A436): it opens the game with the link's hash (#juego=encargo, #partida=…), or #juego."""
+    title, description = country.page.in_lang(country.lang).game_card
+    return share_page(country, GAME_PAGE, title, description, "#juego")
+
+
+def summary(text: str, limit: int = SUMMARY_CHARS) -> str:
+    """The first sentences of `text` that fit in `limit` characters; when the first alone does not, it up to its last
+    clause that fits (a comma, colon or semicolon outside brackets, or before one), then «…»."""
+    sentences = SENTENCE.split(" ".join(text.split()))
+    out = sentences[0]
+    if len(out) > limit:
+        return _clip(out, limit)
+    for sentence in sentences[1:]:
+        if len(out) + 1 + len(sentence) > limit:
+            break
+        out += " " + sentence
+    return out
+
+
+def _clip(sentence: str, limit: int) -> str:
+    """`sentence` cut at its last clause break, or else its last space, that leaves room for «…» within `limit`."""
+    depth, clause, space = 0, None, None
+    for i, ch in enumerate(sentence[:limit]):
+        if ch == " ":
+            space = i
+            if depth == 0 and sentence[i + 1:i + 2] in ("(", "«") or depth == 0 and sentence[i - 1] in ",;:":
+                clause = i
+        depth += (ch in "([«") - (ch in ")]»")
+    cut = clause or space or limit - 1
+    return sentence[:cut].rstrip(",;: ") + "…"
+
+
+def lens_pages(country: Country) -> dict[str, Callable[[], bytes]]:
+    """The share page of each lens of lenses.json in each of the country's languages, by path (lente/<id>.html and
+    lens/<id>.html, served at /lente/<id> and /lens/<id>; DECISIONS A462, A463): its preview gives the lens's name and
+    the first sentences of its description in that language, and the page opens the map on the link's hash, or on the
+    lens in that language. The lenses the browser adds (web/js/ext) have none: their texts live in its code, and their
+    links keep the map's card."""
+    files = [country.web_data_dir / langs.overlay_name("lenses.json", lang) for lang in country.langs[1:]]
+    base = country.web_data_dir / "lenses.json"
+    if not base.exists():
+        return {}
+
+    def page(lens: dict, lang: str) -> bytes:
+        pick = lambda text: langs.pick(text, lang)
+        hash_ = f"#lens={lens['id']}" + ("" if lang == country.langs[0] else f"&lang={lang}")
+        return share_page(country, f"{LENS_PAGES[lang]}/{lens['id']}", f"{pick(lens['name'])} — {country.product}",
+                          summary(pick(lens["description"]) or country.page.in_lang(lang).description), hash_,
+                          lang).encode("utf-8")
+
+    lenses = _lens_texts(base, tuple(files), tuple(p.stat().st_mtime for p in (base, *files)), country.langs)
+    return {f"{LENS_PAGES[lang]}/{lens['id']}.html": (lambda lens=lens, lang=lang: page(lens, lang))
+            for lang in country.langs for lens in lenses}
+
+
+@functools.lru_cache(maxsize=4)
+def _lens_texts(base, overlays: tuple, mtimes: tuple, codes: tuple[str, ...]) -> tuple[dict, ...]:
+    """The id, name and description (a lang.Text in a country of several languages) of each lens of lenses.json whose
+    id can name a file, read once per version of the files: `serve` lists the generated files on every request."""
+    read = lambda path: json.loads(path.read_text(encoding="utf-8"))
+    doc = {"lenses": [{"id": lens["id"], "name": lens["name"], "description": lens.get("description", "")}
+                      for lens in read(base)["lenses"]]}
+    if overlays:
+        doc = langs.join(doc, {code: {"lenses": read(path).get("lenses", {})} for code, path in zip(codes[1:], overlays)},
+                         codes[0])
+    return tuple(lens for lens in doc["lenses"] if LENS_ID.fullmatch(lens["id"]))
 
 
 def index_bytes(country: Country | None = None) -> bytes:
@@ -263,16 +357,20 @@ def sitemap_xml(country: Country) -> str:
 
 
 def generated_files(country: Country | None = None) -> dict[str, Callable[[], bytes]]:
-    """Site files made from code, by path in the site: index.html, og-image.png, the Pages `_headers`, robots.txt and
-    sitemap.xml for a country with a `page` (the US keeps web/og-image.png), juego.html for one whose page has a
+    """Site files made from code, by path in the site: index.html, og-image.png, the emblem's icons, the Pages
+    `_headers`, robots.txt and sitemap.xml for a country with a `page` (the US keeps web/og-image.png and its star),
+    the lenses' share pages for one with `lens_cards`, juego.html for one whose page has a
     `game_card`, the Unciv page and downloads of a country with an Unciv map (pipeline/play.py), and the «Agentes» page
     (pipeline/agents.py)."""
     c = country or active()
     files = {"index.html": lambda: index_bytes(c)}
     if c.page is not None:
         files["og-image.png"] = lambda: card_png(c)
+        files |= emblem.files(c.web_data_dir)
         if c.page.game and c.page.game_card:
             files[f"{GAME_PAGE}.html"] = lambda: game_html(c).encode("utf-8")
+        if c.page.lens_cards:
+            files |= lens_pages(c)
         files["_headers"] = lambda: HEADERS.encode("utf-8")
         files["robots.txt"] = lambda: robots_txt(c).encode("utf-8")
         files["sitemap.xml"] = lambda: sitemap_xml(c).encode("utf-8")

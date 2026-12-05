@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import unittest
 
-from pipeline import countries
+from pipeline import countries, site
 from pipeline.core.paths import ROOT
 
 NODE = shutil.which("node")
@@ -19,18 +19,19 @@ PRELUDE = """
 import { readFileSync } from 'node:fs';
 const px = (f) => Number(/(\\d+(?:\\.\\d+)?)px/.exec(f)?.[1] || 10);
 function fakeCanvas() {
-  const text = [], rects = [];
+  const text = [], rects = [], images = [];
   const st = { font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', fillStyle: '#000' };
   const ctx = new Proxy(st, {
     get: (o, k) => (k in o ? o[k]
       : k === 'fillText' ? (s, x, y) => text.push([String(s), x, y, o.font, o.textAlign])
       : k === 'measureText' ? (s) => ({ width: String(s).length * px(o.font) * 0.55 })
       : k === 'fillRect' ? (x, y, w, h) => rects.push([x, y, w, h])
+      : k === 'drawImage' ? (img, x, y, w, h) => images.push([img.src ?? null, x, y, w, h])
       : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} })
       : () => {}),
     set: (o, k, v) => ((o[k] = v), true),
   });
-  return { width: 0, height: 0, getContext: () => ctx, ctx, text, rects };
+  return { width: 0, height: 0, getContext: () => ctx, ctx, text, rects, images };
 }
 globalThis.Path2D = class {};
 globalThis.document = { createElement: (tag) => (tag === 'canvas' ? fakeCanvas() : {}), getElementById: () => null };
@@ -41,7 +42,7 @@ const S = await import('./web/js/app/share.js');
 const { lensSourceParts } = await import('./web/js/ui/lenses.js');
 const json = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const fmt = (lens, t) => (t ? 'HIGH' : 'LOW');
-const compose = (info) => { const cv = S.composeImage({ renderMap: () => false, formatValue: fmt, selection: null, ...info }); return { text: cv.text, rects: cv.rects }; };
+const compose = (info) => { const cv = S.composeImage({ renderMap: () => false, formatValue: fmt, selection: null, ...info }); return { text: cv.text, rects: cv.rects, images: cv.images }; };
 const out = (x) => console.log(JSON.stringify(x));
 """
 
@@ -315,6 +316,46 @@ class ShareImageTest(unittest.TestCase):
         self.assertEqual(got[1], "Renfe · Horario del 9 de diciembre; ficheros del 27 de noviembre")
         self.assertEqual(got[2], "Renfe · Horario del 9 de diciembre")
         self.assertTrue(got[3].endswith("…"))  # not even the first clause fits: the last resort cuts the line
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class EmblemAndLinkTest(unittest.TestCase):
+    def test_spains_emblem_takes_the_place_of_the_star(self):
+        got = run(spain("es") + """
+            const mine = (info) => compose(info).images.filter((d) => d[0] === 'emblem.svg');
+            out({ emblem: mine({ lens: null, emblem: { src: 'emblem.svg' } }), star: mine({ lens: null }) });
+        """)
+        self.assertEqual(got["emblem"], [["emblem.svg", 64 - 32, CY - 32, 64, 64]])  # where the star's ring was
+        self.assertEqual(got["star"], [])
+
+    def test_a_lens_with_a_share_page_is_shared_by_it(self):
+        """DECISIONS A462: the copied link goes to /lente/<id> with the view's hash while a lens of lenses.json is on."""
+        loc = "{ href: 'http://localhost:9440/#lens=density&at=1,2,3', hash: '#lens=density&at=1,2,3' }"
+        got = run(spain("es") + f"""
+            const loc = {loc}, paged = new Set(['density']);
+            const before = S.shareLink('density', paged, loc);
+            setCountry({{ country: {{ ...world.country, site_url: 'spainciv.djinnfoundry.com', lens_page: 'lente' }} }}, null);
+            out({{ before, lens: S.shareLink('density', paged, loc), ext: S.shareLink('embalses', paged, loc),
+                   none: S.shareLink(undefined, paged, loc) }});
+        """)
+        self.assertEqual(got["before"], "http://localhost:9440/#lens=density&at=1,2,3")  # a site without lens pages
+        self.assertEqual(got["lens"], "https://spainciv.djinnfoundry.com/lente/density#lens=density&at=1,2,3")
+        self.assertEqual((got["ext"], got["none"]), (got["before"], got["before"]))
+
+    def test_the_link_goes_to_the_lens_page_in_the_language_the_map_is_shown_in(self):
+        """A463: with the site's real page settings, the map in English shares /lens/<id> and in Spanish /lente/<id>."""
+        config = json.dumps(site.page_config(countries.COUNTRIES["es"]), ensure_ascii=False)
+        got = run(f"""
+            const world = json('sites/es/data/world.json'), paged = new Set(['density']), links = {{}};
+            for (const lang of ['es', 'en']) {{
+              globalThis.location = {{ hash: `#lens=density&lang=${{lang}}`, href: '' }};
+              setCountry({{ country: {{ ...world.country, ...{config} }} }}, null);
+              links[lang] = S.shareLink('density', paged, globalThis.location);
+            }}
+            out(links);
+        """)
+        url = f"https://{countries.COUNTRIES['es'].site_url}/"
+        self.assertEqual(got, {"es": url + "lente/density#lens=density&lang=es", "en": url + "lens/density#lens=density&lang=en"})
 
 
 if __name__ == "__main__":
