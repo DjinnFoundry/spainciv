@@ -113,10 +113,10 @@ def texts(year: int, n_own: int, share: float, m: float, spain: dict) -> dict:
     """The lenses' unit, descriptions and notes (Text)."""
     how = tr(
         "Datos del INE (Estadística de Migraciones y Cambios de Residencia, {year}): llegadas menos salidas por cada "
-        "1.000 habitantes, con la media del Padrón a 1 de enero de {year} y de {next}. Los {n} municipios de {min} "
+        "1000 habitantes, con la media del Padrón a 1 de enero de {year} y de {next}. Los {n} municipios de {min} "
         "habitantes o más tienen su propio saldo ({share} de los residentes); los demás de cada provincia se suman en "
         "el resto de la provincia, que da su tasa a todos ellos. Un hexágono muestra la media de sus municipios "
-        "ponderada por población. Las dos lentes de tasas usan la misma escala, de {lo} a +{m} por 1.000: los valores "
+        "ponderada por población. Las dos lentes de tasas usan la misma escala, de {lo} a +{m} por 1000: los valores "
         "de fuera se pintan con los colores de los extremos.",
         "INE data (Estadística de Migraciones y Cambios de Residencia, {year}): arrivals minus departures per 1,000 "
         "inhabitants, over the mean of the Padrón of 1 January {year} and {next}. The {n} municipalities of {min} "
@@ -130,7 +130,7 @@ def texts(year: int, n_own: int, share: float, m: float, spain: dict) -> dict:
                "One year of a small municipality swings a lot: that is why those under {min} inhabitants are pooled.",
                ).format(min=MIN_RESIDENTS)
     return {
-        "unit": tr("personas por 1.000 habitantes", "people per 1,000 inhabitants"),
+        "unit": tr("personas por 1000 habitantes", "people per 1,000 inhabitants"),
         "internal": {
             "description": tr(
                 "Saldo de los cambios de residencia con otros municipios de España: los que llegaron de otro municipio "
@@ -146,7 +146,7 @@ def texts(year: int, n_own: int, share: float, m: float, spain: dict) -> dict:
         "abroad": {
             "description": tr(
                 "Saldo de los cambios de residencia con el extranjero: los que llegaron de otro país menos los que se "
-                "fueron a otro. En España, {net} personas en {year} ({rate} por 1.000). ",
+                "fueron a otro. En España, {net} personas en {year} ({rate} por 1000). ",
                 "Balance of changes of residence with other countries: people who came from abroad minus those who "
                 "left for abroad. Spain: {net} people in {year} ({rate} per 1,000). ").format(
                 net=signed(spain["abroad"]), year=str(year), rate=signed(spain["abroad"] * PER / spain["residents"], 1))

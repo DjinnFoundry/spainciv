@@ -503,6 +503,41 @@ CONSEJEROS_NAMES = re.compile(r"Santa Cruz de Iguña|Puerto de Vega|Caldas de Be
                               r"Mayor Fernández de Cámara|Manuel Agustín de Heredia")
 
 
+class SpanishThousandsTest(unittest.TestCase):
+    """A four-digit number in Spanish goes without a thousands point («1000», as the RAE asks and as core/lang.num and
+    format.js write it): a hand-written «1.000» next to a generated «3139» shows the reader two styles in one sentence.
+    Five digits and more keep the point («20.000»)."""
+
+    GROUPED = re.compile(r"(?<![\d.])[1-9]\.\d{3}(?![\d])(?!\.\d)")
+    # Files that may: Unciv's own Spanish groups four digits (unciv.json, pipeline/build/unciv.py); a quotation keeps
+    # its source's figure (the law of rangos.json, Exolum's «más de 4.000 kilómetros» in tuberias.json).
+    QUOTES = {"unciv.json", "rangos.json", "tuberias.json"}
+
+    def strings(self, x):
+        if isinstance(x, str):
+            yield re.sub(r"https?://\S+", "", x)
+        elif isinstance(x, dict):
+            for v in x.values():
+                yield from self.strings(v)
+        elif isinstance(x, list):
+            for v in x:
+                yield from self.strings(v)
+
+    def test_data_texts(self):
+        for path in data_files():
+            if path.name in self.QUOTES:
+                continue
+            with self.subTest(file=path.name):
+                found = [m.group() for s in self.strings(json.loads(path.read_text(encoding="utf-8")))
+                         for m in self.GROUPED.finditer(s)]
+                self.assertEqual(found[:5], [])
+
+    def test_interface_texts(self):
+        for path in sorted((ROOT / "web" / "js" / "i18n" / "es").glob("*.js")):
+            with self.subTest(file=path.name):
+                self.assertEqual(self.GROUPED.findall(path.read_text(encoding="utf-8")), [])
+
+
 class EnglishDataTest(unittest.TestCase):
     """Spain's data files in English: each file with its English overlay (pipeline/core/lang.py), as the map shows them
     when English is picked. A plain string stays the same in both languages, so it must be a proper name, a code or a

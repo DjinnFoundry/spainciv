@@ -233,7 +233,7 @@ def excluded(cities: list[dict], aire: dict | None, clima: dict, bars: list) -> 
         .format(**broadband_range(cities)))
     held = [b for b in bars if b is not None] or [0.0]
     out.append(tr(
-        "Bares: OpenStreetMap recoge entre {lo} y {hi} bares por 1.000 habitantes en las {n} áreas. Los mapean "
+        "Bares: OpenStreetMap recoge entre {lo} y {hi} bares por 1000 habitantes en las {n} áreas. Los mapean "
         "voluntarios y la cobertura cambia de un área a otra, así que no se sabe qué parte de la diferencia son bares "
         "y qué parte es mapeo.",
         "Bars: OpenStreetMap records between {lo} and {hi} bars per 1,000 inhabitants in the {n} areas. Volunteers map "

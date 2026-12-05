@@ -94,22 +94,22 @@ class ModelTest(unittest.TestCase):
                   nat: M.nationality(doc, 1) });
         """)
         self.assertEqual(got["rate"], [
-            "Soria: −224 personas con otros municipios de España (−5,5 por 1.000) · con el extranjero +685",
+            "Soria: −224 personas con otros municipios de España (−5,5 por 1000) · con el extranjero +685",
             "Resto de Soria (municipios de menos de 5000 habitantes): −540 personas con otros municipios de España "
-            "(−11,0 por 1.000) · con el extranjero +600",
-            "Provincia de Soria con otras provincias: −589 (−6,5 por 1.000); españoles −277, extranjeros −312"])
-        self.assertEqual(got["abroad"][-1], "Provincia de Soria con el extranjero: +1394 (+15,5 por 1.000); españoles "
+            "(−11,0 por 1000) · con el extranjero +600",
+            "Provincia de Soria con otras provincias: −589 (−6,5 por 1000); españoles −277, extranjeros −312"])
+        self.assertEqual(got["abroad"][-1], "Provincia de Soria con el extranjero: +1394 (+15,5 por 1000); españoles "
                                             "+38, extranjeros +1356")
         self.assertEqual(got["sea"], [])
         # A border hex of Toledo whose largest unit is Soria's: the province line is the hex's own province.
         border = run("out(M.cellTip(doc, 1, 'internal', names, prov, 2));")
-        self.assertEqual(border[-1], "Provincia de Toledo con otras provincias: +3801 (+5,1 por 1.000); españoles +2774, "
+        self.assertEqual(border[-1], "Provincia de Toledo con otras provincias: +3801 (+5,1 por 1000); españoles +2774, "
                                      "extranjeros +1027")
         self.assertEqual(got["flow"], ["De Toledo a Madrid: 14.136 · de Madrid a Toledo: 19.343 · saldo para Madrid: −5207",
                                        "El 14,1\u00a0% de los que llegaron a Madrid de otras provincias"])
         self.assertEqual(got["out"][1], "El 17,1\u00a0% de los que se fueron de Madrid a otras provincias")
         self.assertEqual(got["summary"], "A Madrid llegaron 100.342 personas de otras provincias y se fueron 113.335: "
-                                         "saldo −12.993 (−1,8 por 1.000). Con el extranjero, +113.964 (+16,1 por 1.000).")
+                                         "saldo −12.993 (−1,8 por 1000). Con el extranjero, +113.964 (+16,1 por 1000).")
         self.assertEqual(got["own"], [got["summary"]])
         self.assertEqual(got["nat"], "Por nacionalidad, con otras provincias: españoles −277, extranjeros −312; con el "
                                      "extranjero: españoles +38, extranjeros +1356.")
@@ -247,11 +247,11 @@ class PanelTest(unittest.TestCase):
                   flows: [flows.signed, formatLensValue({ ...flows, signed: true }, -5207)], plain: formatLensValue({ ...L, signed: false }, -5.4) });
             process.exit(0);
         """)
-        self.assertEqual(got["first"], ["−5,4 personas por 1.000 habitantes", "+15,5 personas por 1.000 habitantes",
-                                        "0,0 personas por 1.000 habitantes"])
+        self.assertEqual(got["first"], ["−5,4 personas por 1000 habitantes", "+15,5 personas por 1000 habitantes",
+                                        "0,0 personas por 1000 habitantes"])
         self.assertEqual(got["ticks"], ["≤ −18,0", "0", "≥ +18,0"])
         self.assertEqual(got["flows"], [False, "−5,2\u00a0mil personas"])  # the counts carry a sign only on the net
-        self.assertEqual(got["plain"], "-5,4 personas por 1.000 habitantes")
+        self.assertEqual(got["plain"], "-5,4 personas por 1000 habitantes")
 
     def test_the_lenses_show_their_ramps_before_the_data(self):
         got = run_panel("""

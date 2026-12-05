@@ -2183,7 +2183,7 @@ class SpainCrimeTest(unittest.TestCase):
 
         counts = {"theft": 30, "online_fraud": 10, "burglary": 5, "assault": 1, "other": 4, "total": 50, "pop": 1000}
         self.assertEqual(sc.breakdown("Madrid", counts)["es"],
-                         "Madrid: 50,0 por 1.000 hab.; hurtos 30,0, estafas informáticas 10,0, robos con fuerza 5,0, "
+                         "Madrid: 50,0 por 1000 hab.; hurtos 30,0, estafas informáticas 10,0, robos con fuerza 5,0, "
                          "el resto 5,0")
         self.assertEqual(sc.breakdown(sc.tr("Resto", "Rest"), counts)["en"],
                          "Rest: 50.0 per 1,000; theft 30.0, online fraud 10.0, burglary 5.0, the rest 5.0")
@@ -2234,7 +2234,7 @@ class SpainCrimeTest(unittest.TestCase):
         self.assertEqual(crime_lens["labels"], [[1], [2, 1], [0], [3], [4], None])
         self.assertEqual([n["es"].split(":")[0] for n in crime_lens["names"]],
                          ["Palma", "Madrid", "Resto de la provincia de Madrid", "Resto de Mallorca", "Menorca"])
-        self.assertEqual(crime_lens["names"][1]["es"], "Madrid: 40,0 por 1.000 hab.; hurtos 20,0, estafas "
+        self.assertEqual(crime_lens["names"][1]["es"], "Madrid: 40,0 por 1000 hab.; hurtos 20,0, estafas "
                          "informáticas 10,0, robos con fuerza 1,0, el resto 9,0")
         # Spain's rate leaves the offences abroad out: 2,980 in 111,000 residents
         self.assertIn("en España, 26,8 (7697 más se cometieron en el extranjero", crime_lens["description"]["es"])
@@ -2251,10 +2251,10 @@ class SpainCrimeTest(unittest.TestCase):
                          "Sustracciones de vehículos")
         self.assertEqual(standout["null_label"]["es"], "Ninguno destaca")
         self.assertEqual([n["es"] for n in standout["names"]], [
-            "Palma: ninguno llega a 1,25 veces España; el que más, hurtos 12,0 por 1.000, 1,02 veces España",
-            "Madrid: hurtos 20,0 por 1.000, 1,71 veces España",
-            "Resto de la provincia de Madrid: tráfico de drogas 1,0 por 1.000, 3,70 veces España",
-            "Resto de Mallorca: ninguno llega a 1,25 veces España; el que más, robos con fuerza 1,0 por 1.000, "
+            "Palma: ninguno llega a 1,25 veces España; el que más, hurtos 12,0 por 1000, 1,02 veces España",
+            "Madrid: hurtos 20,0 por 1000, 1,71 veces España",
+            "Resto de la provincia de Madrid: tráfico de drogas 1,0 por 1000, 3,70 veces España",
+            "Resto de Mallorca: ninguno llega a 1,25 veces España; el que más, robos con fuerza 1,0 por 1000, "
             "0,56 veces España",
             "Menorca: 5000 habitantes, pocos casos para comparar"])
         self.assertEqual(standout["names"][2]["en"],

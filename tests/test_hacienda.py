@@ -309,7 +309,7 @@ class Lines(unittest.TestCase):
         self.assertEqual(pick(line, "en"), "Zarzalejo: €4,218/return, 13.7% of gross income, 949 returns")
 
     def test_small_group_name(self):
-        self.assertEqual(pick(H.small_name("28"), "es"), "Madrid, municipios de hasta 1.000 hab.")
+        self.assertEqual(pick(H.small_name("28"), "es"), "Madrid, municipios de hasta 1000 hab.")
         self.assertEqual(pick(H.small_name("15"), "en"), "A Coruña, municipalities of up to 1,000")
 
     def test_municipal_line_puts_the_debts_residents_next_to_it(self):
@@ -329,7 +329,7 @@ class Lenses(unittest.TestCase):
         self.assertEqual(irpf["values"], [4218, round((4218.4446 + 3 * 1000) / 4), None, 3000, None])
         self.assertEqual(places["labels"], [[1], [2, 1], None, [0], None])  # keys: 28079, 28183, then the group of 28
         self.assertEqual([pick(n, "es").split(":")[0] for n in places["names"]],
-                         ["Madrid", "Zarzalejo", "Madrid, municipios de hasta 1.000 hab."])
+                         ["Madrid", "Zarzalejo", "Madrid, municipios de hasta 1000 hab."])
         # lenses.json carries values only: the lines come from their own file, the same for both lenses
         for lens in (irpf, share):
             self.assertEqual((lens["places_from"], "names" in lens, "labels" in lens), (H.PLACES["irpf"], False, False))

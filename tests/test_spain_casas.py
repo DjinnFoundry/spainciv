@@ -69,7 +69,7 @@ class LensTest(unittest.TestCase):
             self.assertEqual((lens["group"], lens["format"], lens["higher_is"], lens["places_from"]),
                              (C.GROUP, "pct", "neutral", C.FILE))
             self.assertIn("2020", lens["description"]["es"])
-            self.assertIn("1.000", lens["description"]["es"])
+            self.assertIn("más de 1000 habitantes", lens["description"]["es"])
             self.assertIn("ponderada por población", lens["description"]["es"])
             self.assertIn("22/11/2024", lens["description"]["es"])
         vacias = self.by_id[C.VACIAS]["description"]
@@ -93,7 +93,7 @@ class LensTest(unittest.TestCase):
         self.assertEqual(es, [
             "Soria: 10 % vacías, 20 % de poco uso",
             "Galdakao (con Usansolo, como en 2021): 4 % vacías, 12 % de poco uso",
-            "Municipios de menos de 1.000 hab. de la provincia de Soria, juntos (el INE no los da por separado): 40 % "
+            "Municipios de menos de 1000 hab. de la provincia de Soria, juntos (el INE no los da por separado): 40 % "
             "vacías, 30 % de poco uso"])
         self.assertEqual(en[1], "Galdakao (with Usansolo, as in 2021): 4% empty, 12% little used")
         self.assertEqual(en[2], "Municipalities under 1,000 inhabitants in the province of Soria, together (INE does "

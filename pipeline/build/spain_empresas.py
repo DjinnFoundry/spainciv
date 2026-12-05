@@ -213,7 +213,7 @@ NO_GROUPS = {  # no group with a change, in one sentence: (own unit, the rest of
     SECRET: (tr("Sectores en secreto estadístico.", "Sectors under statistical secrecy."),
              tr("Sin cifra por sectores, por el secreto estadístico.", "No figure by sector, because of statistical "
                 "secrecy.")),
-    None: (tr("El INE no da sectores por debajo de 1.000 habitantes.", "INE gives no sectors below 1,000 inhabitants."),
+    None: (tr("El INE no da sectores por debajo de 1000 habitantes.", "INE gives no sectors below 1,000 inhabitants."),
            tr("Sin cifra por sectores, porque un municipio con cifra propia no los tiene.",
               "No figure by sector, because a municipality with its own figure has none.")),
     "both": (tr("Sectores en secreto estadístico o sin dato.", "Sectors under statistical secrecy or without a figure."),

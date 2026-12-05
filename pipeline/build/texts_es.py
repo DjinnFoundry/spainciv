@@ -1104,7 +1104,7 @@ SOURCES = {
         "license": "CC BY 4.0, citando «© Dir. Gral. Arquitectura, Vivienda y Suelo - Ministerio de Fomento»",
         "description": "Las clases de suelo del plan general de cada municipio como polígonos (urbano, urbanizable, no "
         "urbanizable, sistemas generales), las proporciones, la figura de planeamiento y la fecha de actualización de "
-        "cada municipio, y la figura vigente en todos los municipios. 5.951 de 8.132 municipios tienen mapa; los demás "
+        "cada municipio, y la figura vigente en todos los municipios. 5951 de 8132 municipios tienen mapa; los demás "
         "no tienen planeamiento general o el SIU no lo ha digitalizado.",
         "used_for": ["Lentes de suelo urbano, suelo urbanizable y antigüedad del planeamiento",
                      "Consejero de la tierra: clasificación del suelo"],
@@ -1413,7 +1413,7 @@ SOURCES = {
         "vehículos, tráfico de drogas, estafas informáticas, otros ciberdelitos, el resto) y en total. España, cada provincia y las cometidas en el "
         "extranjero (una tabla), cada isla y cada municipio de más de 20.000 habitantes (la otra). El resto de cada "
         "provincia o isla es la provincia o la isla menos sus municipios de la lista.",
-        "used_for": ["Lente de criminalidad (infracciones penales conocidas por 1.000 habitantes)",
+        "used_for": ["Lente de criminalidad (infracciones penales conocidas por 1000 habitantes)",
                      "Lente del delito que más destaca sobre la tasa de España"],
     },
     "bdn_especies": {
@@ -1553,7 +1553,7 @@ SOURCES = {
         "del INE, contadas donde cada una tiene su sede, en los grupos de actividad del INE: industria, construcción, "
         "comercio-transporte-hostelería y el resto de los servicios (toda la CNAE-09 salvo la agricultura, la pesca, la administración "
         "pública y los hogares que emplean a alguien). Solo se usan los años desde el 1 de enero de 2023: el INE avisa "
-        "de que los anteriores no son comparables. Por debajo de 1.000 habitantes el INE da solo el total; una casilla "
+        "de que los anteriores no son comparables. Por debajo de 1000 habitantes el INE da solo el total; una casilla "
         "de menos de 4 empresas es secreta.",
         "used_for": ["Lente de saldo de empresas", "Consejero de Economía (empresas activas)"],
     },
@@ -1586,7 +1586,7 @@ SOURCES = {
         "su posición (el centro de una vía), de una sola consulta guardada. Las cafeterías y los restaurantes no "
         "cuentan. Lo mapean voluntarios: las ciudades y las costas turísticas están mucho mejor cubiertas que los "
         "pueblos.",
-        "used_for": ["Lente de bares por 1.000 habitantes", "Índice de fiesta", "Panel «¿Dónde te mudarías?»"],
+        "used_for": ["Lente de bares por 1000 habitantes", "Índice de fiesta", "Panel «¿Dónde te mudarías?»"],
     },
     "osm_fuentes": {
         "title": "Agua potable a lo largo del Camino Francés (OpenStreetMap, amenity=drinking_water y "
@@ -1664,7 +1664,7 @@ SOURCES = {
         "license": "Reutilización comercial o no con las condiciones del Ministerio (transportes.gob.es/ministerio/"
         "aviso-legal): citar la fuente («Origen de los datos: Ministerio de Transportes y Movilidad Sostenible») y la "
         "fecha de la última actualización",
-        "description": "Las capas del visor del Mapa de Tráfico 2024 del Ministerio: los 7.259 tramos de la Red de "
+        "description": "Las capas del visor del Mapa de Tráfico 2024 del Ministerio: los 7259 tramos de la Red de "
         "Carreteras del Estado (26.525 km, que llevan el 53 % del tráfico por carretera de España y el 65,5 % del "
         "pesado, según el Ministerio) con su intensidad media diaria (IMD) total, de ligeros (menos de 6 m) y de "
         "pesados (más de 6 m) y la estación de aforo de la que sale cada uno: las permanentes cuentan todos los días, "
@@ -1828,7 +1828,7 @@ SOURCES = {
         "description": "Las declaraciones del IRPF del ejercicio 2024 en el territorio de régimen fiscal común (todas las "
         "provincias salvo las del País Vasco y Navarra, con Ceuta y Melilla): número de declaraciones y de titulares, "
         "habitantes, renta bruta y cuota resultante de la autoliquidación (parte estatal y autonómica juntas), de "
-        "España, cada provincia, cada municipio de más de 1.000 habitantes y, por provincia, el grupo de los menores. "
+        "España, cada provincia, cada municipio de más de 1000 habitantes y, por provincia, el grupo de los menores. "
         "Las celdas bajo secreto estadístico se dejan fuera.",
         "used_for": ["Lente de IRPF por declaración", "Lente de IRPF sobre la renta bruta",
                      "Consejero de Economía, apartado de Hacienda"],
@@ -1962,7 +1962,7 @@ SOURCES = {
         "(declaraciones del modelo 159): vacía (sin contrato de luz, o con menos consumo del que tendría una vivienda "
         "media de su municipio ocupada 15 días), de muy bajo consumo (hasta 250 kWh), de uso esporádico (de 251 a 750 "
         "kWh, en dos mitades) y once tramos por encima de 750 kWh, con la mediana del consumo anual. Para España, las "
-        "comunidades, las provincias, los municipios de más de 1.000 habitantes y, por provincia, los más pequeños "
+        "comunidades, las provincias, los municipios de más de 1000 habitantes y, por provincia, los más pequeños "
         f"juntos. La lente cita también a {VIVIENDA_VACIA['publisher']}, «{VIVIENDA_VACIA['title']}» (2023), "
         f"{VIVIENDA_VACIA['url']}.",
         "used_for": ["Lente «Casas vacías»", "Lente «Casas de poco uso»", "Expediciones"],
@@ -2109,7 +2109,7 @@ SOURCES = {
         "license": _SANIDAD,
         "description": "La lista de espera quirúrgica y la de primera consulta con el especialista del sistema público, "
         "por comunidad autónoma y especialidad, a 31 de diciembre de 2019 a 2025: pacientes en espera, pacientes por "
-        "1.000 personas con tarjeta sanitaria, días de media que ya llevan esperando y proporción que espera más de "
+        "1000 personas con tarjeta sanitaria, días de media que ya llevan esperando y proporción que espera más de "
         "seis meses (cirugía) o 60 días (consultas). Leído de los informes en PDF del Ministerio, el último en su "
         "edición rectificada del 24-09-2026. Informes anteriores: " + SISLE_EARLIER,
         "used_for": ["Lentes de espera quirúrgica y de espera para el especialista",
@@ -2170,7 +2170,7 @@ SOURCES = {
         "license": "Condiciones generales de reutilización de datos.gob.es (https://datos.gob.es/avisolegal); se cita "
                    "la DGT y la fecha de la última actualización",
         "description": "Cada accidente con un animal que la DGT registró en vías interurbanas en 2025: fecha y hora del "
-        "parte, provincia, municipio (solo los de 5.000 habitantes o más), carretera y kilómetro, el animal y si era "
+        "parte, provincia, municipio (solo los de 5000 habitantes o más), carretera y kilómetro, el animal y si era "
         "silvestre o doméstico, y las víctimas a 30 días. Sin Cataluña ni el País Vasco, sin calles ni travesías.",
         "used_for": ["Lente y panel «Accidentes con animales»"],
     },

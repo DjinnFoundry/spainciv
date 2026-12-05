@@ -103,13 +103,13 @@ def unit_name(unit: str, listed_in_it: bool) -> Text | str:
 
 
 def breakdown(name, counts: dict) -> Text:
-    """'Benidorm: 92,3 por 1.000 hab.; hurtos 40,1, estafas informáticas 9,9, robos con fuerza 4,0, el resto 38,3': the
+    """'Benidorm: 92,3 por 1000 hab.; hurtos 40,1, estafas informáticas 9,9, robos con fuerza 4,0, el resto 38,3': the
     total rate per 1,000 inhabitants, its three highest types and what the other types add up to."""
     top = sorted(TYPE_NAMES, key=lambda k: -counts.get(k, 0))[:TOOLTIP_TYPES]
     total = rate(TOTAL)(counts)
     rates = join_texts([TYPE_NAMES[k].map(lambda s, lang, k=k: f"{s} {num(rate(k)(counts), 1, lang)}") for k in top])
     rest = total - sum(rate(k)(counts) for k in top)
-    return tr("{name}: {total} por 1.000 hab.; {rates}, el resto {rest}",
+    return tr("{name}: {total} por 1000 hab.; {rates}, el resto {rest}",
               "{name}: {total} per 1,000; {rates}, the rest {rest}").format(
         name=name, total=Num(total, 1), rates=rates, rest=Num(rest, 1))
 
@@ -157,7 +157,7 @@ def standout_index(counts: dict, spain: dict[str, float]) -> int | None:
 
 
 def standout_name(name, counts: dict, spain: dict[str, float]) -> Text:
-    """'Vilagarcía de Arousa: tráfico de drogas 1,0 por 1.000, 2,17 veces España'; below MIN_RATIO, the type that comes
+    """'Vilagarcía de Arousa: tráfico de drogas 1,0 por 1000, 2,17 veces España'; below MIN_RATIO, the type that comes
     closest; under MIN_RESIDENTS, the residents and why it is left uncoloured."""
     best = standout(counts, spain)
     if counts.get(POP, 0) < MIN_RESIDENTS or not best:
@@ -165,7 +165,7 @@ def standout_name(name, counts: dict, spain: dict[str, float]) -> Text:
             pop=counts.get(POP, 0))
     else:
         k, ratio = best
-        line = tr("{type} {rate} por 1.000, {ratio} veces España", "{type} {rate} per 1,000, {ratio} times Spain's")
+        line = tr("{type} {rate} por 1000, {ratio} veces España", "{type} {rate} per 1,000, {ratio} times Spain's")
         if ratio < MIN_RATIO:
             line = tr("ninguno llega a {min} veces España; el que más, ", "none reaches {min} times Spain's; the "
                       "closest, ").format(min=Num(MIN_RATIO, 2)) + line
@@ -228,12 +228,12 @@ def lenses(crime: dict, padron: dict, municipalities: list[dict], geoids: list[s
     lines = {"crime": [breakdown(n, c) for n, c in named], "crime_type": [standout_name(n, c, spain) for n, c in named]}
     return [
         {"id": "crime", "group": "hazards", "name": tr("Criminalidad", "Crime"), "icon": "l-crime", "emoji": "🚨",
-         "unit": tr("infracciones penales conocidas por 1.000 habitantes",
+         "unit": tr("infracciones penales conocidas por 1000 habitantes",
                     "known criminal offences per 1,000 inhabitants"),
          "format": "float", "scale": "linear", "higher_is": "bad", "ramp": DISASTERS_RAMP,
          "source": "balance_criminalidad", "note": note,
          "description": tr(
-             "{source}, por cada 1.000 habitantes del Padrón de {year}; en España, {spain} ({abroad} más se "
+             "{source}, por cada 1000 habitantes del Padrón de {year}; en España, {spain} ({abroad} más se "
              "cometieron en el extranjero y no cuentan). {how} Pasa el ratón por un hexágono para ver, de cada "
              "municipio de la lista o resto de provincia que toca, su tasa, sus tres tipos más frecuentes y lo que "
              "suma el resto, sobre todo el resto de la criminalidad convencional, que no es un tipo. {spread}",

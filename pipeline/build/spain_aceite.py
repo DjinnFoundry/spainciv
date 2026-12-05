@@ -67,7 +67,7 @@ CATEGORIES = [
         "Twice or more the oil its mills make goes abroad: oil made in another province that is bottled or refined "
         "here.")),
     ("poco", tr("Poco aceite", "Little oil"), "#74704f",
-     tr("Produjo menos de 1.000 toneladas de aceite y sacó al extranjero menos de 1.000.",
+     tr("Produjo menos de 1000 toneladas de aceite y sacó al extranjero menos de 1000.",
         "It made under 1,000 tonnes of oil and shipped under 1,000 abroad.")),
 ]
 NAME = tr("Del olivo a la botella", "From grove to bottle")
@@ -108,7 +108,7 @@ RATIO_GROUP = tr(", el grupo {ratio} por cada tonelada producida", ", the group 
 # A province coloured by its own exports under its group's oil (E426): what that comparison says, in plain words.
 OWN_MORE = tr("; {name} sacó fuera al menos el doble de lo que pudo producir, porque todo el grupo hizo {oil} t",
               "; {name} shipped abroad at least twice what it could have made, since the whole group made {oil} t")
-OWN_LITTLE = tr("; poco aceite: todo el grupo hizo menos de 1.000 t y desde {name} salieron menos de 1.000",
+OWN_LITTLE = tr("; poco aceite: todo el grupo hizo menos de 1000 t y desde {name} salieron menos de 1000",
                 "; little oil: the whole group made under 1,000 t and under 1,000 t left {name}")
 MILLS_N = (tr("{n} almazara", "{n} mill"), tr("{n} almazaras", "{n} mills"))
 MADE_N = (tr("produjo", "made"), tr("produjeron", "made"))  # the verb agrees with the mills
@@ -318,7 +318,7 @@ def description(doc: dict) -> Text:
         "el aceite de oliva (NC 1509) que salió al extranjero, Unión Europea incluida, en los mismos meses, de los "
         "ficheros de comercio exterior de la Agencia Tributaria por provincia de origen; el orujo (NC 1510) se cuenta "
         "aparte. El color compara las toneladas que salen al extranjero con las que se producen, con cortes en la "
-        "mitad y en el doble. Por debajo de 1.000 toneladas producidas y 1.000 exportadas, «{c3}». Los cortes son "
+        "mitad y en el doble. Por debajo de 1000 toneladas producidas y 1000 exportadas, «{c3}». Los cortes son "
         "convenciones de este mapa. El SIMO da juntas las provincias de {groups}. Una provincia de un grupo no tiene "
         "cifra propia de aceite, pero no pudo hacer más que todo el grupo: si con ese máximo su propia exportación ya "
         "decide el color, lleva ese; si no, el del grupo. ",
