@@ -12,7 +12,6 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - **Unidades en la barra de arriba.** El título de cada cifra dice en qué va: personas ocupadas, euros, % de la población activa o, en Ciencia, personal en I+D a jornada completa equivalente (E739).
 - **Glosario en el Almanaque.** Su primera entrada explica qué es un hub de aeropuerto y cita la regla con que el mapa clasifica los de AENA (A455).
 - **«Por dónde empezar» explica el mapa.** Dos líneas dicen qué hacen las lentes y el panel, y la puerta del juego cuenta cómo se juega (E327).
-
 - **Los enlaces del juego se presentan como juego.** Lo que compartes desde el juego enlaza a `/juego`, una página cuya vista previa dice que son los juegos del día y que abre el juego del enlace (A436).
 - **Copiar mi día.** Con dos o tres juegos del día acabados, el final de cada uno copia un texto con una línea por juego y el enlace, sin nombrar ningún sitio (A435).
 - **Un punto en «Juego».** Si ya has jugado algún día y el hexágono de hoy sigue sin acabar, el botón «Juego» lleva un punto, y su título dice cuántos días seguidos llevas acertando (A434).

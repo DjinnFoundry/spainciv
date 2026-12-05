@@ -223,6 +223,8 @@ class TablesTest(unittest.TestCase):
         names = spain_lens_names()
         long = sorted(i for i, by_lang in names.items() if any(len(n) > 10 for n in by_lang.values()))
         self.assertEqual([i for i in long if i not in shorts["es"]], [])
+        # Both tables label the same lenses: t() falls back to English, so a Spanish one missing would show English.
+        self.assertEqual(sorted(shorts["es"]), sorted(shorts["en"]))
 
     def test_lens_labels_name_lenses_the_map_has(self):
         # A label for an id no lens has (a typo, a lens renamed) would sit in the table unseen: every id is a lens of
