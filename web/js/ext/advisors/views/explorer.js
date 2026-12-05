@@ -9,6 +9,7 @@ import { createScatter } from "../core/scatter.js";
 import { section, segmented, selectBox, sourcesHtml, frameBtn } from "../core/view.js";
 import { rowsHighlight, extendData } from "../core/data.js";
 import { country } from "../../../app/country.js";
+import { fresh } from "../../../app/stale.js";
 
 const DEFAULT_COLS = {
   states: ["population", "growth", "gdp_pc", "median_income", "unemployment"],
@@ -127,7 +128,7 @@ export async function mount(ctx) {
   let par = null;
   if (country().data?.includes("parecidos")) {
     const parHost = document.createElement("div");
-    import("./parecidos.js")
+    fresh(import("./parecidos.js"))
       .then((m) => m.mount(ctx, parHost, { restore: () => applySelection() }))
       .then((p) => {
         if (!p || !el.isConnected) return;

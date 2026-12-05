@@ -14,6 +14,7 @@ import { sparkline, meter, bar } from "./charts.js";
 import { popSeries, rankCount, resourceValue, LAND } from "./model.js";
 import { citizensHtml, mountCitizens } from "./citizens.js";
 import { badgeHtml, cityDistricts, districtsHtml } from "./districts.js";
+import { fresh } from "../../app/stale.js";
 
 const TABS = [
   ["citizens", "cv.tab.citizens", "pop"],
@@ -29,7 +30,7 @@ const isUS = () => country().id === "us";
 // Citizens: ten census residents where the site has vecinos.json (Spain; vecinos.js loads only there), the ACS figure
 // rows elsewhere. Both say the same «Cargando…» until their file arrives.
 const people = () => (country().data?.includes("vecinos")
-  ? { file: "vecinos", code: () => import("./vecinos.js").then((v) => ({ html: v.vecinosHtml, mount: v.mountVecinos })) }
+  ? { file: "vecinos", code: () => fresh(import("./vecinos.js")).then((v) => ({ html: v.vecinosHtml, mount: v.mountVecinos })) }
   : { file: "citizens", code: () => ({ html: citizensHtml, mount: mountCitizens }) });
 const areaGroup = () => t("cv.areaGroup");
 const rankCache = new WeakMap();

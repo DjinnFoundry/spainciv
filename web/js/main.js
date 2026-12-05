@@ -27,6 +27,7 @@ import { flyToCells } from "./app/flyToCells.js";
 import { initHelp } from "./app/help.js";
 import { ownsArrows } from "./ui/arrows.js";
 import { t, translatePage } from "./i18n.js";
+import { fresh } from "./app/stale.js";
 
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
 const TOWNS_FILE = "vuelta_padron"; // each municipality's main-town hex and residents (app/municipalities.js)
@@ -47,7 +48,7 @@ const DATA_NAME = /^[a-z0-9_-]+$/;
 const NUMBERS_PATH = /^[a-z0-9_-]+\/[a-z0-9_-]+$/; // app.loadNumbers: a file in a folder of data/
 
 // render/snapshot.js draws a whole view into any canvas; optional, with a local fallback.
-const snapshotModule = import("./render/snapshot.js").catch(() => null);
+const snapshotModule = fresh(import("./render/snapshot.js")).catch(() => null);
 
 const PANEL_W = 394; // city panel width + margins (css #city-panel)
 const TOPBAR_H = 40;

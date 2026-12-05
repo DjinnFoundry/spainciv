@@ -27,6 +27,7 @@ import { nextLine } from "./dailies.js";
 import * as P from "./partida.js";
 import { partidaCard } from "./partidaCard.js";
 import * as stored from "../../gameStore.js";
+import { fresh } from "../../app/stale.js";
 
 const Z = 110; // with the hex game's marks: over the city banners
 const { COLORS, ADVISORS } = P;
@@ -64,10 +65,10 @@ export async function loadPartida(app, w) {
   // The recetario (recetarioPanel.js), on a map whose data has recetario.json, loaded beside the rest: if either
   // fails, the tab goes on without it.
   const recetario = Promise.all(country().data?.includes("recetario")
-    ? [app.loadData("recetario").catch(() => null), import("./recetarioPanel.js").catch(() => null)] : [null, null]);
+    ? [app.loadData("recetario").catch(() => null), fresh(import("./recetarioPanel.js")).catch(() => null)] : [null, null]);
   // The ranks (rangoPanel.js), the same way, on a map whose data has rangos.json (A346).
   const rangos = Promise.all(country().data?.includes("rangos")
-    ? [app.loadData("rangos").catch(() => null), import("./rangoPanel.js").catch(() => null)] : [null, null]);
+    ? [app.loadData("rangos").catch(() => null), fresh(import("./rangoPanel.js")).catch(() => null)] : [null, null]);
   const [part, hab, wonders, values, ref] = await Promise.all([...["partida", "habitantes", "wonders"].map((n) => app.loadData(n)),
     app.lensValues(P.LENS_IDS.filter((id) => app.lensById.has(id))), best]);
   if (!part || !hab || values.some((v) => !v)) return null;

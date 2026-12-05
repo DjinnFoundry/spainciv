@@ -14,6 +14,7 @@ import { t } from "../../i18n.js";
 import { hexPath } from "../../render/map.js";
 import * as C from "./camino.js";
 import { CARD_H, CARD_W } from "./card.js";
+import { fresh } from "../../app/stale.js";
 
 const ROUTE_Z = 105; // over the city banners (z 100), under the guesses' numbered hexes (index.js MARK_Z 110)
 const ROUTE_COLOR = "#f2c230"; // the Camino's yellow arrows
@@ -187,7 +188,7 @@ export function caminoTab(app, doc, ctx) {
 
   /** «Andar en agosto» in its slot: the section's module loads the first time; it opens on the credencial's next stage. */
   function mountAgosto() {
-    agostoLoad ||= import("./agostoPanel.js").then((m) => (agosto = m.agostoSection(app, {
+    agostoLoad ||= fresh(import("./agostoPanel.js")).then((m) => (agosto = m.agostoSection(app, {
       w, shown: ctx.shown, shareUrl: ctx.shareUrl, nextIndex: () => C.progress(doc, ctx.state()).next?.n - 1 || 0,
     })));
     agostoLoad.then(() => el && agosto.render(el.querySelector(".gm-agosto-slot"))).catch((err) => {

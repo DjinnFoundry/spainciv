@@ -41,6 +41,7 @@ import { albumCard, renderAlbum } from "./albumPanel.js";
 import { resultCard } from "./resultCard.js";
 import { canStore, keepStorage, loadSaved, save, storeKey } from "../../gameStore.js";
 import { dropMark } from "../../app/flyToCells.js";
+import { fresh } from "../../app/stale.js";
 
 const MODE = "game";
 const HASH_KEY = "juego";
@@ -106,7 +107,7 @@ export function install(app) {
   let caminoDoc = null; // camino.json once loaded
   // The Camino tab's module and camino.json, {m: caminoPanel.js, doc}, loaded the first time the tab opens or a win
   // stamps the credencial. A load that failed is asked again the next time.
-  const loadCamino = retrying(() => Promise.all([import("./caminoPanel.js"), app.loadData("camino")]).then(([m, doc]) => {
+  const loadCamino = retrying(() => Promise.all([fresh(import("./caminoPanel.js")), app.loadData("camino")]).then(([m, doc]) => {
     if (!doc) throw new Error("camino.json unavailable");
     caminoDoc = doc;
     return { m, doc };
@@ -164,7 +165,7 @@ export function install(app) {
     },
   };
   let memoriaLoad = null;
-  const memoria = () => (memoriaLoad ||= import("./memoria.js").catch((err) => { memoriaLoad = null; throw err; }));
+  const memoria = () => (memoriaLoad ||= fresh(import("./memoria.js")).catch((err) => { memoriaLoad = null; throw err; }));
 
   // --- top-bar button and URL ---------------------------------------------------------------------------------
   const btn = app.ui.addTopButton({
@@ -772,7 +773,7 @@ export function install(app) {
       request.enter();
       return;
     }
-    requestLoad ||= import("./requestsPanel.js").then(async (m) => ({ m, g: await m.loadRequests(app, w) }));
+    requestLoad ||= fresh(import("./requestsPanel.js")).then(async (m) => ({ m, g: await m.loadRequests(app, w) }));
     requestLoad
       .then(({ m, g }) => {
         if (!game) return; // the game was closed meanwhile: the next opening builds it
@@ -798,7 +799,7 @@ export function install(app) {
       partida = shown;
       return partida.enter(dock.querySelector("#gm-panel"));
     }
-    partidaLoad ||= import("./partidaPanel.js").then(async (m) => ({ m, d: await m.loadPartida(app, w) }));
+    partidaLoad ||= fresh(import("./partidaPanel.js")).then(async (m) => ({ m, d: await m.loadPartida(app, w) }));
     partidaLoad
       .then(async ({ m, d }) => {
         if (!game || !d) throw new Error("partida data unavailable");
@@ -865,7 +866,7 @@ export function install(app) {
       saved = { ...saved, ...loadSaved() };
       v = albumOn ? view() : null;
     }
-    diaryLoad ||= import("./diaryPanel.js");
+    diaryLoad ||= fresh(import("./diaryPanel.js"));
     diaryLoad
       .then((m) => {
         if (tab !== "diary" || !dock || !game) return;
@@ -918,7 +919,7 @@ export function install(app) {
       if (vidaPending) openVida();
       return;
     }
-    vidaLoad ||= Promise.all([import("./vidaPanel.js"), app.loadData(VIDA)]).then(([m, doc]) => ({ m, doc }));
+    vidaLoad ||= Promise.all([fresh(import("./vidaPanel.js")), app.loadData(VIDA)]).then(([m, doc]) => ({ m, doc }));
     vidaLoad
       .then(({ m, doc }) => {
         if (!game || !doc) throw new Error("vida data unavailable");

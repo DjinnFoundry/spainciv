@@ -15,21 +15,22 @@ import { hasVoice, mountVoice } from "./core/voice.js";
 import { esc, el } from "./core/util.js";
 import { icon } from "../../ui/icon.js";
 import { t } from "../../i18n.js";
+import { fresh } from "../../app/stale.js";
 
 // Names, roles and blurbs are read when shown (i18n: the language is known once the data has loaded).
 const adv = (a) => Object.defineProperties(a, Object.fromEntries(["name", "role", "blurb"].map((k) =>
   [k, { get: () => t(`adv.${a.id}.${k}`), enumerable: true }])));
 export const ADVISORS = [
-  adv({ id: "energy", color: "#d98a2b", dark: "#3a1f08", load: () => import("./views/energy.js") }),
-  adv({ id: "economy", color: "#c9a43a", dark: "#3a2c08", load: () => import("./views/economy.js") }),
-  adv({ id: "people", color: "#c46a4f", dark: "#3a140c", load: () => import("./views/people.js") }),
-  adv({ id: "prosperity", color: "#3f9c82", dark: "#082a22", load: () => import("./views/prosperity.js") }),
-  adv({ id: "knowledge", color: "#4a86d6", dark: "#0a1c3a", load: () => import("./views/knowledge.js") }),
-  adv({ id: "land", color: "#6e9a3c", dark: "#18280a", load: () => import("./views/land.js") }),
-  adv({ id: "military", color: "#8796ab", dark: "#141b26", load: () => import("./views/military.js") }),
-  adv({ id: "commerce", color: "#2fa4b8", dark: "#062630", load: () => import("./views/commerce.js") }),
-  adv({ id: "culture", color: "#c25b9a", dark: "#2e0c22", load: () => import("./views/culture.js") }),
-  adv({ id: "explorer", color: "#9a7bc9", dark: "#1e1236", load: () => import("./views/explorer.js") }),
+  adv({ id: "energy", color: "#d98a2b", dark: "#3a1f08", load: () => fresh(import("./views/energy.js")) }),
+  adv({ id: "economy", color: "#c9a43a", dark: "#3a2c08", load: () => fresh(import("./views/economy.js")) }),
+  adv({ id: "people", color: "#c46a4f", dark: "#3a140c", load: () => fresh(import("./views/people.js")) }),
+  adv({ id: "prosperity", color: "#3f9c82", dark: "#082a22", load: () => fresh(import("./views/prosperity.js")) }),
+  adv({ id: "knowledge", color: "#4a86d6", dark: "#0a1c3a", load: () => fresh(import("./views/knowledge.js")) }),
+  adv({ id: "land", color: "#6e9a3c", dark: "#18280a", load: () => fresh(import("./views/land.js")) }),
+  adv({ id: "military", color: "#8796ab", dark: "#141b26", load: () => fresh(import("./views/military.js")) }),
+  adv({ id: "commerce", color: "#2fa4b8", dark: "#062630", load: () => fresh(import("./views/commerce.js")) }),
+  adv({ id: "culture", color: "#c25b9a", dark: "#2e0c22", load: () => fresh(import("./views/culture.js")) }),
+  adv({ id: "explorer", color: "#9a7bc9", dark: "#1e1236", load: () => fresh(import("./views/explorer.js")) }),
 ];
 const byId = new Map(ADVISORS.map((a) => [a.id, a]));
 // The council picker groups its advisors (any advisor not listed here is added to the last group).

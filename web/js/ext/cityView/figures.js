@@ -10,13 +10,14 @@
 //   figureCanvas(row, key, cssH, dpr, sex) → canvas   a cached canvas of one figure, cssH css px tall, 2:3 aspect;
 //                                          sex "w" / "m" asks people.js for long / short hair (the fallback ignores it)
 //   CATEGORY_COLOR[row][key]                the colour a category uses in legends and the U.S. bar
+import { fresh } from "../../app/stale.js";
 
 let external = null; // render/art/people.js's drawCitizen, once loaded
 let tried = null;
 
 export function loadPainter() {
   if (!tried) {
-    tried = import("../../render/art/people.js").then(
+    tried = fresh(import("../../render/art/people.js")).then(
       (m) => {
         const f = m.drawCitizen || m.paintCitizen || m.default?.drawCitizen;
         if (typeof f === "function") external = f;

@@ -2,8 +2,10 @@
 // first language and, next to it, an overlay per other language with only the texts that differ, at the same path
 // (pipeline/core/lang.py): data/lenses.json + data/lenses.en.json = the lenses in English. The numbers are shared.
 // A packaged site (pipeline/assets.py) serves each file under a name with its content's hash too, which a browser keeps
-// a year: the page settings' `data_hashes` ({path: hash}) say it, and the file is asked for there.
+// a year: the page settings' `data_hashes` ({path: hash}) say it, and the file is asked for there. A hashed name that
+// is gone (HTTP 404: the site was deployed again since the page loaded) reloads the page (app/stale.js, A480).
 import { country } from "./country.js";
+import { recover } from "./stale.js";
 
 /** Lay `patch` over `data` in place: a string replaces the text at its path; an object key indexes a list or an
  *  object. Returns `data`. */
@@ -19,7 +21,10 @@ export function overlay(data, patch) {
 async function fetchJSON(path) {
   const hash = country().data_hashes?.[path];
   const r = await fetch(hash ? `a/data/${path}.${hash}.json` : `data/${path}.json`);
-  if (!r.ok) throw new Error(`data/${path}.json: HTTP ${r.status}`);
+  if (!r.ok) {
+    if (hash && r.status === 404) await recover();
+    throw new Error(`data/${path}.json: HTTP ${r.status}`);
+  }
   return r.json();
 }
 
