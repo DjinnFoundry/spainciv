@@ -15,8 +15,8 @@ export default {
   "page.lensPicker": "Elegir una lente",
   "page.legend": "Leyenda de la lente",
   "page.lensDock": "Lentes del mapa",
-  "page.res.label": "Recursos en las casillas (R)",
-  "page.res.title": "Mostrar u ocultar los recursos de las casillas (R)",
+  "page.res.label": "Recursos en los hexágonos (R)",
+  "page.res.title": "Mostrar u ocultar los recursos de los hexágonos (R)",
   "page.minimap": "Minimapa: haz clic para saltar",
   "page.minimap.show": "Mostrar el minimapa",
   "page.searchResults": "Resultados de la búsqueda",
@@ -153,7 +153,7 @@ export default {
 
   // Almanac (ui/pedia.js)
   "core.pedia.about": "Sobre este mapa",
-  "core.pedia.about.body": `<p>Esta es la España real, dibujada como un juego de estrategia. No hay nada inventado: cada casilla, ciudad y
+  "core.pedia.about.body": `<p>Esta es la España real, dibujada como un juego de estrategia. No hay nada inventado: cada hexágono, ciudad y
       cifra sale de datos públicos, que se citan en <i>Fuentes</i>.</p>
       <h4>Cómo está hecho</h4>
       <p>España se proyecta con una azimutal equivalente de Lambert centrada en la península, con Canarias en un recuadro
@@ -220,7 +220,7 @@ export default {
   "core.pedia.resources": "Recursos",
   "core.pedia.resources.none": "Estos datos no tienen capa de recursos.",
   "core.pedia.resources.intro": `<p>Los recursos señalan las mayores centrales eléctricas, minas y yacimientos de petróleo y gas del país en
-      las casillas donde están. Solo se muestran los lugares relevantes: el umbral de cada tipo está en su descripción.
+      los hexágonos donde están. Solo se muestran los lugares relevantes: el umbral de cada tipo está en su descripción.
       Con el mapa alejado, cada hexágono enseña su recurso más importante; acércate para ver más. Pulsa <b>R</b> para
       mostrarlos u ocultarlos.</p>`,
   "core.pedia.resources.type": "Tipo",
