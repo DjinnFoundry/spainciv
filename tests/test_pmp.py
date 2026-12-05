@@ -23,6 +23,8 @@ from pipeline.core.paths import ROOT
 from pipeline.sources.es import pmp_eell as P
 from pipeline.core.store import read_web
 
+from lines_js import NODE, both, lines, no_counties
+
 HEADER = [None, "Comunidad Autónoma", "Provincia", "Código de Entidad", "Tipo de Entidad", "Entidad",
           "Ratio de \nOperaciones \nPagadas", "Importe de \nPagos \nRealizados",
           "Ratio de \nOperaciones \nPendientes de \nPago", "Importe de \nPagos \nPendientes", "Periodo Medio \nde Pago"]
@@ -200,10 +202,11 @@ def padron() -> dict:
 
 
 def built(pmp: dict = PMP):
-    with unittest.mock.patch.object(B, "load_interim", return_value=copy.deepcopy(pmp)):
+    with unittest.mock.patch.object(B, "load_interim", return_value=copy.deepcopy(pmp)), no_counties():
         return B.build(padron(), GEOIDS, WEIGHTS)
 
 
+@unittest.skipUnless(NODE, "node is not installed")
 class Lines(unittest.TestCase):
     def test_the_four_lines_in_both_languages(self):
         m = PMP["municipalities"]
@@ -216,8 +219,7 @@ class Lines(unittest.TestCase):
                   "Campillo de Arenas: no payments or pending invoices")]
         for name, town_, es, en in cases:
             with self.subTest(name=name):
-                line = B.line(name, town_, 9)
-                self.assertEqual((pick(line, "es"), pick(line, "en")), (es, en))
+                self.assertEqual(both("pmp", B.line(name, town_), month=9), (es, en))
 
     def test_quarter_text(self):
         q = B.quarter_text(PMP)
@@ -231,10 +233,12 @@ class Lens(unittest.TestCase):
         self.assertEqual(lens["values"], [66.0, 209.9, None, None, 60.0, None])
         self.assertEqual(set(files), {B.FILE, B.PLACES})
         places = files[B.PLACES]
-        self.assertEqual(len(places["names"]), len(GEOIDS))
+        self.assertEqual(len(places["rows"]), len(GEOIDS))
         # keys in code order: Abla, Almería, Marratxí, Jerez, Campillo; the most populous first in a hex
         self.assertEqual(places["labels"], [[3], [2, 0], [4], [2], [1, 0], None])
-        self.assertEqual(pick(places["names"][2], "es"), "Marratxí: no remitió su periodo medio de pago")
+        self.assertEqual((places["rows"][2], places["vars"]), (["not_sent", "Marratxí"], {"month": 9}))
+        if NODE:
+            self.assertEqual(lines(places)[0][2], "Marratxí: no remitió su periodo medio de pago")
 
     def test_the_lens_marks_the_legal_limit_and_has_no_spain_figure(self):
         (lens,), _ = built()
@@ -342,10 +346,8 @@ class Check(unittest.TestCase):
             (Path(d) / "pmp.json").write_text(json.dumps(doc))
             values = lens["values"] if lens_values is None else lens_values
             (Path(d) / "lenses.json").write_text(json.dumps({"lenses": [{"id": B.LENS, "values": values}]}))
-            if places:  # in Spanish, as spain.py writes the main file
-                lines = files[B.PLACES]
-                (Path(d) / f"{B.PLACES}.json").write_text(json.dumps(
-                    {"names": [pick(x, "es") for x in lines["names"]], "labels": lines["labels"]}))
+            if places:
+                (Path(d) / f"{B.PLACES}.json").write_text(json.dumps(files[B.PLACES]))
             return B.check(d)
 
     def test_a_good_file_passes_and_a_map_without_it_has_nothing_to_check(self):

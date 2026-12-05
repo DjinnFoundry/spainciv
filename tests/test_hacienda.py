@@ -21,6 +21,8 @@ from pipeline.sources.es import aeat_irpf as A
 from pipeline.sources.es import conprel as C
 from pipeline.sources.es import deuda_viva as D
 
+from lines_js import NODE, both, lines
+
 FIXTURES = Path(__file__).parent / "fixtures" / "hacienda"
 
 
@@ -302,34 +304,43 @@ class Formulas(unittest.TestCase):
         self.assertIsNone(H.per_capita(150.0, 0))
 
 
+@unittest.skipUnless(NODE, "node is not installed")
 class Lines(unittest.TestCase):
     def test_zarzalejo_line_in_both_languages(self):
-        line = H.irpf_line("Zarzalejo", ZARZALEJO)
-        self.assertEqual(pick(line, "es"), "Zarzalejo: 4218 €/decl., 13,7 % de la renta bruta, 949 decl.")
-        self.assertEqual(pick(line, "en"), "Zarzalejo: €4,218/return, 13.7% of gross income, 949 returns")
+        self.assertEqual(both("irpf", H.irpf_line("Zarzalejo", ZARZALEJO)),
+                         ("Zarzalejo: 4218 €/decl., 13,7 % de la renta bruta, 949 decl.",
+                          "Zarzalejo: €4,218/return, 13.7% of gross income, 949 returns"))
+        self.assertEqual(both("irpf", H.irpf_line("X", {**ZARZALEJO, "tax": None})),
+                         ("X: secreto estadístico", "X: statistical secrecy"))
 
     def test_small_group_name(self):
-        self.assertEqual(pick(H.small_name("28"), "es"), "Madrid, municipios de hasta 1000 hab.")
-        self.assertEqual(pick(H.small_name("15"), "en"), "A Coruña, municipalities of up to 1,000")
+        self.assertEqual(both("irpf", H.small_name("28"))[0], "Madrid, municipios de hasta 1000 hab.")
+        self.assertEqual(both("irpf", H.small_name("15"))[1], "A Coruña, municipalities of up to 1,000")
 
     def test_municipal_line_puts_the_debts_residents_next_to_it(self):
         b = {"chapters": {"G1": 1_000_000.0, "I1": 300_000.0}}
-        self.assertEqual(pick(H.municipal_line("Zarzalejo", b, 1900, 190_000.0, 1946, 2024, 2025), "es"),
+        years = {"year": 2024, "debt_year": 2025}
+        self.assertEqual(both("municipal", H.municipal_line("Zarzalejo", b, 1900, 190_000.0, 1946), **years)[0],
                          "Zarzalejo, €/hab.: gasto 526, impuestos 158, deuda 98 (1946 hab. en 2025)")
-        self.assertEqual(pick(H.municipal_line("Amurrio", None, None, 0.0, 10364, 2024, 2025), "en"),
+        self.assertEqual(both("municipal", H.municipal_line("Amurrio", None, None, 0.0, 10364), **years)[1],
                          "Amurrio, € per inh.: no 2024 liquidation, no debt (10,364 inh. in 2025)")
-        self.assertEqual(pick(H.municipal_line("X", b, 1900, None, None, 2024, 2025), "es"),
+        self.assertEqual(both("municipal", H.municipal_line("X", b, 1900, None, None), **years)[0],
                          "X, €/hab.: gasto 526, impuestos 158, deuda sin dato")
+
+    def test_a_line_is_numbers_only(self):
+        # the English layer only carries text (A20): a row holds no sentence, only its form, place and figures
+        row = H.irpf_line("Zarzalejo", ZARZALEJO)
+        self.assertEqual(row, ["figures", "Zarzalejo", 4218, 13.7, 949])
 
 
 class Lenses(unittest.TestCase):
     def test_irpf_spread_and_null_in_foral_hexes(self):
-        (irpf, share), places = H.irpf_lenses(irpf_doc(), NAMES, GEOIDS, WEIGHTS)
+        (irpf, share), places = H.irpf_lenses(irpf_doc(), NAMES.get, GEOIDS, WEIGHTS)
         # hex 1: Zarzalejo (4218,4) and the small group (1000), weighted 1:3
         self.assertEqual(irpf["values"], [4218, round((4218.4446 + 3 * 1000) / 4), None, 3000, None])
         self.assertEqual(places["labels"], [[1], [2, 1], None, [0], None])  # keys: 28079, 28183, then the group of 28
-        self.assertEqual([pick(n, "es").split(":")[0] for n in places["names"]],
-                         ["Madrid", "Zarzalejo", "Madrid, municipios de hasta 1000 hab."])
+        self.assertEqual([row[1] for row in places["rows"]], ["Madrid", "Zarzalejo", ["small", "Madrid"]])
+        self.assertEqual(places["lines"], "irpf")
         # lenses.json carries values only: the lines come from their own file, the same for both lenses
         for lens in (irpf, share):
             self.assertEqual((lens["places_from"], "names" in lens, "labels" in lens), (H.PLACES["irpf"], False, False))
@@ -351,14 +362,16 @@ class Lenses(unittest.TestCase):
         debt = {"date": "2025-12-31", "updated": "2026-06-30", "reconciliation": 1000.0,
                 "municipalities": {"28183": 20_000.0, "28001": 0.0, "01001": 500.0, "28079": 1_000_000.0}}
         pops = {"28183": 100, "28001": 300, "01001": 50, "28079": 1000}
-        (spending, taxes, owed), places = H.municipal_lenses(conprel, debt, NAMES, pops, pops, GEOIDS, WEIGHTS)
+        (spending, taxes, owed), places = H.municipal_lenses(conprel, debt, NAMES.get, pops, pops, GEOIDS, WEIGHTS)
         self.assertEqual(spending["values"], [2000, 2000, None, 3000, None])  # hex 1: only Zarzalejo reports
         self.assertEqual(taxes["values"], [1000, 1000, None, 1000, None])
         self.assertEqual(owed["values"], [200, 50, 10, 1000, None])  # (200 * 100 + 0 * 300) / 400
-        self.assertEqual(len(places["names"]), len(GEOIDS))
+        self.assertEqual(len(places["rows"]), len(GEOIDS))
         self.assertEqual(places["labels"], [[3], [1, 3], [0], [2], None])  # keys: 01001 28001 28079 28183
-        self.assertEqual(pick(places["names"][0], "es"), "Alegría-Dulantzi, €/hab.: sin liquidación de 2024, deuda 10 "
-                                                         "(50 hab. en 2025)")
+        self.assertEqual(places["vars"], {"year": 2024, "debt_year": 2025})
+        if NODE:
+            self.assertEqual(lines(places)[0][0], "Alegría-Dulantzi, €/hab.: sin liquidación de 2024, deuda 10 "
+                                                  "(50 hab. en 2025)")
         for lens in (spending, taxes, owed):
             self.assertEqual((lens["places_from"], "names" in lens, "labels" in lens),
                              (H.PLACES["municipal"], False, False))
@@ -435,6 +448,13 @@ class Check(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "lenses.json").write_text(json.dumps({"lenses": [{"id": "income", "values": []}]}))
             self.assertEqual(H.check(d), [])
+
+    def test_a_file_of_rows_passes_and_needs_a_form_per_row(self):
+        good = {"lines": "irpf", "rows": [["secret", "A"], ["secret", 0]], "labels": [[0], None, [1, 0]]}
+        self.assertEqual(self.levels(self.run_check(good)), ["PASS"])
+        self.assertIn("a form to open each row", self.run_check({**good, "rows": [["secret", "A"], [0]]})[0][1])
+        self.assertIn("a form to open each row", self.run_check({k: v for k, v in good.items() if k != "lines"})[0][1])
+        self.assertIn("not indices", self.run_check({**good, "labels": [[0], None, [2]]})[0][1])
 
     def test_a_missing_or_wrong_file_fails(self):
         self.assertIn("missing", self.run_check(None)[0][1])

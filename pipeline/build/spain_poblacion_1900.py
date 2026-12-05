@@ -20,7 +20,7 @@ the scenario «Tres ciudades en 1900» (web/js/ext/game/partida.js).
   Σ_{m∈u} w(m). The integers are rounded by largest remainder to the units' sum.
 * **Lens** (E663): today's residents ÷ those of 1900 on each hex, Σ_u Padrón_u × part_u ÷ Σ_u pop1900_u × part_u, on a
   diverging log scale centred on 1 (as many as in 1900). Spain's figure (`national`) is the Padrón ÷ Spain's 1900
-  total. One tooltip line per unit (`places_from`).
+  total. One tooltip line per unit (`places_from`), as rows the map writes in the page's language (place_lines.py).
 """
 
 from __future__ import annotations
@@ -31,12 +31,12 @@ from collections import defaultdict
 from pathlib import Path
 
 from ..core.hexgrid import land_cells
-from ..core.lang import Num, Text, join_texts, tr
+from ..core.lang import Text, join_texts, tr
 from ..core.store import load_interim, load_interim_payload, read_web, write_web
 from ..countries import active
 from ..sources.es.ine_poblacion_censos import YEARS, province_gaps
 from . import spain_elecciones
-from .lenses import places_file
+from .place_lines import Places, lines_file
 from .spain_lens_units import units as unit_figures
 from .spain_national import national
 from .texts_es import vintage
@@ -288,32 +288,32 @@ def names_text(names: list[str]) -> str:
     return ", ".join(names[:NAMED]) + ("…" if len(names) > NAMED else "")
 
 
-def unit_line(u: dict, munis: dict, display: dict[str, str], padron: dict[str, int], year: int) -> Text:
-    """A tooltip line: «Cercedilla: 1122 habitantes en 1900, 7772 en 2025 (6,9 veces)». A unit of several
-    municipalities names today's and those of 1900; «con» only when today's main one was already there in 1900
-    (Morelábor, made in the 1970s from Moreda and Laborcillas, reads «Morelábor (en 1900, Moreda, Laborcillas)»)."""
+def unit_line(u: dict, munis: dict, display: dict[str, str], padron: dict[str, int], place=None) -> list:
+    """A tooltip line: «Cercedilla: 1122 habitantes en 1900, 7772 en 2025 (6,9 veces)», a row of the templates
+    lines.pop1900.* (place_lines.py) whose year is the file's; `place` names today's main municipality (its display
+    name when None). A unit of several municipalities names today's and those of 1900; «con» only when today's main
+    one was already there in 1900 (Morelábor, made in the 1970s from Moreda and Laborcillas, reads «Morelábor (en 1900,
+    Moreda, Laborcillas)»)."""
     today = sorted(u["current"], key=lambda c: -padron.get(c, 0))
     then = sorted(u["codes"], key=lambda c: -pop_of(munis[c], BASE_YEAR)[0])
     now = sum(padron.get(c, 0) for c in today)
     r = now / u["pop"] if u["pop"] else None
-    lead = display.get(today[0], today[0])
+    lead = (place or (lambda c: display.get(c, c)))(today[0])
     names_now = [display.get(c, c) for c in today]
     names_then = [munis[c]["name"] for c in then]
     if today == then:
-        who = tr("{a}", "{a}").format(a=lead)
+        who = lead
     elif len(today) == 1 and today[0] in then:
-        others = [n for c, n in zip(then, names_then) if c != today[0]]
-        who = tr("{a}, con {b} (municipios en 1900)", "{a}, with {b} (municipalities in 1900)").format(
-            a=lead, b=names_text(others))
+        who = ["with", lead, names_text([n for c, n in zip(then, names_then) if c != today[0]])]
     elif len(then) == 1 and len(today) > 1:
-        who = tr("{a} (un solo municipio en 1900: {b})", "{a} (one municipality in 1900: {b})").format(
-            a=names_text(names_now), b=names_text(names_then))
+        who = ["one_then", names_text(names_now), names_text(names_then)]
     else:
-        who = tr("{a} (en 1900, {b})", "{a} (in 1900, {b})").format(a=names_text(names_now), b=names_text(names_then))
-    figures = tr("{n} habitantes en 1900, {m} en {y}", "{n} residents in 1900, {m} in {y}").format(
-        n=u["pop"], m=now, y=str(year))
-    times = tr(" ({r} veces)", " ({r} times)").format(r=Num(r, ratio_decimals(r))) if r else ""
-    return who + tr(": ", ": ") + figures + times
+        who = ["then", names_text(names_now), names_text(names_then)]
+    row = ["unit", who, u["pop"], now]
+    if r:
+        d = ratio_decimals(r)
+        row.append([f"times{d}", round(r, d)])
+    return row
 
 
 def description(year: int, spain_then: int, spain_now: int, n_units: int, joined: int, left: list[dict]) -> Text:
@@ -363,7 +363,8 @@ def lens(world: dict, weights: list, padron: dict) -> tuple[dict, dict]:
     today = hex_people([{**u, "pop": sum(padron_now.get(c, 0) for c in u["current"])} for u in made["units"]], parts, n)
     values = ratios(today, then)
     display = {c: m["display"] for c, m in padron["municipalities"].items()}
-    lines = [unit_line(u, munis, display, padron_now, year) for u in made["units"]]
+    place = Places(display)
+    lines = [unit_line(u, munis, display, padron_now, place) for u in made["units"]]
     held: list[list[int]] = [[] for _ in range(n)]
     for k, p in enumerate(parts):
         for i in p:
@@ -387,7 +388,7 @@ def lens(world: dict, weights: list, padron: dict) -> tuple[dict, dict]:
         "values": values, **national(spain_now / spain_then, "source", 2),
         "units": unit_figures("municipality", single, 2),
     }
-    return out, places_file(lines, labels)
+    return out, lines_file("pop1900", lines, labels, year=year)
 
 
 # --- partida_1900.json ------------------------------------------------------------------------------------------------

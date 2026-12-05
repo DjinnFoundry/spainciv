@@ -8,6 +8,8 @@ import unittest
 from pipeline.build import spain_poblacion_1900 as S
 from pipeline.core.paths import ROOT
 
+from lines_js import NODE, both
+
 
 def muni(name, derecho, hecho=None):
     return {"name": name, "derecho": {str(y): v for y, v in derecho.items()},
@@ -120,6 +122,12 @@ class HexesTest(unittest.TestCase):
         self.assertEqual(lo * hi, 1)
 
 
+def unit_line(*args) -> dict[str, str]:
+    """spain_poblacion_1900.unit_line in both languages, as the map writes its row (the Padrón of 2025)."""
+    return dict(zip(("es", "en"), both("pop1900", S.unit_line(*args), year=2025)))
+
+
+@unittest.skipUnless(NODE, "node is not installed")
 class TextTest(unittest.TestCase):
     MUNIS = {"28038": muni("Cercedilla", {1900: 1122}), "28079": muni("Madrid", {1900: 540109}),
              "28501": muni("Aravaca", {1900: 756}), "03014": muni("Alicante", {1900: 50495})}
@@ -127,7 +135,7 @@ class TextTest(unittest.TestCase):
     def test_one_municipality(self):
         u = {"codes": ["28038"], "current": ["28038"], "pop": 1122}
         # Cercedilla: 1122 residents de derecho in 1900 (INE's page), 7772 in the Padrón of 2025.
-        line = S.unit_line(u, self.MUNIS, {"28038": "Cercedilla"}, {"28038": 7772}, 2025)
+        line = unit_line(u, self.MUNIS, {"28038": "Cercedilla"}, {"28038": 7772})
         self.assertEqual(line["es"], "Cercedilla: 1122 habitantes en 1900, 7772 en 2025 (6,9 veces)")
         self.assertEqual(line["en"], "Cercedilla: 1,122 residents in 1900, 7,772 in 2025 (6.9 times)")
 
@@ -135,20 +143,20 @@ class TextTest(unittest.TestCase):
         # Morelábor (18909) was made in the 1970s from Moreda (18137) and Laborcillas (18113).
         munis = {"18137": muni("Moreda", {1900: 1000}), "18113": muni("Laborcillas", {1900: 376})}
         u = {"codes": ["18113", "18137"], "current": ["18909"], "pop": 1376}
-        line = S.unit_line(u, munis, {"18909": "Morelábor"}, {"18909": 588}, 2025)
+        line = unit_line(u, munis, {"18909": "Morelábor"}, {"18909": 588})
         self.assertTrue(line["es"].startswith("Morelábor (en 1900, Moreda, Laborcillas): 1376 habitantes en 1900"), line)
         self.assertTrue(line["en"].startswith("Morelábor (in 1900, Moreda, Laborcillas): 1,376 residents"), line)
 
     def test_absorbed_ones_are_named(self):
         u = {"codes": ["28079", "28501"], "current": ["28079"], "pop": 540865}
-        line = S.unit_line(u, self.MUNIS, {"28079": "Madrid"}, {"28079": 3527924}, 2025)
+        line = unit_line(u, self.MUNIS, {"28079": "Madrid"}, {"28079": 3527924})
         self.assertTrue(line["es"].startswith("Madrid, con Aravaca (municipios en 1900): 540.865 habitantes en 1900"))
         self.assertTrue(line["en"].startswith("Madrid, with Aravaca (municipalities in 1900): 540,865 residents"))
 
     def test_a_split_names_the_one_of_1900(self):
         u = {"codes": ["03014"], "current": ["03014", "03050"], "pop": 50495}
-        line = S.unit_line(u, self.MUNIS, {"03014": "Alacant/Alicante", "03050": "El Campello"},
-                           {"03014": 360000, "03050": 30000}, 2025)
+        line = unit_line(u, self.MUNIS, {"03014": "Alacant/Alicante", "03050": "El Campello"},
+                           {"03014": 360000, "03050": 30000})
         self.assertTrue(line["es"].startswith("Alacant/Alicante, El Campello (un solo municipio en 1900: Alicante): "))
         self.assertTrue(line["es"].endswith("(7,7 veces)"))
 

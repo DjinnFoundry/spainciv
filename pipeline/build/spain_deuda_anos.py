@@ -10,8 +10,9 @@ shows six classes, not a number: no debt, four bands of years (BANDS, our conven
 A hex adds the debt and the savings of its municipalities with a liquidation, each split among the hexes by its
 residents on them (the parts in `weights`, as spain_national.unit_residents counts them), and takes the class of the
 sums; it is null when none of them has a liquidation. One tooltip line per municipality goes in a file of its own that
-the map loads when the lens opens (`places_from`, PLACES), as the other municipal lenses of the group; a hex whose
-municipalities fall in different classes opens its lines with MIXED. deuda_anos.json
+the map loads when the lens opens (`places_from`, PLACES), as the other municipal lenses of the group, in rows the map
+writes in the page's language (place_lines.py); a hex whose municipalities fall in different classes opens its lines
+with MIXED. deuda_anos.json
 sums the same figures for Spain and each province: sums of the town halls with a liquidation, never the ministry's
 raised totals. Nothing here names a town hall outside its own tooltip line (E440). spain.py calls `build()`, writes the
 lens and FILES, and puts SOURCES in its REQUIRES.
@@ -21,11 +22,11 @@ from __future__ import annotations
 
 from datetime import date
 
-from ..core.lang import Num, Text, tr
+from ..core.lang import Num, tr
 from ..core.store import load_interim
 from ..sources.es.ine_daily import province_of
 from ..sources.es.provinces import PROVINCES
-from .lenses import places_file
+from .place_lines import Places, lines_file
 from .spain_crime import hex_units
 from .spain_daily import share_text
 from .spain_hacienda import COMMON, NULL, _units, check_on_map
@@ -47,7 +48,7 @@ CATEGORIES = [
     ("10_plus", tr("10 años o más", "10 years or more"), "#5a3f17"),
     ("no_savings", tr("Sin ahorro en {year}", "No savings in {year}"), "#7a4b8c"),
 ]
-MIXED = tr("Clase de la suma de estos municipios", "Class of these municipalities added up")
+MIXED = ["mixed"]  # «Clase de la suma de estos municipios», the line that opens a mixed hex
 RAMP = [color for _, _, color in CATEGORIES]
 INDEX = {c: k for k, (c, _, _) in enumerate(CATEGORIES)}
 
@@ -103,34 +104,26 @@ def decimals(years: float) -> int:
     return 1 if years < BANDS[-1] else 0
 
 
-def _euros(x: float) -> Text:
-    return tr("{x} €", "€{x}").format(x=Num(x, 0))
-
-
-def line(name: str, debt: float | None, saving: float | None, year: int) -> Text:
-    """«Valmojado: 2,3 años (deuda de 596.909 € ÷ ahorro bruto de 261.284 € en 2024)»: one decimal under 10 years,
-    whole years from there; a town hall with no debt, without savings or without a liquidation («Abla: sin liquidación
-    de 2024») says so. A ratio just under a band's edge that would round up to it says «menos de N años», so the figure
-    never reads as the next class (0,991 is «menos de 1 año», not «1,0 años»)."""
-    y = str(year)
+def line(place, debt: float | None, saving: float | None) -> list:
+    """«Valmojado: 2,3 años (deuda de 596.909 € ÷ ahorro bruto de 261.284 € en 2024)», a row of the templates
+    lines.debt_years.* (place_lines.py) whose year is the file's: one decimal under 10 years, whole years from there; a
+    town hall with no debt, without savings or without a liquidation («Abla: sin liquidación de 2024») says so. A ratio
+    just under a band's edge that would round up to it says «menos de N años», so the figure never reads as the next
+    class (0,991 is «menos de 1 año», not «1,0 años»)."""
     if saving is None:
-        return tr("{name}: sin liquidación de {y}", "{name}: no {y} liquidation").format(name=name, y=y)
+        return ["no_liquidation", place]
     if debt == 0:
-        return tr("{name}: sin deuda a 31 de diciembre de {y}", "{name}: no debt at 31 December {y}").format(name=name, y=y)
+        return ["no_debt", place]
     if saving <= 0:
-        how = tr("negativo", "negative") if saving < 0 else tr("de cero", "zero")
-        return tr("{name}: deuda de {d} y ahorro bruto {how} en {y}", "{name}: debt of {d} and {how} gross savings in {y}"
-                  ).format(name=name, d=_euros(debt), how=how, y=y)
+        return ["no_savings", place, round(debt), ["negative" if saving < 0 else "zero"]]
     years = debt / saving
     if round(years, 1) == 0:
-        shown = tr("menos de 0,1 años", "under 0.1 years")
+        shown = ["under_tenth"]
     elif edge := next((e for e in BANDS if years < e <= round(years, decimals(years))), None):
-        shown = tr("menos de {n} años", "under {n} years").format(n=edge) if edge > 1 else tr("menos de 1 año", "under 1 year")
+        shown = ["under", edge] if edge > 1 else ["under_one"]
     else:
-        shown = tr("{n} años", "{n} years").format(n=Num(years, decimals(years)))
-    return tr("{name}: {years} (deuda de {d} ÷ ahorro bruto de {s} en {y})",
-              "{name}: {years} (debt of {d} ÷ gross savings of {s} in {y})").format(
-        name=name, years=shown, d=_euros(debt), s=_euros(saving), y=y)
+        shown = ["years", round(years, 1)] if decimals(years) else ["whole_years", round(years)]
+    return ["ratio", place, shown, round(debt), round(saving)]
 
 
 def figures(codes: list[str], debt: dict[str, float], saving: dict[str, float]) -> dict:
@@ -180,12 +173,13 @@ def doc(conprel: dict, debt: dict, geoids: list[str]) -> dict:
 # ------------------------------------------------------------------ the lens
 
 
-def lens(conprel: dict, debt: dict, names: dict[str, str], geoids: list[str], weights: list) -> tuple[dict, dict]:
-    """The lens and its places_from file: one tooltip line per municipality of the map."""
+def lens(conprel: dict, debt: dict, place, geoids: list[str], weights: list) -> tuple[dict, dict]:
+    """The lens and its places_from file: one tooltip line per municipality of the map, named by `place`
+    (place_lines.Places)."""
     owed, saving = inputs(conprel, debt, geoids)
     year = conprel["year"]
     hexes = hex_units(_units({g: None for g in geoids}), geoids, weights)
-    lines = [line(names[k], owed.get(k), saving.get(k), year) for k in hexes["keys"]]
+    lines = [line(place(k), owed.get(k), saving.get(k)) for k in hexes["keys"]]
     # A mixed hex opens its lines with MIXED, so a header naming a town hall of another class does not read as its own.
     lines.append(MIXED)
     labels = [[len(lines) - 1, *ls] if mixed else ls
@@ -236,14 +230,14 @@ def lens(conprel: dict, debt: dict, names: dict[str, str], geoids: list[str], we
         "null_label": NULL["budget"].format(year=y), "places_from": PLACES, "description": description,
         "values": hex_categories(geoids, weights, owed, saving),
     }
-    return out, places_file(lines, labels)
+    return out, lines_file("debt_years", lines, labels, year=year)
 
 
 def build(padron: dict, geoids: list[str], weights: list) -> tuple[list[dict], dict[str, dict]]:
     """[the lens] and the web data files (FILES) by name."""
     conprel, debt = (load_interim(s) for s in SOURCES)
     names = {code: m["display"] for code, m in padron["municipalities"].items()}
-    out, places = lens(conprel, debt, names, geoids, weights)
+    out, places = lens(conprel, debt, Places(names), geoids, weights)
     shown = doc(conprel, debt, geoids)
     s = shown["spain"]
     print(f"    debt years {conprel['year']}: Spain {s['years']} years over {s['reporting']} of {s['municipalities']} "

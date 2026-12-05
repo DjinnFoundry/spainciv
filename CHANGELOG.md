@@ -1106,6 +1106,11 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - **Nueve ficheros sin la lista de hexágonos de tierra.** Eclipses, el clima futuro, «Cada 100 € del ayuntamiento», «Pon tu parque», «Tres ciudades» (hoy y 1900), el recetario, el paro y la afiliación, y los turistas dejan de repetir la lista de los 5.843 hexágonos de tierra, que el navegador saca de world.json: 126 kB menos con gzip entre todos (A467).
 - **El mapa abre con 52 kB menos.** Los nombres que enseña el tooltip de cinco lentes (museos, platos, castillos, esperanza de vida a los 65 y zonas de longevidad) se descargan con sus valores, al abrir la lente; cada fichero de lente tiene su capa en inglés (A466).
 - **«Fuentes» del Almanaque descarga menos.** La lista de ficheros de cada fuente deja el nombre y el hash, que la página no enseña: 163 kB con gzip en lugar de 456 (A465).
+- **Las líneas municipales pesan menos.** Las líneas del tooltip de los impuestos y las cuentas de los ayuntamientos, el
+  pago a proveedores, los años para pagar la deuda, los habitantes de 1900, el médico que viene y el saldo de empresas
+  llegan como cifras, y el mapa escribe cada frase en el idioma de la página con una plantilla. Se leen igual que antes
+  en castellano y en inglés; los siete ficheros bajan de 1,58 MB a 0,60 MB comprimidos, y la versión inglesa ya no
+  repite las frases (A470, E750).
 - **Menos trabajo al cambiar de lente y al mover el mapa.** El minimapa no se pinta mientras está oculto (en el móvil,
   o con un panel encima) y se rehace al mostrarse; su miniatura se escribe por píxeles en vez de con una llamada por
   hexágono. Un banderín sujeto al borde de la pantalla ya no se vuelve a dibujar en cada fotograma de un arrastre.

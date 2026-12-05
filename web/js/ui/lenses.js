@@ -7,6 +7,7 @@ import { rampColor, parseHex } from "../color.js";
 import { icon, glyph } from "./icon.js";
 import { country } from "../app/country.js";
 import { norm } from "../app/search.js";
+import { placeLines } from "../app/placeLines.js";
 
 export { glyph };
 
@@ -89,12 +90,14 @@ const durationTick = (lens, v) => {
 
 // A lens with `names_from` names its hexes from that data file, loaded the first time the lens opens (main.js):
 // {people: [{name, note?, cell}]}, most famous first. names[k] = "name (note)"; labels[cell] = the people born there.
-// A lens with `places_from` does the same from a file that already has the lens's {names, labels} (Spain's public
-// finance lines), which the search box does not read.
+// A lens with `places_from` does the same from a file that already has the lens's {names, labels}, or its lines as
+// rows that app/placeLines.js writes in the page's language with `counties`, world.json's (Spain's public finance
+// lines), which the search box does not read.
 export const namesFile = (lens) => lens?.names_from ?? lens?.places_from ?? null;
 
-export function namesFrom(doc, n) {
+export function namesFrom(doc, n, counties = []) {
   if (Array.isArray(doc?.names)) return { names: doc.names, labels: doc.labels };
+  if (Array.isArray(doc?.rows)) return { names: placeLines(doc, counties), labels: doc.labels };
   const names = [];
   const labels = new Array(n);
   (doc?.people || []).forEach((p, k) => {
