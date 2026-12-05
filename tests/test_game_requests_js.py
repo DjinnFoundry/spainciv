@@ -453,16 +453,24 @@ class RequestTabTest(unittest.TestCase):
 
     def test_the_end_points_to_todays_hex_while_it_is_left(self):
         got = run(self.SETUP + """
+            // The tab row, as wide as the dock until the request's ✓ widens it.
+            const on = new Set(), tabs = { scrollLeft: 0, clientWidth: 300, scrollWidth: 300, querySelector: () => null,
+                                           classList: { toggle: (c, v) => (v ? on.add(c) : on.delete(c)) } };
+            fixed.set('.gm-tabs', tabs);
             const h = harness();
             await h.open();
             await openRequest(h);
+            const fits = [...on];
+            tabs.scrollWidth = 316;
             h.click(answer);
             const html = panel(h);
             h.close();
-            out({ html });
+            out({ html, fits, wider: [...on] });
         """)
         self.assertIn('Hoy te queda: <button type="button" class="btn" data-goto="today">el hexágono</button>', got["html"])
         self.assertIn("Mañana, otro encargo.", got["html"])
+        # The request's panel redraws only itself: the row that now scrolls gets its faded edge all the same.
+        self.assertEqual((got["fits"], got["wider"]), ([], ["gm-more-end"]))
 
     def test_the_second_daily_over_offers_to_copy_the_day(self):
         got = run(self.SETUP + """

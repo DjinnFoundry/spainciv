@@ -280,7 +280,7 @@ export function install(app) {
       dock.classList.add("game-dock");
       dock.innerHTML = `<p class="gm-loading muted">${esc(t("game.loading"))}</p>`;
       dock.addEventListener?.("click", goto);
-      // The end screens' time to midnight (dailies.js nextLine), each minute while the game is open. unref: a page has
+      // The end screens' time to midnight (dailies.js nextLine), every 30 s while the game is open. unref: a page has
       // no such call; node's does, and a test's process does not wait for the timer.
       clock = setInterval(() => DL.tickClocks(dock), 30e3);
       clock.unref?.();
@@ -463,11 +463,20 @@ export function install(app) {
 
   // Which of the day's dailies are over (dailies.js), from what is stored; null without storage, which keeps none.
   const doneNow = () => (canStore() ? DL.doneToday({ game: loadSaved(), partida: loadSaved(PARTIDA) }, game?.day ?? P.dayNumber()) : null);
-  // What is over today, marked: a daily's tab (style.css .gm-tab.done) and the top-bar button's dot.
+  // What is over today, marked: a daily's tab (style.css .gm-tab.done) and the top-bar button's dot. The request's and
+  // «Tres ciudades»'s panels redraw only themselves, so the ✓ widens a row wireHead measured: its edges again.
   function markDone() {
     const done = doneNow() ?? {};
     dock?.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("done", !!done[b.dataset.tab]));
+    tabEdges();
     updateDot();
+  }
+  // A faded edge marks the side of a sideways-scrolling tab row with more tabs (style.css .gm-more-start/-end).
+  function tabEdges() {
+    const tabs = dock?.querySelector(".gm-tabs");
+    if (!tabs || !Number.isFinite(tabs.scrollWidth)) return;
+    tabs.classList?.toggle("gm-more-start", tabs.scrollLeft > 1);
+    tabs.classList?.toggle("gm-more-end", tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1);
   }
   // The end of a daily: the dailies still left today, each a button to its tab; «Copiar mi día» once the diary has two
   // of today's; then the line `next` (its «mañana»).
@@ -629,18 +638,13 @@ export function install(app) {
     dock.querySelector("[data-close]").onclick = () => app.setMode(null);
     dock.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
     const tabs = dock.querySelector(".gm-tabs");
-    // A row wider than the dock scrolls sideways (style.css): the selected tab is brought into it, and a faded edge
-    // marks the side with more tabs.
+    // A row wider than the dock scrolls sideways (style.css): the selected tab is brought into it.
     const sel = tabs?.querySelector?.('[aria-selected="true"]');
     const over = sel?.getBoundingClientRect ? sel.getBoundingClientRect().right - tabs.getBoundingClientRect().right : 0;
     if (over > 0) tabs.scrollLeft += over;
-    const edges = () => {
-      tabs.classList?.toggle("gm-more-start", tabs.scrollLeft > 1);
-      tabs.classList?.toggle("gm-more-end", tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1);
-    };
     if (tabs && Number.isFinite(tabs.scrollWidth)) {
-      edges();
-      tabs.onscroll = edges;
+      tabEdges();
+      tabs.onscroll = tabEdges;
     }
     if (tabs) tabs.onkeydown = (e) => {
       const k = TABS.indexOf(tab), to = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: TABS.length - 1 }[e.key];
