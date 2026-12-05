@@ -18,7 +18,8 @@
 //     models agree on the sign. Sunshine has no projection: its tab is off, and picking it goes back to the observed.
 //     The data loads on the first pick of a horizon, one scenario-horizon file at a time.
 //   URL hash: #lens=clima_temp&mes=1; #lens=clima_lluvia alone opens this month (the month is ext/month.js);
-//     &horizonte=2041-2070&escenario=ssp245 the future mode (no escenario: SSP2-4.5)
+//     &clima_horizonte=2041-2070&escenario=ssp245 the future mode (no escenario: SSP2-4.5; an old link's
+//     &horizonte=2041-2070 still opens it, future.js LEGACY_HORIZON)
 // clima.json is loaded the first time the panel opens; until then the lenses have no domain and the legend shows only
 // their name. A new month, variable, horizon or scenario repaints the lens once; nothing moves.
 import { country } from "../../app/country.js";
@@ -97,7 +98,7 @@ export function install(app) {
   let pick = null, future = null, futureLoad = null, pickToken = 0, hatchOn = true;
   let target = null; // the pick last asked for: what pick becomes once its file is in (a scenario click builds on it)
   let scenario = F.DEFAULT_SCENARIO; // the scenario a horizon opens with, kept while the observed mode is shown
-  const wanted = { horizonte: null, escenario: null }; // the URL's keys, applied once they have both been read
+  const wanted = { horizon: null, scenario: null }; // the URL's values, applied once they have both been read
 
   // --- the lenses ------------------------------------------------------------------------------------------------
   // All five take the month at once (a few ms), so moving between them paints the map once; only the one on screen
@@ -162,7 +163,7 @@ export function install(app) {
       built = false;
       pinned = shown = null;
       pick = target = null; // a panel opened again starts on the observed climate, unless its link says otherwise
-      wanted.horizonte = wanted.escenario = null;
+      wanted.horizon = wanted.scenario = null;
     },
   });
 
@@ -181,7 +182,7 @@ export function install(app) {
     build(dock);
     paint();
     update();
-    if (wanted.horizonte) applyWanted();
+    if (wanted.horizon) applyWanted();
   }
 
   // Another of the five lenses (a tab, the lens picker, Back): the panel stays and shows it once it is built.
@@ -274,7 +275,7 @@ export function install(app) {
     app.hash.update();
   }
 
-  // The URL's horizonte and escenario: read together once both setters have run (a microtask), and only once the
+  // The URL's horizon and scenario: read together once both setters have run (a microtask), and only once the
   // panel holds clima.json (load() applies them otherwise). A horizon with the sunshine lens is dropped.
   let applyQueued = false;
   function applyWanted() {
@@ -283,7 +284,7 @@ export function install(app) {
     const p = F.pickFromHash(wanted, variable);
     if (p && pick && p.period === pick.period && p.scenario === pick.scenario) return;
     if (p || pick) setPick(p);
-    else if (wanted.horizonte) app.hash.update(); // a horizon with sunshine, or an unknown one: dropped from the URL
+    else if (wanted.horizon) app.hash.update(); // a horizon with sunshine, or an unknown one: dropped from the URL
   }
   const queueApply = () => {
     if (applyQueued) return;
@@ -291,15 +292,16 @@ export function install(app) {
     queueMicrotask(applyWanted);
   };
   if (hasFuture) {
-    for (const key of ["horizonte", "escenario"]) {
+    for (const [part, key] of Object.entries(F.HASH_KEYS)) {
       app.hash.register(key, {
         // While clima.json or a pick's files load, the URL keeps what was asked for (the link's keys, the pick on its
         // way), so a write meanwhile does not drop it.
-        get: () => (app.mode !== MODE ? null : built ? F.hashKeys(target, variable)[key] : wanted[key]),
+        get: () => (app.mode !== MODE ? null : built ? F.hashKeys(target, variable)[part] : wanted[part]),
         set(v) {
-          wanted[key] = v ?? null;
+          wanted[part] = v ?? null;
           queueApply();
         },
+        legacy: part === "horizon" ? F.LEGACY_HORIZON : undefined,
       });
     }
   }

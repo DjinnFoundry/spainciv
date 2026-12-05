@@ -61,9 +61,10 @@ const DEBOUNCE_MS = 350;
  * Lens, selection and extension-key changes push a history entry (so Back undoes them); camera moves replace it.
  *
  * opts: {read() → {lens, city, state, at}, apply(core, {initial}), busy() → true while the camera animates,
- *        knows(lensId) → true if the app has that lens}
- * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set}) → unregister, value(key),
- *   settle()}.
+ *        knows(lensId) → true if the app has that lens, entry() → the state of each history entry it writes, and of
+ *        one it applies that has none}
+ * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set, legacy?}) → unregister,
+ *   value(key), settle()}.
  *   Until settle() (main.js calls it on the "extensions" event), a write keeps the URL's lens when the app has no lens
  *   and does not know that one: a link to a lens an extension adds (#lens=migration_abroad) survives a camera write,
  *   or an extension's, made before that extension installs.
@@ -71,15 +72,25 @@ const DEBOUNCE_MS = 350;
  *   set(value | null)       apply a value from the URL (on load, Back/Forward, a pasted link); null = absent.
  *   A key registered after the page loaded gets set(value) once, right away (in a microtask), if the current
  *   hash has it.
+ *   legacy: {key, accepts(value) → bool}   a key the extension used to write: an old link's value under it is read as
+ *                           this key's when accepts() says it is the extension's, and the next write names it anew
+ *                           (two extensions that once shared a key each take back their own values, DECISIONS A475).
  */
 export function createHashState(opts) {
-  const extras = new Map(); // key -> {get, set}
+  const extras = new Map(); // key -> {get, set, legacy?}
   let timer = 0;
   let lastWritten = location.hash;
   let applying = false;
   let settled = !opts.knows;
 
-  const params = (hash) => new URLSearchParams(String(hash || "").replace(/^#/, ""));
+  const params = (hash) => {
+    let p = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+    for (const [key, { legacy }] of extras) {
+      const v = legacy && !p.has(key) ? p.get(legacy.key) : null;
+      if (v != null && legacy.accepts(v)) p = new URLSearchParams([...p].map(([k, x]) => [k === legacy.key ? key : k, x]));
+    }
+    return p;
+  };
   const extensionEntries = (hash) => [...params(hash)].filter(([key]) => !CORE_KEYS.has(key));
   const readExtras = () => {
     // Camera updates may write the URL before an extension has loaded and read its entry.
@@ -121,8 +132,9 @@ export function createHashState(opts) {
     const url = location.pathname + location.search + (hash || "");
     const s = sig(core, ex);
     try {
-      if (s !== entrySig) history.pushState(null, "", url);
-      else history.replaceState(null, "", url);
+      const mark = opts.entry?.() ?? null;
+      if (s !== entrySig) history.pushState(mark, "", url);
+      else history.replaceState(mark, "", url);
     } catch {
       /* some sandboxes forbid history writes: the app still works, the link just doesn't update */
     }
@@ -143,7 +155,18 @@ export function createHashState(opts) {
     }
   }
 
+  // An entry the app did not write (a link opened or pasted, an extension's `location.hash =`) takes entry() when it is
+  // applied, as if written then; an entry that has one keeps it.
+  function adopt() {
+    try {
+      if (opts.entry && history.state == null) history.replaceState(opts.entry(), "", location.pathname + location.search + location.hash);
+    } catch {
+      /* some sandboxes forbid history writes */
+    }
+  }
+
   function applyCurrent(initial = false) {
+    adopt();
     const p = params(location.hash);
     applying = true;
     try {

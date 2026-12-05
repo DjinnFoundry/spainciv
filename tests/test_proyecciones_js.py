@@ -126,12 +126,12 @@ def drive(body: str):
 class ExtensionTest(unittest.TestCase):
     def test_a_link_opens_the_year(self):
         got = drive("""
-            await go('#lens=proyeccion_poblacion&horizonte=2035');
+            await go('#lens=proyeccion_poblacion&proyeccion_horizonte=2035');
             const zamora = world.states.findIndex((s) => s.name === 'Zamora'), c = world.owner.indexOf(zamora);
             const l = lensById.get('proyeccion_poblacion');
             out({ shown: shown(), value: values('proyeccion_poblacion')[c], tip: l.names[l.labels[c][0]], refreshed });
         """)
-        self.assertEqual(got["shown"], {"hash": "#lens=proyeccion_poblacion&horizonte=2035", "entries": 1,
+        self.assertEqual(got["shown"], {"hash": "#lens=proyeccion_poblacion&proyeccion_horizonte=2035", "entries": 1,
                                         "mode": "proyecciones", "lens": "proyeccion_poblacion",
                                         "name": "Población proyectada",
                                         "heading": "Población proyectada, cambio 2026-2035", "year": "2035"})
@@ -142,11 +142,11 @@ class ExtensionTest(unittest.TestCase):
 
     def test_the_older_lens_and_clamped_years(self):
         got = drive("""
-            await go('#lens=proyeccion_mayores&horizonte=2099');
+            await go('#lens=proyeccion_mayores&proyeccion_horizonte=2099');
             const a = shown();
-            await paste('#lens=proyeccion_mayores&horizonte=1990');
+            await paste('#lens=proyeccion_mayores&proyeccion_horizonte=1990');
             const b = shown();
-            await paste('#lens=proyeccion_mayores&horizonte=abc');
+            await paste('#lens=proyeccion_mayores&proyeccion_horizonte=abc');
             out({ a, b, c: shown() });
         """)
         self.assertEqual((got["a"]["lens"], got["a"]["year"], got["a"]["name"], got["a"]["heading"]),
@@ -155,7 +155,7 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["c"]["year"], "2041")  # not a year: the last provincial year
 
     def test_back_to_the_picker_entry_shows_the_last_year_again(self):
-        # Opened from the picker (no horizonte), a step back writes horizonte; Back returns to 2041, and a later write
+        # Opened from the picker (no year), a step back writes proyeccion_horizonte; Back returns to 2041, and a later write
         # of the hash adds no year and no history entry, so Forward still has the step.
         got = drive("""
             await go('');
@@ -174,14 +174,14 @@ class ExtensionTest(unittest.TestCase):
                                          "lens": "proyeccion_poblacion", "name": "Población proyectada",
                                          "heading": "Población proyectada, cambio 2026-2041", "year": "2041"})
         self.assertEqual((got["stepped"]["hash"], got["stepped"]["year"], got["stepped"]["entries"]),
-                         ("#lens=proyeccion_poblacion&horizonte=2040", "2040", 3))
+                         ("#lens=proyeccion_poblacion&proyeccion_horizonte=2040", "2040", 3))
         self.assertEqual(got["backed"], got["opened"] | {"entries": 3})
         self.assertEqual(got["after"], got["backed"])
-        self.assertEqual(got["forward"], "#lens=proyeccion_poblacion&horizonte=2040")
+        self.assertEqual(got["forward"], "#lens=proyeccion_poblacion&proyeccion_horizonte=2040")
 
     def test_the_slider_and_its_page_keys(self):
         got = drive("""
-            await go('#lens=proyeccion_poblacion&horizonte=2030');
+            await go('#lens=proyeccion_poblacion&proyeccion_horizonte=2030');
             const s = dock.querySelector('.tl-slider');
             const key = (k) => s.onkeydown({ key: k, preventDefault() {} });
             key('PageUp'); await settle(); const up = shown();
@@ -190,10 +190,10 @@ class ExtensionTest(unittest.TestCase):
             s.onchange(); await settle();
             out({ up, down, dragged, changed: shown() });
         """)
-        self.assertEqual((got["up"]["year"], got["up"]["hash"]), ("2035", "#lens=proyeccion_poblacion&horizonte=2035"))
+        self.assertEqual((got["up"]["year"], got["up"]["hash"]), ("2035", "#lens=proyeccion_poblacion&proyeccion_horizonte=2035"))
         self.assertEqual(got["down"]["year"], "2026")  # 2025 is clamped
-        self.assertEqual((got["dragged"]["year"], got["dragged"]["hash"]), ("2033", "#lens=proyeccion_poblacion&horizonte=2026"))
-        self.assertEqual(got["changed"]["hash"], "#lens=proyeccion_poblacion&horizonte=2033")
+        self.assertEqual((got["dragged"]["year"], got["dragged"]["hash"]), ("2033", "#lens=proyeccion_poblacion&proyeccion_horizonte=2026"))
+        self.assertEqual(got["changed"]["hash"], "#lens=proyeccion_poblacion&proyeccion_horizonte=2033")
 
     def test_either_lens_opens_and_closes_the_panel(self):
         got = drive("""
@@ -218,9 +218,9 @@ class ExtensionTest(unittest.TestCase):
         got = drive("""
             const order = [];
             app.addLens = (lens, { after }) => { lensById.set(lens.id, lens); order.push([lens.id, after]); };
-            await go('#lens=proyeccion_poblacion&horizonte=2030');
+            await go('#lens=proyeccion_poblacion&proyeccion_horizonte=2030');
             const a = lensById.get('proyeccion_poblacion').domain;
-            await paste('#lens=proyeccion_poblacion&horizonte=2041');
+            await paste('#lens=proyeccion_poblacion&proyeccion_horizonte=2041');
             const pop = lensById.get('proyeccion_poblacion'), old = lensById.get('proyeccion_mayores');
             out({ order, a, b: pop.domain, old: old.domain, ramp: old.ramp, ageRamp: lensById.get('age').ramp, format: [pop.format, pop.decimals] });
         """)
@@ -233,17 +233,17 @@ class ExtensionTest(unittest.TestCase):
         # DECISIONS A61: lang/ writes the hash (app.hash.soon()) as soon as it installs; on a slow load that is before
         # this extension adds its lenses. The URL keeps the link's lens, so the year opens Mayores de 65, not Población.
         got = drive("""
-            await go('#lens=proyeccion_mayores&horizonte=2033', { writeFirst: true });
+            await go('#lens=proyeccion_mayores&proyeccion_horizonte=2033', { writeFirst: true });
             out(shown());
         """)
         self.assertEqual((got["hash"], got["lens"], got["year"]),
-                         ("#lens=proyeccion_mayores&horizonte=2033", "proyeccion_mayores", "2033"))
+                         ("#lens=proyeccion_mayores&proyeccion_horizonte=2033", "proyeccion_mayores", "2033"))
 
     def test_the_picker_name_has_no_year_before_or_after_a_visit(self):
         got = drive("""
             await go('');
             const before = [lensById.get('proyeccion_poblacion').name, lensById.get('proyeccion_poblacion').heading ?? null];
-            await paste('#lens=proyeccion_poblacion&horizonte=2030');
+            await paste('#lens=proyeccion_poblacion&proyeccion_horizonte=2030');
             dock.on[0]({ target: { closest: (s) => (s === '[data-close]' ? {} : null) } });
             await settle();
             const pop = lensById.get('proyeccion_poblacion'), old = lensById.get('proyeccion_mayores');
@@ -259,14 +259,14 @@ class ExtensionTest(unittest.TestCase):
 
     def test_the_lists_follow_the_view(self):
         got = drive("""
-            await go('#lens=proyeccion_mayores&horizonte=2041');
+            await go('#lens=proyeccion_mayores&proyeccion_horizonte=2041');
             const old = { h: [dock.querySelector('.pj-grow-h').textContent, dock.querySelector('.pj-shrink-h').textContent],
                           high: listed('.pj-grow'), low: listed('.pj-shrink'), row: dock.querySelector('.pj-grow').innerHTML };
             const shares = world.states.map((_, k) => lensById.get('proyeccion_mayores').values[world.owner.indexOf(k)]);
             const top = world.states[shares.indexOf(Math.max(...shares))].name;
             setLens('proyeccion_poblacion'); await settle();
             const pop = { h: dock.querySelector('.pj-grow-h').textContent, high: listed('.pj-grow') };
-            await paste('#lens=proyeccion_mayores&horizonte=2026');
+            await paste('#lens=proyeccion_mayores&proyeccion_horizonte=2026');
             out({ old, top, pop, first: { hidden: dock.querySelector('.pj-grow').hidden, high: listed('.pj-grow') } });
         """)
         self.assertEqual(got["old"]["h"], ["Con más mayores de 65 en 2041", "Con menos mayores de 65 en 2041"])
@@ -278,7 +278,7 @@ class ExtensionTest(unittest.TestCase):
 
     def test_a_province_picked_on_the_map_shows_in_the_dock(self):
         got = drive("""
-            await go('#lens=proyeccion_poblacion&horizonte=2041');
+            await go('#lens=proyeccion_poblacion&proyeccion_horizonte=2041');
             const place = () => dock.querySelector('.pj-place').innerHTML;
             const none = place();
             const touch = app.emit('mapclick', { cell: cellOf('Toledo'), state: province('Toledo'), city: null, layer: null, pointerType: 'touch' });
@@ -300,9 +300,38 @@ class ExtensionTest(unittest.TestCase):
         self.assertFalse(got["city"])
         self.assertTrue(got["avila"].startswith("<b>Ávila</b>: "))
 
+    def test_old_links_under_the_shared_key_reach_their_extension(self):
+        # Before DECISIONS A475 the future climate and the projections both wrote «horizonte»: the projections took
+        # every old link and the console said so. Now each has its own key, and an old link's value goes to the
+        # extension it belongs to (a year here, a range of years to clima/) and is written back under that key.
+        got = run(app_script("proyecciones", ["proyecciones", "clima", "clima_futuro", "fiestas"]) + """
+            const errors = [];
+            console.error = (...a) => errors.push(a.map(String).join(' '));
+            app.w = (await import('./web/js/world.js')).prepareWorld(world, app.data.cities, {});
+            Object.assign(app.data, { lenses: { lenses: [...lensById.values()] } });
+            app.invalidate = () => {};
+            (await import('./web/js/ext/clima/index.js')).install(app);
+            const seen = () => ({ hash: location.hash, entries: stack.length, mode: app.mode, lens: state.lens?.id ?? null,
+                                  year: dock?.querySelector('.pj-y').textContent ?? null });
+            await go('#lens=proyeccion_poblacion&horizonte=2035');
+            const year = seen();
+            await paste('#lens=clima_temp&mes=7&horizonte=2041-2070&escenario=ssp585');
+            for (let k = 0; k < 8; k++) await settle();
+            const range = { ...seen(), heading: state.lens.heading };
+            await back();
+            out({ year, range, back: seen(), errors: errors.filter((e) => !e.startsWith('(node:')) });
+        """)
+        self.assertEqual(got["year"], {"hash": "#lens=proyeccion_poblacion&proyeccion_horizonte=2035", "entries": 1,
+                                       "mode": "proyecciones", "lens": "proyeccion_poblacion", "year": "2035"})
+        self.assertEqual((got["range"]["hash"], got["range"]["entries"], got["range"]["mode"], got["range"]["heading"]),
+                         ("#lens=clima_temp&mes=7&clima_horizonte=2041-2070&escenario=ssp585", 2, "clima",
+                          "Temperatura media · julio · 2041-2070 · SSP5-8.5"))
+        self.assertEqual((got["back"]["mode"], got["back"]["year"]), ("proyecciones", "2035"))
+        self.assertEqual(got["errors"], [])
+
     def test_nothing_without_the_data_file(self):
         got = run(app_script("proyecciones", ["personajes"]) + """
-            await go('#lens=proyeccion_poblacion&horizonte=2035');
+            await go('#lens=proyeccion_poblacion&proyeccion_horizonte=2035');
             out({ lens: lensById.has('proyeccion_poblacion'), mode: app.mode });
         """)
         self.assertEqual(got, {"lens": False, "mode": None})

@@ -602,6 +602,76 @@ class ShareLinkJsTest(unittest.TestCase):
         """], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_a_renamed_key_takes_its_old_values_back(self):
+        # Two extensions that once shared a key (DECISIONS A475): each reads an old link's value under it when the value
+        # is its own, the next write names it anew in place without a history entry, and the new key wins over it.
+        result = subprocess.run([NODE, "--input-type=module", "-e", """
+            import assert from 'node:assert/strict';
+            import { createHashState } from './web/js/app/api.js';
+            globalThis.window = { addEventListener() {} };
+            globalThis.location = new URL('https://example.com/#lens=a&old=2041-2070&mes=7');
+            const navigation = [];
+            const write = (kind) => (_s, _t, href) => { navigation.push(kind); location.href = new URL(href, location.href); };
+            globalThis.history = { pushState: write('push'), replaceState: write('replace') };
+            const errors = [];
+            console.error = (m) => errors.push(m);
+            const url = createHashState({ read: () => ({ lens: 'a' }), apply() {} });
+            const got = { range: [], year: [] };
+            const handler = (name, accepts) => {
+                let v = null;
+                return { get: () => v, set(x) { v = x; got[name].push(x); }, legacy: { key: 'old', accepts } };
+            };
+            url.register('year', handler('year', (v) => /^\\d{4}$/.test(v)));
+            url.register('range', handler('range', (v) => /^\\d{4}-\\d{4}$/.test(v)));
+            await Promise.resolve();
+            assert.deepEqual(got, { range: ['2041-2070'], year: [] });
+            assert.equal(url.value('range'), '2041-2070');
+            assert.equal(url.value('old'), null);
+            url.flush();
+            assert.equal(location.hash, '#lens=a&range=2041-2070&mes=7');
+            assert.deepEqual(navigation, ['replace']);
+
+            location.href = 'https://example.com/#lens=a&old=2035';
+            url.applyCurrent();
+            assert.deepEqual(got, { range: ['2041-2070', null], year: ['2035'] });
+            location.href = 'https://example.com/#lens=a&old=2035&year=2040';
+            url.applyCurrent();
+            assert.deepEqual(got.year, ['2035', '2040']);
+            location.href = 'https://example.com/#lens=a&old=nope';
+            url.applyCurrent();
+            assert.equal(url.value('old'), 'nope');  // nobody's: left as it is
+            assert.deepEqual(errors, []);
+        """], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_each_entry_carries_the_apps_mark(self):
+        # opts.entry() is the state of every entry the hash state pushes or replaces, and of one it applies that has
+        # none (a link opened or pasted); an entry with a state keeps it (main.js: the language switches so far, A476).
+        result = subprocess.run([NODE, "--input-type=module", "-e", """
+            import assert from 'node:assert/strict';
+            import { createHashState } from './web/js/app/api.js';
+            globalThis.window = { addEventListener() {} };
+            globalThis.location = new URL('https://example.com/#lens=a');
+            const states = [];
+            const write = (s, _t, href) => { states.push(s); history.state = s; location.href = new URL(href, location.href); };
+            globalThis.history = { state: null, pushState: write, replaceState: write };
+            let lens = 'a', n = 0;
+            const url = createHashState({ read: () => ({ lens }), apply() {}, entry: () => ({ n: ++n }) });
+            url.applyCurrent(true);  // a link: adopted, the hash untouched
+            assert.equal(location.hash, '#lens=a');
+            lens = 'b';
+            url.flush();
+            assert.deepEqual(states, [{ n: 1 }, { n: 2 }]);
+            url.applyCurrent();  // Back to an entry it wrote: its mark stays
+            assert.equal(states.length, 2);
+            const plain = createHashState({ read: () => ({ lens: 'c' }), apply() {} });
+            history.state = null;
+            plain.applyCurrent(true);
+            plain.flush();
+            assert.deepEqual(states.slice(2), [null]);
+        """], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_the_extension_list_names_each_folder_once(self):
         # A second entry installs the extension twice: its addLens throws "a taken one" and the page logs errors.
         src = (WEB / "js/ext/index.js").read_text()

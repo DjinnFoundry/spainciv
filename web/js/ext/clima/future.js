@@ -36,18 +36,24 @@ export const comboKey = (scenario, period) => `${scenario}_${period}`;
 /** "ssp245" → "SSP2-4.5". */
 export const scenarioName = (s) => `SSP${s[3]}-${s[4]}.${s[5]}`;
 
-/** The URL hash keys for a pick: {horizonte, escenario} or nulls in observed mode. A variable without a projection
- *  (sunshine) has no horizon. */
+/** The URL hash key of each part of a pick. */
+export const HASH_KEYS = { horizon: "clima_horizonte", scenario: "escenario" };
+/** Links made before DECISIONS A475 carry the horizon under "horizonte", which proyecciones/ also wrote: a range of
+ *  years there is ours, a single year is a population projection's. */
+export const LEGACY_HORIZON = { key: "horizonte", accepts: (v) => /^\d{4}-\d{4}$/.test(v) };
+
+/** The URL values of a pick, {horizon, scenario} (HASH_KEYS names their keys), or nulls in observed mode. A variable
+ *  without a projection (sunshine) has no horizon. */
 export function hashKeys(pick, variable) {
-  if (!pick || !PROJECTED.includes(variable)) return { horizonte: null, escenario: null };
-  return { horizonte: HORIZON_YEARS[pick.period], escenario: pick.scenario };
+  if (!pick || !PROJECTED.includes(variable)) return { horizon: null, scenario: null };
+  return { horizon: HORIZON_YEARS[pick.period], scenario: pick.scenario };
 }
 
-/** A pick from the URL's keys: {period, scenario} or null (observed mode, or a variable with no projection). */
-export function pickFromHash({ horizonte, escenario }, variable) {
-  const period = parseHorizon(horizonte);
+/** A pick from the URL's values: {period, scenario} or null (observed mode, or a variable with no projection). */
+export function pickFromHash({ horizon, scenario }, variable) {
+  const period = parseHorizon(horizon);
   if (!period || !PROJECTED.includes(variable)) return null;
-  return { period, scenario: parseScenario(escenario) ?? DEFAULT_SCENARIO };
+  return { period, scenario: parseScenario(scenario) ?? DEFAULT_SCENARIO };
 }
 
 function bits(text, n) {

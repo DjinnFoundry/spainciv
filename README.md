@@ -67,7 +67,7 @@ lists the public data behind the map.
   ([#lens=embalses](https://spainciv.djinnfoundry.com/#lens=embalses&semana=1995-11-07)).
 - **Population projections**: INE's projection of every province's population and of its share aged 65 and over, year
   by year to 2041, with Spain's eight migration and fertility scenarios to 2076. A scenario if current trends hold,
-  not a forecast ([#lens=proyeccion_poblacion](https://spainciv.djinnfoundry.com/#lens=proyeccion_poblacion&horizonte=2041)).
+  not a forecast ([#lens=proyeccion_poblacion](https://spainciv.djinnfoundry.com/#lens=proyeccion_poblacion&proyeccion_horizonte=2041)).
 - **What's new**: a top-bar list of what changed in the latest release of eleven sources (reservoirs, tourist
   dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP, surgical waiting list, bathing
   water) against the

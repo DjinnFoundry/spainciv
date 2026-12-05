@@ -10,8 +10,9 @@
 //     that year, the province picked on the map (a tap on a phone shows it here instead of the province panel), the
 //     provinces highest and lowest on the view's measure (hover rings them, a click flies to them), Spain's eight INE
 //     scenarios to the edition's last year and the migration INE assumes in the central one
-//   URL hash: #lens=proyeccion_poblacion&horizonte=2035; no horizonte (or one that is not a year) = the last
-//     provincial year, a year outside the provincial years is clamped to them
+//   URL hash: #lens=proyeccion_poblacion&proyeccion_horizonte=2035; no year (or one that is not a year) = the last
+//     provincial year, a year outside the provincial years is clamped to them; an old link's &horizonte=2035 still
+//     works (LEGACY_KEY)
 // proyecciones.json loads the first time the panel opens. A year change repaints with refreshLens() only (A18 and A26
 // stay intact), at most every PAINT_GAP_MS while the slider drags. There is no play button (E196).
 import { country } from "../../app/country.js";
@@ -25,13 +26,16 @@ import * as M from "./model.js";
 const POP = "proyeccion_poblacion";
 const OLD = "proyeccion_mayores";
 const MODE = "proyecciones";
-const HASH_KEY = "horizonte";
+const HASH_KEY = "proyeccion_horizonte";
 const FILE = "proyecciones";
 const PAGE = 5; // years a PageUp / PageDown on the slider
 const TOP = 5; // provinces in each list
 const PAINT_GAP_MS = 120; // while the slider drags, the map repaints at most this often
 const FLY_SCALE = 1.2; // css px per km at most when a province flies into view
 const ANY_YEAR = [0, 9999]; // before the data, a URL year is only checked to be a year
+// Links made before DECISIONS A475 carry the year under "horizonte", which clima/ also wrote (with a range of years):
+// a year there is ours.
+const LEGACY_KEY = { key: "horizonte", accepts: (v) => M.parseHorizon(v, ANY_YEAR) != null };
 const SHOWN = ["central", "migration_high", "migration_low", "migration_zero"]; // the scenario table's rows
 const CHART = { w: 328, h: 140, top: 8, bottom: 18, left: 30, right: 8 };
 
@@ -182,6 +186,7 @@ export function install(app) {
       if (doc) setYear(committed ?? years[years.length - 1]);
       if (app.mode !== MODE) app.setMode(MODE);
     },
+    legacy: LEGACY_KEY,
   });
 
   // --- a province on the map -------------------------------------------------------------------------------------

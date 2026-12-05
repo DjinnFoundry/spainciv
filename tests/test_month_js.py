@@ -91,7 +91,7 @@ class HashRuleTest(unittest.TestCase):
     def test_the_lens_of_the_link_wins_over_a_hash_written_before_the_extensions_are_in(self):
         # The page writes the URL early (camera, lens apply) and can drop a lens no extension has added yet.
         got = run("""
-            const app = makeApp('#lens=clima_temp&mes=7&horizonte=2041-2070');
+            const app = makeApp('#lens=clima_temp&mes=7&clima_horizonte=2041-2070');
             const ms = M.monthState(app);
             const fiestas = page(ms, 'fiestas', ['fiestas_mes'], { fallback: true });
             const clima = page(ms, 'clima', ['clima_temp']);

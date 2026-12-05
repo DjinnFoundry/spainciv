@@ -19,7 +19,7 @@ import { drawHighlight, drawOverlays, invalidateHighlight, highlightBounds } fro
 import { resourceFilterSig, layerActive, layerError, marginRegions, regionPad, shiftRegions, Z as LAYER_Z } from "./render/map.js";
 import { installExtensions } from "./ext/index.js";
 import { initShare } from "./app/share.js";
-import { setCountry, applyCountryChrome, country } from "./app/country.js";
+import { setCountry, applyCountryChrome, country, historyMark } from "./app/country.js";
 import { loadData, loadNumbers, loadOnce } from "./app/data.js";
 import { createLensSwitch, createLensValues, spreadByState } from "./app/lensValues.js";
 import { flyToCells } from "./app/flyToCells.js";
@@ -779,6 +779,7 @@ async function main() {
     // A flight is not "busy": read() reports its destination. Pans and wheel zooms are, until they settle.
     busy: () => cam.moving && !cam.flight && !held.size,
     knows: (id) => lensById.has(id),
+    entry: historyMark, // Back past a language switch keeps the new language (DECISIONS A476)
     read() {
       const sel = state.selectedCity ? { city: state.selectedCity.id }
         : state.selectedState != null ? {
