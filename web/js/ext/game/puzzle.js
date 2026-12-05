@@ -47,6 +47,9 @@ function random(seed) {
   };
 }
 
+/** A string's FNV-1a hash: a seed from a name, the same in every browser. */
+export const hash = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+
 /** The pool in a fixed shuffled order (Fisher–Yates with `seed`; the hex game's SEED by default). */
 export function shuffled(pool, seed = SEED) {
   const out = [...pool], rnd = random(seed);

@@ -900,8 +900,11 @@ territories and expeditions explore «España por descubrir» whether its fog is
 (DECISIONS A453).
 
 **Near goals.** The album says, under its counts, the community closest to complete (of those already started; any,
-on an empty album) and in how many days one of its missing provinces comes up next in the fixed daily order, counting
-from tomorrow so today's hex is never narrowed down; it never names the province. On level 2 the end of a win says the
+on an empty album) and how far off one of its missing provinces comes up next in the fixed daily order, as a horizon
+and never a day count: "within the next month" (its last day is between 20 and 40 days away, fixed per province by a
+seed and shown nowhere), "in the coming months" or "more than a year". The window starts on the first day not played
+yet, so the line reads the same before today's game whatever today's hex is; it never names the province. With one
+province left of the whole album it says only that (DECISIONS E761, E763, A483). On level 2 the end of a win says the
 run of wins on that level and the best one (from the logbook), and the result card gets a second gold frame
 (DECISIONS A452, E732, E733).
 

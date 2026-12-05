@@ -6,7 +6,7 @@ import { SANS, SERIF, fit } from "../../app/share.js";
 import { contrast, css, parseHex } from "../../color.js";
 import { esc, int } from "../../format.js";
 import { lang, t } from "../../i18n.js";
-import { LONG_WAIT_DAYS, completionDay, nearGoal, provincesOf } from "./album.js";
+import { LONG_WAIT_DAYS, completion, nearGoal, provincesOf } from "./album.js";
 import { MIN_FIRST } from "./puzzle.js";
 import { CARD_H, CARD_W, DIM_GOLD, GOLD, cardSite, frameCard, newCard } from "./card.js";
 
@@ -124,10 +124,10 @@ export function provinceLine(p) {
 }
 
 /** The album's nearest goal (album.js nearGoal) in two sentences: the community and the provinces it lacks, then
- *  when one of them can come up, as a horizon and never a day count (E761). "" when the album is complete or `today`
- *  is not given. */
-export function goalLine(view, { g, today = null }) {
-  const goal = today != null && nearGoal(view, g.pool, g.w.raw, today);
+ *  when one of them can come up, as a horizon and never a day count (E761, E763). "" when the album is complete or
+ *  `from`, the first puzzle day not played yet, is not given. */
+export function goalLine(view, { g, from = null }) {
+  const goal = from != null && nearGoal(view, g.pool, g.w.raw, from);
   return goal ? `${t("game.album.goal", { community: goal.name, n: goal.missing })} ${t(`game.album.goal.${goal.horizon}`)}` : "";
 }
 
@@ -137,8 +137,9 @@ export function notes(view, { g, storageOk, from }) {
   const provs = provincesOf(view), out = [];
   if (!storageOk) out.push(t("game.album.noStorage"));
   if (!view.got) out.push(t("game.album.empty"));
-  const done = completionDay(view, g.pool, g.w.raw, from);
-  if (done) out.push(t("game.album.until", { day: int(done), n: done - from + 1 }));
+  // What is left of the whole album: with one province to go, only that (when it comes up would say where a hex is).
+  const left = completion(view, g.pool, g.w.raw, from);
+  if (left) out.push([t("game.album.left", { n: left.missing }), left.missing > 1 && t(`game.album.left.${left.horizon}`)].filter(Boolean).join(" "));
   if (provs.length) {
     const most = Math.max(...provs.map((p) => p.hexes)), least = Math.min(...provs.map((p) => p.hexes));
     const named = (n) => list(provs.filter((p) => p.hexes === n).map((p) => p.name));
@@ -165,7 +166,7 @@ export function notes(view, { g, storageOk, from }) {
 }
 
 /**
- * Fill `el` with the album. ctx: {w, g (gameData), storageOk, from, today, canShare, onCopy, onShare, onImage}. The
+ * Fill `el` with the album. ctx: {w, g (gameData), storageOk, from, canShare, onCopy, onShare, onImage}. The
  * silhouette is painted once here; the chips show their line on a tap (a phone has no tooltips).
  */
 export function renderAlbum(el, view, ctx) {

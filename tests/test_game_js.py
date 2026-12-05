@@ -724,33 +724,33 @@ class AlbumTest(unittest.TestCase):
         self.assertEqual(got[2]["got"], 0)
         self.assertEqual(got[3:], [None, None])  # Ceuta is out of the game; no province
 
-    def test_completion_day_follows_the_daily_order(self):
+    def test_what_is_left_of_the_album_follows_the_daily_order_and_gives_no_day(self):
         got = self.album("""
             const provs = A.provincesOf(view({}, null)), comes = (d) => w.raw.owner[P.dailyCell(pool, d)];
-            const seen = (from, to) => new Set(Array.from({ length: to - from + 1 }, (_, k) => comes(from + k)));
-            const d1 = A.completionDay(view({}, null), pool, w.raw, 1), d40 = A.completionDay(view({}, null), pool, w.raw, 40);
+            // The day the last of the album's provinces comes up from `from` on, by hand.
+            const last = (from, v) => { const m = new Set(A.provincesOf(v).filter((p) => !p.days.length).map((p) => p.idx));
+              for (let d = from; ; d++) { m.delete(comes(d)); if (!m.size) return d; } };
+            const fipsAt = (d) => states[comes(d)].fips;
             const soria = provs.find((p) => p.name === 'Soria');
-            const allButSoria = Object.fromEntries(provs.filter((p) => p !== soria).map((p) => [p.fips, [1]]));
-            const lone = A.completionDay(view(allButSoria, null), pool, w.raw, 7);
-            let first = 7;
-            while (comes(first) !== soria.idx) first++;
-            out({ d1, all: provs.every((p) => seen(1, d1).has(p.idx)), tight: provs.some((p) => !seen(1, d1 - 1).has(p.idx)),
-                  d40all: provs.every((p) => seen(40, d40).has(p.idx)), tight40: provs.some((p) => !seen(40, d40 - 1).has(p.idx)),
-                  lone, first, full: A.completionDay(view(Object.fromEntries(provs.map((p) => [p.fips, [1]])), null), pool, w.raw, 3),
-                  n: pool.length });
+            const allButSoria = view(Object.fromEntries(provs.filter((p) => p !== soria).map((p) => [p.fips, [1]])), null);
+            const rows = [[view({}, null), 1], [view({}, null), 40], [allButSoria, 7]].map(([v, from]) => {
+              const d = last(from, v), left = A.completion(v, pool, w.raw, from);
+              return { left, want: A.horizonOf(d - from + 1, fipsAt(d)), keys: Object.keys(left).sort() };
+            });
+            out({ rows, total: provs.length, full: A.completion(view(Object.fromEntries(provs.map((p) => [p.fips, [1]])), null), pool, w.raw, 3) });
         """)
-        self.assertTrue(1 <= got["d1"] <= got["n"])
-        self.assertTrue(got["all"] and got["tight"] and got["d40all"] and got["tight40"])
-        self.assertEqual(got["lone"], got["first"])
+        for row, missing in zip(got["rows"], (got["total"], got["total"], 1)):
+            self.assertEqual(row["left"], {"missing": missing, "horizon": row["want"]})
+            self.assertEqual(row["keys"], ["horizon", "missing"])  # no day and no day count leave the module
         self.assertIsNone(got["full"])
 
     NOTES = SETUP + """
         const AP = await import('./web/js/ext/game/albumPanel.js');
         const soria = fipsOf('Soria'), noSoria = pool.filter((c) => states[w.raw.owner[c]].fips !== soria);
-        const v0 = view({}, { won: 1 }), done = A.completionDay(v0, pool, w.raw, 4);
+        const v0 = view({}, { won: 1 }), left = A.completion(v0, pool, w.raw, 4);
         const vr = A.albumView({ album: {}, states, raw: w.raw, pool: noSoria, firstFits: g.firstFits, stats: { won: 3 } });
         const line = (name, album) => { const v = view(album, null); return AP.provinceLine(A.provincesOf(v).find((p) => p.name === name)); };
-        out({ empty: AP.notes(v0, { g, storageOk: false, from: 4 }), done,
+        out({ empty: AP.notes(v0, { g, storageOk: false, from: 4 }), left,
               rules: AP.notes(vr, { g: { ...g, pool: noSoria }, storageOk: true, from: 1 }),
               some: AP.notes(view({ [fipsOf('Granada')]: [2] }, { won: 1 }), { g, storageOk: true, from: 3 }),
               segovia: line('Segovia', {}), barcelona: line('Barcelona', { [fipsOf('Barcelona')]: [1, 9] }),
@@ -762,7 +762,10 @@ class AlbumTest(unittest.TestCase):
         e = got["empty"]
         self.assertEqual(e[0], "Este navegador no deja guardar el álbum.")
         self.assertEqual(e[1], "Gana una partida para colorear tu primera provincia.")
-        self.assertEqual(e[2], f"Si ganas las próximas {got['done'] - 3} partidas, completas el álbum el día {got['done']} del juego.")
+        # What is left of the album, as a horizon: no day of the game and no count of games (E763).
+        self.assertEqual(got["left"]["missing"], 50)
+        self.assertEqual(e[2], "Te faltan 50 provincias para completar el álbum. Ganando cada día, " + {
+            "months": "puedes completarlo en los próximos meses.", "later": "tardarás más de un año en completarlo."}[got["left"]["horizon"]])
         self.assertTrue(e[3].startswith("Cada día sale un hexágono distinto, sin repetir en 1054 días."), e[3])
         self.assertIn("Barcelona, 50; Segovia, 6.", e[3])
         self.assertEqual(e[4], "Ceuta y Melilla no salen en el juego: su primera pista («Norte de África», en la costa) dejaría "

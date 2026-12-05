@@ -7,7 +7,7 @@
 // up once per pool-length cycle of days (puzzle.js), so a province with k hexes in the pool comes up exactly k times
 // every pool.length days.
 import { t } from "../../i18n.js";
-import { MIN_FIRST, dailyCell, shuffled } from "./puzzle.js";
+import { MIN_FIRST, dailyCell, hash, shuffled } from "./puzzle.js";
 
 /** A province that comes up less than once in this many days gets the clock (a UI convention, DECISIONS E82). */
 export const LONG_WAIT_DAYS = 100;
@@ -103,42 +103,50 @@ export function albumNews(view, fips, day) {
   return null;
 }
 
-/** The puzzle day on which the album would be complete if every game from day `from` on were won, from the fixed
- *  daily order (every province in the view comes up within one pool cycle); null when it is complete already. */
-export function completionDay(view, pool, raw, from) {
-  const missing = missingOf(provincesOf(view));
-  if (!missing.size) return null;
+// The province indices of `provinces` not in the album yet.
+const missingOf = (provinces) => new Set(provinces.filter((p) => !p.days.length).map((p) => p.idx));
+
+// How far off a day is, in words (E761, E763). The shortest horizon, "month", ends between MONTH.min and MONTH.max
+// days away: each province has its own last day, fixed by HORIZON_SEED and its INE code and shown nowhere, so a
+// reader who sees the line change cannot count the days left. A day up to MONTH.min days away reads the same in every
+// province: the line never tells tomorrow from two weeks on. After "month" come "months" (up to YEAR days) and "later".
+export const MONTH = Object.freeze({ min: 20, max: 40 });
+export const YEAR = 365;
+const HORIZON_SEED = "horizonte-1";
+/** The last day count province `fips` still reads as "month". */
+export const monthDays = (fips) => MONTH.min + (hash(`${HORIZON_SEED}:${fips}`) % (MONTH.max - MONTH.min + 1));
+/** The horizon of a day `days` away (1 is the first day looked at) on which province `fips` comes up. */
+export const horizonOf = (days, fips) => (days <= monthDays(fips) ? "month" : days <= YEAR ? "months" : "later");
+
+/** What is left to complete the album if every game from puzzle day `from` (the first not played yet) on were won:
+ *  {missing, horizon}, the provinces to go and how far off the day the last of them comes up is, as a horizon and
+ *  never a day (every province in the view comes up within one pool cycle); null when the album is complete. */
+export function completion(view, pool, raw, from) {
+  const missing = missingOf(provincesOf(view)), n = missing.size;
+  if (!n) return null;
   const order = shuffled(pool);
   for (let d = from; d < from + pool.length; d++) {
-    missing.delete(raw.owner[dailyCell(pool, d, order)]);
-    if (!missing.size) return d;
+    const o = raw.owner[dailyCell(pool, d, order)];
+    if (missing.delete(o) && !missing.size) return { missing: n, horizon: horizonOf(d - from + 1, raw.states[o].fips) };
   }
   return null;
 }
 
-// The province indices of `provinces` not in the album yet.
-const missingOf = (provinces) => new Set(provinces.filter((p) => !p.days.length).map((p) => p.idx));
-
-// How far off the nearest goal's day is, in words (E761): the horizon a day count `days` (1 is tomorrow) falls in, the
-// first whose last day it does not pass, else "later". Tomorrow shares its horizon with the six days after it, so the
-// line never says that tomorrow's hex is in the community it names.
-export const HORIZONS = Object.freeze([[7, "days"], [31, "weeks"], [365, "months"]]);
-export const horizonOf = (days) => HORIZONS.find(([last]) => days <= last)?.[1] ?? "later";
-
-/** The album's nearest goal (DECISIONS E732, E761): of the incomplete communities already started (any, when none is),
- *  the one with the fewest provinces missing, and of those the one whose missing provinces come up first in the fixed
- *  daily order after day `today` (today's hex is never looked at, so the line cannot narrow it down). {code, name,
- *  missing, days, horizon} where `days` counts from `today` to that day (1 is tomorrow) and `horizon` is what the line
- *  says of it (horizonOf); null when the album is complete. It names the community, never the province or the hex. */
-export function nearGoal(view, pool, raw, today) {
+/** The album's nearest goal (DECISIONS E732, E761, E763): of the incomplete communities already started (any, when
+ *  none is), the one with the fewest provinces missing, and of those the one whose missing provinces come up first in
+ *  the fixed daily order from day `from` on, the first puzzle day not played yet. An unfinished game of today is inside
+ *  the window, so the line reads the same before it whether today's hex is in the community or not, and only changes
+ *  once the day is played. {code, name, missing, horizon} where `horizon` is what the line says of that day (horizonOf);
+ *  null when the album is complete. It names the community, never the province, the hex or the day. */
+export function nearGoal(view, pool, raw, from) {
   const incomplete = view.communities.filter((c) => !c.complete), started = incomplete.filter((c) => c.got);
   const open = (started.length ? started : incomplete).map((c) => ({ c, missing: missingOf(c.provinces) }));
   if (!open.length || !pool.length) return null;
   const fewest = Math.min(...open.map((x) => x.missing.size)), near = open.filter((x) => x.missing.size === fewest);
   const order = shuffled(pool);
-  for (let d = today + 1; d <= today + pool.length; d++) {
+  for (let d = from; d < from + pool.length; d++) {
     const o = raw.owner[dailyCell(pool, d, order)], hit = near.find((x) => x.missing.has(o));
-    if (hit) return { code: hit.c.code, name: hit.c.name, missing: fewest, days: d - today, horizon: horizonOf(d - today) };
+    if (hit) return { code: hit.c.code, name: hit.c.name, missing: fewest, horizon: horizonOf(d - from + 1, raw.states[o].fips) };
   }
   return null;
 }

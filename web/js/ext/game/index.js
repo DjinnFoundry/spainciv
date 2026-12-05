@@ -751,7 +751,7 @@ export function install(app) {
     dock.innerHTML = head() + panel("");
     wireHead();
     renderAlbum(dock.querySelector("#gm-panel"), v, {
-      w, g: data, storageOk: canStore(), from: game.day + (daily().over ? 1 : 0), today: game.day, canShare: typeof navigator.share === "function",
+      w, g: data, storageOk: canStore(), from: game.day + (daily().over ? 1 : 0), canShare: typeof navigator.share === "function",
       onCopy: async () => app.ui.toast(t((await copyText(albumText())) ? "game.album.copied" : "game.copyFailed")),
       onShare: () => navigator.share({ text: albumText() }).catch(() => {}),
       onImage: (e) => downloadCard(e.currentTarget, () => albumCard(v, w), t("game.album.imageName", { product: country().product })),

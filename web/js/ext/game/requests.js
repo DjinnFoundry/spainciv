@@ -13,7 +13,7 @@ import { lang, t } from "../../i18n.js";
 import { dollars, fixed, int, pct } from "../../format.js";
 import { exactLensValue, formatLensValue } from "../../ui/lenses.js";
 import { basisKey } from "../compare/model.js";
-import { dailyCell, shuffled } from "./puzzle.js";
+import { dailyCell, hash, shuffled } from "./puzzle.js";
 
 export { recordResult, currentStreak, NO_STATS } from "./puzzle.js";
 
@@ -282,9 +282,7 @@ export const conditionText = (c) => t(`game.req.c.${c.id}`, { value: thresholdTe
 /** The condition as the advisor asks for it, without a figure ("en alto", "con buena fibra"). */
 export const askText = (c) => t(`game.req.s.${c.id}`);
 
-/** A string's FNV-1a hash: the seed that draws a request's advisor (and, in caracter.js, breaks a tie between its
- *  characters). */
-export const hash = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+export { hash }; // the seed that draws a request's advisor (and, in caracter.js, breaks a tie between its characters)
 
 /** The condition a request's advisor is drawn for: one of its conditions, drawn with its id as the seed, so the same
  *  every time the request comes up. */
