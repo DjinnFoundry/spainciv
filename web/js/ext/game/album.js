@@ -119,11 +119,17 @@ export function completionDay(view, pool, raw, from) {
 // The province indices of `provinces` not in the album yet.
 const missingOf = (provinces) => new Set(provinces.filter((p) => !p.days.length).map((p) => p.idx));
 
-/** The album's nearest goal (DECISIONS E732): of the incomplete communities already started (any, when none is), the
- *  one with the fewest provinces missing, and of those the one whose missing provinces come up first in the fixed
+// How far off the nearest goal's day is, in words (E761): the horizon a day count `days` (1 is tomorrow) falls in, the
+// first whose last day it does not pass, else "later". Tomorrow shares its horizon with the six days after it, so the
+// line never says that tomorrow's hex is in the community it names.
+export const HORIZONS = Object.freeze([[7, "days"], [31, "weeks"], [365, "months"]]);
+export const horizonOf = (days) => HORIZONS.find(([last]) => days <= last)?.[1] ?? "later";
+
+/** The album's nearest goal (DECISIONS E732, E761): of the incomplete communities already started (any, when none is),
+ *  the one with the fewest provinces missing, and of those the one whose missing provinces come up first in the fixed
  *  daily order after day `today` (today's hex is never looked at, so the line cannot narrow it down). {code, name,
- *  missing, days} where `days` counts from `today` to that day (1 is tomorrow); null when the album is complete. It
- *  names the community, never the province or the hex. */
+ *  missing, days, horizon} where `days` counts from `today` to that day (1 is tomorrow) and `horizon` is what the line
+ *  says of it (horizonOf); null when the album is complete. It names the community, never the province or the hex. */
 export function nearGoal(view, pool, raw, today) {
   const incomplete = view.communities.filter((c) => !c.complete), started = incomplete.filter((c) => c.got);
   const open = (started.length ? started : incomplete).map((c) => ({ c, missing: missingOf(c.provinces) }));
@@ -132,7 +138,7 @@ export function nearGoal(view, pool, raw, today) {
   const order = shuffled(pool);
   for (let d = today + 1; d <= today + pool.length; d++) {
     const o = raw.owner[dailyCell(pool, d, order)], hit = near.find((x) => x.missing.has(o));
-    if (hit) return { code: hit.c.code, name: hit.c.name, missing: fewest, days: d - today };
+    if (hit) return { code: hit.c.code, name: hit.c.name, missing: fewest, days: d - today, horizon: horizonOf(d - today) };
   }
   return null;
 }

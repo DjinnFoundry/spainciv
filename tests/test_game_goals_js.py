@@ -88,7 +88,7 @@ class NearGoalTest(unittest.TestCase):
               const near = open.filter((c) => missing(c).length === fewest);
               const at = (d) => near.find((c) => missing(c).includes(w.raw.owner[P.dailyCell(pool, d, order)]))?.code;
               const first = Array.from({ length: pool.length }, (_, k) => today + 1 + k).find((d) => at(d));
-              return { goal, fewest, code: at(first), days: first - today };
+              return { goal, fewest, code: at(first), days: first - today, horizon: A.horizonOf(first - today) };
             };
             // Castilla y León with all but three provinces and everything else empty (the community started is the goal,
             // not a one-province community), and the album complete.
@@ -100,14 +100,38 @@ class NearGoalTest(unittest.TestCase):
         for case in ("empty", "cyl"):
             c = got[case]
             self.assertEqual((c["goal"]["code"], c["goal"]["missing"], c["goal"]["days"]), (c["code"], c["fewest"], c["days"]), case)
+            self.assertEqual(c["goal"]["horizon"], c["horizon"], case)
             self.assertGreaterEqual(c["goal"]["days"], 1)  # from tomorrow on: today's hex is never looked at
         self.assertEqual(got["empty"]["goal"]["missing"], 1)  # nothing started: a one-province community
         self.assertEqual((got["cyl"]["goal"]["name"], got["cyl"]["goal"]["missing"]), ("Castilla y León", 3))
         self.assertIsNone(got["done"])
 
+    def test_a_horizon_and_never_a_day_count(self):
+        got = run(self.SETUP + "out([1, 2, 6, 7, 8, 31, 32, 365, 366, 4000].map(A.horizonOf));")
+        self.assertEqual(got, ["days", "days", "days", "days", "weeks", "weeks", "months", "months", "later", "later"])
+
+    def test_tomorrow_cannot_be_told_from_the_line(self):
+        # Over 400 days of one album, the line for a goal due tomorrow is the line for one due in two to six days: it
+        # says the same whether tomorrow's hex is in the community or not. No day count, no «mañana».
+        for lang, tomorrow in (("es", "mañana"), ("en", "tomorrow")):
+            got = run(self.SETUP + """
+                const cyl = byName(view({}), 'Castilla y León');
+                const v = view(Object.fromEntries(cyl.provinces.slice(3).map((p) => [p.fips, [1]])));
+                const rows = Array.from({ length: 400 }, (_, k) => k + 1).map((today) => ({
+                  days: A.nearGoal(v, pool, w.raw, today).days, line: goalLine(v, { g: { ...g, w }, today }) }));
+                out(rows);
+            """, lang)
+            by = lambda lo, hi: {r["line"] for r in got if lo <= r["days"] <= hi}
+            self.assertTrue(by(1, 1) and by(2, 6), lang)
+            self.assertEqual(by(1, 1), by(2, 6), lang)
+            self.assertEqual(len(by(1, 7)), 1, lang)
+            for r in got:
+                second = re.split(r"(?<=\.) ", r["line"])[1]
+                self.assertFalse(re.search(r"\d", second) or tomorrow in r["line"].lower(), r["line"])
+
     def test_the_line_names_the_community_and_never_a_province(self):
-        for lang, pattern in (("es", r"^Castilla y León: te faltan 3 provincias para completarla\. La próxima puede salir (mañana|dentro de \d+ días)\.$"),
-                              ("en", r"^Castilla y León: 3 provinces to go\. The next one can come up (tomorrow|in \d+ days)\.$")):
+        for lang, pattern in (("es", r"^Castilla y León: te faltan 3 provincias para completarla\. La próxima (puede salir en (los próximos días|las próximas semanas|los próximos meses)|no puede salir hasta dentro de más de un año)\.$"),
+                              ("en", r"^Castilla y León: 3 provinces to go\. The next one (can come up in (the next few days|the coming weeks|the coming months)|cannot come up for more than a year)\.$")):
             got = run(self.SETUP + """
                 const cyl = byName(view({}), 'Castilla y León');
                 const v = view(Object.fromEntries(cyl.provinces.slice(3).map((p) => [p.fips, [1]])));
@@ -324,8 +348,8 @@ class TuEspanaTest(unittest.TestCase):
                 const rows = [{ id: 'provinces', n: 3, total: 50 }, { id: 'communities', n: 1, total: 17 }, { id: 'camino', n: 5, total: 33 },
                   { id: 'explored', n: 0.034, d: 1 }, { id: 'played', n: 1 }, { id: 'run', n: 4 }, { id: 'week', n: 5, total: 7 },
                   { id: 'best', n: 0 }, { id: 'top', n: 2 }].map(DP.yoursRow);
-                const lines = [1, 2, 5].flatMap((n) => [t('game.level.run', { n }), t('game.level.best', { n }), t('game.album.goal', { community: 'Galicia', n }),
-                  t('game.album.goal.next', { n })]).concat([t('game.level.record'), t('game.reto.rules'), t('game.yours.retos'),
+                const lines = [1, 2, 5].flatMap((n) => [t('game.level.run', { n }), t('game.level.best', { n }), t('game.album.goal', { community: 'Galicia', n })])
+                  .concat(['days', 'weeks', 'months', 'later'].map((h) => t(`game.album.goal.${h}`))).concat([t('game.level.record'), t('game.reto.rules'), t('game.yours.retos'),
                   t('game.reto.head', { date: D.dateText(3, 9) }), t('game.reto.back')]);
                 out({ rows, lines });
             """, lang)

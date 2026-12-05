@@ -123,11 +123,12 @@ export function provinceLine(p) {
   ].join(" · ");
 }
 
-/** The album's nearest goal (album.js nearGoal) in two sentences, one figure each: the community and the provinces it
- *  lacks, then the days until one of them can come up. "" when the album is complete or `today` is not given. */
+/** The album's nearest goal (album.js nearGoal) in two sentences: the community and the provinces it lacks, then
+ *  when one of them can come up, as a horizon and never a day count (E761). "" when the album is complete or `today`
+ *  is not given. */
 export function goalLine(view, { g, today = null }) {
   const goal = today != null && nearGoal(view, g.pool, g.w.raw, today);
-  return goal ? `${t("game.album.goal", { community: goal.name, n: goal.missing })} ${t("game.album.goal.next", { n: goal.days })}` : "";
+  return goal ? `${t("game.album.goal", { community: goal.name, n: goal.missing })} ${t(`game.album.goal.${goal.horizon}`)}` : "";
 }
 
 /** The notes under the banners, all worked out from the view. ctx: {g (gameData), storageOk, from (the first puzzle
