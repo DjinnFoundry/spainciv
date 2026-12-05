@@ -6,7 +6,8 @@ data; skipped without it."""
 import unittest
 
 from pipeline.build import game_copy as copy
-from tests.test_game_js import NODE, GameDockTest, ResultCardTest, run
+from tests import test_game_js as G
+from tests.test_game_js import NODE, run
 from tests.test_game_diary_js import SETUP as DIARY
 
 LEVELS = "const L = await import('./web/js/ext/game/levels.js');\n"
@@ -113,7 +114,7 @@ class LevelShareTest(unittest.TestCase):
             self.assertNotIn("Nivel", text)
 
     def test_the_card_draws_the_levels_tries_and_names_it(self):
-        got = run(ResultCardTest.SETUP + """
+        got = run(G.ResultCardTest.SETUP + """
             const a = draw({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4, level: 2 });
             const b = draw({ day: 3, kms: [700, 650, 640, 630, 620], won: false, clues: 5, mode: 'one', level: 2 });
             const c = draw({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4 });
@@ -128,7 +129,7 @@ class LevelShareTest(unittest.TestCase):
 
     def test_the_card_draws_a_hexagon_per_try_of_the_level(self):
         # card.js hexagon() closes one path per hexagon: count the paths between the title rule and the result line.
-        got = run(ResultCardTest.SETUP.replace("if (k === 'fillText')", "if (k === 'closePath') return () => paths.push(texts.length);\n"
+        got = run(G.ResultCardTest.SETUP.replace("if (k === 'fillText')", "if (k === 'closePath') return () => paths.push(texts.length);\n"
                                                "          if (k === 'fillText')").replace("const texts = [], rects = [];",
                                                                                          "const texts = [], rects = [], paths = [];") + """
             const tries = (r) => { paths.length = 0; const d = draw(r); const at = d.texts.findIndex((x) => /intentos/.test(x));
@@ -140,7 +141,7 @@ class LevelShareTest(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "node is not installed")
 class LevelDockTest(unittest.TestCase):
-    SETUP = GameDockTest.SETUP + STREAK + "const relief = (html) => /<dt>Relieve<\\/dt>/.test(clueHtml(html, 1) || '');\n"
+    SETUP = G.GameDockTest.SETUP + STREAK + "const relief = (html) => /<dt>Relieve<\\/dt>/.test(clueHtml(html, 1) || '');\n"
 
     def test_three_straight_wins_open_level_2_with_five_tries_and_no_relief_line(self):
         got = run(self.SETUP + """
