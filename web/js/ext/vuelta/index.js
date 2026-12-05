@@ -20,7 +20,7 @@
 // avisos.json only when their series moved; vuelta_padron.json when the Padrón moved or a place is set or being chosen. Nothing here touches the cached map (A18, A26): a
 // highlight, and the repaint a lens pick causes.
 import { country } from "../../app/country.js";
-import { retryable } from "../../app/data.js";
+import { retrying } from "../../app/data.js";
 import { creditsBelowTopBar, dropMark, FEW, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { esc } from "../../format.js";
 import { lang, t } from "../../i18n.js";
@@ -66,8 +66,8 @@ export function install(app) {
   let sheet = null; // on a phone, the lens whose sheet the card stepped aside for: {lens, fly}
   let shown = { lines: [], unopened: 0 };
 
-  // A failed load is forgotten (retryable): the next call asks again.
-  const load = retryable(() => app.loadData(FILE).then((d) => (doc = d?.vintages ? d : null), (err) => {
+  // A failed load is forgotten (retrying): the next call asks again.
+  const load = retrying(() => app.loadData(FILE).then((d) => (doc = d?.vintages ? d : null), (err) => {
     console.info(`${FILE}.json not loaded (${err?.message || err})`);
     return null;
   }));

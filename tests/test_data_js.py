@@ -17,35 +17,44 @@ def run(body: str, listed: bool = True, lang: str = "en"):
         const tick = () => new Promise((r) => setTimeout(r, 0));
         const {{ setCountry }} = await import('./web/js/app/country.js');
         setCountry({{ country: {{ id: 'es', langs: {{ es: 'es-ES', en: 'en-IE' }}, {data} }} }}, null);
-        const {{ loadData, loadOnce, retryable }} = await import('./web/js/app/data.js');
+        const {{ loadData, loadOnce, retrying }} = await import('./web/js/app/data.js');
         const out = (x) => console.log(JSON.stringify(x));
     """ + body)
 
 
 @unittest.skipUnless(js_app.NODE, "node is not installed")
-class RetryableTest(unittest.TestCase):
-    def test_a_success_is_shared_and_kept(self):
+class RetryingTest(unittest.TestCase):
+    def test_a_load_on_its_way_or_kept_is_shared(self):
         got = run("""
             let runs = 0;
-            const load = retryable(async () => ++runs);
+            const load = retrying(async () => ++runs);
             const [a, b] = await Promise.all([load(), load()]);
             await load();
             out({ a, b, runs });
         """)
         self.assertEqual(got, {"a": 1, "b": 1, "runs": 1})
 
-    def test_a_falsy_result_or_a_rejection_is_forgotten(self):
+    def test_keeps_a_load_that_gave_something_and_forgets_one_that_failed(self):
         got = run("""
-            const results = [null, Promise.reject(new Error('down')), 'doc'];
-            let runs = 0;
-            const load = retryable(() => Promise.resolve(results[runs++]));
-            const first = await load();
-            const second = await load().catch((e) => e.message);
-            const third = await load();
-            await load();
-            out({ first, second, third, runs });
+            const answers = [() => null, () => Promise.reject(new Error('offline')), () => undefined, () => ({ ok: 1 })];
+            let calls = 0;
+            const load = retrying(() => answers[calls++]());
+            const same = load() === load();  // one load while it is on its way
+            const got = [];
+            for (let i = 0; i < 5; i++) got.push(await load().catch((e) => e.message));
+            out({ same, got, calls });
         """)
-        self.assertEqual(got, {"first": None, "second": "down", "third": "doc", "runs": 3})
+        self.assertTrue(got["same"])
+        self.assertEqual(got["got"], [None, "offline", None, {"ok": 1}, {"ok": 1}])
+        self.assertEqual(got["calls"], 4)  # null, a rejection and undefined are asked again; an answer is kept
+
+    def test_turns_a_load_that_throws_into_a_rejection_and_tries_again(self):
+        got = run("""
+            let calls = 0;
+            const load = retrying(() => { if (!calls++) throw new Error('boom'); return 'ok'; });
+            out({ first: await load().catch((e) => e.message), second: await load(), calls });
+        """)
+        self.assertEqual(got, {"first": "boom", "second": "ok", "calls": 2})
 
 
 @unittest.skipUnless(js_app.NODE, "node is not installed")

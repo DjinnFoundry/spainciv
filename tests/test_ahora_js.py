@@ -561,6 +561,21 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["builds"], ["lonlat"] * 4 + ["neighbours"] * 4)
         self.assertEqual(got["night"], 1)
 
+    def test_a_failed_file_is_asked_again_the_next_time_the_layer_is_on(self):
+        got = run_app("""
+            const fail = new Set(['fiestas']);
+            app.loadData = async (n) => (loads.push(n), fail.delete(n) ? null : read(n));  // app.loadData after a failure
+            toggle.set(true); await wait(200);
+            const first = html('.ah-fiestas');
+            toggle.set(false); toggle.set(true); await wait(200);
+            const second = html('.ah-fiestas');
+            toggle.set(false); toggle.set(true); await wait(200);
+            out({ first, second, loads });
+        """)
+        self.assertIn("No se ha podido cargar el calendario de fiestas.", got["first"])
+        self.assertIn("Hoy cae en su fecha:", got["second"])
+        self.assertEqual(sorted(got["loads"]), ["eclipses", "fiestas", "fiestas"])  # the eclipses are kept
+
     def test_off_removes_the_overlay_and_the_card(self):
         got = run_app("""
             toggle.set(true); await wait(200);

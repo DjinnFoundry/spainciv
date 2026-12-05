@@ -172,6 +172,22 @@ class DailyPickTest(unittest.TestCase):
         self.assertEqual(got[0], {"day": 1, "cell": 16283, "guesses": [9492], "clues": 2})
         self.assertEqual(got[1:], [None, None, None, None, None])  # another hex, another day, a game saved before cells were
 
+    def test_two_tabs_join_into_one_game(self):
+        got = run("""
+            const mine = { day: 1, cell: 5, mode: 'normal', guesses: [1, 2], clues: 3 };
+            out([P.joinToday(mine, { guesses: [7], clues: 2, mode: 'flat' }, 6),
+                 P.joinToday(mine, { guesses: [1, 2, 3, 4, 5], clues: 6 }, 6),
+                 P.joinToday(mine, { guesses: [], clues: 1, mode: 'one' }, 6),
+                 P.joinToday(mine, { guesses: [9], clues: 99 }, 6, 6),
+                 P.joinToday(mine, null, 6)]);
+        """)
+        self.assertEqual(got[0], {"day": 1, "cell": 5, "mode": "flat", "guesses": [7, 1, 2], "clues": 3})
+        self.assertEqual(got[1]["guesses"], [1, 2, 3, 4, 5])  # nothing lost, nothing twice
+        self.assertEqual(got[1]["clues"], 6)
+        self.assertEqual(got[2]["mode"], "normal")  # a mode chosen in a tab with no guess yet does not win
+        self.assertEqual((got[3]["guesses"], got[3]["clues"]), ([9, 1, 2], 6))
+        self.assertEqual(got[4]["guesses"], [1, 2])
+
 
 @unittest.skipUnless(NODE, "node is not installed")
 class DistanceAndPointsTest(unittest.TestCase):
@@ -912,6 +928,58 @@ class GameDockTest(unittest.TestCase):
         self.assertEqual(got["guesses"], 2)
         self.assertTrue(got["fresh"])
 
+    def test_two_tabs_play_one_game_with_one_set_of_tries(self):
+        got = run(self.SETUP + """
+            const heard = [];
+            globalThis.addEventListener = (type, f) => type === 'storage' && heard.push(f);
+            const a = harness(), b = harness();
+            await a.open();
+            await b.open();  // opened before A's guesses
+            a.click(misses[0]); a.click(misses[1]);
+            b.click(misses[2]);
+            const afterB = saved().today.guesses;
+            a.click(misses[3]);
+            const afterA = saved().today.guesses;
+            // B hears that A wrote: its game is A's, and its next guesses count against the same six
+            heard.forEach((f) => f({ key: KEY }));
+            const shown = b.dock.innerHTML.includes('Intentos <span class="muted">4/6</span>');
+            b.click(misses[4]); b.click(misses[5]);
+            const over = saved().today.guesses.length, stats = saved().stats;
+            a.click(cell);
+            const last = saved().today.guesses;
+            a.close(); b.close();
+            out({ afterB, afterA, shown, over, played: stats?.played ?? 0, last, misses });
+        """)
+        m = got["misses"]
+        self.assertEqual(got["afterB"], m[:3])  # A's two guesses kept
+        self.assertEqual(got["afterA"], m[:4])  # and B's
+        self.assertTrue(got["shown"])
+        self.assertEqual(got["over"], 6)
+        self.assertEqual(got["played"], 1)
+        self.assertEqual(got["last"], m)  # A's tab knows the game is over: no seventh try
+
+    def test_a_guess_written_over_by_the_other_tab_is_saved_again(self):
+        got = run(self.SETUP + """
+            const heard = [];
+            globalThis.addEventListener = (type, f) => type === 'storage' && heard.push(f);
+            const a = harness(), b = harness();
+            await a.open();
+            await b.open();
+            a.click(misses[0]);
+            // B guessed at the same moment, on what was stored before A's guess, and wrote last
+            const s = saved();
+            mem.set(KEY, JSON.stringify({ ...s, today: { ...s.today, guesses: [misses[1]] } }));
+            heard.forEach((f) => f({ key: KEY }));
+            const joined = saved().today.guesses;
+            heard.forEach((f) => f({ key: KEY }));  // and nothing more is written: the tabs agree
+            const again = saved().today.guesses;
+            a.close(); b.close();
+            out({ joined, again, misses });
+        """)
+        m = got["misses"]
+        self.assertEqual(sorted(got["joined"]), sorted(m[:2]))
+        self.assertEqual(got["again"], got["joined"])
+
     def test_a_game_won_before_the_album_is_put_in_it_on_opening(self):
         got = run(self.SETUP + """
             mem.set(KEY, JSON.stringify({ today: { day, cell, guesses: [cell], clues: 1 }, stats: { played: 1, won: 1 } }));
@@ -1282,6 +1350,23 @@ class GameDockCaminoTest(unittest.TestCase):
         self.assertEqual(got["guesses"], 0)
         self.assertEqual(got["left"], ["today", False, "1"])
         self.assertFalse(got["closed"])
+
+    def test_a_failed_load_is_asked_again_the_next_time_the_tab_opens(self):
+        got = run(self.SETUP + self.PANEL + """
+            const h = harness();
+            let asked = 0;
+            h.app.loadData = async (n) => (n === 'camino' && !asked++ ? null : load(n));  // app.loadData after a failure
+            h.hashes.juego.set('camino');
+            while (!fixed.get('#gm-panel').innerHTML.includes('Camino')) await tick();
+            const failed = fixed.get('#gm-panel').innerHTML;
+            h.key('Home');
+            h.hashes.juego.set('camino');
+            await loaded(h);
+            h.close();
+            out({ failed, asked });
+        """)
+        self.assertIn("No se ha podido cargar el Camino.", got["failed"])
+        self.assertEqual(got["asked"], 2)
 
     def test_without_camino_data_the_link_opens_today(self):
         got = run(GameDockTest.SETUP + """

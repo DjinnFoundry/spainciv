@@ -303,18 +303,17 @@ class ExtensionTest(unittest.TestCase):
         self.assertLess(got["domain"][1] - got["domain"][0], 60)  # the whole of Spain within the hour
 
     def test_a_failed_load_says_so_and_retries(self):
-        script = js_app.app_script("eclipses", ["eclipses"]) + """
+        script = js_app.app_script("eclipses", ["eclipses"]) + js_app.FLAKY + """
             const { makeGrid } = await import('./web/js/hex.js');
             app.w.grid = makeGrid(world.grid);
             document.body = node();
-            // app.loadData forgets a failed file (app/data.js loadOnce): the first ask fails, the retry gets it.
-            let asked = 0;
-            app.loadData = async (n) => (asked++ ? read(n) : null);
+            down.add('eclipses');
             await go('#lens=eclipses');
             for (let i = 0; i < 12; i++) await tick();
             await settle();
             const error = dock.querySelector('.ecl-body').innerHTML;
             const lens = app.lensById.get('eclipses');
+            down.clear();
             dock.querySelector('.ecl-retry').onclick();
             for (let i = 0; i < 12; i++) await tick();
             await settle();
@@ -323,7 +322,7 @@ class ExtensionTest(unittest.TestCase):
         got = js_app.run(script)
         self.assertIn("No se han podido cargar los eclipses.", got["error"])
         self.assertIn("Reintentar", got["error"])
-        self.assertEqual(got["asked"], 2)  # through app.loadData both times, so app.data and its readers share the file
+        self.assertEqual(got["asked"], ["eclipses", "eclipses"])
         self.assertGreater(got["picks"], 0)
         self.assertNotEqual(got["description"], "No se han podido cargar los eclipses.")
 

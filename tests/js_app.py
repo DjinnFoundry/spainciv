@@ -114,6 +114,15 @@ const richDock = () => {
 };
 """
 
+# app.loadData as main.js builds it (remembered per name, a failed request forgotten: app/data.js loadOnce), with a
+# network that fails every request for a name in `down`; `asked` lists the requests that reached it. Added after
+# the script.
+FLAKY = """
+const { loadOnce } = await import('./web/js/app/data.js');
+const down = new Set(), asked = [];
+app.loadData = loadOnce(async (n) => { asked.push(n); if (down.has(n)) throw new TypeError('Failed to fetch'); return read(n); });
+"""
+
 
 def app_script(extension: str, data: list[str]) -> str:
     """The stand-in app for the extension (its folder under web/js/ext) on a map whose data has `data`."""

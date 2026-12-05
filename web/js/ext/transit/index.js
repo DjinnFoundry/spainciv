@@ -11,7 +11,7 @@
 // paints without waiting for it; once both are in, a station's tooltip gives its first and last train and the lens note
 // ends with the rule that defines them (without the file, neither changes). The rules that need no canvas are in model.js.
 import { country } from "../../app/country.js";
-import { retryable } from "../../app/data.js";
+import { retrying } from "../../app/data.js";
 import { t } from "../../i18n.js";
 import { buildPieces, visibleTiles, strokeAll } from "../../render/art/improvements.js";
 import { tapShows } from "../../ui/tooltip.js";
@@ -39,7 +39,7 @@ export function install(app) {
   };
   app.addLens(lens, { after: AFTER });
 
-  let net = null, date = "";
+  let net = null, date = "", spans = false; // spans: primer_ultimo.json's first and last trains are on the stations
   let dots = null; // the station dots of one zoom: {Rpx, other, madrid} (Path2D)
 
   function prepare(d) {
@@ -52,31 +52,38 @@ export function install(app) {
     };
   }
 
-  // A failed load is forgotten (retryable), so the next choice of the lens asks again.
-  const load = retryable(() => {
-    const spans = country().data?.includes("primer_ultimo") ? app.loadData("primer_ultimo").catch(() => null) : null;
-    return app.loadData("transit").catch(() => null).then((d) => {
-      if (!d?.lens?.values) {
-        lens.description = t("transit.loadError");
-        if (app.state.lens === lens) app.refreshLens();
-        return false;
-      }
-      date = M.dayLabel(d.date);
-      const { values, names, labels } = M.lensLayer(d);
-      const l = d.lens;
-      Object.assign(lens, { domain: l.domain, ramp: l.ramp, scale: l.scale, higher_is: l.higher_is, unit: l.unit,
-                            description: l.description, note: l.note, null_label: l.null_label, values, names, labels });
-      net = prepare(d);
+  // transit.json paints the lens; primer_ultimo.json, when the map has it, adds each station's first and last train
+  // and the lens does not wait for it. A file that failed is asked again the next time the lens opens.
+  const loadNet = retrying(() => app.loadData("transit").catch(() => null).then((d) => {
+    if (!d?.lens?.values) {
+      lens.description = t("transit.loadError");
       if (app.state.lens === lens) app.refreshLens();
-      app.invalidate();
-      spans?.then((pu) => {
-        if (!M.attachSpans(d, pu)) return;
-        lens.note = M.spanNote(lens.note, pu);
+      return null;
+    }
+    date = M.dayLabel(d.date);
+    const { values, names, labels } = M.lensLayer(d);
+    const l = d.lens;
+    Object.assign(lens, { domain: l.domain, ramp: l.ramp, scale: l.scale, higher_is: l.higher_is, unit: l.unit,
+                          description: l.description, note: l.note, null_label: l.null_label, values, names, labels });
+    net = prepare(d);
+    if (app.state.lens === lens) app.refreshLens();
+    app.invalidate();
+    return d;
+  }));
+
+  function load() {
+    const pu = !spans && country().data?.includes("primer_ultimo") ? app.loadData("primer_ultimo").catch(() => null) : null;
+    const loaded = loadNet();
+    if (pu) {
+      Promise.all([loaded, pu]).then(([d, p]) => {
+        if (spans || !d || !M.attachSpans(d, p)) return;
+        spans = true;
+        lens.note = M.spanNote(lens.note, p);
         if (app.state.lens === lens) app.refreshLens();
       });
-      return true;
-    });
-  });
+    }
+    return loaded;
+  }
 
   app.on("lens", (l) => { if (l === lens) load(); });
   if (app.hash.value("lens") === LENS) app.setLens(lens);

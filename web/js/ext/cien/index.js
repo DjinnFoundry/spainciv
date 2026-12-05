@@ -20,7 +20,7 @@
 // (app.loadData forgets it, app/data.js loadOnce). A slice replaces the lens's values and repaints with refreshLens()
 // only, so A18 and A26 stay intact. The rules live in model.js.
 import { country } from "../../app/country.js";
-import { retryable } from "../../app/data.js";
+import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { dropMark, flyToCells, phoneCover } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
@@ -96,7 +96,7 @@ export function install(app) {
   }
   // The map paints from the first file (230 kB gzipped); the second (322 kB) is for the search, the taps and the
   // tooltip's town halls. A failed load is forgotten, so the next opening of the lens or the panel tries again.
-  const load = retryable(() => {
+  const load = retrying(() => {
     if (!doc) Object.assign(lens, { description: t("cien.loading"), heading: t("cien.loading") });
     return Promise.all([
       app.loadData(FILE).catch(() => null).then(gotSlices),
@@ -110,7 +110,7 @@ export function install(app) {
         }
       }
       render();
-      return !failed;
+      return failed ? null : doc;
     });
   });
   app.on("lens", (l) => { if (l === lens) load(); });

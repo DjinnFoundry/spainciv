@@ -12,7 +12,6 @@
 // tren_coche.json loads the first time the lens opens; its values never change after that, so the lens repaints once
 // with refreshLens() and A18 / A26 stay intact. The train row and the game of the route panel are in ext/rutas.
 import { country } from "../../app/country.js";
-import { retryable } from "../../app/data.js";
 import { t } from "../../i18n.js";
 import { splitPlace } from "../rutas/model.js";
 import * as M from "./model.js";
@@ -42,8 +41,9 @@ export function install(app) {
     return t(province ? "rutas.term" : "rutas.term.alone", { name, province });
   };
   let td = null;
-  // A failed load is forgotten (retryable): the next time the lens opens it is tried again.
-  const load = retryable(() => M.load(app).then((got) => {
+  // A failed load is tried again the next time the lens opens (M.load).
+  const load = () => M.load(app).then((got) => {
+    if (got && got === td) return; // already painted
     td = got;
     const l = got?.doc.lens;
     Object.assign(lens, l ? { categories: l.categories, ramp: l.categories.map((c) => c.color),
@@ -51,8 +51,7 @@ export function install(app) {
                               null_label: l.null_label, tip: (i) => M.tipLines(got, i, term) }
       : { description: t("trenCoche.loadError"), null_label: t("trenCoche.loadError") });
     if (app.state.lens === lens) app.refreshLens();
-    return !!l;
-  }));
+  });
   app.on("lens", (l) => { if (l === lens) load(); });
   if (app.hash.value("lens") === LENS_ID) app.setLens(lens);
 

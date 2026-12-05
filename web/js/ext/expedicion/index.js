@@ -24,7 +24,7 @@
 // fixed order skips the cards the chronicler dealt in its current laps while it is in the lap it was in then, and a
 // card in the province of the one on screen.
 import { country } from "../../app/country.js";
-import { retryable } from "../../app/data.js";
+import { retrying } from "../../app/data.js";
 import { safeStorage } from "../../app/storage.js";
 import { creditsBelowTopBar, dropMark, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { dayNumber } from "../../day.js";
@@ -130,8 +130,8 @@ export function install(app) {
   app.on("lens", seeLens);
   seeLens(app.state?.lens); // set by the URL before this extension was installed
 
-  // A failed load is forgotten (retryable): a later click tries again.
-  const load = retryable(() => M.loadDeck(app).then((d) => (deck = d), (err) => {
+  // A failed load is forgotten (retrying): a later click tries again.
+  const load = retrying(() => M.loadDeck(app).then((d) => (deck = d), (err) => {
     console.info(`${FILE}.json not loaded (${err?.message || err})`);
     return null;
   }));

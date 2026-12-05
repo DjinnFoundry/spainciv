@@ -22,7 +22,7 @@
 // hermanados.json loads the first time the lens opens; a failed load is asked again on the next open (app.loadData
 // forgets it). The rules live in model.js.
 import { country } from "../../app/country.js";
-import { retryable } from "../../app/data.js";
+import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { dropMark, phoneCover } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
@@ -80,18 +80,18 @@ export function install(app) {
   }
   const dateOf = (d) => longDate(...d.date.split("-").map(Number));
 
-  // A failed load is forgotten (retryable): the next open asks again.
-  const load = retryable(() => app.loadData(FILE).catch(() => null).then((d) => {
+  // A failed load is asked again on the next open.
+  const load = retrying(() => app.loadData(FILE).catch(() => null).then((d) => {
     if (d?.towns?.rows) {
       failed = false;
       if (!doc) ready(d);
-      return true;
+      return d;
     }
     failed = true;
     Object.assign(lens, { description: t("hermanados.loadError"), null_label: t("hermanados.loadError") });
     if (app.state.lens === lens) app.refreshLens();
     render();
-    return false;
+    return null;
   }));
   app.on("lens", (l) => { if (l === lens) load(); });
 

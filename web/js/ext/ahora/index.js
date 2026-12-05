@@ -17,6 +17,7 @@
 // static map and its cache are never touched (A18, A26). Spain's day changes at midnight on the peninsula's clock, and
 // the card follows. fiestas.json and eclipses.json load the first time the toggle turns on.
 import { country } from "../../app/country.js";
+import { retrying } from "../../app/data.js";
 import { FLY_SCALE, flyToCells } from "../../app/flyToCells.js";
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
@@ -58,7 +59,7 @@ export function install(app) {
   let on = false, steps = null, night = null, canvas = null, codes = null, lines = [], paths = [], timer = 0, card = null;
   let offOverlay = null;
   let day = null, moment = null, sun = null, extremes = null, rest = [], lens = null, html = {};
-  let fiestas = null, eclipses = null, loading = null; // a file: null while loading, false when it failed
+  let fiestas = null, eclipses = null; // a file: null while loading, false when it failed
   let shown = { fiestas: [], eclipse: null };
 
   // --- the night -----------------------------------------------------------------------------------------------------
@@ -176,14 +177,15 @@ export function install(app) {
   });
 
   // --- the files -----------------------------------------------------------------------------------------------------
+  // A file that failed is asked again the next time the layer is switched on; one that loaded is kept.
   const fetchFile = (name) => app.loadData(name).then((d) => d || false, () => false);
-  function load() {
-    loading ??= Promise.all([
-      fetchFile("fiestas").then((d) => (fiestas = d?.fiestas ? d : false)),
-      fetchFile("eclipses").then((d) => (eclipses = d?.eclipses ? d : false)),
-    ]).then(() => render(new Date()));
-    return loading;
-  }
+  const load = retrying(() => Promise.all([
+    fiestas || fetchFile("fiestas").then((d) => (fiestas = d?.fiestas ? d : false)),
+    eclipses || fetchFile("eclipses").then((d) => (eclipses = d?.eclipses ? d : false)),
+  ]).then(() => {
+    render(new Date());
+    return fiestas && eclipses ? true : null;
+  }));
 
   // --- the card ------------------------------------------------------------------------------------------------------
   const folded = () => {

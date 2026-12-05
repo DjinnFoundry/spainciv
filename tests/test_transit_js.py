@@ -213,9 +213,11 @@ class LayersTest(unittest.TestCase):
                                "layers": ["function", "function"]})
 
 
-    def loaded_tip(self, data, hang=False):
-        """The tooltip of a station and the lens once the lens has loaded its files: transit.json, and
-        primer_ultimo.json when the country lists it (never answering, with `hang`); the files the lens asked for."""
+    def loaded_tip(self, data, hang=False, fail=(), opens=1):
+        """The tooltip of a station and the lens once the lens has opened `opens` times and loaded its files:
+        transit.json, and primer_ultimo.json when the country lists it (never answering, with `hang`; the first
+        request for a file in `fail` gives null, as app.loadData does after a failed request); the files the lens
+        asked for."""
         return run(f"""
             setCountry({{ country: {{ id: 'es', lang: 'es', locale: 'es-ES', data: {json.dumps(data)} }} }}, null);
             const I = await import('./web/js/ext/transit/index.js');
@@ -228,10 +230,14 @@ class LayersTest(unittest.TestCase):
             const app = {{ lensById: new Map([['commuters', {{ id: 'commuters', group: 'g' }}]]), w: {{ grid: {{ size: 4, R: 5 }} }},
                           addLens(l) {{ this.added = l; }}, on: (_, f) => handlers.push(f), hash: {{ value: () => null }},
                           state: {{ lens: null }}, registerStaticLayer: (l) => layers.push(l), refreshLens() {{}}, invalidate() {{}},
-                          loadData: (n) => (asked.push(n), {json.dumps(hang)} && n === 'primer_ultimo' ? new Promise(() => {{}}) : Promise.resolve(files[n])) }};
+                          loadData: (n) => (asked.push(n), {json.dumps(hang)} && n === 'primer_ultimo' ? new Promise(() => {{}})
+                            : Promise.resolve(fail.has(n) && fail.delete(n) ? null : files[n])) }};
+            const fail = new Set({json.dumps(list(fail))});
             I.install(app);
-            handlers.forEach((f) => f(app.added));
-            for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+            for (let k = 0; k < {opens}; k++) {{
+              handlers.forEach((f) => f(app.added));
+              for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+            }}
             out({{ asked, tip: layers.find((l) => l.id === 'transit-stations').tooltip(st), note: app.added.note,
                    values: app.added.values?.length ?? null }});
         """)
@@ -246,6 +252,17 @@ class LayersTest(unittest.TestCase):
         self.assertEqual(got["asked"], ["transit"])
         self.assertNotIn("único", got["tip"])
         self.assertEqual(got["note"], "Horario del día.")
+
+    def test_a_failed_file_is_asked_again_the_next_time_the_lens_opens(self):
+        got = self.loaded_tip(["transit", "primer_ultimo"], fail=["transit"], opens=1)
+        self.assertIsNone(got.get("note"))  # not painted
+        got = self.loaded_tip(["transit", "primer_ultimo"], fail=["transit"], opens=2)
+        self.assertEqual(sorted(got["asked"]), ["primer_ultimo", "primer_ultimo", "transit", "transit"])
+        self.assertEqual(got["note"], "Horario del día. El día del viajero empieza a las 03:00.")
+        got = self.loaded_tip(["transit", "primer_ultimo"], fail=["primer_ultimo"], opens=3)
+        self.assertEqual(sorted(got["asked"]), ["primer_ultimo", "primer_ultimo", "transit"])  # then neither again
+        self.assertTrue(got["tip"].endswith("<br>Su único tren sale a las 07:26.<br>Ese día ningún tren lleva de aquí a Madrid."), got["tip"])
+        self.assertEqual(got["note"], "Horario del día. El día del viajero empieza a las 03:00.")
 
     def test_the_lens_does_not_wait_for_the_first_and_last_train(self):
         got = self.loaded_tip(["transit", "primer_ultimo"], hang=True)

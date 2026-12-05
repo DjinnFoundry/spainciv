@@ -194,9 +194,8 @@ export function install(app) {
   function apply(v) {
     if (v === M.QUIZ) return openQuiz();
     const linked = app.hash.value("lens");
-    const l = linked === M.DECADE || (linked == null && !babies.views[v] && decades.views[v]) ? lensD : lensB;
-    const doc = l === lensB ? babies : decades;
-    if (!doc.views[v]) return render();
+    const l = linked === M.DECADE || (linked == null && !M.hasView(babies, v) && M.hasView(decades, v)) ? lensD : lensB;
+    if (!M.hasView(l === lensB ? babies : decades, v)) return render();
     show(l, v, { hash: false });
   }
 

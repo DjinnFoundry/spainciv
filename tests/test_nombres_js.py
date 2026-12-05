@@ -71,6 +71,11 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got, [{"unit": "2025", "sex": "f"}, {"unit": "pre1930", "sex": "m"}, None, "2025-m", "2010-m",
                                "nombre_bebes", "nombre_decada", None])
 
+    def test_an_inherited_key_is_no_view(self):
+        got = toy("""const keys = ['constructor', '__proto__', 'toString', 'hasOwnProperty'];
+            out(keys.flatMap((k) => [M.hasView(BABIES, k), M.lensOfView(k, BABIES, DECADES)]));""")
+        self.assertEqual(got, [False, None] * 4)
+
     def test_each_province_takes_its_communitys_value_and_a_missing_list_is_null(self):
         got = toy("""const provOf = ['44', '22', null, '51'], commOf = M.communityOf(BABIES);
             out([M.babyView(BABIES, '2024-m', provOf, commOf).values, M.babyView(BABIES, '2025-m', provOf, commOf).values,
@@ -257,6 +262,15 @@ class PanelTest(unittest.TestCase):
         self.assertTrue(got["s"][2]["same"])
         self.assertEqual(got["s"][2]["heading"], next(l for l in json.loads((DATA / "lenses.json").read_text())["lenses"]
                                                       if l["id"] == "nombre_bebes")["heading"])
+
+    def test_a_link_with_an_inherited_key_opens_the_default_view(self):
+        for lens, key in (("nombre_bebes", "constructor"), ("nombre_bebes", "toString"), ("nombre_decada", "__proto__")):
+            with self.subTest(key=key):
+                got = panel(f"#lens={lens}&nombres={key}")
+                self.assertEqual(got["errors"], [])
+                self.assertEqual(got["s"][0]["lens"], lens)
+                self.assertIsNone(got["s"][0]["key"])  # the default view
+                self.assertTrue(got["s"][0]["heading"])
 
     def test_a_decade_link_and_the_game_link(self):
         got = panel("#lens=nombre_decada&nombres=1970-f", then="""

@@ -214,6 +214,21 @@ class PanelTest(unittest.TestCase):
         self.assertTrue(got["pickOff"] and got["prevOff"] and got["nextOff"] and got["playOff"])
         self.assertEqual((got["pick"], got["key"]), ("15", None))
 
+    def test_after_a_failure_the_panel_opened_again_asks_for_the_other_elections_again(self):
+        got = self.open("#lens=elecciones", pre="votesFail = true;", then="""
+            els.get('[data-step="-1"]').onclick();
+            for (let i = 0; i < 6; i++) await tick();
+            app.setMode(null);
+            votesFail = false;
+            app.setMode('elecciones');
+            for (let i = 0; i < 6; i++) await tick();
+            globalThis.extra = { pickOff: !!els.get('[data-pick]').disabled };
+            els.get('[data-step="-1"]').onclick();""")
+        self.assertEqual(got["loads"], ["elecciones", "elecciones_votos", "elecciones_votos"])
+        self.assertEqual(got["extra"], {"pickOff": False})
+        self.assertFalse(got["isBase"])
+        self.assertNotIn("No se han podido", got["status"] or "")
+
     def test_an_unknown_election_or_another_lens_opens_the_latest_or_nothing(self):
         got = self.open("#lens=elecciones&eleccion=1983-01")
         self.assertEqual((got["mode"], got["key"], got["isBase"]), ("elecciones", None, True))

@@ -19,7 +19,7 @@
 // once, as the sun lens (A31, A60); a new moment only repaints the shadow's canvas, at most once a frame and
 // PAINT_GAP_MS apart (A171), so A18 and A26 stay intact.
 import { country } from "../../app/country.js";
-import { retryable } from "../../app/data.js";
+import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { esc } from "../../format.js";
 import { mapProjection } from "../../geo.js";
@@ -70,11 +70,11 @@ export function install(app) {
   const dateLabel = (e) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
     .format(new Date(e.date + "T12:00:00Z")).replace(".", "");
 
-  // app.loadData forgets a failed load and retryable its own, so «Reintentar» simply asks again.
-  const load = retryable(() => app.loadData(FILE).catch(() => null).then((d) => {
+  // A failed load is asked again by «Reintentar» or the next opening.
+  const load = retrying(() => app.loadData(FILE).catch(() => null).then((d) => {
     if (!d?.eclipses) {
       Object.assign(lens, { description: t("ecl.loadError"), null_label: t("ecl.loadError") });
-      return false;
+      return null;
     }
     doc = d;
     cells = doc.cells;

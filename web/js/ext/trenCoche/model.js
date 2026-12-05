@@ -2,6 +2,7 @@
 // game; tests/test_tren_coche_js.py runs this in node). tren_coche.json (pipeline/build/spain_tren_coche.py,
 // docs/DATA_CONTRACTS.md) holds the train figures; the car comes from rutas.json's model (../rutas/model.js), so a
 // car time here is always the one the route panel shows. Nothing is routed by train in the browser.
+import { retrying } from "../../app/data.js";
 import { t } from "../../i18n.js";
 import { formatDuration } from "../../ui/lenses.js";
 import { GAME_MIN_KM, anchorOf, dijkstra, roundMinutes, route } from "../rutas/model.js";
@@ -10,18 +11,14 @@ export const FILE = "tren_coche";
 export const MADRID_CODE = "28079";
 const cache = new WeakMap(); // app → {file: promise}
 
-/** A data file for this app through `decode`, fetched once (a failed fetch is forgotten, so a retry fetches again);
- *  null on failure. tren_coche.json and ida_vuelta.json (./idaVuelta.js) load through it. */
+/** A data file for this app through `decode`, fetched once; null on failure. A failure (app.loadData's null, a
+ *  rejection, a file `decode` turns down) is forgotten, so a retry fetches again. tren_coche.json and ida_vuelta.json
+ *  (./idaVuelta.js) load through it. */
 export function loadOnce(app, file, decode) {
   if (!cache.has(app)) cache.set(app, new Map());
   const files = cache.get(app);
-  if (!files.has(file)) {
-    files.set(file, app.loadData(file).then(decode).catch(() => {
-      files.delete(file);
-      return null;
-    }));
-  }
-  return files.get(file);
+  if (!files.has(file)) files.set(file, retrying(() => app.loadData(file).then(decode)));
+  return files.get(file)().catch(() => null).then((got) => got ?? null);
 }
 
 /** tren_coche.json for this app, decoded (loadOnce). */

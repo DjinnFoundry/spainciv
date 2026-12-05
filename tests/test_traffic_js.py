@@ -8,6 +8,7 @@ import subprocess
 import unittest
 
 from pipeline.core.paths import ROOT
+from tests import js_app
 from tests.node_browser import BROWSER
 
 NODE = shutil.which("node")
@@ -263,6 +264,24 @@ class LayersTest(unittest.TestCase):
             out(lenses);
         """)
         self.assertEqual(got, [["road_traffic", "commuters"], ["road_trucks", "road_traffic"]])
+
+    def test_a_failed_load_is_asked_again_on_the_next_open(self):
+        got = js_app.run(js_app.app_script("traffic", ["traffic"]) + js_app.FLAKY + """
+            app.w.grid = { size: world.owner.length, R: 5 };
+            app.invalidate = () => {};
+            down.add('traffic');
+            await go('#lens=road_trucks');
+            const lens = app.lensById.get('road_trucks');
+            const first = { description: lens.description, values: lens.values.filter((v) => v != null).length };
+            down.clear();
+            await setLens(null);
+            await setLens('road_trucks');
+            await settle();
+            out({ first, again: lens.values.filter((v) => v != null).length > 0, asked });
+        """)
+        self.assertEqual(got["first"], {"description": "No se han podido cargar los aforos de tráfico.", "values": 0})
+        self.assertTrue(got["again"])
+        self.assertEqual(got["asked"], ["traffic", "traffic"])
 
     def test_not_installed_without_traffic_data(self):
         got = run("""

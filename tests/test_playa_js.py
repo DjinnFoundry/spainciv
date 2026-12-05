@@ -11,20 +11,20 @@ from tests import js_app
 DATA = ROOT / "sites" / "es" / "data"
 
 
-def lens(lang: str = "es", data=("playa",), link: str = "#lens=playa_km", cells=(), fails: int = 0, then: str = ""):
+def lens(lang: str = "es", data=("playa",), link: str = "#lens=playa_km", cells=(), fail=(), then: str = ""):
     """Install the extension on a map whose data lists `data`, open `link`, run `then` (JS, with `l`, the lens), and
-    report the lens (and the tooltips of `cells`). The first `fails` loads of playa.json fail."""
+    report the lens (and the tooltips of `cells`). The first request for a file in `fail` gives null, as app.loadData
+    does when it fails."""
     locale = "es-ES" if lang == "es" else "en-IE"
     script = js_app.app_script("playa", list(data)) + f"""
         setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{locale}', data: {json.dumps(list(data))} }} }}, null);
         const {{ makeGrid }} = await import('./web/js/hex.js');
         const {{ overlay }} = await import('./web/js/app/data.js');
         app.w.grid = makeGrid(world.grid);
-        const loads = [];
-        let fails = {fails};
+        const loads = [], fail = new Set({json.dumps(list(fail))});
         app.loadData = async (n) => {{
           loads.push(n);
-          if (n === 'playa' && fails-- > 0) return null;
+          if (fail.delete(n)) return null;
           const doc = read(n);
           return '{lang}' === 'es' ? doc : overlay(doc, read(`${{n}}.en`));
         }};
@@ -75,18 +75,6 @@ class PlayaLensTest(unittest.TestCase):
         drive = (f" · {time} en coche \\({doc['drive_km'][c]} km\\) desde {place(doc['drive_from'][c])} hasta la costa "
                  f"de {place(doc['drive_to'][c])}") if doc["drive_min"][c] else ""
         return f"^{re.escape(head)}{place(doc['coast'][c])}{drive}$"
-
-    def test_a_failed_load_is_asked_again_on_the_next_choice(self):
-        got = lens(fails=1, then="""
-            result.failed = l.description;
-            app.setLens(app.lensById.get('income'));
-            for (let i = 0; i < 4; i++) await tick();
-            app.setLens(l);
-            for (let i = 0; i < 4; i++) await tick();
-        """)
-        self.assertEqual(got["loads"], ["playa", "playa"])
-        self.assertEqual(got["failed"], "No se pudieron cargar las distancias al mar.")
-        self.assertEqual(got["description"], self.doc["description"])
 
     def test_tooltips_in_spanish(self):
         got = lens()
@@ -143,6 +131,21 @@ class PlayaLensTest(unittest.TestCase):
         en = lens("en", data=("playa", "aguas"))["tips"][0][1]
         self.assertRegex(en, r" · Nearest excellent water: .+, .+, \d+ km away$")
         self.assertNotIn("Agua excelente", lens()["tips"][0][1])  # without aguas.json, no line
+
+    def test_a_failed_file_is_asked_again_the_next_time_the_lens_opens(self):
+        reopen = """
+            await setLens(null);
+            await setLens('playa_km');
+            for (let i = 0; i < 4; i++) await tick();"""
+        got = lens(fail=["playa"])
+        self.assertEqual(got["description"], "No se pudieron cargar las distancias al mar.")
+        got = lens(fail=["playa"], then=reopen + reopen)
+        self.assertEqual(got["loads"], ["playa", "playa"])  # then kept
+        self.assertEqual(got["description"], self.doc["description"])
+        self.assertTrue(got["onLand"])
+        got = lens(data=("playa", "aguas"), fail=["aguas"], then=reopen + reopen)
+        self.assertEqual(got["loads"], ["playa", "aguas", "playa", "aguas"])
+        self.assertIn(" · Agua excelente más cerca: ", got["tips"][0][1])
 
     def test_nothing_without_the_data(self):
         got = lens(data=())

@@ -12,7 +12,7 @@
 // tuberias.json loads the first time the switch turns on (again on the next switch-on if it failed); the rules that
 // need no canvas are in model.js.
 import { country } from "../../app/country.js";
-import { retryable } from "../../app/data.js";
+import { retrying } from "../../app/data.js";
 import { t } from "../../i18n.js";
 import { buildPieces } from "../../render/art/improvements.js";
 import { drawPipes, drawLngTerminal, drawInterconnection, drawPipeSwatch, pipeWidth, siteSize } from "../../render/art/pipes.js";
@@ -63,18 +63,18 @@ export function install(app) {
   if (!country().data?.includes(FILE)) return;
   let on = false, doc = null, net = null, version = 0;
 
-  // A failed load is forgotten (retryable): the next switch-on tries again.
-  const load = retryable(() => app.loadData(FILE).catch(() => null).then((d) => {
+  // A failed load is asked again on the next switch-on.
+  const load = retrying(() => app.loadData(FILE).catch(() => null).then((d) => {
     if (!d?.links) {
       console.warn(`pipelines: ${FILE}.json failed to load`);
-      return false;
+      return null;
     }
     doc = d;
     net = prepare(app.w, d);
     version++;
     app.requestDraw();
     app.ui.refreshMapToggles?.(); // the note's method section
-    return true;
+    return d;
   }));
 
   app.ui.addMapToggle({

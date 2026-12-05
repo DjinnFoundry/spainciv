@@ -10,7 +10,7 @@
 // playa.json (pipeline/build/spain_playa.py, docs/DATA_CONTRACTS.md) loads the first time the lens opens; the values
 // never change after that, so the lens repaints once with refreshLens() and A18 / A26 stay intact.
 import { country } from "../../app/country.js";
-import { retryable } from "../../app/data.js";
+import { retrying } from "../../app/data.js";
 import { t } from "../../i18n.js";
 import { int } from "../../format.js";
 import { formatDuration } from "../../ui/lenses.js";
@@ -64,14 +64,15 @@ export function install(app) {
   };
   app.addLens(lens, { after: after?.id });
 
-  // aguas.json, when the map has it, loads with playa.json: its nearest excellent sea water joins the tooltip.
-  const water = () => (country().data.includes("aguas") ? app.loadData("aguas").catch(() => null) : null);
-  // A failed load is forgotten (retryable), so the next choice of the lens asks again.
-  const load = retryable(() => Promise.all([app.loadData(FILE).catch(() => null), water()]).then(([doc, aguas]) => {
+  // aguas.json, when the map has it, loads with playa.json: its nearest excellent sea water joins the tooltip. A file
+  // that failed is asked again the next time the lens opens.
+  const wantsWater = country().data.includes("aguas");
+  const water = () => (wantsWater ? app.loadData("aguas").catch(() => null) : null);
+  const load = retrying(() => Promise.all([app.loadData(FILE).catch(() => null), water()]).then(([doc, aguas]) => {
     Object.assign(lens, doc?.km ? layer(doc, aguas?.near_excellent_sea ? aguas : null)
       : { description: t("playa.loadError"), null_label: t("playa.loadError") });
     if (app.state.lens === lens) app.refreshLens();
-    return !!doc?.km;
+    return doc?.km && (aguas || !wantsWater) ? doc : null;
   }));
   app.on("lens", (l) => { if (l === lens) load(); });
   if (app.hash.value("lens") === LENS_ID) app.setLens(lens);
