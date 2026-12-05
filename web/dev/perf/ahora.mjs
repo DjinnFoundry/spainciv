@@ -9,7 +9,8 @@
 // loads with the toggle on, and the run prints the build slices («ahora-build», [step, ms] with the step model.js
 // nightSteps names), the raster, the first paint and the canvas's paint inside it («ahora-canvas»), the ticks
 // («ahora-night», the whole minute with the card), the overlay's draw (100 draws onto a canvas the size of the map)
-// and the JS of the map's frames during a drag of the map, with the night on and off (main.js perf.frame). The last
+// and the JS of the map's frames during a drag of the map, with the night on and off (main.js perf.frame), after an
+// untimed first drag and in alternating order. The last
 // line has the medians over the runs and the load average. Both moments by default.
 import { args, emulate, loadAverage, openTab, sleep, stats } from "./cdp.mjs";
 
@@ -97,9 +98,12 @@ for (const at of moments) {
       }
       await sleep(500);
       const r = { at, ...(await tab.ev(MEASURES)), ticks: await tab.ev(TICKS(+o.ticks)), draw: await tab.ev(DRAW) };
-      r.dragOn = await drag(tab);
-      await tab.ev("__app.ui.setMapToggle('ahora', false)");
-      r.dragOff = await drag(tab);
+      await drag(tab); // untimed: the first drag after a load also paints the view's margin and re-renders the map
+      // On and off in turn, the order flipped every other run, so neither side always drags second.
+      for (const on of k % 2 ? [false, true] : [true, false]) {
+        await tab.ev(`__app.ui.setMapToggle('ahora', ${on})`);
+        r[on ? "dragOn" : "dragOff"] = await drag(tab);
+      }
       r.tick = stats(r.ticks)?.median;
       all.push(r);
       console.log(JSON.stringify(r));
