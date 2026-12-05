@@ -29,14 +29,17 @@ function pageSettings(doc) {
 }
 
 const STORE_KEY = "lang";
+const SWITCHES_KEY = "lang.switches"; // how many times the visitor has switched language, the history entries' mark
 
-function stored() {
+function storedItem(key) {
   try {
-    return globalThis.localStorage?.getItem(STORE_KEY) ?? null;
+    return globalThis.localStorage?.getItem(key) ?? null;
   } catch {
     return null; // storage blocked (private mode, sandbox): the choice is not remembered
   }
 }
+const stored = () => storedItem(STORE_KEY);
+const switches = () => storedItem(SWITCHES_KEY);
 
 const hashParams = (loc) => new URLSearchParams(String(loc?.hash || "").replace(/^#/, ""));
 
@@ -56,17 +59,19 @@ function entryState() {
   }
 }
 
-/** The state the site gives each history entry it writes (app/api.js createHashState `entry`): the saved language of
- *  that moment. An entry whose mark is not today's saved language was written before a switch (DECISIONS A476). */
-export const historyMark = () => ({ savedLang: stored() });
+/** The state the site gives each history entry it writes (app/api.js createHashState `entry`): the number of language
+ *  switches so far. An entry with another number was written before a switch (DECISIONS A476); the saved language
+ *  alone does not tell, since a switch back to it leaves it as it was. */
+export const historyMark = () => ({ langSwitches: switches() });
 
-/** The language to show of a page's `langs` (see above); `entry` is the history entry's state. */
+/** The language to show of a page's `langs` (see above); `entry` is the history entry's state and `switchCount` the
+ *  switches so far (historyMark). */
 export function pickLang(langs, { loc = globalThis.location, saved = stored(), browser = globalThis.navigator?.languages,
-                                  entry = entryState() } = {}) {
+                                  entry = entryState(), switchCount = switches() } = {}) {
   const offered = Object.keys(langs || {});
   if (!offered.length) return null;
   const primary = (tag) => String(tag || "").toLowerCase().split("-")[0];
-  const switched = entry?.savedLang !== undefined && entry.savedLang !== saved;
+  const switched = entry?.langSwitches !== undefined && entry.langSwitches !== switchCount;
   const wanted = [switched ? null : hashLang(loc), saved, ...(browser || []).map(primary)];
   return wanted.find((l) => offered.includes(l)) ?? offered[0];
 }
@@ -100,6 +105,7 @@ export function switchLang(lang) {
   if (!current.langs?.[lang] || lang === current.lang) return;
   try {
     globalThis.localStorage?.setItem(STORE_KEY, lang);
+    globalThis.localStorage?.setItem(SWITCHES_KEY, String(Number(switches() || 0) + 1));
   } catch {
     /* not remembered; the URL still carries it */
   }

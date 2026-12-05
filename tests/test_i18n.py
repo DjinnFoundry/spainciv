@@ -353,23 +353,23 @@ class LanguageJsTest(unittest.TestCase):
         self.assertEqual(got, ["en", "es", "en", "es", "es", None])
 
     def test_the_sites_own_lang_from_before_a_switch_gives_way_to_the_choice(self):
-        # DECISIONS A476: an entry the site wrote carries the saved language of that moment; Back to one written before
-        # the visitor switched brings a #lang= that is not a link's, so the choice wins. A pasted link (no mark) wins.
+        # DECISIONS A476: an entry the site wrote carries the number of language switches of that moment; Back to one
+        # written before a switch brings a #lang= that is not a link's, so the choice wins. A pasted link (no mark) wins.
         got = json.loads(node("""
             import { pickLang } from './web/js/app/country.js';
             const langs = { es: "es-ES", en: "en-IE" };
-            const loc = new URL("https://spainciv.example/#lens=income&lang=es");
-            const pick = (saved, entry) => pickLang(langs, { loc, saved, browser: ["es-ES"], entry });
+            const loc = new URL("https://spainciv.example/#lens=income&lang=en");
+            const pick = (saved, switchCount, entry) => pickLang(langs, { loc, saved, browser: ["es-ES"], entry, switchCount });
             console.log(JSON.stringify([
-                pick("en", { savedLang: null }),  // written before the first switch
-                pick("en", { savedLang: "es" }),  // written before a later one
-                pick("en", null),                 // a link pasted or opened
-                pick("en", { savedLang: "en" }),  // written since: it says what is on screen
-                pick(null, { savedLang: null }),  // never switched
-                pick("en", "something else"),
+                pick("es", "1", { langSwitches: null }),  // written before the first switch
+                pick("es", "2", { langSwitches: "1" }),   // written before a later one (back to the saved language)
+                pick("es", "2", null),                    // a link pasted or opened
+                pick("es", "2", { langSwitches: "2" }),   // written since: it says what is on screen
+                pick(null, null, { langSwitches: null }), // never switched
+                pick("es", "2", "something else"),
             ]));
         """))
-        self.assertEqual(got, ["en", "en", "es", "es", "es", "es"])
+        self.assertEqual(got, ["es", "es", "en", "en", "en", "en"])
 
     def test_back_past_a_switch_keeps_the_language_and_rewrites_the_entry(self):
         got = json.loads(node("""
@@ -397,15 +397,24 @@ class LanguageJsTest(unittest.TestCase):
             const first = load("#lens=income&lang=es", historyMark());  // the site wrote it in Spanish
             switchLang("en");
             const switched = { saved: saved.get("lang"), hash: location.hash, mark: state, reloads };
-            const back = load("#lens=age&lang=es", { savedLang: null });  // Back to an entry from before the switch
-            const link = load("#lens=age&lang=es", null);                 // a link in Spanish
-            console.log(JSON.stringify({ first, switched, back, link }));
+            const back = load("#lens=age&lang=es", { langSwitches: null });  // Back to an entry from before the switch
+            const link = load("#lens=age&lang=es", null);                    // a link in Spanish: shown, not saved
+            // A link in English while Spanish is saved, the switch back to Spanish (the saved language does not
+            // change), then Back to the English entries the site wrote before it.
+            saved.set("lang", "es");
+            const opened = load("#lens=age&lang=en", null);
+            const linkMark = historyMark();  // what the hash state gives it, and the entries the site writes next
+            switchLang("es");
+            const again = load("#lens=age&lang=en", linkMark);
+            console.log(JSON.stringify({ first, switched, back, link, opened, again, saved: saved.get("lang") }));
         """))
-        self.assertEqual(got["first"], {"lang": "es", "hash": "#lens=income&lang=es", "mark": {"savedLang": None}, "reloads": 0})
-        self.assertEqual(got["switched"], {"saved": "en", "hash": "#lens=income&lang=en", "mark": {"savedLang": "en"}, "reloads": 1})
-        self.assertEqual(got["back"], {"lang": "en", "hash": "#lens=age&lang=en", "mark": {"savedLang": "en"}, "reloads": 1})
+        self.assertEqual(got["first"], {"lang": "es", "hash": "#lens=income&lang=es", "mark": {"langSwitches": None}, "reloads": 0})
+        self.assertEqual(got["switched"], {"saved": "en", "hash": "#lens=income&lang=en", "mark": {"langSwitches": "1"}, "reloads": 1})
+        self.assertEqual(got["back"], {"lang": "en", "hash": "#lens=age&lang=en", "mark": {"langSwitches": "1"}, "reloads": 1})
         self.assertEqual(got["link"], {"lang": "es", "hash": "#lens=age&lang=es", "mark": None, "reloads": 1})
-
+        self.assertEqual(got["opened"]["lang"], "en")
+        self.assertEqual(got["again"], {"lang": "es", "hash": "#lens=age&lang=es", "mark": {"langSwitches": "2"}, "reloads": 2})
+        self.assertEqual(got["saved"], "es")
 
 class SpanishDataTest(unittest.TestCase):
     """Spain's data files (sites/es/data) are read by Spanish speakers: a text in them that carries common English

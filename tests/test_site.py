@@ -584,7 +584,7 @@ class ShareLinkJsTest(unittest.TestCase):
 
     def test_each_entry_carries_the_apps_mark(self):
         # opts.entry() is the state of every entry the hash state pushes or replaces, and of one it applies that has
-        # none (a link opened or pasted); an entry with a state keeps it (main.js: the saved language, A476).
+        # none (a link opened or pasted); an entry with a state keeps it (main.js: the language switches so far, A476).
         result = subprocess.run([NODE, "--input-type=module", "-e", """
             import assert from 'node:assert/strict';
             import { createHashState } from './web/js/app/api.js';
