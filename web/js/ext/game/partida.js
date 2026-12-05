@@ -255,10 +255,18 @@ export function found(game, cell) {
   return null;
 }
 
+const ORDINALS = ["", " II", " III"]; // CITIES at most
+
+// The hex's name, or with the first ordinal no city of the game has taken: «Madrid», «Madrid II».
+function freeName(game, base) {
+  const taken = new Set(game.cities.map((c) => c.name));
+  return ORDINALS.map((o) => base + o).find((n) => !taken.has(n));
+}
+
 // A legal founding without its move: the player's (found) or a governing advisor's, which decode works out again.
 function settle(game, cell) {
   const cells = ring(game, cell), k = game.cities.length;
-  game.cities.push({ cell, name: game.data.cityNameOf(cell), founded: game.turn, cells, start: cells.length });
+  game.cities.push({ cell, name: freeName(game, game.data.cityNameOf(cell)), founded: game.turn, cells, start: cells.length });
   for (const c of cells) game.held.set(c, k);
   game.picks.forEach((p, j) => {
     if (p != null && game.held.has(p)) dropPick(game, j);
