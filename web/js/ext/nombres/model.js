@@ -53,10 +53,13 @@ export function splitView(key) {
 export const babyDefault = (doc) => viewKey(doc.years.at(-1), DEFAULT_SEX);
 export const decadeDefault = () => viewKey(DEFAULT_PERIOD, DEFAULT_SEX);
 
+/** Whether `doc` has the view `key`: one of its own, so "constructor" or "__proto__" in a link is none. */
+export const hasView = (doc, key) => !!doc?.views && Object.hasOwn(doc.views, key) && splitView(key) != null;
+
 /** The lens a hash value names: BABY for a year view the file has, DECADE for a period view, null otherwise. */
 export function lensOfView(key, babies, decades) {
-  if (babies?.views?.[key]) return BABY;
-  if (decades?.views?.[key]) return DECADE;
+  if (hasView(babies, key)) return BABY;
+  if (hasView(decades, key)) return DECADE;
   return null;
 }
 
