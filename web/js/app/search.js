@@ -20,7 +20,7 @@ const ICONS = {
   city: () => icon("pop", "🏙️", { size: 16 }),
   state: () => icon("terrain", "🗺️", { size: 16 }),
   person: () => icon("l-great-people", "⭐", { size: 16 }),
-  municipality: () => icon("l-people", "🏘️", { size: 16 }),
+  municipality: () => icon("l-home", "🏘️", { size: 16 }),
 };
 // What onPick receives for each kind of entry.
 const PICKS = {
