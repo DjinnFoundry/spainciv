@@ -1171,8 +1171,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - **Hexágono, no casilla.** Cuatro textos llamaban «casilla» a lo que los otros 357 llaman «hexágono» (el botón de
   Recursos, su título y dos párrafos del Almanaque); ahora todos dicen «hexágono».
 - **La renta, con el signo del euro.** La lente «Renta por persona», el «Peso del salario» y las filas de renta de los
-  paneles llevaban el signo del dólar de usaciv junto a cifras en euros; ahora llevan un euro (💶 donde falta el
-  icono). EE. UU. conserva su dólar.
+  paneles llevaban el signo del dólar de usaciv junto a cifras en euros; ahora llevan un euro, también en el emoji
+  de respaldo. EE. UU. conserva su dólar.
 - **La Producción ya no remite al mapa de EE. UU.** La definición de la Producción en la barra de arriba, el Almanaque
   y su informe terminaba en «…los tres sectores del mapa de EE. UU.», un mapa que quien visita spainciv no tiene;
   ahora acaba en «construcción (F)».
