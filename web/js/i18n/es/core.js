@@ -3,7 +3,7 @@
 export default {
   // index.html (i18n.js PAGE_STRINGS)
   "page.yields": "Rendimientos nacionales",
-  "page.search.placeholder": "Buscar pueblo, ciudad o personaje",
+  "page.search.placeholder": "Buscar lugar o personaje",
   "page.search.label": "Buscar ciudades, municipios, provincias y personajes (/ o Ctrl K)",
   "page.share.label": "Compartir esta vista",
   "page.share.title": "Compartir: copiar un enlace o descargar una imagen",

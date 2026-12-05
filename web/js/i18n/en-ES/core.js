@@ -1,7 +1,7 @@
 // Spain in English: the core strings that differ from the US English (web/js/i18n/en/core.js).
 export default {
   // index.html (i18n.js PAGE_STRINGS)
-  "page.search.placeholder": "Search towns, cities or people",
+  "page.search.placeholder": "Search places or people",
   "page.search.label": "Search cities, towns, provinces and people (/ or Ctrl K)",
 
   // city and province panels
