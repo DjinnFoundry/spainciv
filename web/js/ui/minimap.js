@@ -1,5 +1,9 @@
 // Minimap: a pre-rendered thumbnail of the current colours + the camera's view box. Extensions may lay covers over
 // the colours (setCover: the fog of war, the game's flat land), composed into the thumbnail once, not on every frame.
+// While the minimap is not displayed (phones, an open dock or panel) nothing is painted: a lens change marks the
+// thumbnail stale and it is rebuilt when the minimap shows again.
+const SEA = [13, 42, 71]; // #0d2a47, around the land and the sea cells
+
 export class Minimap {
   constructor(canvas, world, camera, onJump) {
     this.canvas = canvas;
@@ -20,6 +24,10 @@ export class Minimap {
     this.base.height = canvas.height;
     this.shown = this.base; // the thumbnail drawn under the view box: base, or base + cover
     this.covers = new Map(); // id -> {draw: cover(ctx), z}, drawn from low z to high
+    this.stale = null; // what waits for the minimap to show: "rebuild", "compose" or nothing
+    // Displayed or not, from the canvas's size (0 under display: none). Without ResizeObserver it counts as shown.
+    this.visible = typeof ResizeObserver !== "function";
+    if (!this.visible) new ResizeObserver(([e]) => this.setVisible(e.contentRect.width > 0)).observe(canvas);
 
     let dragging = false;
     const jump = (e) => {
@@ -31,17 +39,54 @@ export class Minimap {
     canvas.addEventListener("pointerup", () => (dragging = false));
   }
 
-  rebuild() {
-    const g = this.w.grid;
-    const ctx = this.base.getContext("2d");
-    const k = this.k * this.dpr;
-    ctx.fillStyle = "#0d2a47";
-    ctx.fillRect(0, 0, this.base.width, this.base.height);
-    const cw = g.W * k + 1, ch = g.H * k + 1;
-    for (let i = 0; i < g.size; i++) {
-      ctx.fillStyle = this.w.colors[i];
-      ctx.fillRect((g.cx(i) - g.W / 2) * k, (g.cy(i) - g.H / 2) * k, cw, ch);
+  setVisible(on) {
+    if (on === this.visible) return;
+    this.visible = on;
+    if (!on) return;
+    const stale = this.stale;
+    this.stale = null;
+    if (stale === "rebuild") this.rebuild();
+    else if (stale === "compose") this.compose();
+    else {
+      this.sig = "";
+      this.draw();
     }
+  }
+
+  /** For each thumbnail pixel, the cell painted there (-1: the sea around): the last cell, in cell order, whose
+   *  rectangle holds the pixel's centre. Built once, so a rebuild writes pixels instead of a fill per cell. */
+  cellOfPixel() {
+    if (this.pixelCell) return this.pixelCell;
+    const g = this.w.grid, k = this.k * this.dpr, W = this.base.width, H = this.base.height;
+    const cw = g.W * k + 1, ch = g.H * k + 1;
+    const idx = new Int32Array(W * H).fill(-1);
+    for (let i = 0; i < g.size; i++) {
+      const x0 = (g.cx(i) - g.W / 2) * k, y0 = (g.cy(i) - g.H / 2) * k;
+      const px0 = Math.max(0, Math.ceil(x0 - 0.5)), px1 = Math.min(W, Math.ceil(x0 + cw - 0.5));
+      const py0 = Math.max(0, Math.ceil(y0 - 0.5)), py1 = Math.min(H, Math.ceil(y0 + ch - 0.5));
+      if (px1 > px0) for (let y = py0; y < py1; y++) idx.fill(i, y * W + px0, y * W + px1);
+    }
+    return (this.pixelCell = idx);
+  }
+
+  /** Repaint the thumbnail from the world's colours (w.rgb), or mark it stale while the minimap is hidden. */
+  rebuild() {
+    if (!this.visible) {
+      this.stale = "rebuild";
+      return;
+    }
+    const idx = this.cellOfPixel(), rgb = this.w.rgb;
+    const ctx = this.base.getContext("2d");
+    const img = ctx.createImageData(this.base.width, this.base.height);
+    const d = img.data;
+    for (let p = 0, o = 0; p < idx.length; p++, o += 4) {
+      const i = idx[p], c = i < 0 ? SEA : rgb[i];
+      d[o] = c[0] | 0; // truncated, as css() writes the map's colours
+      d[o + 1] = c[1] | 0;
+      d[o + 2] = c[2] | 0;
+      d[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
     this.compose();
   }
 
@@ -54,6 +99,10 @@ export class Minimap {
   }
 
   compose() {
+    if (!this.visible) {
+      this.stale ||= "compose";
+      return;
+    }
     if (this.covers.size) {
       if (this.shown === this.base) {
         this.shown = document.createElement("canvas");
@@ -76,6 +125,7 @@ export class Minimap {
 
   // Called every map frame: repaints only when the view box moved (or rebuild() changed the thumbnail).
   draw() {
+    if (!this.visible) return;
     const v = this.cam.view();
     const sig = `${v.x0},${v.y0},${v.x1},${v.y1}`;
     if (sig === this.sig) return;

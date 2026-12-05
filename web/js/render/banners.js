@@ -318,16 +318,27 @@ function paintTab(ctx, ox, oy, W, badge) {
   ctx.restore();
 }
 
-/**
- * Paint one banner with its upper-left plate corner at (ox, oy). W = plate width, H = total height (both tiers).
- */
-function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = null, badge = null }) {
-  const NH = L.h;
-  if (badge) paintTab(ctx, ox, oy, W, badge); // first: the plate covers its foot
-  const metal = selected ? GOLD : BRONZE;
-  const tierH = showYields && m.parts.length ? L.yieldH : 0;
-  const bottom = oy + NH + (tierH ? tierH - 2 : 0);
+const tierHeight = (m, L, showYields) => (showYields && m.parts.length ? L.yieldH : 0);
+const bannerBottom = (oy, m, L, showYields) => oy + L.h + (tierHeight(m, L, showYields) ? L.yieldH - 2 : 0);
 
+/** The pointer down to the city, at `pcx`, hanging from the banner's `bottom`. */
+function paintPointer(ctx, pcx, bottom, selected) {
+  const metal = selected ? GOLD : BRONZE;
+  ctx.beginPath();
+  ctx.moveTo(pcx - 4.5, bottom - 1);
+  ctx.lineTo(pcx + 4.5, bottom - 1);
+  ctx.lineTo(pcx, bottom + POINTER);
+  ctx.closePath();
+  ctx.fillStyle = vGrad(ctx, bottom - 1, bottom + POINTER, [metal[1], metal[2]]);
+  ctx.fill();
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+/** The layers under the pointer: the badge's tab (the plate covers its foot), the drop shadow of both tiers, the glow. */
+function paintUnder(ctx, ox, oy, W, m, NH, tierH, selected, badge) {
+  if (badge) paintTab(ctx, ox, oy, W, badge);
   // soft drop shadow for both tiers and the pointer
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0.6)";
@@ -352,20 +363,21 @@ function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = nu
     ctx.stroke();
     ctx.restore();
   }
+}
 
-  // pointer down to the city
-  const pcx = ox + (ptr == null ? W / 2 : ptr);
-  ctx.beginPath();
-  ctx.moveTo(pcx - 4.5, bottom - 1);
-  ctx.lineTo(pcx + 4.5, bottom - 1);
-  ctx.lineTo(pcx, bottom + POINTER);
-  ctx.closePath();
-  ctx.fillStyle = vGrad(ctx, bottom - 1, bottom + POINTER, [metal[1], metal[2]]);
-  ctx.fill();
-  ctx.lineWidth = 0.8;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-
+/**
+ * Paint one banner with its upper-left plate corner at (ox, oy). W = plate width, H = total height (both tiers).
+ * `part`: "all", or the layers under the pointer ("under": tab, shadow, glow) or over it ("over": the two tiers), so a
+ * plate held at the screen edge keeps both halves as sprites and only its moving pointer is painted each frame.
+ */
+function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = null, badge = null, part = "all" }) {
+  const NH = L.h;
+  const metal = selected ? GOLD : BRONZE;
+  const tierH = tierHeight(m, L, showYields);
+  const bottom = bannerBottom(oy, m, L, showYields);
+  if (part !== "over") paintUnder(ctx, ox, oy, W, m, NH, tierH, selected, badge);
+  if (part === "all") paintPointer(ctx, ox + (ptr == null ? W / 2 : ptr), bottom, selected);
+  if (part === "under") return;
   // lower tier: yield row, tucked under the plate
   if (tierH) {
     const tw = Math.min(W - 10, m.tierW), tx = ox + (W - tw) / 2, ty = oy + NH - 4;
@@ -658,16 +670,28 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     const alpha = Math.min(focused || city === hov ? 1 : FOCUS_FADE, dimmed ? 0.5 : 1);
     const badge = tab ? badge0 : null;
     const flags = { selected, showYields: tiered, ptr, badge };
-    const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${ptr ?? ""}|${badge ? `${badge.label}|${badge.color}` : ""}`;
-    const sp = bannerSprite(key, m, L, col, width, height, scale, flags);
+    // A plate held at the screen edge moves its pointer with every pixel of a pan: its sprites leave the pointer out
+    // (the layers under it, then those over it) and the pointer is painted between them. A faded plate stays one
+    // sprite with its pointer: drawn as layers at partial alpha, the shadow under the plate would darken it.
+    const split = ptr != null && alpha === 1;
+    const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}|${width}|${badge ? `${badge.label}|${badge.color}` : ""}|${split ? "" : ptr ?? ""}`;
+    const parts = split ? ["under", "over"] : ["all"];
+    const sps = parts.map((part) => bannerSprite(`${key}|${part}`, m, L, col, width, height, scale, { ...flags, part }));
     if (alpha < 1) ctx.globalAlpha = alpha;
-    if (sp) {
+    if (sps.every(Boolean)) {
       let dx = x - PAD, dy = y - PAD - tab;
       if (t && t.b === 0 && t.c === 0 && t.a > 0 && t.d > 0) {
         dx = (Math.round(t.a * dx + t.e) - t.e) / t.a;
         dy = (Math.round(t.d * dy + t.f) - t.f) / t.d;
       }
-      ctx.drawImage(sp.canvas, dx, dy, sp.cssW, sp.cssH);
+      const [first, over] = sps;
+      ctx.drawImage(first.canvas, dx, dy, first.cssW, first.cssH);
+      if (over) {
+        ctx.save();
+        paintPointer(ctx, dx + PAD + ptr, bannerBottom(dy + PAD + tab, m, L, tiered), selected);
+        ctx.restore();
+        ctx.drawImage(over.canvas, dx, dy, over.cssW, over.cssH);
+      }
     } else {
       ctx.save();
       paintBanner(ctx, x, y, width, m, L, col, flags);

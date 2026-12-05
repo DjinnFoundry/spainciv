@@ -16,6 +16,7 @@ const { createLensValues, createLensSwitch, valuesReady, spreadByState } = await
 const files = {
   'lenses/income': { values: [10, 20, null, 40] },
   'lenses/votes': { values: [7, 9] },
+  'lenses/museums': { values: [1, 0, null, 2], labels: [[0], null, null, [1, 0]] },
 };
 const asked = [], waiting = [], warned = [];
 const fetchJSON = (path) => new Promise((ok, fail) => {
@@ -71,6 +72,18 @@ class LensValuesTest(unittest.TestCase):
         self.assertEqual(got["started"], ["lenses/income", "lenses/votes"])
         # values_by state: one value per province, spread over its hexes through owner (null off the map)
         self.assertEqual(got["got"], [[10, 20, None, 40], [7, 9, None, 9], None])
+
+    def test_a_file_with_labels_sets_them_with_the_values(self):
+        got = js("""
+            const museums = lens('museums', { names: ['Prado', 'Thyssen'] }), values = make([museums]);
+            const before = museums.labels ?? null;
+            const p = values('museums');
+            await tick();
+            releaseAll();
+            await p;
+            out({ before, values: museums.values, labels: museums.labels });
+        """)
+        self.assertEqual(got, {"before": None, "values": [1, 0, None, 2], "labels": [[0], None, None, [1, 0]]})
 
     def test_a_lens_with_its_values_resolves_at_once(self):
         got = js("""

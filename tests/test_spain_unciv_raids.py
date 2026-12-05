@@ -20,7 +20,7 @@ from pipeline.build import spain_unciv_wonders as wonders
 from pipeline.build import unciv
 from pipeline.build import unciv_events as ev
 from pipeline.core.lang import pick
-from tests.test_unciv import SCHEMAS, built, schema_errors
+from tests.test_unciv import SCHEMAS, built, built_mod, schema_errors
 
 ES = countries.COUNTRIES["es"]
 
@@ -156,7 +156,7 @@ class BuiltTest(unittest.TestCase):
         cls.doc = built()
         cls.summary = cls.doc["summary"]
         cls.s = cls.summary["coast_raids"]
-        cls.zip = zipfile.ZipFile(io.BytesIO(play.files(ES)[play.MOD_ZIP]()))
+        cls.zip = built_mod()
 
     def read(self, path: str) -> bytes:
         return self.zip.read(f"{self.summary['mod']['name']}/{path}")

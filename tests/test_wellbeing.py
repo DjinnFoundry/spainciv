@@ -424,10 +424,11 @@ class UncivTraitTest(unittest.TestCase):
     def test_the_built_mod_gives_the_unique_to_those_nations_and_says_so_in_spanish(self):
         from pipeline import play
         from pipeline.build import unciv
+        from tests.test_unciv import built_mod
 
         es = countries.COUNTRIES["es"]
         summary = json.loads((es.web_data_dir / "unciv.json").read_text(encoding="utf-8"))["summary"]
-        z = zipfile.ZipFile(io.BytesIO(play.files(es)[play.MOD_ZIP]()))
+        z = built_mod()
         folder = summary["mod"]["name"]
         nations = json.loads(z.read(f"{folder}/jsons/Nations.json"))
         spanish = z.read(f"{folder}/jsons/translations/Spanish.properties").decode("utf-8")

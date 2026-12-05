@@ -1,6 +1,7 @@
 """pipeline/site.py and the package: the US page is published as written; Spain gets its own head, credits and files."""
 
 import http.server
+import io
 import json
 import re
 import shutil
@@ -9,6 +10,7 @@ import tempfile
 import threading
 import unittest
 import urllib.request
+import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 from unittest import mock
@@ -262,6 +264,15 @@ class ServeTest(unittest.TestCase):
         self.assertEqual(cli.code_stamp(), max(p.stat().st_mtime for p in (ROOT / "pipeline").rglob("*.py")))
 
 
+def stored_zip(entries: dict[str, bytes]) -> bytes:
+    """archive.zip_bytes without compression: the package tests check what goes in the zips, not how small they get."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        for name in sorted(entries):
+            z.writestr(name, entries[name])
+    return buf.getvalue()
+
+
 class PackageTest(unittest.TestCase):
     """cmd_package into a temporary dist/ (the source zip and site zip are written there too)."""
 
@@ -269,7 +280,8 @@ class PackageTest(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
         with countries.using(country_id), mock.patch.object(package, "DIST", tmp), mock.patch.object(package, "ROOT", tmp), \
-                mock.patch.object(package, "_files", self._files_from_repo), mock.patch("builtins.print"):
+                mock.patch.object(package, "_files", self._files_from_repo), mock.patch.object(package, "zip_bytes", stored_zip), \
+                mock.patch("builtins.print"):
             for name in ("LICENSE", "NOTICE"):
                 shutil.copy2(ROOT / name, tmp / name)
             package.cmd_package()
@@ -298,7 +310,9 @@ class PackageTest(unittest.TestCase):
 
     def test_spain_site(self):
         es = countries.COUNTRIES["es"]
-        with mock.patch.object(site, "card_png", return_value=b"\x89PNG card") as card:
+        # The mod zip has its own tests (test_unciv); building it here took most of this test's time.
+        with mock.patch.object(site, "card_png", return_value=b"\x89PNG card") as card, \
+                mock.patch.object(play, "mod_zip", return_value=b"PK mod"):
             out = self.build("es")
         card.assert_called_once_with(es)
         self.assertEqual((out / "index.html").read_bytes(), site.index_bytes(es))

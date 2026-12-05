@@ -50,7 +50,24 @@ class Rule(unittest.TestCase):
     def test_a_values_by_state_lens_keeps_its_compact_values_in_its_file(self):
         per_state = [round(rng.random(), 3) for _ in range(300)]
         _, files = LF.split(doc(lens("votes", per_state, values_by="state")), RULE)
-        self.assertEqual(files["votes"], per_state)
+        self.assertEqual(files["votes"], {"values": per_state})
+
+    def test_the_labels_of_a_lazy_lens_go_with_its_values_and_its_names_stay(self):
+        labels = [[0], None, [1, 0]] * 100
+        museums = lens("museums", BIG, names=["Prado", "Thyssen"], labels=labels)
+        beaches = lens("beaches", SMALL, names=["Playa"], labels=[[0]] * 400)  # in lenses.json: its labels stay there
+        base, files = LF.split(doc(museums, beaches), RULE)
+        self.assertEqual(files, {"museums": {"values": BIG, "labels": labels}})
+        by = {l["id"]: l for l in base["lenses"]}
+        self.assertEqual(list(by["museums"]), ["id", "group", "name", "values_from", "names"])  # names are text: overlays
+        self.assertEqual(by["beaches"]["labels"], [[0]] * 400)
+
+    def test_labels_another_lens_reads_stay_in_lenses_json(self):
+        labels = [[0]] * 400
+        base, files = LF.split(doc(lens("fiestas", BIG, names=["San Fermín"], labels=labels),
+                                   lens("fiestas_mes", BIG, labels_from="fiestas")), RULE)
+        self.assertEqual(files["fiestas"], {"values": BIG})
+        self.assertEqual(base["lenses"][0]["labels"], labels)
 
 
 class WriteAndLoad(unittest.TestCase):
@@ -72,6 +89,15 @@ class WriteAndLoad(unittest.TestCase):
         with using("es", web_data_dir=tmp, lens_files=RULE):
             self.assertEqual(store.load_web("lenses.json")["lenses"][1]["values"], BIG)
             self.assertEqual(LF.load(texts=True)["lenses"][1]["values"], BIG)
+
+    def test_labels_are_read_back_with_the_values(self):
+        labels = [[0], None] * 200
+        d = doc(lens("museums", BIG, names=["Prado"], labels=labels))
+        tmp, back = self.build(json.loads(json.dumps(d)))
+        self.assertEqual(json.loads((tmp / "lenses" / "museums.json").read_text()), {"values": BIG, "labels": labels})
+        self.assertNotIn("labels", json.loads((tmp / "lenses.json").read_text())["lenses"][0])
+        self.assertEqual(back["lenses"][0]["labels"], labels)
+        self.assertEqual(back["lenses"][0]["names"], ["Prado"])
 
     def test_a_file_left_from_an_earlier_build_goes(self):
         tmp, _ = self.build(doc(lens("income", BIG), lens("poverty", BIG)))

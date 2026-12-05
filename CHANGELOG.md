@@ -1078,6 +1078,12 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **Menos trabajo al cambiar de lente y al mover el mapa.** El minimapa no se pinta mientras está oculto (en el móvil,
+  o con un panel encima) y se rehace al mostrarse; su miniatura se escribe por píxeles en vez de con una llamada por
+  hexágono. Un banderín sujeto al borde de la pantalla ya no se vuelve a dibujar en cada fotograma de un arrastre.
+  Las líneas del tooltip de museos, castillos, comida, esperanza de vida a los 65 y zonas de longevidad llegan con los
+  valores de su lente, así que `lenses.json` baja de 275 a 239 kB con gzip, y la serie semanal de los embalses pasa de
+  0,71 a 0,31 MB. `spain` se construye en 74 s en vez de 190 (A178, A309).
 - **El mapa aparece antes y «España ahora» pesa menos.** La página precarga los datos del primer pintado a la vez que
   los scripts; `sources.json` deja la lista de ficheros de cada fuente en `sources/files.json`, que el Almanaque carga
   al abrir su página «Fuentes» (dice «Cargando la lista de ficheros…» mientras llega, y si falla lo dice y la vuelve a

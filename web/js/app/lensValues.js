@@ -1,7 +1,8 @@
 // Lens values that load the first time something needs them (DECISIONS A178-A180, docs/DATA_CONTRACTS.md). A lens of
 // lenses.json with `"values_from": "lenses/<id>"` comes without `values`; data/lenses/<id>.json, `{values}`, holds
-// them (pipeline/build/lens_files.py). app.lensValues(ref) fetches that file once, however many ask at the same time,
-// and sets `lens.values` (one per hex, a `values_by: "state"` lens spread over its states' hexes), so whatever runs
+// them, and its `labels` when lenses.json leaves them out too (pipeline/build/lens_files.py). app.lensValues(ref)
+// fetches that file once, however many ask at the same time, and sets `lens.values` (one per hex, a `values_by:
+// "state"` lens spread over its states' hexes) and `lens.labels`, so whatever runs
 // after the promise reads the lens as if it had always had them. Everything that reads a lens's values awaits it:
 // painting a lens (main.js setLens waits before it switches), the game's clues, the encargos, the expeditions,
 // «¿Dónde te mudarías?», the advisors, the comparisons. A lens built in the browser, or one lenses.json carries whole,
@@ -28,8 +29,12 @@ export function createLensValues({ fetchJSON, owner, byId, warn = (...a) => cons
     if (!loads.has(lens)) {
       loads.set(lens, Promise.resolve().then(() => fetchJSON(lens.values_from)).then((doc) => {
         if (!Array.isArray(doc?.values)) throw new Error(`data/${lens.values_from}.json: no values`);
-        // An extension may have put values of its own meanwhile (a month, a surname): those stay.
-        if (!valuesReady(lens)) lens.values = lens.values_by === "state" ? spreadByState(doc.values, owner) : doc.values;
+        // An extension may have put values of its own meanwhile (a month, a surname): those stay. The file may also
+        // hold the lens's labels, its tooltip lines per hex (indices into lens.names), which come with the values.
+        if (!valuesReady(lens)) {
+          lens.values = lens.values_by === "state" ? spreadByState(doc.values, owner) : doc.values;
+          if (Array.isArray(doc.labels)) lens.labels = doc.labels;
+        }
         return lens.values;
       }).catch((err) => {
         warn(`lens ${lens.id}: ${err.message}`);

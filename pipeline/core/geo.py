@@ -281,6 +281,67 @@ def ring_contains(ring: list[tuple[float, float]], x: float, y: float) -> bool:
     return inside
 
 
+class EdgeBands:
+    """The edges of some rings sorted into horizontal bands, for many even-odd tests: a point tests only the edges of
+    its band, with ring_contains's own arithmetic and edge order, so odd(x, y) is the parity ring_contains gives summed
+    over the rings (one ring: ring_contains itself). A band holds every edge whose y range meets it."""
+
+    def __init__(self, rings: Iterable[list[tuple[float, float]]]):
+        # (current, previous) point of each edge, as ring_contains pairs them; level edges never cross a point's row
+        edges = [(xi, yi, xj, yj) for ring in rings for (xj, yj), (xi, yi) in zip(ring[-1:] + ring[:-1], ring) if yi != yj]
+        ys = [e[1] for e in edges] + [e[3] for e in edges]
+        self.y0 = min(ys, default=0.0)
+        span = max(ys, default=0.0) - self.y0
+        self.n = max(1, math.isqrt(len(edges)))
+        self.h = span / self.n if span > 0 else 1.0
+        self.bands: list[list[tuple[float, float, float, float]]] = [[] for _ in range(self.n)]
+        for e in edges:
+            lo, hi = (e[1], e[3]) if e[1] < e[3] else (e[3], e[1])
+            for b in range(self.band(lo), self.band(hi) + 1):
+                self.bands[b].append(e)
+
+    def band(self, y: float) -> int:
+        return min(self.n - 1, max(0, int((y - self.y0) / self.h)))
+
+    def odd(self, x: float, y: float) -> bool:
+        inside = False
+        for xi, yi, xj, yj in self.bands[self.band(y)]:
+            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+                inside = not inside
+        return inside
+
+
+class RingIndex:
+    """Which of many rings hold a point, for many points: the rings' boxes bucketed on a square grid and each ring's
+    EdgeBands built the first time a point falls in its box. containing(x, y) gives what testing ring_contains on every
+    ring whose box (bounds included) holds the point gives, without looking at the others."""
+
+    def __init__(self, rings: list[list[tuple[float, float]]]):
+        self.rings = rings
+        self.boxes = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r))
+                      for r in rings]
+        x0, y0 = min((b[0] for b in self.boxes), default=0.0), min((b[1] for b in self.boxes), default=0.0)
+        x1, y1 = max((b[2] for b in self.boxes), default=0.0), max((b[3] for b in self.boxes), default=0.0)
+        self.cell = max(x1 - x0, y1 - y0) / max(1, math.isqrt(len(rings))) or 1.0
+        self.buckets: dict[tuple[int, int], list[int]] = defaultdict(list)
+        for k, (a, b, c, d) in enumerate(self.boxes):
+            for gx in range(math.floor(a / self.cell), math.floor(c / self.cell) + 1):
+                for gy in range(math.floor(b / self.cell), math.floor(d / self.cell) + 1):
+                    self.buckets[(gx, gy)].append(k)
+        self.bands: dict[int, EdgeBands] = {}
+
+    def containing(self, x: float, y: float) -> Iterator[int]:
+        """The index of each ring that holds (x, y), in index order."""
+        for k in self.buckets.get((math.floor(x / self.cell), math.floor(y / self.cell)), ()):
+            a, b, c, d = self.boxes[k]
+            if a <= x <= c and b <= y <= d:
+                bands = self.bands.get(k)
+                if bands is None:
+                    bands = self.bands[k] = EdgeBands([self.rings[k]])
+                if bands.odd(x, y):
+                    yield k
+
+
 def ring_area(ring: list[tuple[float, float]]) -> float:
     """Signed shoelace area of a ring, in its own units (positive when counter-clockwise)."""
     return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1])) / 2
@@ -348,7 +409,7 @@ def polygon_cells(rings: list[list[tuple[float, float]]], area: float, grid, ste
                 c = grid.cell_at((j + 0.5) * step_km, y)
                 if c >= 0:
                     weights[c] = weights.get(c, 0.0) + cell
-    boxes = None
+    index = None
     for i, ring in enumerate(rings):
         if len(ring) < 3 or _sampled(ring, step_km):
             continue
@@ -356,12 +417,9 @@ def polygon_cells(rings: list[list[tuple[float, float]]], area: float, grid, ste
         c = grid.cell_at(*ring_centroid(ring))
         if a == 0 or c < 0:
             continue
-        if boxes is None:
-            boxes = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r))
-                     for r in rings]
-        x, y = ring[0]
-        hole = sum(ring_contains(r, x, y) for j, (r, (x0, y0, x1, y1)) in enumerate(zip(rings, boxes))
-                   if j != i and x0 <= x <= x1 and y0 <= y <= y1) % 2
+        if index is None:
+            index = RingIndex(rings)
+        hole = sum(j != i for j in index.containing(*ring[0])) % 2
         weights[c] = weights.get(c, 0.0) + (-a if hole else a)
     weights = {c: w for c, w in weights.items() if w > 0}
     total = sum(weights.values())
@@ -453,16 +511,15 @@ class Shape:
         xs = [p[0] for r in self.rings for p in r] or [0]
         ys = [p[1] for r in self.rings for p in r] or [0]
         self.bbox = (min(xs), min(ys), max(xs), max(ys))
+        self.edges: EdgeBands | None = None  # built on the first point inside the box
 
     def contains(self, x: float, y: float) -> bool:
         x0, y0, x1, y1 = self.bbox
         if x < x0 or x > x1 or y < y0 or y > y1:
             return False
-        inside = False
-        for r in self.rings:
-            if ring_contains(r, x, y):
-                inside = not inside
-        return inside
+        if self.edges is None:
+            self.edges = EdgeBands(self.rings)
+        return self.edges.odd(x, y)
 
     def distance(self, x: float, y: float, kx: float = 1.0, ky: float = 1.0) -> float:
         """0 inside; outside, the distance to the nearest edge (segment_distance, with its kx and ky)."""

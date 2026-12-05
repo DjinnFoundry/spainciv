@@ -15,7 +15,7 @@ from pipeline.build import spain_unciv_personajes as P
 from pipeline.build import unciv
 from pipeline.core.lang import num
 from pipeline.sources.es.personajes import KIND_IDS
-from tests.test_unciv import SCHEMAS, built, schema_errors
+from tests.test_unciv import SCHEMAS, built, built_mod, schema_errors
 
 ES = countries.COUNTRIES["es"]
 
@@ -268,7 +268,7 @@ class BuiltTest(unittest.TestCase):
 
     def test_the_zip_carries_the_names_and_the_bare_map_none(self):
         files = play.files(ES)
-        z = zipfile.ZipFile(io.BytesIO(files[play.MOD_ZIP]()))
+        z = built_mod()
         folder = self.summary["mod"]["name"]
         self.assertEqual(json.loads(z.read(f"{folder}/jsons/UnitNameGroups.json")),
                          unciv.kept_numbers_json(self.groups))

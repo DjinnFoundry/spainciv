@@ -383,8 +383,14 @@ class CheckTest(unittest.TestCase):
             res[0].update(placed=placed[0], lon=placed[1][0], lat=placed[1][1])
         (folder / "embalses.json").write_text(json.dumps({"vintage": dates[-1], "provisional": True, "dates": dates,
             "basins": [{"name": "Segura", "cells": [], "actual": basin_actual, "capacity": [10, 10]}], "reservoirs": res}))
-        (folder / "embalses_semanas.json").write_text(json.dumps({"vintage": dates[-1], "actual": [[5], [6]],
+        (folder / "embalses_semanas.json").write_text(json.dumps({"vintage": dates[-1], "changes": [[5, 1]],
                                                                   "capacity": [[[0, 10]]]}))
+
+    def test_the_weekly_file_keeps_each_reservoir_s_changes(self):
+        series = [None, 90, 83, None, 85, 85]
+        self.assertEqual(B.changes(series), [None, 90, -7, None, 2, 0])
+        self.assertEqual(B.week_rows({"changes": [B.changes(series), B.changes([1, None, 2, 3, None, 4])]}),
+                         [[None, 1], [90, None], [83, 2], [None, 3], [85, None], [85, 4]])
 
     def test_check_passes_and_catches_a_broken_sum(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(B, "load_interim", side_effect=FileNotFoundError):

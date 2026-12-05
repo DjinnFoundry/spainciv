@@ -35,7 +35,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Callable
 
-from ..core.geo import LambertAzimuthal, flat_km, haversine_km, ring_contains, segment_distance
+from ..core.geo import LambertAzimuthal, RingIndex, flat_km, haversine_km, segment_distance
 from ..core.hexgrid import HexGrid
 from ..core.lang import Num, tr
 from ..core.store import load_interim, load_interim_payload, load_web, write_web
@@ -132,7 +132,7 @@ def loops(edges: list[Edge]) -> list[list[Edge]]:
 def drop_holes(walks: list[list[Edge]]) -> list[list[Edge]]:
     """The walks whose centroid lies inside no other walk: a gap among the municipal outlines is not a shore."""
     rings = [[a for a, _ in w] for w in walks]
-    boxes = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)) for r in rings]
+    index = RingIndex(rings)
 
     def centre(r):
         return sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r)
@@ -140,8 +140,7 @@ def drop_holes(walks: list[list[Edge]]) -> list[list[Edge]]:
     keep = []
     for i, r in enumerate(rings):
         x, y = centre(r)
-        inside = any(j != i and boxes[j][0] <= x <= boxes[j][2] and boxes[j][1] <= y <= boxes[j][3]
-                     and ring_contains(rings[j], x, y) for j in range(len(rings)))
+        inside = any(j != i for j in index.containing(x, y))
         if not inside:
             keep.append(walks[i])
     return keep

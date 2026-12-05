@@ -2,6 +2,7 @@
 sites/es/data/unciv.json) and its mod, downloads and page (pipeline/play.py)."""
 
 import base64
+import functools
 import gzip
 import io
 import json
@@ -53,6 +54,12 @@ def page_text(data: bytes) -> str:
 def built() -> dict:
     """unciv.json as built, its texts in Spanish and English."""
     return play.load(ES)
+
+
+@functools.cache
+def built_mod() -> zipfile.ZipFile:
+    """The Spanish mod zip as play builds it, once per test process: it takes seconds (icons, flags and preview in PNG)."""
+    return zipfile.ZipFile(io.BytesIO(play.files(ES)[play.MOD_ZIP]()))
 
 
 def grid_of(summary: dict) -> unciv.Grid:
@@ -1054,7 +1061,7 @@ class ModAndPageTest(unittest.TestCase):
         self.assertEqual(site.page_config(ES)["texts"]["en"]["play"], play.PAGES["en"])
 
     def test_the_mod_zip_is_one_folder_unciv_can_install(self):
-        z = zipfile.ZipFile(io.BytesIO(self.files[play.MOD_ZIP]()))
+        z = built_mod()
         names = z.namelist()
         self.assertEqual({n.split("/")[0] for n in names}, {self.folder})
         inner = {n.split("/", 1)[1] for n in names}
@@ -1112,10 +1119,10 @@ class ModAndPageTest(unittest.TestCase):
         self.assertEqual(sorted(regions), sorted(n.removeprefix("Images/").removesuffix(".png") for n in inner if n.startswith("Images/")))
         self.assertEqual(unciv.decode(read(f"maps/{map_name}")), self.doc["map"])
         self.assertTrue(read("preview.png").startswith(b"\x89PNG"))
-        self.assertEqual(self.files[play.MOD_ZIP](), self.files[play.MOD_ZIP]())  # deterministic
+        self.assertEqual(self.files[play.MOD_ZIP](), built_mod().fp.getvalue())  # deterministic
 
     def test_the_readme_is_bilingual(self):
-        z = zipfile.ZipFile(io.BytesIO(self.files[play.MOD_ZIP]()))
+        z = built_mod()
         text = z.read(f"{self.folder}/README.md").decode("utf-8")
         self.assertIn("## Español", text)
         self.assertIn("## English", text)
@@ -1128,7 +1135,7 @@ class ModAndPageTest(unittest.TestCase):
                 self.assertIn(f"| {names[resource][0]} | {n} |", text)
 
     def test_the_readme_has_the_fire_season_in_both_languages(self):
-        z = zipfile.ZipFile(io.BytesIO(self.files[play.MOD_ZIP]()))
+        z = built_mod()
         text = z.read(f"{self.folder}/README.md").decode("utf-8")
         f = self.doc["summary"]["fire_season"]
         self.assertIn("### Temporada de incendios", text)
@@ -1161,7 +1168,7 @@ class ModAndPageTest(unittest.TestCase):
             play.translations(clash, "es")
 
     def test_the_readme_links_to_the_page_in_each_language(self):
-        z = zipfile.ZipFile(io.BytesIO(self.files[play.MOD_ZIP]()))
+        z = built_mod()
         text = z.read(f"{self.folder}/README.md").decode("utf-8")
         spanish, english = text.split("## English")
         self.assertIn(f"https://{ES.site_url}/{play.PAGES['es']}", spanish)
@@ -1434,7 +1441,7 @@ class BuildableWondersTest(unittest.TestCase):
         cls.summary = built()["summary"]
         cls.entries = cls.summary["buildable_wonders"]
         cls.buildings = wonders.buildings_json(cls.entries)
-        z = zipfile.ZipFile(io.BytesIO(cls.files[play.MOD_ZIP]()))
+        z = built_mod()
         folder = cls.summary["mod"]["name"]
         cls.read = staticmethod(lambda p: z.read(f"{folder}/{p}"))
         cls.names = z.namelist()
@@ -1635,7 +1642,7 @@ class BuildableWondersTest(unittest.TestCase):
                 self.assertFalse(any(b in es + en for b in unciv.PLACEHOLDERS))
 
     def test_readme_and_pages_show_the_table_and_the_two_left_out(self):
-        z = zipfile.ZipFile(io.BytesIO(self.files[play.MOD_ZIP]()))
+        z = built_mod()
         readme = z.read(f"{self.summary['mod']['name']}/README.md").decode("utf-8")
         words = {"es": ("Maravillas", "La Alhambra ya viene en Unciv", "El AVE se queda fuera", "Es la de Unciv"),
                  "en": ("Wonders", "The Alhambra already ships with Unciv", "The AVE is left out", "Unciv's own")}
@@ -1710,7 +1717,7 @@ class NationsTest(unittest.TestCase):
         cls.nations = cls.summary["nations"]
         cls.grid = grid_of(cls.summary)
         cls.tiles = unciv.tiles_from_map(cls.doc["map"])
-        z = zipfile.ZipFile(io.BytesIO(play.files(ES)[play.MOD_ZIP]()))
+        z = built_mod()
         folder = cls.summary["mod"]["name"]
         cls.nations_json = json.loads(z.read(f"{folder}/jsons/Nations.json"))
         cls.spanish = z.read(f"{folder}/jsons/translations/Spanish.properties").decode("utf-8")
@@ -1877,7 +1884,7 @@ class NationsTest(unittest.TestCase):
             html = play.files(ES)[play.PAGES[lang]]().decode("utf-8")
             self.assertIn(row, html)
             self.assertIn(escape(play.invention_list(self.summary, lang)), html)
-        z = zipfile.ZipFile(io.BytesIO(play.files(ES)[play.MOD_ZIP]()))
+        z = built_mod()
         readme = z.read(f"{self.summary['mod']['name']}/README.md").decode("utf-8")
         for lang in ("es", "en"):
             self.assertIn(play.invention_list(self.summary, lang), readme)
@@ -1998,7 +2005,7 @@ class GrainSiloTest(unittest.TestCase):
         cls.summary = built()["summary"]
         cls.silo = cls.summary["grain_silo"]
         cls.building = silos.building_json(cls.silo)
-        z = zipfile.ZipFile(io.BytesIO(cls.files[play.MOD_ZIP]()))
+        z = built_mod()
         folder = cls.summary["mod"]["name"]
         cls.read = staticmethod(lambda p: z.read(f"{folder}/{p}"))
         cls.names = z.namelist()
@@ -2049,7 +2056,7 @@ class GrainSiloTest(unittest.TestCase):
         self.assertGreater(sum(a == 255 for a in alpha), 1500)  # a solid silhouette
 
     def test_pages_and_readme_say_what_is_data_and_what_is_convention(self):
-        z = zipfile.ZipFile(io.BytesIO(self.files[play.MOD_ZIP]()))
+        z = built_mod()
         readme = z.read(f"{self.summary['mod']['name']}/README.md").decode("utf-8")
         for lang, page, words in (("es", "jugar.html", ("Silo del trigo", "Vías Férreas", "Convención", "más de 900")),
                                   ("en", "play.html", ("Grain silo", "Railroads", "Convention", "over 900"))):
@@ -2073,7 +2080,7 @@ class NurserySchoolTest(unittest.TestCase):
         cls.summary = built()["summary"]
         cls.school = cls.summary["nursery_school"]
         cls.building = nursery.building_json(cls.school)
-        z = zipfile.ZipFile(io.BytesIO(cls.files[play.MOD_ZIP]()))
+        z = built_mod()
         folder = cls.summary["mod"]["name"]
         cls.read = staticmethod(lambda p: z.read(f"{folder}/{p}"))
         cls.names = z.namelist()
@@ -2130,7 +2137,7 @@ class NurserySchoolTest(unittest.TestCase):
         self.assertNotEqual(alpha, play.building_icon(*silos.icon_shapes())[3::4])
 
     def test_pages_and_readme_say_what_is_data_and_what_is_convention(self):
-        z = zipfile.ZipFile(io.BytesIO(self.files[play.MOD_ZIP]()))
+        z = built_mod()
         readme = " ".join(z.read(f"{self.summary['mod']['name']}/README.md").decode("utf-8").split())
         for lang, page, words in (("es", "jugar.html", ("Escuela infantil", "Teoría científica", "Convención",
                                                         "algo más de la mitad", "Ritos de Fertilidad")),
@@ -2156,7 +2163,7 @@ class ReplantTest(unittest.TestCase):
         cls.summary = built()["summary"]
         cls.replant = cls.summary["replant"]
         cls.improvement = repoblar.improvement_json(cls.replant)
-        z = zipfile.ZipFile(io.BytesIO(cls.files[play.MOD_ZIP]()))
+        z = built_mod()
         folder = cls.summary["mod"]["name"]
         cls.read = staticmethod(lambda p: z.read(f"{folder}/{p}"))
 

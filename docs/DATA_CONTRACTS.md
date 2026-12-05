@@ -256,17 +256,19 @@ byte as before) keeps the values of its big lenses out of it: a lens whose `valu
 gzipped (Spain: 2 kB) and whose id is not in `eager` (Spain: `density`) is written as
 `data/lenses/<id>.json`, `{"values": [number|null]}`, the same array lenses.json would hold (one value per state
 for a `values_by: "state"` lens), and the lens in lenses.json says `"values_from": "lenses/<id>"` where `values` was.
+The lens's `labels`, if it has them and no other lens names it in `labels_from`, go to the same file,
+`{"values": [...], "labels": [...]}`, and leave lenses.json; its `names` stay there, with their overlays.
 A lens file has no language overlay. `pipeline/build/lens_files.py` writes them (and removes one no lens reads any
 more); every builder reads lenses.json through `store.read_web` (`load_web`, `lens_files.load`), which puts the values
 back, so the split changes how the site downloads, not what the builders see. In the browser, `app.lensValues(id |
 lens | [ids])` fetches a file once however many ask (in parallel for a list), sets `lens.values` (spread over the hexes
-for `values_by: "state"`) and resolves with them, or null when the file failed (the next call tries again);
+for `values_by: "state"`, and `lens.labels` when the file has them) and resolves with them, or null when the file failed (the next call tries again);
 `app.setLens` keeps the lens on the map until the new lens's values are in, so `app.state.lens` always has them, and
 `app.lensLoading` is the lens on its way (`web/js/app/lensValues.js`). An extension that reads the values of a lens it
 does not show awaits `app.lensValues` first. A file of numbers in a folder of `data/` that is not a lens (`elecciones_cuotas/<id>`) comes
 through `app.loadNumbers(path)`: no language overlay, one request per path, null when it fails (the next call asks
 again). `lens_files.check` fails a missing file, a file no lens reads, a file
-that is not `{values: [...]}`, a file over `file_gzip` gzipped (Spain: 60 kB) or over Cloudflare's 25 MiB, a lens left
+that is not `{values: [...]}` (with `labels: [...]` or without), labels in both the file and lenses.json, a file over `file_gzip` gzipped (Spain: 60 kB) or over Cloudflare's 25 MiB, a lens left
 in lenses.json that the rule sends to a file (a stale build), and lenses.json or its overlays over `budget` gzipped
 (Spain: 450 and 90 kB).
 
@@ -999,8 +1001,11 @@ week with none; basins are in the Boletín's order (`Embalses_Mapa` `ambito_id`)
 (Pedrezuela)"). Spain's figure is not stored: the browser sums the basins.
 
 **`embalses_semanas.json`** (Spain, same builder; loaded the first time the week leaves the latest one or a reservoir
-is clicked): `{"vintage", "actual": [[hm³ | null per reservoir] per date], "capacity": [[[date index, hm³], …] per
+is clicked): `{"vintage", "changes": [[hm³ | null per date] per reservoir], "capacity": [[[date index, hm³], …] per
 reservoir]}`, the reservoirs in the order of `embalses.json`; a capacity entry starts a run that lasts until the next.
+`changes` holds each reservoir's water as its first report, then each report less the one before it, null where it
+did not report (`spain_embalses.changes`; `series.js weekRows` turns it back into one row per week): 0.31 MB with
+gzip, against 0.71 MB for the week-by-week matrix.
 Both files' `.en.json` overlays are `{}`. `check(web_dir)` fails when a basin series is not the sum of the matrix, the
 Boletín map's week differs from its total by more than 0.5 hm³ or lies more than a week from the last date (a week
 off is a NOTE, compared when the dates hold it), a placed point lies more than 2 km outside its basin, the dates are

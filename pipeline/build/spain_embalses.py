@@ -225,8 +225,33 @@ def build() -> None:
         "reservoirs": out})
     write_web(f"{WEEKS_FILE}.json", {
         "vintage": dates[-1],
-        "actual": [[r["actual"][i] for r in reservoirs] for i in range(len(dates))],
+        "changes": [changes(r["actual"]) for r in reservoirs],
         "capacity": [r["capacity"] for r in reservoirs]})
+
+
+def changes(series: list[int | None]) -> list[int | None]:
+    """A reservoir's weekly hm³ as embalses_semanas.json keeps them: each report less the reservoir's previous one (the
+    first as it is), null where it did not report. Reservoir by reservoir and as changes the file gzips to 43 % of the
+    week-by-week matrix it was (A31)."""
+    out, prev = [], None
+    for v in series:
+        out.append(None if v is None else v if prev is None else v - prev)
+        if v is not None:
+            prev = v
+    return out
+
+
+def week_rows(weeks: dict) -> list[list[int | None]]:
+    """embalses_semanas.json's changes back as [hm³ | null per reservoir] per week; series.js weekRows does the same."""
+    series = []
+    for ch in weeks["changes"]:
+        out, prev = [], None
+        for d in ch:
+            if d is not None:
+                prev = d if prev is None else prev + d
+            out.append(None if d is None else prev)
+        series.append(out)
+    return [list(row) for row in zip(*series)]
 
 
 def basin_shapes(basins: list[dict], proj) -> list[Shape]:
@@ -249,6 +274,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if not path.exists():
         return [("FAIL", f"{WEEKS_FILE}.json: missing next to {FILE}.json")]
     weeks = json.loads(path.read_text())
+    weeks["actual"] = week_rows(weeks) if isinstance(weeks.get("changes"), list) else []
     dates, basins, res = doc["dates"], doc["basins"], doc["reservoirs"]
     out, bad = [], []
     days = [date.fromisoformat(d) for d in dates]

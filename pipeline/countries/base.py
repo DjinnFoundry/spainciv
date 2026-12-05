@@ -106,6 +106,9 @@ class Country:
     # The same for the overlays of those files in each other language of the country (<name>.<lang>.json), which a page
     # in that language also waits for; None: not checked
     first_load_overlay_gzip: int | None = None
+    # The same files' bytes as the browser parses them, unpacked: the main thread's JSON.parse before the first paint,
+    # which no gzip budget sees (lenses.json is 5 MB that gzip takes to 275 kB); None: not checked
+    first_load_raw: int | None = None
     interim_dir: Path = INTERIM
     web_data_dir: Path = WEB_DATA
     extra: dict = field(default_factory=dict)

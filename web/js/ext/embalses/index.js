@@ -201,7 +201,7 @@ export function install(app) {
    *  failed load stays failed (app.loadData keeps its answer), and the panel says so. */
   function needWeeks() {
     weeksLoad ??= app.loadData(WEEKS_FILE).catch(() => null).then((d) => {
-      if (d?.actual?.length) weeks = d;
+      if (d?.changes?.length) weeks = { actual: S.weekRows(d.changes), capacity: d.capacity };
       else weeksFailed = true;
       if (doc && panel.dock) {
         paint();
