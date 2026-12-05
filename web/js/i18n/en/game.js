@@ -107,7 +107,7 @@ export default {
   "game.left.today": "the hex",
   "game.left.request": "the request",
   "game.left.partida": "Three cities",
-  "game.clock": "{time} to midnight.",
+  "game.clock": { one: "{time} to midnight.", other: "{time} to midnight." },
   "game.clock.hm": "{h} h {m} min",
   "game.clock.h": "{h} h",
   "game.clock.m": "{m} min",
