@@ -1165,6 +1165,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Capas del mapa tras un fallo de red.** Si al abrir el mapa fallaba la carga de las carreteras, el ejército, las
+  maravillas o las rutas comerciales, su interruptor desaparecía del menú «Mapa» hasta recargar. Ahora se queda, dice
+  que la capa no se ha podido cargar y la vuelve a pedir al apagarlo y encenderlo (A477).
 - **Atrás tras cambiar de idioma.** Quien pasaba al inglés y pulsaba Atrás volvía al castellano, porque la página
   anterior llevaba en el enlace el idioma de antes. Ahora se queda el idioma elegido; un enlace compartido sigue
   abriéndose en el idioma de quien lo mandó (A476).

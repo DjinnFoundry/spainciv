@@ -144,6 +144,7 @@ export default {
   "layers.wonders.title": "Most-visited parks, top research universities and curated landmarks",
   "layers.trade": "Trade routes",
   "layers.trade.title": "The 40 largest freight flows between states (FAF5 estimates)",
+  "layers.failed": "This layer could not be loaded; switch it off and on to try again.",
   // a trade route in tonnes (Spain's EPTMC); the US route tooltip is written in ext/layers/tips.js
   "trade.tip.rank": "route no.\u00a0{rank}",
   "trade.tip.tons": "<b>{tons}</b> by road in {year} (EPTMC)",
