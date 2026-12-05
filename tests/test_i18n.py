@@ -25,6 +25,8 @@ from pipeline.sources.es.fiestas_autonomicas import COMMUNITIES
 from pipeline.sources.es.firms import ACKNOWLEDGEMENT as FIRMS_ACKNOWLEDGEMENT
 from pipeline.sources.es.nasa_eclipses import ACKNOWLEDGEMENT as NASA_ECLIPSES_ACKNOWLEDGEMENT
 
+from lines_js import ROW_LINES  # their rows hold forms and names, no text (DECISIONS A470)
+
 NODE = shutil.which("node")
 WEB_JS = ROOT / "web" / "js"
 # t("key"), t('key') or t(`key`) with a literal key: the keys the code asks for.
@@ -393,7 +395,8 @@ class SpanishDataTest(unittest.TestCase):
                   ("partida_mejor.json", "code"), ("ruido.json", "reason"), ("empleo_publico.json", "groups"), ("empleo_publico.json", "views"),
                   ("empleo_publico.json", "functions")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \
         | {(f, k) for f in CONSEJEROS for k in ("ministry", "advisor", "section", "character", "measure", "op", "level",
-                                                "lens", "initials", "original_lang", "also_sources")}
+                                                "lens", "initials", "original_lang", "also_sources")} \
+        | {(f"{f}.json", k) for f in ROW_LINES for k in ("lines", "rows")}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
     # Toledo") and some surnames are English words ("Eva Forest"). The lens's, and the Unciv mod's great people
@@ -691,32 +694,13 @@ class EnglishDataTest(unittest.TestCase):
         # the Itiner-e atlas's author, in the mod's Civilopedia and in the credit line of the Almanac
         **{k: [re.compile(r"Pau de Soto")] for k in (("unciv.json", ".summary.calzadas.texts.pedia"),
                                                     ("sources.json", "[].license"))},
-        # the public finance lenses' tooltip lines open with the municipality's name as the Padrón writes it
-        ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],
-        ("hacienda_municipios.json", ".names[]"): [re.compile(r"^.+?(?=, € per inh\.)")],
-        ("hacienda_pmp.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|sent no|no payments))")],
-        # the 1900 lens's lines name its unit's municipalities, today's and those of 1900, before the figures
-        ("poblacion_1900_municipios.json", ".names[]"): [re.compile(r"^.+?(?=: \d)")],
-        ("hacienda_deuda_anos.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|under 0\.1|no |debt of))")],
         # the crime lenses' lines open with the municipality's name as the Padrón writes it ("Alfàs del Pi, l': 55.4"),
         # out of lenses.json since E614
         **{(f, ".names[]"): [re.compile(r"^.+?(?=: )")] for f in ("crimen_lugares.json", "crimen_tipo_lugares.json")},
-        # «El médico que viene»'s lines name municipalities as the Padrón writes them, basic health zones as the
-        # catalogue does and, as readings, a zone or a centre by its catalogue name: the line's own municipality, those
-        # with the health centres, the zones and those readings
-        ("atencion_primaria_lineas.json", ".names[]"): [
-            re.compile(r"^.+?(?=: )"), re.compile(r"→ .+?(?= \(\d|, (?:\d|under)|; )"),
-            re.compile(r"; also .+?(?= · |$)"), re.compile(r" · basic health zones? .+$"),
-            re.compile(r"its basic health zones?, .+?(?=, ha(?:s|ve) no)"),
-            re.compile(r"pairs it with the zone .+?(?=, which)"), re.compile(r"has a health centre in .+$"),
-            re.compile(r" is in .+$")],
         # the centenarians lens's lines open with the municipality's name as the Padrón writes it ("Rello: 1")
         ("centenarios_municipios.json", ".names[]"): [re.compile(r"^.+?(?=: \d)")],
         # the empty homes lines open with the municipality's name as the Padrón writes it (not a pooled group's line)
         ("casas.json", ".names[]"): [re.compile(r"^(?!Municipalities under ).+?(?= \(with |: \d)")],
-        # the businesses lens's lines open with the municipality's name as the Padrón writes it, two joined by a
-        # segregation or the rest of a province, each with its note in brackets ("Galdakao and Usansolo (added up: …): 1,616")
-        ("empresas_lugares.json", ".names[]"): [re.compile(r"^.+?(?=(?: \([^()]*\))?: \d)")],
         # the crops, irrigation and livestock lenses' lines open with the agricultural comarca's name as INE writes it
         **{(f, ".names[]"): [re.compile(r"^.+?(?= \(agricultural comarca)")]
            for f in ("cultivos_comarcas.json", "regadio_comarcas.json")},

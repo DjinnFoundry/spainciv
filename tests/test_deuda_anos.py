@@ -12,6 +12,8 @@ from pipeline.core.lang import pick
 from pipeline.sources.es import conprel as C
 from pipeline.sources.es import deuda_viva as D
 
+from lines_js import NODE, both, lines
+
 # Hex 0: Zarzalejo only; hex 1: Zarzalejo and La Acebeda, 1:3 by population (Zarzalejo's residents split 100 and 100
 # between hexes 0 and 1, so half of its debt and savings goes to each); hex 2: Álava, no liquidation; hex 3: Madrid;
 # hex 4: no municipality.
@@ -89,48 +91,49 @@ class HexRule(unittest.TestCase):
         self.assertEqual(self.values[3], self.index["no_savings"])
 
 
+@unittest.skipUnless(NODE, "node is not installed")
 class Lines(unittest.TestCase):
-    def both(self, text) -> tuple[str, str]:
-        return pick(text, "es"), pick(text, "en")
+    def both(self, row: list) -> tuple[str, str]:
+        return both("debt_years", row, year=2024)
 
     def test_years_with_the_sum_in_each_language(self):
-        self.assertEqual(self.both(Y.line("Villaejemplo", 484877.4, 150120.2, 2024)), (
+        self.assertEqual(self.both(Y.line("Villaejemplo", 484877.4, 150120.2)), (
             "Villaejemplo: 3,2 años (deuda de 484.877 € ÷ ahorro bruto de 150.120 € en 2024)",
             "Villaejemplo: 3.2 years (debt of €484,877 ÷ gross savings of €150,120 in 2024)"))
 
     def test_a_ratio_just_under_a_band_edge_never_reads_as_the_next_class(self):
         # 249,595 ÷ 251,762 = 0.991: «Menos de 1 año» on the map, so not «1,0 años»
-        self.assertEqual(self.both(Y.line("X", 249_595, 251_762, 2024)), (
+        self.assertEqual(self.both(Y.line("X", 249_595, 251_762)), (
             "X: menos de 1 año (deuda de 249.595 € ÷ ahorro bruto de 251.762 € en 2024)",
             "X: under 1 year (debt of €249,595 ÷ gross savings of €251,762 in 2024)"))
         self.assertEqual(Y.category(249_595, 251_762), "under_1")
-        self.assertEqual(pick(Y.line("X", 4_970, 1_000, 2024), "es").split(" (")[0], "X: menos de 5 años")
-        self.assertEqual(pick(Y.line("X", 9_960, 1_000, 2024), "es").split(" (")[0], "X: menos de 10 años")
+        self.assertEqual(self.both(Y.line("X", 4_970, 1_000))[0].split(" (")[0], "X: menos de 5 años")
+        self.assertEqual(self.both(Y.line("X", 9_960, 1_000))[0].split(" (")[0], "X: menos de 10 años")
         # off the edge, or at it, the plain figure
-        self.assertEqual(pick(Y.line("X", 9_940, 1_000, 2024), "es").split(" (")[0], "X: 9,9 años")
-        self.assertEqual(pick(Y.line("X", 1_000, 1_000, 2024), "es").split(" (")[0], "X: 1,0 años")
-        self.assertEqual(pick(Y.line("X", 10_400, 1_000, 2024), "es").split(" (")[0], "X: 10 años")
+        self.assertEqual(self.both(Y.line("X", 9_940, 1_000))[0].split(" (")[0], "X: 9,9 años")
+        self.assertEqual(self.both(Y.line("X", 1_000, 1_000))[0].split(" (")[0], "X: 1,0 años")
+        self.assertEqual(self.both(Y.line("X", 10_400, 1_000))[0].split(" (")[0], "X: 10 años")
 
     def test_whole_years_from_ten_and_a_tiny_ratio(self):
-        self.assertEqual(self.both(Y.line("X", 1_234_000, 100_000, 2024))[0],
+        self.assertEqual(self.both(Y.line("X", 1_234_000, 100_000))[0],
                          "X: 12 años (deuda de 1.234.000 € ÷ ahorro bruto de 100.000 € en 2024)")
-        self.assertEqual(self.both(Y.line("X", 10, 100_000, 2024)), (
+        self.assertEqual(self.both(Y.line("X", 10, 100_000)), (
             "X: menos de 0,1 años (deuda de 10 € ÷ ahorro bruto de 100.000 € en 2024)",
             "X: under 0.1 years (debt of €10 ÷ gross savings of €100,000 in 2024)"))
 
     def test_no_debt(self):
-        self.assertEqual(self.both(Y.line("Abrucena", 0, 5000, 2024)), (
+        self.assertEqual(self.both(Y.line("Abrucena", 0, 5000)), (
             "Abrucena: sin deuda a 31 de diciembre de 2024", "Abrucena: no debt at 31 December 2024"))
 
     def test_debt_and_no_savings(self):
-        self.assertEqual(self.both(Y.line("Barbate", 87_012_345, -1000, 2024)), (
+        self.assertEqual(self.both(Y.line("Barbate", 87_012_345, -1000)), (
             "Barbate: deuda de 87.012.345 € y ahorro bruto negativo en 2024",
             "Barbate: debt of €87,012,345 and negative gross savings in 2024"))
-        self.assertEqual(self.both(Y.line("X", 5, 0, 2024)), (
+        self.assertEqual(self.both(Y.line("X", 5, 0)), (
             "X: deuda de 5 € y ahorro bruto de cero en 2024", "X: debt of €5 and zero gross savings in 2024"))
 
     def test_no_liquidation(self):
-        self.assertEqual(self.both(Y.line("X", 50, None, 2024)), ("X: sin liquidación de 2024", "X: no 2024 liquidation"))
+        self.assertEqual(self.both(Y.line("X", 50, None)), ("X: sin liquidación de 2024", "X: no 2024 liquidation"))
 
 
 class AdvisorDoc(unittest.TestCase):
@@ -181,7 +184,7 @@ class AdvisorDoc(unittest.TestCase):
 
 class LensContract(unittest.TestCase):
     def setUp(self):
-        self.lens, self.places = Y.lens(conprel(), debt_doc(), NAMES, GEOIDS, WEIGHTS)
+        self.lens, self.places = Y.lens(conprel(), debt_doc(), NAMES.get, GEOIDS, WEIGHTS)
 
     def test_shape(self):
         lens = self.lens
@@ -196,16 +199,19 @@ class LensContract(unittest.TestCase):
         self.assertEqual(len(lens["values"]), len(WEIGHTS))
 
     def test_one_line_per_municipality_and_every_hex_with_a_value_has_lines(self):
-        names, labels = self.places["names"], self.places["labels"]
+        names, labels = self.places["rows"], self.places["labels"]
         self.assertEqual(len(names), len(GEOIDS) + 1)  # and the mixed-hex hint, last
         self.assertEqual(names[-1], Y.MIXED)
+        self.assertEqual(self.places["vars"], {"year": 2024})
         self.assertEqual(len(labels), len(WEIGHTS))
         for v, ls in zip(self.lens["values"], labels):
             if v is not None:
                 self.assertTrue(ls)
         # hex 1 mixes 1-5 years (Zarzalejo) and no debt (La Acebeda): the hint, then both, the most populous first
-        self.assertEqual([pick(names[i], "es").split(":")[0] for i in labels[1]],
-                         ["Clase de la suma de estos municipios", "Acebeda, La", "Zarzalejo"])
+        if NODE:
+            es = lines(self.places)[0]
+            self.assertEqual([es[i].split(":")[0] for i in labels[1]],
+                             ["Clase de la suma de estos municipios", "Acebeda, La", "Zarzalejo"])
         # hex 0 has Zarzalejo alone and hex 3 Madrid alone: no hint
         self.assertNotIn(len(names) - 1, labels[0])
         self.assertNotIn(len(names) - 1, labels[3])

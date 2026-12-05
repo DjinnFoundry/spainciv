@@ -17,7 +17,7 @@ Each lens is spread to hexes like the income lens (the population-weighted mean 
 figure). The two IRPF lenses share one tooltip line per municipality or group, and the three municipal lenses one per
 municipality. Those lines are about 11,000 and would make lenses.json, which every visit downloads, half as big again,
 so they go in two files of their own that the map loads when one of these lenses first opens (`places_from`,
-`PLACES`). `hacienda_doc` sums the same figures by province for the advisor: sums of the municipalities that report,
+`PLACES`), as rows the map writes in the page's language (place_lines.py). `hacienda_doc` sums the same figures by province for the advisor: sums of the municipalities that report,
 never the ministry's population-raised estimates. The builder is spain.py, which calls `build()` and writes the lenses
 and the FILES; SOURCES go into its REQUIRES.
 """
@@ -36,7 +36,8 @@ from ..sources.es.conprel import NON_FINANCIAL
 from ..sources.es.ine_daily import province_of
 from ..sources.es.provinces import PROVINCES, display_name
 from . import lens_files, spain_cien
-from .lenses import _spread, places_file
+from .lenses import _spread
+from .place_lines import Places, lines_file
 from .spain_crime import hex_units
 from .spain_daily import SPREAD, by_municipality, listed_or_rest
 from .spain_balnearios import FILE as SPAS_PLACES
@@ -49,7 +50,7 @@ from .spain_transit import date_text
 SOURCES = ["aeat_irpf_municipios", "conprel_liquidaciones", "deuda_viva_ayuntamientos"]
 GROUP = {"id": "hacienda", "name": tr("Hacienda pública", "Public finance")}
 FILE = "hacienda"  # web/data/hacienda.json, the advisor's figures by province
-# The tooltip lines of the lenses ({names, labels}, places_from): one file for the IRPF lenses, one for the municipal.
+# The tooltip lines of the lenses (rows and labels, places_from): one file for the IRPF lenses, one for the municipal.
 PLACES = {"irpf": "hacienda_irpf", "municipal": "hacienda_municipios"}
 FILES = [FILE, *PLACES.values(), *spain_cien.FILES]
 # places_from files whose lines name only some of the hexes with a value (check): the centenarians lens has a value in
@@ -151,45 +152,38 @@ def check_on_map(codes, geoids: list[str], what: str) -> None:
 
 # ------------------------------------------------------------------ tooltip lines
 # One line per place, shared by the lenses that show the same places (their places_from file): the IRPF line by both
-# IRPF lenses, the municipal line by the three budget and debt lenses. Short, so lenses.json stays within its budget.
-
-
-def small_name(province: str) -> Text:
-    """'Toledo, municipios de hasta 1000 hab.' (AEAT's group of the small municipalities of a province)."""
-    return tr("{p}, municipios de hasta 1000 hab.", "{p}, municipalities of up to 1,000").format(
-        p=display_name(PROVINCES[province][1]))
+# IRPF lenses, the municipal line by the three budget and debt lenses. Rows the map writes with the templates
+# lines.irpf.* and lines.municipal.* (place_lines.py), so lenses.json stays within its budget.
 
 
 def _pct(x: float, decimals: int = 1) -> Text:
     return tr(pct(x, decimals, "es"), pct(x, decimals, "en"))
 
 
-def irpf_line(name, c: dict) -> Text:
+def small_name(province: str) -> list:
+    """'Toledo, municipios de hasta 1000 hab.' (AEAT's group of the small municipalities of a province)."""
+    return ["small", display_name(PROVINCES[province][1])]
+
+
+def irpf_line(place, c: dict) -> list:
     """'Zarzalejo: 4218 €/decl., 13,7 % de la renta bruta, 949 decl.'."""
     if per_return(c) is None:
-        return tr("{name}: secreto estadístico", "{name}: statistical secrecy").format(name=name)
-    return tr("{name}: {eur} €/decl., {share} de la renta bruta, {n} decl.",
-              "{name}: €{eur}/return, {share} of gross income, {n} returns").format(
-        name=name, eur=Num(per_return(c), 0), share=_pct(tax_share(c)), n=c["declarations"])
+        return ["secret", place]
+    return ["figures", place, round(per_return(c)), round(tax_share(c) * 100, 1), c["declarations"]]
 
 
-def municipal_line(name, budget: dict | None, pop_budget: int | None, debt: float | None, pop_debt: int | None,
-                   year: int, debt_year: int) -> Text:
+def municipal_line(place, budget: dict | None, pop_budget: int | None, debt: float | None,
+                   pop_debt: int | None) -> list:
     """'Zarzalejo, €/hab.: gasto 1187, impuestos 471, deuda 102 (1946 hab. en 2025)': spending and taxes per resident
-    of the budget's year, the debt per resident of the debt's, whose count goes next to it; a town hall without a
-    liquidation or without debt says so."""
-    out = tr("{name}, €/hab.: ", "{name}, € per inh.: ").format(name=name)
-    if budget and pop_budget:
-        out += tr("gasto {s}, impuestos {t}, ", "spending {s}, taxes {t}, ").format(
-            s=Num(spending(budget) / pop_budget, 0), t=Num(taxes(budget) / pop_budget, 0))
-    else:
-        out += tr("sin liquidación de {year}, ", "no {year} liquidation, ").format(year=str(year))
+    of the budget's year, the debt per resident of the debt's (the file's `year` and `debt_year`), whose count goes
+    next to it; a town hall without a liquidation or without debt says so."""
+    spent = (["spent", round(spending(budget) / pop_budget), round(taxes(budget) / pop_budget)]
+             if budget and pop_budget else ["no_budget"])
     if debt is None or not pop_debt:
-        return out + tr("deuda sin dato", "debt: no figure")
-    residents = tr(" ({pop} hab. en {year})", " ({pop} inh. in {year})").format(pop=pop_debt, year=str(debt_year))
+        return ["town", place, spent, ["no_figure"]]
     if debt == 0:
-        return out + tr("sin deuda", "no debt") + residents
-    return out + tr("deuda {d}", "debt {d}").format(d=Num(debt / pop_debt, 0)) + residents
+        return ["town", place, spent, ["no_debt", pop_debt]]
+    return ["town", place, spent, ["debt", round(debt / pop_debt), pop_debt]]
 
 
 # ------------------------------------------------------------------ the lenses
@@ -231,11 +225,11 @@ def coverage_text(cov: dict[str, tuple[int, int]]) -> Text:
     return out + "."
 
 
-def irpf_lenses(irpf: dict, names: dict[str, str], geoids: list[str], weights: list) -> tuple[list[dict], dict]:
-    """The two IRPF lenses and their places_from file."""
+def irpf_lenses(irpf: dict, place, geoids: list[str], weights: list) -> tuple[list[dict], dict]:
+    """The two IRPF lenses and their places_from file. `place` names a municipality in a row (place_lines.Places)."""
     units = _units(irpf["municipalities"], irpf["rest_of_province"])
     hexes = hex_units(units, geoids, weights)
-    named = [(names[k], units["municipalities"][k]) if k in units["municipalities"] else
+    named = [(place(k), units["municipalities"][k]) if k in units["municipalities"] else
              (small_name(k), units["rest_of_province"][k]) for k in hexes["keys"]]
     year, spain = irpf["year"], irpf["spain"]
 
@@ -301,20 +295,19 @@ def irpf_lenses(irpf: dict, names: dict[str, str], geoids: list[str], weights: l
     ]
     for lens in lenses:
         lens["places_from"] = PLACES["irpf"]
-    return lenses, places_file([irpf_line(n, c) for n, c in named], hexes["labels"])
+    return lenses, lines_file("irpf", [irpf_line(n, c) for n, c in named], hexes["labels"])
 
 
-def municipal_lenses(conprel: dict, debt: dict, names: dict[str, str], pops_b: dict[str, int],
+def municipal_lenses(conprel: dict, debt: dict, place, pops_b: dict[str, int],
                      pops_d: dict[str, int], geoids: list[str], weights: list) -> tuple[list[dict], dict]:
     """Town hall spending, local taxes and town hall debt, per inhabitant, and their places_from file: one tooltip line
-    per municipality."""
+    per municipality, named by `place` (place_lines.Places)."""
     year, debt_year = conprel["year"], int(debt["date"][:4])
     budgets = {c: b for c, b in conprel["municipalities"].items() if pops_b.get(c)}
     owed = debt["municipalities"]
     units = _units({g: None for g in geoids})
     hexes = hex_units(units, geoids, weights)
-    lines = [municipal_line(names[k], budgets.get(k), pops_b.get(k), owed.get(k), pops_d.get(k), year, debt_year)
-             for k in hexes["keys"]]
+    rows = [municipal_line(place(k), budgets.get(k), pops_b.get(k), owed.get(k), pops_d.get(k)) for k in hexes["keys"]]
 
     def spread(fn) -> list:
         return _spread(weights, by_municipality(geoids, lambda c: fn(budgets[c]) / pops_b[c] if c in budgets else None),
@@ -430,7 +423,7 @@ def municipal_lenses(conprel: dict, debt: dict, names: dict[str, str], pops_b: d
     for lens in lenses:
         lens["places_from"] = PLACES["municipal"]
         lens |= national(spain[lens["id"]], "source", 0)
-    return lenses, places_file(lines, hexes["labels"])
+    return lenses, lines_file("municipal", rows, hexes["labels"], year=year, debt_year=debt_year)
 
 
 def build(padron: dict, geoids: list[str], weights: list) -> tuple[list[dict], dict[str, dict]]:
@@ -440,8 +433,9 @@ def build(padron: dict, geoids: list[str], weights: list) -> tuple[list[dict], d
     check_irpf(irpf, pops_of(padron, irpf["year"] + 1), geoids)
     check_on_map(conprel["municipalities"], geoids, "CONPREL")
     check_on_map(debt["municipalities"], geoids, "Deuda viva")
-    tax, tax_places = irpf_lenses(irpf, names, geoids, weights)
-    town, town_places = municipal_lenses(conprel, debt, names, pops_of(padron, conprel["year"]),
+    place = Places(names)
+    tax, tax_places = irpf_lenses(irpf, place, geoids, weights)
+    town, town_places = municipal_lenses(conprel, debt, place, pops_of(padron, conprel["year"]),
                                          pops_of(padron, int(debt["date"][:4])), geoids, weights)
     cien_cov = coverage_text(coverage(conprel["municipalities"], geoids))
     null = NULL["budget"].format(year=str(conprel["year"]))
@@ -532,9 +526,12 @@ def check(web_dir) -> list[tuple[str, str]]:
             out.append(("FAIL", f"{name}.json: missing, and {users} name from it"))
             continue
         doc = json.loads(f.read_text())
-        names, labels = doc.get("names"), doc.get("labels")
+        names, labels = doc.get("names", doc.get("rows")), doc.get("labels")
         if not (isinstance(names, list) and isinstance(labels, list) and len(labels) == n):
-            out.append(("FAIL", f"{name}.json: needs names and one label per hex ({n})"))
+            out.append(("FAIL", f"{name}.json: needs names or rows and one label per hex ({n})"))
+        elif "rows" in doc and not (isinstance(doc.get("lines"), str) and all(
+                isinstance(r, list) and r and isinstance(r[0], str) for r in names)):
+            out.append(("FAIL", f"{name}.json: rows need `lines` and a form to open each row (place_lines.py)"))
         elif bad := [k for k, cell in enumerate(labels) if cell is not None and not (
                 cell and all(isinstance(i, int) and 0 <= i < len(names) for i in cell))]:
             out.append(("FAIL", f"{name}.json: {len(bad)} hexes with labels that are not indices into names"))

@@ -11,7 +11,7 @@ figure (`national`): the two periods differ and the ministry publishes none for 
 which add every local entity, go in the description.
 
 One tooltip line per municipality, in a file of its own loaded when the lens opens (`places_from`, as the other
-municipal lenses of the group: spain_hacienda). pmp.json counts, for Spain and each province, how many town halls
+municipal lenses of the group: spain_hacienda), as rows the map writes in the page's language (place_lines.py). pmp.json counts, for Spain and each province, how many town halls
 there are, how many reported, how many of those had no operations and how many went over 30 and over 60 days: counts
 of town halls, whatever period each one reports, never an average across them. spain.py calls `build()`, writes the
 lens and FILES, and puts SOURCES in its REQUIRES.
@@ -20,7 +20,6 @@ lens and FILES, and puts SOURCES in its REQUIRES.
 from __future__ import annotations
 
 import json
-import re
 from datetime import date
 from pathlib import Path
 
@@ -30,11 +29,12 @@ from ..sources.es.ine_daily import province_of
 from ..sources.es.pmp_eell import no_operations
 from ..sources.es.provinces import PROVINCES
 from . import lens_files
-from .lenses import _spread, places_file
+from .lenses import _spread
+from .place_lines import Places, lines_file
 from .spain_crime import hex_units
 from .spain_daily import SPREAD, by_municipality, share_text
 from .spain_hacienda import COMMON, _units, check_on_map, coverage, coverage_text, pops_of
-from .texts_es import EN_MONTHS, MONTHS, date_text, month_year
+from .texts_es import date_text, month_year
 
 SOURCES = ["pmp_entidades_locales"]
 LENS = "payment_period"
@@ -53,7 +53,7 @@ DOMAIN = [1.2, 150]
 RAMP = ["#0d3b2e", "#1b6146", "#3d8a5c", "#86b77a", "#efe3a6", "#e0873a", "#b33a2a"]
 QUARTERS = {q: tr(f"{q}.º trimestre", f"{q}{suffix} quarter")
             for q, suffix in zip((1, 2, 3, 4), ("st", "nd", "rd", "th"))}
-FIGURE = re.compile(r": \d[\d.]*,\d días( en \w+)?$")  # a tooltip line with a figure (line()), in Spanish
+FIGURED = {"days", "days_in"}  # the forms of a tooltip line with a figure (line())
 COUNTS = ("municipalities", "reporting", "no_operations", "over_limit", "over_60", "residents", "residents_reporting")
 
 
@@ -67,19 +67,14 @@ def quarter_text(pmp: dict) -> Text:
     return QUARTERS[pmp["quarter"]] + tr(" de {y}", " of {y}").format(y=str(pmp["year"]))
 
 
-def line(name: str, m: dict | None, month: int) -> Text:
-    """«Abla: 209,9 días»; a cesión city adds its month («… en septiembre»); one that did not report or had no
-    operation says so."""
+def line(place, m: dict | None) -> list:
+    """«Abla: 209,9 días»; a cesión city adds the file's month («… en septiembre»); one that did not report or had no
+    operation says so. A row of the templates lines.pmp.* (place_lines.py)."""
     if m is None:
-        return tr("{name}: no remitió su periodo medio de pago", "{name}: sent no average payment period").format(
-            name=name)
+        return ["not_sent", place]
     if no_operations(m):
-        return tr("{name}: sin pagos ni facturas pendientes", "{name}: no payments or pending invoices").format(
-            name=name)
-    out = tr("{name}: {d} días", "{name}: {d} days").format(name=name, d=Num(m["pmp"], 1))
-    if m["model"] == "cesion":
-        out += tr(" en {m}", " in {m}").format(m=tr(MONTHS[month - 1], EN_MONTHS[month - 1]))
-    return out
+        return ["idle", place]
+    return ["days_in" if m["model"] == "cesion" else "days", place, round(m["pmp"], 1)]
 
 
 def figures(codes: list[str], munis: dict, pops: dict[str, int]) -> dict:
@@ -185,11 +180,13 @@ def description(pmp: dict, names: dict[str, str], pops: dict[str, int], year: in
 
 
 def lens(pmp: dict, names: dict[str, str], pops: dict[str, int], year: int, geoids: list[str], weights: list,
-         doc: dict) -> tuple[dict, dict]:
-    """The lens and its places_from file."""
+         doc: dict, place=None) -> tuple[dict, dict]:
+    """The lens and its places_from file, whose rows name each municipality by `place` (place_lines.Places; by its
+    name in `names` when None)."""
     munis = pmp["municipalities"]
+    place = place or names.get
     hexes = hex_units(_units({g: None for g in geoids}), geoids, weights)
-    lines = [line(names[k], munis.get(k), pmp["month"]) for k in hexes["keys"]]
+    rows = [line(place(k), munis.get(k)) for k in hexes["keys"]]
     out = {
         **COMMON, "scale": "log", "domain": DOMAIN, "higher_is": "bad", "id": LENS,
         "name": tr("Pago a proveedores", "Paying suppliers"),
@@ -209,7 +206,7 @@ def lens(pmp: dict, names: dict[str, str], pops: dict[str, int], year: int, geoi
         "description": description(pmp, names, pops, year, geoids, doc),
         "values": _spread(weights, by_municipality(geoids, lambda g: value(munis.get(g))), 1),
     }
-    return out, places_file(lines, hexes["labels"])
+    return out, lines_file("pmp", rows, hexes["labels"], month=pmp["month"])
 
 
 def build(padron: dict, geoids: list[str], weights: list) -> tuple[list[dict], dict[str, dict]]:
@@ -219,7 +216,7 @@ def build(padron: dict, geoids: list[str], weights: list) -> tuple[list[dict], d
     pops = pops_of(padron, padron["year"])
     names = {code: m["display"] for code, m in padron["municipalities"].items()}
     doc = pmp_doc(pmp, geoids, pops)
-    one, places = lens(pmp, names, pops, padron["year"], geoids, weights, doc)
+    one, places = lens(pmp, names, pops, padron["year"], geoids, weights, doc, Places(names))
     return [one], {FILE: doc, PLACES: places}
 
 
@@ -252,7 +249,7 @@ def check(web_dir) -> list[tuple[str, str]]:
         out.append(("FAIL", f"{FILE}.json: no {LENS} lens in lenses.json or no {PLACES}.json"))
     else:
         lines = json.loads(places.read_text())
-        figured = [any(FIGURE.search(lines["names"][k]) for k in (ks or ())) for ks in lines["labels"]]
+        figured = [any(lines["rows"][k][0] in FIGURED for k in (ks or ())) for ks in lines["labels"]]
         if len(figured) != len(the_lens["values"]):
             out.append(("FAIL", f"{LENS}: {len(the_lens['values'])} hexes, {len(figured)} in {PLACES}.json"))
         elif odd := [i for i, (v, f) in enumerate(zip(the_lens["values"], figured)) if (v is not None) != f]:

@@ -17,6 +17,8 @@ from pipeline.build import game_copy
 from pipeline.build import spain_empresas as E
 from pipeline.core import lang
 
+from lines_js import NODE, both, lines, no_counties
+
 S = "s"
 NONE4 = {"industria": [None, None], "construccion": [None, None], "comercio": [None, None], "servicios": [None, None]}
 
@@ -72,7 +74,7 @@ def interim() -> dict:
 
 
 def units() -> list[dict]:
-    return E.units_of(interim(), GEOIDS, NAMES)
+    return E.units_of(interim(), GEOIDS)
 
 
 def by_members(us: list[dict]) -> dict:
@@ -105,7 +107,7 @@ class Units(unittest.TestCase):
         u = self.units[("48036", "48916")]
         self.assertEqual(u["total"], [1600, 1650])
         self.assertEqual(u["groups"]["industria"], [100, 100])
-        self.assertEqual(u["name"], {"es": "Galdakao y Usansolo", "en": "Galdakao and Usansolo"})
+        self.assertEqual(E.unit_name(u, NAMES.get), ["joined", ["Galdakao", "Usansolo"]])
 
     def test_a_segregation_before_the_first_year_stays_apart_even_secret(self):
         # Montecorto and Serrato split off from Ronda in 2015 (municipios_cambios.csv) and are secret every year:
@@ -114,8 +116,7 @@ class Units(unittest.TestCase):
         data["municipalities"] |= {"29084": muni("Ronda", [2348, 2334]), "29903": muni("Montecorto", [S, S]),
                                    "29904": muni("Serrato", [S, S])}
         data["provinces"]["29"] = {"total": [2400, 2390], **{g: [None, None] for g in GROUPS}}
-        us = by_members(E.units_of(data, [*GEOIDS, "29084", "29903", "29904"],
-                                   NAMES | {"29084": "Ronda", "29903": "Montecorto", "29904": "Serrato"}))
+        us = by_members(E.units_of(data, [*GEOIDS, "29084", "29903", "29904"]))
         self.assertEqual(us[("29084",)]["total"], [2348, 2334])
         self.assertEqual(us[("29903", "29904")]["total"], [52, 56])
         self.assertFalse(us[("29903", "29904")]["own"])
@@ -132,10 +133,10 @@ class Units(unittest.TestCase):
     def test_an_unknown_code_with_figures_fails_and_one_without_is_ignored(self):
         data = interim()
         data["municipalities"]["99999"] = muni("Nadie", [None, None])
-        E.units_of(data, GEOIDS, NAMES)
+        E.units_of(data, GEOIDS)
         data["municipalities"]["99999"] = muni("Nadie", [5, 6])
         with self.assertRaisesRegex(ValueError, "99999"):
-            E.units_of(data, GEOIDS, NAMES)
+            E.units_of(data, GEOIDS)
 
     def test_the_units_keep_the_rules(self):
         self.assertEqual(E.unit_problems(units(), interim()), [])
@@ -159,15 +160,22 @@ class Hexes(unittest.TestCase):
         # One rounding to the lens's 0.1 %, not two: Ceuta's −3.948 % is −3,9 % on the hex and in the line.
         self.assertEqual(self.values[5], -0.039)
         ceuta = next(u for u in units() if u["members"] == ["51001"])
-        self.assertIn("(−3,9 %)", E.line(ceuta, 2023, 2025)["es"])
+        if NODE:
+            self.assertIn("(−3,9 %)", line(ceuta)["es"])
 
 
+def line(unit: dict) -> dict[str, str]:
+    """A unit's line in both languages, as the map writes its row."""
+    return dict(zip(("es", "en"), both("firms", E.line(unit, NAMES.get), first=2023, last=2025)))
+
+
+@unittest.skipUnless(NODE, "node is not installed")
 class Lines(unittest.TestCase):
     def setUp(self):
         self.units = by_members(units())
 
     def line(self, *members):
-        return E.line(self.units[members], 2023, 2025)
+        return line(self.units[members])
 
     def test_an_own_unit(self):
         self.assertEqual(self.line("28079"), {
@@ -207,12 +215,12 @@ class Lines(unittest.TestCase):
         # Girona's case: an own unit under 1,000 inhabitants has no trade or services, so the rest has none either
         u = {"own": False, "province": "17", "members": ["17001", "17002"], "name": "Girona", "total": [100, 110],
              "groups": {"industria": [10, 12], "construccion": [20, 19], "comercio": None, "servicios": None}}
-        self.assertEqual(E.line(u, 2023, 2025)["es"].split("). ", 1)[1],
+        self.assertEqual(line(u)["es"].split("). ", 1)[1],
                          "Industria +2; construcción −1; comercio, transporte y hostelería: sin cifra, porque un "
                          "municipio con cifra propia no tiene sectores; resto de servicios: sin cifra, porque un "
                          "municipio con cifra propia no tiene sectores.")
         self.assertIn("other services: no figure, because a municipality with its own figure has no sectors.",
-                      E.line(u, 2023, 2025)["en"])
+                      line(u)["en"])
 
     def test_a_rest_without_any_sector_says_it_once(self):
         self.assertEqual(self.line("48001", "48002"), {
@@ -223,13 +231,13 @@ class Lines(unittest.TestCase):
                   "businesses on 1 January 2025, 6 more than in 2023 (+11.5%). No figure by sector, because a "
                   "municipality with its own figure has none."})
         u = {**self.units[("48001", "48002")], "groups": dict.fromkeys(GROUPS, S)}
-        self.assertTrue(E.line(u, 2023, 2025)["es"].endswith(". Sin cifra por sectores, por el secreto estadístico."))
+        self.assertTrue(line(u)["es"].endswith(". Sin cifra por sectores, por el secreto estadístico."))
         # Girona's rest: industry and construction secret, the other two missing under 1,000 inhabitants
         u["groups"] = {"industria": S, "construccion": S, "comercio": None, "servicios": None}
-        self.assertTrue(E.line(u, 2023, 2025)["es"].endswith(
+        self.assertTrue(line(u)["es"].endswith(
             ". Sin cifra por sectores, unos por el secreto estadístico y otros porque un municipio con cifra propia no "
             "los tiene."))
-        self.assertTrue(E.line({**u, "own": True, "members": ["48020"], "name": "Bilbao"}, 2023, 2025)["en"].endswith(
+        self.assertTrue(line({**u, "own": True, "members": ["48020"], "name": "Bilbao"})["en"].endswith(
             ". Sectors under statistical secrecy or without a figure."))
 
     def test_joined_municipalities_say_so(self):
@@ -239,13 +247,14 @@ class Lines(unittest.TestCase):
 
     def test_no_change(self):
         u = {**self.units[("28079",)], "total": [1000, 1000]}
-        self.assertIn("las mismas que en 2023 (0,0 %)", E.line(u, 2023, 2025)["es"])
-        self.assertIn("the same as in 2023 (0.0%)", E.line(u, 2023, 2025)["en"])
+        self.assertIn("las mismas que en 2023 (0,0 %)", line(u)["es"])
+        self.assertIn("the same as in 2023 (0.0%)", line(u)["en"])
 
 
 class Lens(unittest.TestCase):
     def setUp(self):
-        self.lens, self.places = E.lens(interim(), NAMES, WORLD, WEIGHTS)
+        with no_counties():
+            self.lens, self.places = E.lens(interim(), NAMES, WORLD, WEIGHTS)
 
     def test_shape(self):
         lens = self.lens
@@ -271,7 +280,8 @@ class Lens(unittest.TestCase):
 
     def test_one_line_per_unit_and_up_to_three_per_hex_the_most_residents_first(self):
         us = units()
-        self.assertEqual(len(self.places["names"]), len(us))
+        self.assertEqual(len(self.places["rows"]), len(us))
+        self.assertEqual(self.places["vars"], {"first": 2023, "last": 2025})
         names = [u["members"] for u in us]
         labels = self.places["labels"]
         self.assertEqual([names[k] for k in labels[1]], [["28001", "28003"], ["28079"]])
@@ -339,7 +349,8 @@ class Advisor(unittest.TestCase):
 
 class CheckTest(unittest.TestCase):
     def built(self) -> tuple[dict, dict, dict]:
-        lens, places = E.lens(interim(), NAMES, WORLD, WEIGHTS)
+        with no_counties():
+            lens, places = E.lens(interim(), NAMES, WORLD, WEIGHTS)
         lens.pop("units")
         return json.loads(json.dumps(lens)), json.loads(json.dumps(E.doc(interim()))), json.loads(json.dumps(places))
 

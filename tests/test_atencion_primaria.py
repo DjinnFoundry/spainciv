@@ -19,6 +19,8 @@ from pipeline.core.store import read_web
 from pipeline.countries import using
 from pipeline.sources.es import sanidad as S
 
+from lines_js import NODE, lines
+
 
 def centre_row(cid: str, zone: str, kind: str, name: str, locality: str, code: str, mode: str = "1") -> str:
     return (f'{cid};8613;{zone};{kind};"{name}";1046000375;"CALLE MAYOR, 1";"{locality}";"962332200";"N";"{code}";'
@@ -187,11 +189,23 @@ class Categories(unittest.TestCase):
         self.assertEqual(A.zone_name("MOROS I CRISTIANS"), "Moros i Cristians")
 
 
+def line(name, r: dict | None) -> dict[str, str]:
+    """A municipality's line in both languages, as the map writes its row."""
+    return written([(name, r)])[0]
+
+
+def written(cases: list[tuple]) -> list[dict[str, str]]:
+    """The lines of (name, record) cases, one node run for all."""
+    es, en = lines({"lines": "ap", "vars": {"year": 2026}, "rows": [A.line(name, r) for name, r in cases]})
+    return [{"es": a, "en": b} for a, b in zip(es, en)]
+
+
+@unittest.skipUnless(NODE, "node is not installed")
 class Lines(unittest.TestCase):
     def test_every_case_in_both_languages(self):
         _, recs, _ = records()
-        got = {g: A.line(MAP[g], recs[g], 2026) for g in ("46213", "46108", "46900", "25005", "01006", "09999",
-                                                          "48916")}
+        codes = ("46213", "46108", "46900", "25005", "01006", "09999", "48916")
+        got = dict(zip(codes, written([(MAP[g], recs[g]) for g in codes])))
         self.assertEqual(got["46213"], {"es": "Requena: centro de salud y un consultorio",
                                         "en": "Requena: health centre and a local clinic"})
         # the zone has the name of the destination: it is left out
@@ -211,18 +225,18 @@ class Lines(unittest.TestCase):
 
     def test_several_centres_zones_and_short_distances(self):
         r = {"kind": A.CS, "cs": 5, "consultorios": 6}
-        self.assertEqual(A.line("Ávila", r, 2026)["es"], "Ávila: 5 centros de salud y 6 consultorios")
-        self.assertEqual(A.line("Ávila", {**r, "consultorios": 0}, 2026)["en"], "Ávila: 5 health centres")
+        self.assertEqual(line("Ávila", r)["es"], "Ávila: 5 centros de salud y 6 consultorios")
+        self.assertEqual(line("Ávila", {**r, "consultorios": 0})["en"], "Ávila: 5 health centres")
         one = {"kind": A.CONSULTORIO, "zones": ["Z"], "to": [("1", "A", 3, 0.2)]}
-        self.assertEqual(A.line("X", one, 2026), {"es": "X: consultorio → A (3 centros de salud), menos de 1 km · zona "
+        self.assertEqual(line("X", one), {"es": "X: consultorio → A (3 centros de salud), menos de 1 km · zona "
                                                         "básica Z",
                                                   "en": "X: local clinic → A (3 health centres), under 1 km · basic "
                                                         "health zone Z"})
         many = {"kind": A.CONSULTORIO, "zones": ["Z", "B"],
                 "to": [(str(k), n, 1, 7.2 + k) for k, n in enumerate("ABCDE")]}
-        self.assertEqual(A.line("X", many, 2026)["es"], "X: consultorio → A, 7 km; también B, C, D y 1 más · zonas "
+        self.assertEqual(line("X", many)["es"], "X: consultorio → A, 7 km; también B, C, D y 1 más · zonas "
                                                         "básicas Z y B")
-        self.assertEqual(A.line("X", many, 2026)["en"], "X: local clinic → A, 7 km; also B, C, D and 1 more · basic "
+        self.assertEqual(line("X", many)["en"], "X: local clinic → A, 7 km; also B, C, D and 1 more · basic "
                                                         "health zones Z and B")
 
     def test_a_shared_capital_has_no_distance(self):
@@ -233,7 +247,7 @@ class Lines(unittest.TestCase):
         deps = A.dependency(centres, data["zones"])
         r = A.record("48916", A.CONSULTORIO, Counter({S.CONSULTORIO: 1}), deps["48916"], data["zones"], MAP, centre)
         self.assertEqual(r["to"], [("48036", "Galdakao", 1, None)])
-        self.assertEqual(A.line("Usansolo", r, 2026), {
+        self.assertEqual(line("Usansolo", r), {
             "es": "Usansolo: consultorio → Galdakao; sin distancia: el SIANE pone las dos capitales en el mismo punto",
             "en": "Usansolo: local clinic → Galdakao; no distance: SIANE puts both capitals on one point"})
         stats = A.figures({"48916": A.CONSULTORIO, "48036": A.CS}, {}, centres, data["zones"],
@@ -269,13 +283,13 @@ class Lines(unittest.TestCase):
         recs = {"06105": {"kind": A.NONE}, "08131": {"kind": A.NONE},
                 "28015": {"kind": A.CONSULTORIO, "zones": ["Arroyomolinos - Parque Coimbra"], "to": []}}
         A.annotate(recs, rows, zones, {"28015": {"zones": ["22"], "cs": {}}}, names)
-        self.assertEqual(A.line("Puebla de la Calzada", recs["06105"], 2026), {
+        self.assertEqual(line("Puebla de la Calzada", recs["06105"]), {
             "es": "Puebla de la Calzada: el catálogo no registra ningún centro en el municipio; el centro de salud "
                   "«Montijo - Puebla de la Calzada» está en Montijo",
             "en": "Puebla de la Calzada: the catalogue lists no centre in the municipality; the health centre «Montijo "
                   "- Puebla de la Calzada» is in Montijo"})
         self.assertNotIn("named", recs["08131"])
-        self.assertEqual(A.line("Arroyomolinos", recs["28015"], 2026), {
+        self.assertEqual(line("Arroyomolinos", recs["28015"]), {
             "es": "Arroyomolinos: consultorio · su zona básica, Arroyomolinos - Parque Coimbra, no tiene centro de salud "
                   "en el catálogo; por su nombre va con la zona Parque Coimbra, que tiene centro de salud en Móstoles",
             "en": "Arroyomolinos: local clinic · its basic health zone, Arroyomolinos - Parque Coimbra, has no health "
@@ -379,7 +393,7 @@ def built(values: list, kind: list, to: list, labels: list, stats: dict | None =
     """(lens, places, walker) as the build writes them, for problems()."""
     counts = Counter(A.KEYS[k] if k is not None else "sin_dato" for k in kind)
     stats = stats or {"municipalities": {k: counts.get(k, 0) for k in (*A.KEYS, "sin_dato")}}
-    return ({"values": values, "stats": stats}, {"names": [f"M{k}" for k in range(len(kind))], "labels": labels},
+    return ({"values": values, "stats": stats}, {"rows": [["missing", f"M{k}"] for k in range(len(kind))], "labels": labels},
             {"xy": [[0, 0]] * len(kind), "kind": kind, "to": to})
 
 
@@ -404,7 +418,7 @@ class Check(unittest.TestCase):
             with self.subTest(change=change):
                 self.assertTrue(any(message in p for p in A.problems(*built(**{**self.GOOD, **change}))))
         lens, places, walker = built(**self.GOOD)
-        places["names"].pop()
+        places["rows"].pop()
         self.assertTrue(A.problems(lens, places, walker)[0].startswith("3 lines, 4 capitals"))
         lens, places, walker = built(**self.GOOD)
         lens["stats"]["municipalities"]["ninguno"] = 2

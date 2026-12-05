@@ -14,7 +14,8 @@ and the figures of the Economy advisor's «Empresas activas» section (empresas.
 * **Hexes**: each map municipality takes its unit's rate (last ÷ first − 1), and a hex shows the mean of its
   municipalities' rates weighted by their residents on it (the `weights` spain.py passes, E211's rule).
 * **Tooltip lines** (E699): one per unit, in a file of its own (PLACES), with the four groups INE publishes by
-  municipality; a hex lists up to three units, the most residents first (spain_migration.cell_units).
+  municipality; a hex lists up to three units, the most residents first (spain_migration.cell_units). Rows the map
+  writes in the page's language (place_lines.py).
 
 spain.py calls `build()`, puts the lens after the labour lenses and writes FILES; `check()` validates what it wrote.
 """
@@ -27,17 +28,18 @@ from collections import defaultdict
 from pathlib import Path
 
 from ..core.disjoint import DisjointSet
-from ..core.lang import Text, and_list, join_texts, tr
+from ..core.lang import Text, tr
 from ..core.store import interim_dir, load_interim, read_web, web_dir as store_web_dir
 from ..countries import active
 from ..sources.es.ine_dirce import PARTS, SECRET, SERVICE_GROUPS
 from ..sources.es.provinces import PROVINCES, display_name
 from . import lens_files
 from .game_copy import headline_problems, rounded, web_problems
-from .lenses import _spread, places_file
+from .lenses import _spread
+from .place_lines import Places, lines_file
 from .spain_lens_units import units as unit_figures
 from .spain_national import national
-from .spain_novedades import pct_of, signed, signed_pct
+from .spain_novedades import pct_of
 from .spain_trabajo import changes_for, load_changes
 
 SOURCES = ["ine_dirce_municipios"]
@@ -131,11 +133,11 @@ def joined_codes(munis: dict[str, dict], map_codes: set[str], first: int) -> lis
     return list(groups.values())
 
 
-def units_of(data: dict, map_codes: list[str], names: dict[str, str]) -> list[dict]:
+def units_of(data: dict, map_codes: list[str]) -> list[dict]:
     """The units of the lens: each own unit (a numeric total in both years, MIN_FIRMS or more in the first), then the
     rest of each province that has one. A unit: {province, own, members (map codes), codes (an own unit's DIRCE codes),
-    name, total: [first, last], groups: {g: [first, last] or reason}} with reason SECRET or None (not published), the
-    first and last years of the interim."""
+    total: [first, last], groups: {g: [first, last] or reason}} with reason SECRET or None (not published), the first
+    and last years of the interim; a rest has its province's `name`."""
     years, munis = data["years"], data["municipalities"]
     k0, k1 = 0, len(years) - 1
     on_map = set(map_codes)
@@ -153,7 +155,6 @@ def units_of(data: dict, map_codes: list[str], names: dict[str, str]) -> list[di
             cells = [_add([munis[c][g][k] for c in listed]) for k in (k0, k1)]
             groups[g] = cells if all(_num(x) for x in cells) else (SECRET if SECRET in cells else None)
         own.append({"province": members[0][:2], "own": True, "members": members, "codes": listed,
-                    "name": and_list([names[c] for c in members]) if len(members) > 1 else names[members[0]],
                     "total": total, "groups": groups})
         taken.update(members)
     units = sorted(own, key=lambda u: u["members"][0])
@@ -192,69 +193,50 @@ def hex_values(units: list[dict], geoids: list[str], weights: list) -> list:
 # ------------------------------------------------------------------ texts
 
 
-def _change(d: int, pct: float, first: str) -> Text:
+# A row of the templates lines.firms.* (place_lines.py): ["unit", who, businesses, change, sectors], the years the
+# file's `first` and `last`.
+
+
+def _change(d: int, pct: float) -> list:
     """«15.601 más que en 2023 (+5,5 %)»; «las mismas que en 2023 (0,0 %)»."""
-    p = signed_pct(100 * pct, 1)
+    p = round(100 * pct, 1)
     if d == 0:
-        return tr("las mismas que en {first} ({p})", "the same as in {first} ({p})").format(first=first, p=p)
-    more = tr("{n} más que en {first} ({p})", "{n} more than in {first} ({p})")
-    less = tr("{n} menos que en {first} ({p})", "{n} fewer than in {first} ({p})")
-    return (more if d > 0 else less).format(n=abs(d), first=first, p=p)
+        return ["same", p]
+    return ["more" if d > 0 else "fewer", abs(d), p]
 
 
-UNKNOWN = {  # a group without a change: (own unit, the rest of a province) by reason
-    SECRET: (tr("{g}: secreto estadístico", "{g}: statistical secrecy"),
-             tr("{g}: sin cifra, por el secreto estadístico", "{g}: no figure, because of statistical secrecy")),
-    None: (tr("{g}: sin dato", "{g}: no figure"),
-           tr("{g}: sin cifra, porque un municipio con cifra propia no tiene sectores",
-              "{g}: no figure, because a municipality with its own figure has no sectors")),
-}
-NO_GROUPS = {  # no group with a change, in one sentence: (own unit, the rest of a province) by reason, "both" if mixed
-    SECRET: (tr("Sectores en secreto estadístico.", "Sectors under statistical secrecy."),
-             tr("Sin cifra por sectores, por el secreto estadístico.", "No figure by sector, because of statistical "
-                "secrecy.")),
-    None: (tr("El INE no da sectores por debajo de 1000 habitantes.", "INE gives no sectors below 1,000 inhabitants."),
-           tr("Sin cifra por sectores, porque un municipio con cifra propia no los tiene.",
-              "No figure by sector, because a municipality with its own figure has none.")),
-    "both": (tr("Sectores en secreto estadístico o sin dato.", "Sectors under statistical secrecy or without a figure."),
-             tr("Sin cifra por sectores, unos por el secreto estadístico y otros porque un municipio con cifra propia "
-                "no los tiene.", "No figure by sector, some because of statistical secrecy and others because a "
-                "municipality with its own figure has none.")),
-}
+UNKNOWN = {SECRET: ("secret", "secret_rest"), None: ("unknown", "unknown_rest")}  # a group without a change, by reason:
+# (own unit, the rest of a province)
+NO_GROUPS = {SECRET: ("all_secret", "all_secret_rest"), None: ("all_unknown", "all_unknown_rest"),  # no group with a
+             "both": ("all_both", "all_both_rest")}  # change, in one sentence, by reason ("both" if mixed)
 
 
-def _groups_text(groups: dict, own: bool = True) -> Text:
+def _groups_text(groups: dict, own: bool = True) -> list:
     """«Industria −25; construcción +2066; …», a secret group as «industria: secreto estadístico». A rest of a province
     has no figure for a group where a unit of its province has none (its secret cells, or the sectors INE does not give
     under 1,000 inhabitants, cannot be taken off the province's). With no group known it is one sentence, so a hex of
     three units stays short on a phone."""
     if not any(isinstance(groups[g], list) for g in PARTS):
         reasons = {groups[g] for g in PARTS}
-        return NO_GROUPS[reasons.pop() if len(reasons) == 1 else "both"][0 if own else 1]
-    parts = [tr("{g} {d}", "{g} {d}").format(g=GROUP_NAMES[g], d=signed(v[1] - v[0])) if isinstance(v, list)
-             else UNKNOWN[v][0 if own else 1].format(g=GROUP_NAMES[g]) for g, v in ((g, groups[g]) for g in PARTS)]
-    return join_texts(parts, "; ").map(lambda s, lang: s[0].upper() + s[1:] + ".")
+        return [NO_GROUPS[reasons.pop() if len(reasons) == 1 else "both"][0 if own else 1]]
+    return ["sectors", *(["change", [g], v[1] - v[0]] if isinstance(v, list) else [UNKNOWN[v][0 if own else 1], [g]]
+                         for g, v in ((g, groups[g]) for g in PARTS))]
 
 
-def unit_name(unit: dict) -> Text | str:
-    """The unit as its line names it: the municipality, two joined by a segregation, or the rest of a province."""
+def unit_name(unit: dict, place) -> list | int | str:
+    """The unit as its line names it: the municipality (by `place`, place_lines.Places), two joined by a segregation,
+    or the rest of a province."""
     if unit["own"]:
         if len(unit["members"]) > 1:
-            return tr("{name} (sumados: eran un solo municipio)", "{name} (added up: they were one municipality)"
-                      ).format(name=unit["name"])
-        return unit["name"]
-    return tr("Resto de la provincia de {p} ({n} municipios sin cifra propia)",
-              "Rest of the province of {p} ({n} municipalities without a figure of their own)"
-              ).format(p=unit["name"], n=len(unit["members"]))
+            return ["joined", [place(c) for c in unit["members"]]]
+        return place(unit["members"][0])
+    return ["rest", unit["name"], len(unit["members"])]
 
 
-def line(unit: dict, first: int, last: int) -> Text:
+def line(unit: dict, place) -> list:
     """«Madrid: 297.693 empresas activas a 1 de enero de 2025, 15.601 más que en 2023 (+5,5 %). Industria −25; …»"""
     a, b = unit["total"]
-    head = tr("{name}: {n} empresas activas a 1 de enero de {last}, {change}.",
-              "{name}: {n} active businesses on 1 January {last}, {change}.").format(
-        name=unit_name(unit), n=b, last=str(last), change=_change(b - a, rate(unit), str(first)))
-    return head + " " + _groups_text(unit["groups"], unit["own"])
+    return ["unit", unit_name(unit, place), b, _change(b - a, rate(unit)), _groups_text(unit["groups"], unit["own"])]
 
 
 def headline(spain: dict) -> list[Text]:
@@ -391,7 +373,7 @@ def lens(data: dict, names: dict[str, str], world: dict, weights: list) -> tuple
     geoids = world["counties"]
     years = data["years"]
     first, last = years[0], years[-1]
-    units = units_of(data, geoids, names)
+    units = units_of(data, geoids)
     index = {c: k for k, u in enumerate(units) for c in u["members"]}
     values = hex_values(units, geoids, weights)
     spain_rate = data["spain"]["total"][-1] / data["spain"]["total"][0] - 1
@@ -409,8 +391,9 @@ def lens(data: dict, names: dict[str, str], world: dict, weights: list) -> tuple
         **national(spain_rate, "source", DIGITS), "values": values,
         "units": unit_figures("municipality", own_rates, DIGITS),
     }
-    lines = [line(u, first, last) for u in units]
-    return out, places_file(lines, cell_units(weights, geoids, index))
+    place = Places(names)
+    rows = [line(u, place) for u in units]
+    return out, lines_file("firms", rows, cell_units(weights, geoids, index), first=first, last=last)
 
 
 def build(padron: dict, world: dict, weights: list) -> tuple[list[dict], dict[str, dict]]:
@@ -508,8 +491,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if data is not None:
         world = json.loads((web / "world.json").read_text())
         codes = [c["geoid"] for c in world["counties"]]
-        names = {c: m["name"] for c, m in data["municipalities"].items()} | {c["geoid"]: c["name"] for c in world["counties"]}
-        bad += unit_problems(units_of(data, codes, names), data)
+        bad += unit_problems(units_of(data, codes), data)
         if shown["spain"] != doc(data)["spain"] or shown["provinces"] != doc(data)["provinces"]:
             bad.append(f"{FILE}.json differs from the interim")
     for name, limit in BUDGET.items():

@@ -37,7 +37,7 @@ from ..countries import active
 from ..sources.es import sanidad
 from ..sources.es.names import title_es
 from . import game_copy, lens_files
-from .lenses import places_file
+from .place_lines import Places, lines_file, row
 from .spain_crime import hex_units
 from .spain_daily import share_text
 from .spain_hacienda import _units, percentile
@@ -245,75 +245,51 @@ def annotate(recs: dict, centres: list[dict], zones: dict, deps: dict, names: di
                 r["pairs"] = found
 
 
-def _names(items: list[str]) -> Text:
-    """At most NAMED names joined, then «y N más» / «and N more»."""
+def _also(items: list) -> list:
+    """«; también A, B y C», at most NAMED places, then «; también A, B, C y N más» (with the names as they are)."""
     if len(items) <= NAMED:
-        return and_list(items)
-    head = Text(**{lang: ", ".join(items[:NAMED]) for lang in ("es", "en")})
-    return head + tr(" y {n} más", " and {n} more").format(n=str(len(items) - NAMED))
+        return ["also", items]
+    return ["also_more", ", ".join(items[:NAMED]), len(items) - NAMED]
 
 
-def _km(km: float) -> Text:
-    """«12 km»; «menos de 1 km» below half a kilometre. Always a straight line between capitals (the description says
-    so once)."""
-    if km < 0.5:
-        return tr("menos de 1 km", "under 1 km")
-    return tr("{k} km", "{k} km").format(k=round(km))
+def _km(km: float | None) -> list:
+    """«, 12 km»; «, menos de 1 km» below half a kilometre; none when SIANE puts both capitals on one point. Always a
+    straight line between capitals (the description says so once)."""
+    if km is None:
+        return ["same_point"]
+    return ["near"] if km < 0.5 else ["km", round(km)]
 
 
-def _zones_tail(zones: list[str], said: list[str]) -> Text:
+def _zones_tail(zones: list[str], said: list[str]) -> list | None:
     """« · zona básica Z» when a zone's name is not one of the municipalities the line already says, else nothing."""
     if {place_key(z) for z in zones} <= {place_key(w) for w in said}:
-        return ""
-    return (tr(" · zona básica {z}", " · basic health zone {z}") if len(zones) == 1 else
-            tr(" · zonas básicas {z}", " · basic health zones {z}")).format(z=and_list(zones))
+        return None
+    return ["zone" if len(zones) == 1 else "zones", zones]
 
 
-def line(name: str, r: dict | None, year: int) -> Text:
-    """The tooltip line of a municipality (record `r`; None or kind None: not in the catalogue of `year`). Short: the
-    straight-line convention is the description's."""
+def line(name, r: dict | None, ref=None) -> list:
+    """The tooltip line of a municipality (record `r`; None or kind None: not in the catalogue of the file's year), a
+    row of the templates lines.ap.* (place_lines.py). `name` is the municipality as the row names it; `ref(code)` names
+    the municipalities of its centros de salud (by their names in `r` when None). Short: the straight-line convention
+    is the description's."""
     kind = None if r is None else r["kind"]
     if kind is None:
-        return tr("{m}: el catálogo de {y} no tiene este municipio",
-                  "{m}: the {y} catalogue does not have this municipality").format(m=name, y=str(year))
+        return row("missing", name)
     if kind == NONE:
-        head = tr("{m}: el catálogo no registra ningún centro en el municipio",
-                  "{m}: the catalogue lists no centre in the municipality").format(m=name)
-        if "named" not in r:
-            return head
-        centre, where = r["named"]
-        return head + tr("; el centro de salud «{c}» está en {w}", "; the health centre «{c}» is in {w}").format(
-            c=centre, w=where)
+        return row("none", name, ["named", *r["named"]] if "named" in r else None)
     if kind == CS:
-        head = (tr("{m}: centro de salud", "{m}: health centre") if r["cs"] == 1 else
-                tr("{m}: {n} centros de salud", "{m}: {n} health centres")).format(m=name, n=str(r["cs"]))
         c = r["consultorios"]
-        if not c:
-            return head
-        return head + (tr(" y un consultorio", " and a local clinic") if c == 1 else
-                       tr(" y {n} consultorios", " and {n} local clinics").format(n=str(c)))
+        clinics = (["one_clinic"] if c == 1 else ["clinics", c]) if c else None
+        return row("cs", name, clinics) if r["cs"] == 1 else row("cs_n", name, r["cs"], clinics)
     zones, to = r.get("zones", []), r.get("to", [])
-    head = tr("{m}: consultorio", "{m}: local clinic").format(m=name)
     if not to:
-        out = head + (tr(" · su zona básica, {z}, no tiene centro de salud en el catálogo",
-                         " · its basic health zone, {z}, has no health centre in the catalogue") if len(zones) == 1
-                      else tr(" · sus zonas básicas, {z}, no tienen centro de salud en el catálogo",
-                              " · its basic health zones, {z}, have no health centre in the catalogue")).format(
-            z=and_list(zones))
-        for zone, where in r.get("pairs", []):
-            out += tr("; por su nombre va con la zona {p}, que tiene centro de salud en {w}",
-                      "; its name pairs it with the zone {p}, which has a health centre in {w}").format(
-                p=zone, w=and_list(where))
-        return out
-    _, where, n, km = to[0]
-    dest = (tr(" → {w}", " → {w}") if n == 1 or len(to) > 1 else
-            tr(" → {w} ({n} centros de salud)", " → {w} ({n} health centres)")).format(w=where, n=str(n))
-    dist = (tr("; sin distancia: el SIANE pone las dos capitales en el mismo punto",
-               "; no distance: SIANE puts both capitals on one point") if km is None else
-            tr(", {k}", ", {k}").format(k=_km(km)))
-    rest = [t[1] for t in to[1:]]
-    also = tr("; también {w}", "; also {w}").format(w=_names(rest)) if rest else ""
-    return head + dest + dist + also + _zones_tail(zones, [t[1] for t in to])
+        pairs = [["pair", zone, where] for zone, where in r.get("pairs", [])]
+        return row("lone_zone" if len(zones) == 1 else "lone_zones", name, zones, pairs or None)
+    ref = ref or {t[0]: t[1] for t in to}.get
+    code, _, n, km = to[0]
+    where = ref(code) if n == 1 or len(to) > 1 else ["centres", ref(code), n]
+    also = _also([ref(t[0]) for t in to[1:]]) if len(to) > 1 else None
+    return row("to", name, where, _km(km), also, _zones_tail(zones, [t[1] for t in to]))
 
 
 def hex_values(kind: list, weights: list) -> list:
@@ -608,8 +584,9 @@ def lens(world: dict, weights: list, padron: dict, proj, municipalities: list[di
     }
     print(f"    {LENS}: " + ", ".join(f"{k} {v}" for k, v in stats["municipalities"].items())
           + f"; km to the nearest health centre {stats['km']}")
-    return out, {PLACES: places_file([line(names[k], recs[k], ap_year) for k in keys], hexes["labels"]),
-                 FILE: walker}
+    place = Places(names)
+    rows = [line(place(k), recs[k], place) for k in keys]
+    return out, {PLACES: lines_file("ap", rows, hexes["labels"], year=ap_year), FILE: walker}
 
 
 # ------------------------------------------------------------------ check
@@ -621,7 +598,7 @@ def problems(the_lens: dict, places: dict, walker: dict, expected: Counter | Non
     at a municipality with a centro de salud, a hex whose value is not the category of one of its municipalities (or
     not theirs when they all share one)."""
     out = []
-    names, labels, kind, to = places["names"], places["labels"], walker["kind"], walker["to"]
+    names, labels, kind, to = places["rows"], places["labels"], walker["kind"], walker["to"]
     if not len(names) == len(walker["xy"]) == len(kind) == len(to):
         return [f"{len(names)} lines, {len(walker['xy'])} capitals, {len(kind)} kinds, {len(to)} links"]
     stats = the_lens["stats"]["municipalities"]
