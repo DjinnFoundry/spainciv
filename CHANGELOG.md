@@ -8,7 +8,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Añadido
 - **Buscar tu pueblo.** El buscador de arriba encuentra los 8132 municipios, sin tildes y por cualquiera de sus dos nombres; al elegir uno, el mapa va a su hexágono y lo marca. La lista de municipios se descarga al teclear la primera letra, no al abrir el mapa (A460).
 - **Un emblema de España.** La estrella de usaciv deja paso a un hexágono con la silueta de la España peninsular, sacada de los hexágonos del propio mapa: es el icono de la pestaña y del móvil, el emblema de la barra superior, el de la imagen de compartir y el de la tarjeta para redes. El mapa de EE. UU. conserva la estrella (A461).
-- **Cada lente se comparte con su nombre.** Con una lente puesta, «Copiar enlace» da `/lente/<id>`, y la vista previa en WhatsApp o X dice qué lente es y qué cuenta, en vez de la tarjeta genérica del mapa (A462).
+- **Cada lente se comparte con su nombre.** Con una lente puesta, «Copiar enlace» da `/lente/<id>` (`/lens/<id>` con el mapa en inglés), y la vista previa en WhatsApp o X dice qué lente es y qué cuenta, en el idioma del mapa, en vez de la tarjeta genérica (A462, A463).
 - **Los enlaces del juego se presentan como juego.** Lo que compartes desde el juego enlaza a `/juego`, una página cuya vista previa dice que son los juegos del día y que abre el juego del enlace (A436).
 - **Copiar mi día.** Con dos o tres juegos del día acabados, el final de cada uno copia un texto con una línea por juego y el enlace, sin nombrar ningún sitio (A435).
 - **Un punto en «Juego».** Si ya has jugado algún día y el hexágono de hoy sigue sin acabar, el botón «Juego» lleva un punto, y su título dice cuántos días seguidos llevas acertando (A434).

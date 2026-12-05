@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import unittest
 
-from pipeline import countries
+from pipeline import countries, site
 from pipeline.core.paths import ROOT
 
 NODE = shutil.which("node")
@@ -341,6 +341,21 @@ class EmblemAndLinkTest(unittest.TestCase):
         self.assertEqual(got["before"], "http://localhost:9440/#lens=density&at=1,2,3")  # a site without lens pages
         self.assertEqual(got["lens"], "https://spainciv.djinnfoundry.com/lente/density#lens=density&at=1,2,3")
         self.assertEqual((got["ext"], got["none"]), (got["before"], got["before"]))
+
+    def test_the_link_goes_to_the_lens_page_in_the_language_the_map_is_shown_in(self):
+        """A463: with the site's real page settings, the map in English shares /lens/<id> and in Spanish /lente/<id>."""
+        config = json.dumps(site.page_config(countries.COUNTRIES["es"]), ensure_ascii=False)
+        got = run(f"""
+            const world = json('sites/es/data/world.json'), paged = new Set(['density']), links = {{}};
+            for (const lang of ['es', 'en']) {{
+              globalThis.location = {{ hash: `#lens=density&lang=${{lang}}`, href: '' }};
+              setCountry({{ country: {{ ...world.country, ...{config} }} }}, null);
+              links[lang] = S.shareLink('density', paged, globalThis.location);
+            }}
+            out(links);
+        """)
+        url = f"https://{countries.COUNTRIES['es'].site_url}/"
+        self.assertEqual(got, {"es": url + "lente/density#lens=density&lang=es", "en": url + "lens/density#lens=density&lang=en"})
 
 
 if __name__ == "__main__":

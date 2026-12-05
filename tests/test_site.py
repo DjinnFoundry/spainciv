@@ -125,7 +125,7 @@ class RenderTest(unittest.TestCase):
         self.assertIn(mitrams, html)
         self.assertIn(mitrams, site.credits_inner(es, "en"))
         english = {"title": en.title, "data_credit": en.data_credit, "notices": list(en.notices), "author": en.author, "explore": groups(en), "play": "play.html", "agents": "agents.html",
-                   "description": en.description, "credits": site.credits_inner(es, "en")}
+                   "lens_page": "lens", "description": en.description, "credits": site.credits_inner(es, "en")}
         self.assertEqual(h.config, {"lang": "es", "site_url": es.site_url, "title": page.title, "data_credit": page.data_credit, "notices": list(page.notices),
                                     "author": page.author,
                                     "explore": groups(page), "play": "jugar.html", "agents": "agentes.html", "langs": {"es": "es-ES", "en": "en-IE"}, "texts": {"en": english},
@@ -257,7 +257,7 @@ class GeneratedFilesTest(unittest.TestCase):
         es = countries.COUNTRIES["es"]
         lenses = json.loads((es.web_data_dir / "lenses.json").read_text(encoding="utf-8"))["lenses"]
         pages = site.lens_pages(es)
-        self.assertEqual(set(pages), {f"lente/{lens['id']}.html" for lens in lenses})
+        self.assertEqual(set(pages), {f"{folder}/{lens['id']}.html" for lens in lenses for folder in ("lente", "lens")})
         density = next(lens for lens in lenses if lens["id"] == "density")
         html = pages["lente/density.html"]().decode()
         h = Head(html)
@@ -273,15 +273,35 @@ class GeneratedFilesTest(unittest.TestCase):
         self.assertIn('<meta http-equiv="refresh" content="0; url=../#lens=density">', html)
         self.assertIn('location.replace("../" + (location.hash || "#lens=density"));', html)
         self.assertIn('<link rel="icon" type="image/svg+xml" href="../emblem.svg">', html)
-        for path, make in pages.items():  # every preview carries a sentence or more of its lens, within the limit
+        for path, make in pages.items():  # every preview carries whole sentences or clauses of its lens, within the limit
             with self.subTest(path):
                 d = Head(make().decode()).meta["description"]
-                self.assertTrue(d.endswith((".", ")", "»")) or len(d) > site.SUMMARY_CHARS, d)
+                self.assertLessEqual(len(d), site.SUMMARY_CHARS, d)
+                self.assertTrue(d.endswith((".", ")", "»", "…")), d)
+
+    def test_spains_lens_pages_in_english_name_the_lens_in_english(self):
+        """A462, A463: a link shared from the map in English goes to /lens/<id>, whose preview is in English (the
+        lenses.en.json overlay) and which opens the map on the lens in English when the link has no hash."""
+        es = countries.COUNTRIES["es"]
+        english = json.loads((es.web_data_dir / "lenses.en.json").read_text(encoding="utf-8"))["lenses"]
+        lenses = json.loads((es.web_data_dir / "lenses.json").read_text(encoding="utf-8"))["lenses"]
+        k = next(k for k, lens in enumerate(lenses) if lens["id"] == "density")
+        html = site.lens_pages(es)["lens/density.html"]().decode()
+        h = Head(html)
+        url = "https://spainciv.djinnfoundry.com/"
+        self.assertEqual((h.lang, h.title, h.links["canonical"], h.meta["og:url"]),
+                         ("en", "Population density — spainciv", url + "lens/density", url + "lens/density"))
+        self.assertEqual(h.meta["og:description"], site.summary(english[str(k)]["description"]))
+        self.assertEqual(h.meta["og:image:alt"], es.page.in_lang("en").image_alt)
+        self.assertIn('location.replace("../" + (location.hash || "#lens=density&lang=en"));', html)
 
     def test_a_summary_keeps_whole_sentences(self):
         text = "Primera frase. Segunda, con «comillas». (Tercera entre paréntesis.) Cuarta, " + "x" * 300 + "."
         self.assertEqual(site.summary(text), "Primera frase. Segunda, con «comillas». (Tercera entre paréntesis.)")
-        self.assertEqual(site.summary("Una sola frase muy larga " * 20), ("Una sola frase muy larga " * 20).strip())
+        long = "Una frase larga, con una coma (y un paréntesis, que no cuenta), y luego " + "palabras " * 30 + "."
+        self.assertEqual(site.summary(long), "Una frase larga, con una coma (y un paréntesis, que no cuenta)…")
+        self.assertEqual(site.summary("Larga " * 50), "Larga " * 32 + "Larga…")  # no clause: the last word that fits
+        self.assertEqual(site.summary("Lista: " + "uno, " * 60 + "fin."), "Lista: " + "uno, " * 37 + "uno…")
         self.assertEqual(site.summary("El art. 17 de la ley. Otra frase.", limit=25), "El art. 17 de la ley.")
         self.assertEqual(site.summary("Uno.\n  Dos.", limit=4), "Uno.")
 

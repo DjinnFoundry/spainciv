@@ -1459,8 +1459,9 @@ of mainland Spain's hexes in `world.json`, simplified, drawn by `pipeline/emblem
 top bar's emblem and the share image's), `favicon-32.png` and `apple-touch-icon.png`, and on the social card. Every
 page of the site links them; the US page keeps its star. The Unciv mod has no star, so it does not change.
 
-A shared link with a lens of `lenses.json` on goes to `lente/<id>` (served from `lente/<id>.html`, DECISIONS A462): a
-page with that lens's name and the first sentences of its description as its link preview, which opens the map on the
+A shared link with a lens of `lenses.json` on goes to `lente/<id>` (served from `lente/<id>.html`, DECISIONS A462), or
+`lens/<id>` from the map in English (A463): a page with that lens's name and the first sentences of its description,
+in that language and within 200 characters, as its link preview, which opens the map on the
 link's hash, as `juego.html` does for the games (A436). The lenses the browser adds (`web/js/ext`) keep the map's link.
 
 The head also preloads the data files the first map paint waits for (`site.FIRST_DATA`, with `crossorigin` so the
