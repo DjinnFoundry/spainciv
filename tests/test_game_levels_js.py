@@ -1,5 +1,6 @@
 """The levels of «Adivina el hexágono» (web/js/ext/game/levels.js; DECISIONS A340, E650, E651): three straight wins put
-the player on level 2, with a try less, clue 2 without its «Relieve» line and the flat map while the game is on; the hex and its
+the player on level 2, with a try less, clue 2 without its relief, river and language lines (E722, E760) and the flat
+map while the game is on; the hex and its
 clues stay everyone's. The level in the share text, the result card, the diary and the dock. Run with node on Spain's
 data; skipped without it."""
 
@@ -11,6 +12,11 @@ from tests.test_game_js import NODE, run
 from tests.test_game_diary_js import SETUP as DIARY
 
 LEVELS = "const L = await import('./web/js/ext/game/levels.js');\n"
+# The lines of clue 2 level 2 hides while the game is on, by fact id (levels.js).
+HIDDEN = ["relief", "river", "languages"]
+# The labels of those lines, as the clues write them in Spanish.
+LABELS = ("const { t } = await import('./web/js/i18n.js');\n"
+          "const hiddenLabels = { relief: t('game.f.relief'), river: t('game.f.river'), languages: g.lenses.get('languages').name };\n")
 # A streak of `n` straight wins up to yesterday, as puzzle.js recordResult leaves it.
 STREAK = "const streakOf = (n, last = day - 1) => ({ played: n, won: n, streak: n, best: n, lastDay: last, lastWin: last });\n"
 # The sentences of the panel, held to the web's game-text rules, and those of the fold, where the exact rules live (A129).
@@ -39,42 +45,51 @@ class LevelsTest(unittest.TestCase):
         self.assertEqual(got["arrows"], [True, False])  # E720
         self.assertEqual(got["valid"], [1, 2, None, None, None, None, None, None])
 
-    def test_visible_clues_hide_the_relief_line_only_while_the_game_is_on(self):
-        got = run(LEVELS + """
-            const list = P.buildClues(g, P.dailyCell(pool, 5)), before = JSON.stringify(list);
+    def test_level_2_hides_the_relief_river_and_language_lines(self):
+        got = run(LEVELS + "out(L.LEVELS.map((l) => [...l.hide]));")
+        self.assertEqual(got, [[], HIDDEN])
+
+    def test_visible_clues_hide_those_lines_only_while_the_game_is_on(self):
+        # A day whose clue 2 has all three lines: they go while the game is on, and nothing else does.
+        got = run(LEVELS + LABELS + """
+            const ids = (c) => c.facts.map((f) => f.id).filter(Boolean).sort().join();
+            let d = 1;
+            while (ids(P.buildClues(g, P.dailyCell(pool, d))[1]) !== 'languages,relief,river') d++;
+            const list = P.buildClues(g, P.dailyCell(pool, d)), before = JSON.stringify(list);
             const labels = (l) => l.map((c) => c.facts.map((f) => f.label));
             const on = L.visibleClues(list, 2, false);
-            out({ full: labels(list), on: labels(on), over: labels(L.visibleClues(list, 2, true)),
+            out({ day: d, hidden: Object.values(hiddenLabels), full: labels(list), on: labels(on), over: labels(L.visibleClues(list, 2, true)),
                   one: labels(L.visibleClues(list, 1, false)), untouched: JSON.stringify(list) === before,
                   fresh: on.every((c, k) => c !== list[k]) });
         """)
-        self.assertIn("Relieve", got["full"][1])
-        self.assertEqual(got["on"][1], [x for x in got["full"][1] if x != "Relieve"])
+        self.assertLess(got["day"], 60)
+        for label in got["hidden"]:
+            self.assertIn(label, got["full"][1])
+        self.assertEqual(got["on"][1], [x for x in got["full"][1] if x not in got["hidden"]])
         self.assertEqual(got["on"][:1] + got["on"][2:], got["full"][:1] + got["full"][2:])
         self.assertEqual(got["over"], got["full"])
         self.assertEqual(got["one"], got["full"])
         self.assertTrue(got["untouched"] and got["fresh"])
 
     def test_every_level_plays_the_same_puzzle(self):
-        # A level filters what is shown, never what is built: the same clues on 60 days, and the relief fact is the one
-        # with the id the level hides.
-        got = run(LEVELS + """
-            const { t } = await import('./web/js/i18n.js');
-            const relief = t('game.f.relief'), bad = [];
+        # A level filters what is shown, never what is built: the same clues on 60 days. The relief, river and language
+        # lines are the facts with the ids the level hides, and only clue 2 carries ids.
+        got = run(LEVELS + LABELS + """
+            const bad = [], hide = L.LEVELS[1].hide;
             for (let d = 1; d <= 60; d++) {
               const list = P.buildClues(g, P.dailyCell(pool, d));
               const full = list[1].facts, on = L.visibleClues(list, 2, false)[1].facts;
               const gone = full.filter((f) => !on.includes(f));
-              if (gone.length !== 1 || gone[0].id !== 'relief') bad.push([d, 'gone', gone.map((f) => f.label)]);
-              if (full.some((f) => (f.label === relief) !== (f.id === 'relief'))) bad.push([d, 'id']);
-              if (list.flat().some((c) => c.facts.some((f) => f.id && f.id !== 'relief'))) bad.push([d, 'other id']);
+              if (gone.some((f) => !hide.includes(f.id)) || full.some((f) => hide.includes(f.id) && on.includes(f))) bad.push([d, 'gone', gone.map((f) => f.label)]);
+              for (const [id, label] of Object.entries(hiddenLabels)) if (full.some((f) => (f.label === label) !== (f.id === id))) bad.push([d, 'id', id]);
+              if (list.some((c, k) => k !== 1 && c.facts.some((f) => f.id))) bad.push([d, 'other id']);
             }
             out(bad);
         """)
         self.assertEqual(got, [])
 
     def test_level_2_weakens_clue_2_and_never_the_rest(self):
-        # Over the first year: without the relief line clue 2 leaves as many hexes or more; from clue 3 on nothing
+        # Over the first year: without its relief, river and language lines clue 2 leaves as many hexes or more; from clue 3 on nothing
         # changes, and clue 4 already settles every day.
         got = run(LEVELS + """
             const days = Array.from({ length: 365 }, (_, k) => P.dailyCell(pool, k + 1));

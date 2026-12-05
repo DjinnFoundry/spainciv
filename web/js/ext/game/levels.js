@@ -5,13 +5,14 @@
 // is or what clues it builds: nothing here reaches dayNumber, dailyCell, buildClues or the seed (A340).
 //
 //   1  every day: MAX_GUESSES tries and every line of every clue
-//   2  after three straight wins: a try less, clue 2 leaves out its «Relieve» line, the map is flat as in «Sin
-//      relieve» (E651) and each guess says how far the hex is but not which way (E720) until the game ends
+//   2  after three straight wins: a try less, clue 2 leaves out its relief, river and language lines (E760), the map
+//      is flat as in «Sin relieve» (E651) and each guess says how far the hex is but not which way (E720) until the
+//      game ends
 import { MAX_GUESSES, currentStreak } from "./puzzle.js";
 
 export const LEVELS = Object.freeze([
   Object.freeze({ id: 1, streak: 0, guesses: MAX_GUESSES, hide: Object.freeze([]), flat: false, arrow: true }),
-  Object.freeze({ id: 2, streak: 3, guesses: MAX_GUESSES - 1, hide: Object.freeze(["relief"]), flat: true, arrow: false }),
+  Object.freeze({ id: 2, streak: 3, guesses: MAX_GUESSES - 1, hide: Object.freeze(["relief", "river", "languages"]), flat: true, arrow: false }),
 ]);
 
 const byId = (level) => LEVELS.find((l) => l.id === level) ?? LEVELS[0];

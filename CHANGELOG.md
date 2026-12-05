@@ -1126,6 +1126,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   llegan como cifras, y el mapa escribe cada frase en el idioma de la página con una plantilla. Se leen igual que antes
   en castellano y en inglés; los siete ficheros bajan de 1,58 MB a 0,60 MB comprimidos, y la versión inglesa ya no
   repite las frases (A470, E750).
+- **La segunda pista del nivel 2, sin río ni lengua.** En el nivel 2 la pista 2 tampoco dice junto a qué río está
+  el hexágono ni qué lengua se habla; vuelven al acabar la partida. El nivel 1 no cambia (E760).
 - **El nivel 2 del hexágono, sin flecha.** En el nivel 2 cada intento dice a cuántos km está el hexágono, pero no
   hacia dónde; la flecha vuelve al acabar la partida (E720).
 - **Cada fallo resta puntos.** Cada intento fallado resta 10 puntos, también en «Una pista», donde los fallos no abren

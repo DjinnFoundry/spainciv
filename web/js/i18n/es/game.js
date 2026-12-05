@@ -134,7 +134,7 @@ export default {
   "game.share.headMode": "Adivina el hexágono n.º {n} · {mode} · {tries}/{max} · {points}",
   "game.level.name": "Nivel {n}",
   "game.level.1.about": "{tries} intentos y todas las pistas enteras.",
-  "game.level.2.about": "Un intento menos, el mapa sin relieve, la segunda pista sin él y los intentos sin flecha: solo dicen a cuántos km está. La última pista solo se abre si la compras.",
+  "game.level.2.about": "Un intento menos, el mapa sin relieve, la segunda pista sin relieve, río ni lengua y los intentos sin flecha: solo dicen a cuántos km está. La última pista solo se abre si la compras.",
   "game.level.up": { one: "Si aciertas hoy, mañana juegas con un intento menos.", other: "Con {n} aciertos seguidos más, juegas con un intento menos." },
   "game.level.down": "Un fallo o un día sin acertar te devuelven al nivel 1.",
   "game.level.tomorrow.up": "Mañana juegas en el nivel {n}.",

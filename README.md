@@ -307,7 +307,7 @@ que se pueden construir como maravillas
 ([jugar.html#wonders](https://spainciv.djinnfoundry.com/jugar.html#wonders)). Cada día hay un juego en el
 propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles
 que se desbloquean ganando («Sin relieve» y «Una pista»), un nivel 2 para quien lleva tres aciertos seguidos (un
-intento menos y sin el relieve en la segunda pista), el resultado para compartir en texto o en imagen, retos con
+intento menos y una segunda pista sin relieve, río ni lengua), el resultado para compartir en texto o en imagen, retos con
 el hexágono de un día anterior que no cuentan para nada ([#juego=d1](https://spainciv.djinnfoundry.com/#juego=d1)) y
 un diario de a bordo que apunta, solo en tu navegador, lo que jugaste cada día y lo resume en «Tu España»:
 [spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego). En el mismo panel, la pestaña

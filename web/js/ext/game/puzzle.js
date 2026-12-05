@@ -384,11 +384,11 @@ const fact = (label, value, same, num = false, id = null) => {
 const sameBy = (key, cell) => { const k = key(cell); return (c) => key(c) === k; };
 
 // A lens value as the map's tooltip writes it, except money in full ("12.512 €", "1830 €/m²"), under the lens's name
-// or `label`.
-function lensFact(lens, cell, mask = (s) => s, label = lens?.name) {
+// or `label`; a category carries `id` when a level can hide it.
+function lensFact(lens, cell, mask = (s) => s, label = lens?.name, id = null) {
   const v = lens?.values?.[cell];
   if (v == null) return null;
-  if (lens.format === "category") return fact(label, mask(formatLensValue(lens, v)), (c) => lens.values[c] === v);
+  if (lens.format === "category") return fact(label, mask(formatLensValue(lens, v)), (c) => lens.values[c] === v, false, id);
   return fact(label, exactLensValue(lens, v), (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * Math.abs(v), true);
 }
 
@@ -489,8 +489,8 @@ export const CLUES = [
     const river = (c) => { const x = g.river(c); return x && `${x.name}|${x.by}`; };
     return [
       fact(t("game.f.relief"), w.tables.relief.find((x) => x.id === w.relief[cell])?.name, sameBy((c) => w.relief[c], cell), false, "relief"),
-      r && fact(t("game.f.river"), t(`game.river.${r.by}`, { river: own(r.name) }), sameBy(river, cell)),
-      lensFact(g.lenses.get("languages"), cell, (s) => own(g.mask(s))), // a category can name a place ("Euskera: zona mixta de Navarra")
+      r && fact(t("game.f.river"), t(`game.river.${r.by}`, { river: own(r.name) }), sameBy(river, cell), false, "river"),
+      lensFact(g.lenses.get("languages"), cell, (s) => own(g.mask(s)), undefined, "languages"), // a category can name a place ("Euskera: zona mixta de Navarra")
       lensFact(g.lenses.get("peoples"), cell, own),
       // The crops lens's modelled split, so labelled as the map's crop: it is not the comarca's census leader.
       lensFact(g.lenses.get("crops"), cell, undefined, t("game.f.crops")),
