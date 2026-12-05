@@ -34,7 +34,7 @@ import * as C from "./camino.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 import { resultCard } from "./resultCard.js";
-import { canStore, loadSaved, save, storeKey } from "../../gameStore.js";
+import { canStore, keepStorage, loadSaved, save, storeKey } from "../../gameStore.js";
 
 const MODE = "game";
 const HASH_KEY = "juego";
@@ -120,12 +120,13 @@ export function install(app) {
     },
     // The diary's one hook (diary.js, DECISIONS A140): an entry, written over what is stored now, a hex or request
     // with the codes of the place its cell lies in, a «Tres ciudades» game with those of each founding (A343); the
-    // open tab repaints its panel.
+    // open tab repaints its panel. A win asks the browser to keep the site's storage (gameStore.keepStorage).
     log(entry) {
       const ids = (cell) => D.placeIds(w.raw, cell, fipsSet);
       const e = entry.k === "xp" ? entry : entry.cells ? { ...entry, fips: entry.cells.map((c) => ids(c).fips),
         munis: entry.cells.map((c) => ids(c).muni) } : { ...entry, ...ids(entry.cell) };
       const ok = D.record(safeStorage(), diaryKey(), e, fipsSet);
+      if (ok && e.won) keepStorage(); // a stored win: the player now has something to lose
       if (ok && dock && game && tab === "diary") paintDiary();
       return ok;
     },

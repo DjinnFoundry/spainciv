@@ -53,7 +53,11 @@ export async function copyText(text) {
 /** Save a canvas as a PNG file through a temporary link; false when the browser cannot make the image. */
 export async function downloadCanvas(canvas, fileName) {
   const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
-  if (!blob) return false;
+  return !!blob && downloadBlob(blob, fileName);
+}
+
+/** Save a blob as a file through a temporary link. */
+export function downloadBlob(blob, fileName) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = fileName;

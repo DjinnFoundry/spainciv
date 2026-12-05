@@ -558,6 +558,67 @@ class WeekCardTest(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "node is not installed")
+class ProgressTest(unittest.TestCase):
+    """«Llevar mi progreso» (web/js/ext/game/progress.js): the file holds every entry the site keeps in this browser,
+    and opening it writes them back, each read again through its module's own normalize()."""
+
+    PRELUDE = """
+        const G = await import('./web/js/ext/game/progress.js');
+        const storage = (init = {}) => {
+          const m = new Map(Object.entries(init));
+          return { m, get length() { return m.size; }, key: (k) => [...m.keys()][k] ?? null, getItem: (k) => m.get(k) ?? null,
+                   setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+        };
+    """
+
+    def test_the_file_holds_this_sites_entries_and_comes_back_whole(self):
+        got = diary(self.PRELUDE + """
+            const from = storage({ 'spainciv.game': '{"stats":{"played":3}}', [KEY]: '{"v":1,"entries":[]}',
+              'spainciv.explore': '[1,2]', 'spainciv.game.probe': '1', 'usaciv.game': '{}', 'civusa.recentLenses': '[]' });
+            const doc = G.collect(from, 'spainciv');
+            const text = JSON.stringify(doc), to = storage({ 'spainciv.game': 'old', 'spainciv.welcome': '1' });
+            const items = G.parse(text, 'spainciv'), n = G.restore(to, 'spainciv', items);
+            out({ doc, n, to: Object.fromEntries(to.m), otherSite: G.parse(text, 'usaciv') });
+        """)
+        self.assertEqual(got["doc"], {"product": "spainciv", "format": 1, "items": {
+            "game": '{"stats":{"played":3}}', "diario": '{"v":1,"entries":[]}', "explore": "[1,2]"}})
+        self.assertEqual(got["n"], 3)
+        self.assertEqual(got["to"], {"spainciv.game": '{"stats":{"played":3}}', "spainciv.welcome": "1",
+                                     "spainciv.diario": '{"v":1,"entries":[]}', "spainciv.explore": "[1,2]"})
+        self.assertIsNone(got["otherSite"])
+
+    def test_a_file_that_is_not_progress_is_refused_and_odd_items_left_out(self):
+        got = diary(self.PRELUDE + """
+            const doc = (x) => JSON.stringify({ product: 'spainciv', format: 1, ...x });
+            out({ bad: ['{', 'null', '[]', doc({ format: 2, items: { game: '{}' } }), doc({ items: 'x' }), doc({ items: {} }),
+                        doc({ items: { game: 3 } }), 'x'.repeat(G.MAX_CHARS + 1), null].map((x) => G.parse(x, 'spainciv')),
+                  some: G.parse(doc({ items: { game: '{}', 'a/b': '1', '': '1', 'game.probe': '1', n: 1, ok: 'x' } }), 'spainciv') });
+        """)
+        self.assertEqual(got["bad"], [None] * 9)
+        self.assertEqual(got["some"], {"game": "{}", "ok": "x"})
+
+    def test_a_tampered_file_is_cleaned_when_it_is_read(self):
+        # Every module reads its entry through its own normalize(): a tampered diary in a file is cleaned like a
+        # tampered entry in localStorage.
+        got = diary(self.PRELUDE + """
+            const s = storage();
+            const tampered = JSON.stringify({ v: 1, entries: [hex(4), { ...hex(5), tries: 99 }, { k: 'favor', day: 3 }, 'x'] });
+            G.restore(s, 'spainciv', G.parse(JSON.stringify({ product: 'spainciv', format: 1, items: { diario: tampered } }), 'spainciv'));
+            out(D.read(s, KEY, fipsSet).map((e) => [e.k, e.day]));
+        """)
+        self.assertEqual(got, [["hex", 4]])
+
+    def test_a_refused_write_stops_and_says_how_many_went_in(self):
+        got = diary(self.PRELUDE + """
+            const s = storage();
+            let left = 1;
+            const full = { ...s, setItem: (k, v) => { if (!left--) throw new Error('QuotaExceededError'); s.setItem(k, v); } };
+            out(G.restore(full, 'spainciv', { a: '1', b: '2', c: '3' }));
+        """)
+        self.assertEqual(got, 1)
+
+
+@unittest.skipUnless(NODE, "node is not installed")
 class DockTest(unittest.TestCase):
     """The tab and the hooks as the page runs them, in test_game_js's stand-in app (test_game_requests_js's setup)."""
 
@@ -703,6 +764,32 @@ class DockTest(unittest.TestCase):
             out({ loading });
         """)
         self.assertIn("Abriendo el diario…", got["loading"])
+
+    def test_the_progress_fold_shows_on_an_empty_diary_and_a_stored_win_asks_to_keep_the_storage(self):
+        got = RQ.run(self.SETUP + """
+            const asked = [];
+            Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { storage: {
+              persisted: async () => (asked.push('persisted'), false), persist: async () => (asked.push('persist'), true) } } });
+            const h = harness();
+            await h.open();
+            await openDiary(h);
+            const empty = diaryEl.innerHTML;
+            h.key('Home');
+            h.click(far);
+            await tick();
+            const afterMiss = [...asked];
+            h.click(cell);
+            h.app.game.log({ k: 'pt', day, cells: [far], gov: null, won: true });
+            await tick();
+            h.close();
+            out({ empty, afterMiss, asked });
+        """)
+        self.assertIn("Todavía no hay nada apuntado", got["empty"])
+        self.assertIn('data-fold="progress"', got["empty"])
+        self.assertIn("Llevar mi progreso", got["empty"])
+        self.assertIn("Descargar mi progreso", got["empty"])
+        self.assertEqual(got["afterMiss"], [])  # nothing to keep before a win
+        self.assertEqual(got["asked"], ["persisted", "persist"])  # once a page, not again on the next win
 
     def test_without_storage_the_tab_says_so(self):
         got = RQ.run(self.SETUP + """
