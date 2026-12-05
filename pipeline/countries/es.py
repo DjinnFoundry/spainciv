@@ -108,6 +108,7 @@ COUNTRY = Country(
     source_files=True,
     first_load_gzip=626_000,  # 569 kB measured on 4 December 2026 (sources.json without its files, E614) + 10 % (A309)
     first_load_overlay_gzip=128_000,  # the English overlays, 116 kB on 4 December 2026 + 10 % (A309)
+    first_load_js_gzip=571_000,  # 192 modules, 544 kB gzipped on 5 December 2026, + 5 % (A438)
     first_load_raw=6_827_000,  # 6,206 kB unpacked on 5 December 2026, lenses.json 4,506 of them, + 10 % (A160)
     interim_dir=_interim,
     web_data_dir=_web,
