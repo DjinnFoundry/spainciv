@@ -1138,6 +1138,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **La renta, con el signo del euro.** La lente «Renta por persona», el «Peso del salario» y las filas de renta de los
+  paneles llevaban el signo del dólar de usaciv junto a cifras en euros; ahora llevan un euro (💶 donde falta el
+  icono). EE. UU. conserva su dólar.
 - **La Producción ya no remite al mapa de EE. UU.** La definición de la Producción en la barra de arriba, el Almanaque
   y su informe terminaba en «…los tres sectores del mapa de EE. UU.», un mapa que quien visita spainciv no tiene;
   ahora acaba en «construcción (F)».

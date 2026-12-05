@@ -1,6 +1,6 @@
 // Shared building blocks for the city and state panels (both render into #city-panel).
 import { compact, dollars, esc, fixed, int, isMoney, money, pct, signedPct, yieldValue } from "../format.js";
-import { icon, glyph } from "./icon.js";
+import { icon, glyph, incomeIcon } from "./icon.js";
 import { country } from "../app/country.js";
 import { t } from "../i18n.js";
 
@@ -46,7 +46,7 @@ export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood) {
 export function amenities(o, n) {
   return `
     ${statRow("unemployment", "😐", t("core.panel.unemployment"), o.unemployment, n.unemployment, (x) => pct(x), false)}
-    ${statRow("l-income", "💵", t("core.panel.income"), o.median_income, n.median_income, dollars, true)}
+    ${statRow(...incomeIcon(), t("core.panel.income"), o.median_income, n.median_income, dollars, true)}
     ${statRow("l-home", "🏠", t("core.panel.homeValue"), o.home_value, n.home_value, dollars, null)}
     ${statRow("l-homeownership", "🔑", t("core.panel.rent"), o.median_rent, n.median_rent, dollars, false)}
     ${statRow(null, "⚖️", t("core.panel.rentBurden"), o.rent_burden, n.rent_burden, (x) => pct(x), false)}`;

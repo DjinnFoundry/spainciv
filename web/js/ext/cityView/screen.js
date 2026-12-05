@@ -7,7 +7,7 @@ import { country } from "../../app/country.js";
 import { dollars, esc, fixed, int, pct, withCurrency } from "../../format.js";
 import { t } from "../../i18n.js";
 import { compact, money, popShort, yieldValue } from "./fmt.js";
-import { icon, glyph } from "../../ui/icon.js";
+import { icon, glyph, incomeIcon } from "../../ui/icon.js";
 import { css } from "../../color.js";
 import { isCapital } from "../../world.js";
 import { sparkline, meter, bar } from "./charts.js";
@@ -141,7 +141,7 @@ function citizens(m) {
     <div class="cv-stats">
       ${row("pop", "👥", t("cv.stat.employed"), c.employed, null, int, null, c.population, empSub, nationalEmpShare != null ? nationalEmpShare * c.population : null)}
       ${row("unemployment", "😐", t("cv.stat.unemployment"), c.unemployment, n.unemployment, (x) => pct(x), "low")}
-      ${row("l-income", "💵", t("cv.stat.income"), c.median_income, n.median_income, dollars, "high")}
+      ${row(...incomeIcon(), t("cv.stat.income"), c.median_income, n.median_income, dollars, "high")}
       ${row("l-homeownership", "🔑", t("cv.stat.rent"), c.median_rent, n.median_rent, dollars, null)}
       ${row("l-home", "🏠", t("cv.stat.home"), c.home_value, n.home_value, dollars, null)}
       ${row(null, "⚖️", t("cv.stat.burden"), c.rent_burden, n.rent_burden, (x) => pct(x), "low")}

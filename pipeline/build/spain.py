@@ -409,7 +409,8 @@ def income_lens(adrh_p: dict, geoids: list[str], weights: list) -> dict:
         values.append(round(sum(v * p for v, p in vals) / wsum) if wsum else None)
     meta = COUNTY_LENSES["income"][1]
     return {
-        "id": "income", **{k: meta[k] for k in ("group", "icon", "emoji", "scale", "higher_is", "ramp")},
+        # The euro sign, where usaciv's income lens has a dollar (web/js/icons.js l-income-eur).
+        "id": "income", **{k: meta[k] for k in ("group", "scale", "higher_is", "ramp")}, "icon": "l-income-eur", "emoji": "💶",
         "name": tr("Renta por persona", "Income per person"), "unit": tr("renta neta por persona, €", "net income per person, €"),
         "format": "eur", "source": "ine_adrh",
         "description": tr(

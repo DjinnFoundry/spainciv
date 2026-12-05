@@ -1,6 +1,7 @@
 // DOM icons: the SVG set from icons.js, with the emoji as a fallback when an id is missing.
 import { svgIcon, hasIcon } from "../icons.js";
 import { esc } from "../format.js";
+import { country } from "../app/country.js";
 
 // icon("l-income", "💵") → inline <svg> (currentColor) or an emoji <span>.
 export function icon(id, fallback = "•", { size = 16, title = "" } = {}) {
@@ -17,3 +18,6 @@ export function glyph(o, size = 16, title = "") {
   const emoji = o.emoji ?? (o.icon && !/^[a-z]+(-|$)/.test(o.icon) ? o.icon : "•");
   return icon(id, emoji, { size, title });
 }
+
+/** The income icon and its emoji in the country's currency: a euro sign on a euro map, usaciv's dollar elsewhere. */
+export const incomeIcon = () => (country().currency === "EUR" ? ["l-income-eur", "💶"] : ["l-income", "💵"]);

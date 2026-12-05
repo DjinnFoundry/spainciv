@@ -224,6 +224,23 @@ class LensesJsTest(unittest.TestCase):
         self.assertFalse(got["amparo"])
         self.assertTrue(got["desc"])
 
+    def test_income_wears_the_currency_of_the_map(self):
+        # Spain's income lens, wage share and income rows drew usaciv's dollar sign beside amounts in euros.
+        lenses = {l["id"]: l for l in read_web(ROOT / "sites/es/data", "lenses.json")["lenses"]}
+        self.assertEqual([lenses[i]["icon"] for i in ("income", "wage_share")], ["l-income-eur", "l-income-eur"])
+        self.assertEqual(lenses["income"]["emoji"], "💶")
+        us = {l["id"]: l for l in json.loads((ROOT / "web/data/lenses.json").read_text())["lenses"]}
+        self.assertEqual((us["income"]["icon"], us["income"]["emoji"]), ("l-income", "💵"))
+        got = run_panel("""
+            const { setCountry } = await import('./web/js/app/country.js');
+            const { incomeIcon } = await import('./web/js/ui/icon.js');
+            const { hasIcon } = await import('./web/js/icons.js');
+            const out_ = [];
+            for (const currency of ['EUR', 'USD']) { setCountry({ country: { id: 'x', currency } }, null); out_.push(incomeIcon()); }
+            out([out_, hasIcon('l-income-eur')]);
+        """, "const out = (x) => console.log(JSON.stringify(x));")
+        self.assertEqual(got, [[["l-income-eur", "💶"], ["l-income", "💵"]], True])
+
     def test_category_helpers_match_the_legend_rule(self):
         got = self.run_js("""(() => {
           const cats = [{name: 'A', color: '#111'}, {name: 'B'}, {name: 'C'}];

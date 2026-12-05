@@ -296,6 +296,11 @@ const RAW = {
       S('M12 2.4v19.2', 2.4),
     ],
   },
+  // Income on a euro map: usaciv's dollar sign would sit next to amounts in euros.
+  'l-income-eur': {
+    bg: '#2f6b3a',
+    paths: [F(euro(13.2, 12, 8.2, 2.5, { h: 2, gap: 1.6, out: 2.2 }))],
+  },
   'l-home': {
     bg: '#6b4a2f',
     paths: [T('M15.8 3.4h2.8v6.2l-2.8-2.4Z'), F(HOUSE + 'M10.9 8.4h2.2v2.2h-2.2Z'), D('M6.2 13.2h3.4M14.4 13.2h3.4', 1)],
