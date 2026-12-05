@@ -419,7 +419,10 @@ class MainOrderTest(unittest.TestCase):
         self.assertNotIn("drawOverlay(ctx, cam, w, state)", self.main[:self.main.index("zMax: 0 })")].split("function draw")[-1])
 
     def test_tap_comes_before_layer_click_and_mapclick(self):
-        click = self.main[self.main.index('canvas.addEventListener("pointerup"'):]
+        # The pointer and the keyboard (Enter on the map's cursor) both click through clickAt.
+        up = self.main[self.main.index('canvas.addEventListener("pointerup"'):]
+        self.assertRegex(up[:up.index("});")], r"clickAt\(")
+        click = self.main[self.main.index("function clickAt("):]
         tap = click.index('events.emit("tap", ev)')
         self.assertLess(tap, click.index("const layerClick"))
         self.assertLess(tap, click.index('events.emit("mapclick", ev)'))
