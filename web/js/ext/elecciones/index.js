@@ -17,6 +17,7 @@
 // intact; closing the panel puts the latest election back, which is what the lens picker and the daily game read. The
 // rules live in model.js.
 import { country } from "../../app/country.js";
+import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, fixed, int, pct } from "../../format.js";
@@ -55,7 +56,7 @@ export function install(app) {
   const month = (iso) => fmt(iso, { month: "long", year: "numeric" });
   const day = (iso) => fmt(iso, { day: "numeric", month: "long", year: "numeric" });
 
-  let doc = null, votes = null, votesLoad = null, votesFailed = false;
+  let doc = null, votes = null, votesWaiting = false, votesFailed = false; // votesWaiting: on its way
   let k = null; // the election on screen (index in doc.elections)
   let pending = null; // an election asked for while its values load
   let wanted = null; // an election the URL named before the data arrived
@@ -68,7 +69,7 @@ export function install(app) {
 
   const latest = () => doc.elections.length - 1;
   const ids = () => doc.elections.map((e) => e.id);
-  const loading = () => !!votesLoad && !votes && !votesFailed;
+  const loading = () => votesWaiting;
 
   // --- the lenses --------------------------------------------------------------------------------------------------
   const tip = (i) => {
@@ -178,17 +179,21 @@ export function install(app) {
     vote.election_date = e.date;
   }
 
+  // elecciones_votos.json, the first time an older election is wanted. A failed load stops the older elections until
+  // the panel opens again, which asks again.
+  const loadVotes = retrying(() => app.loadData(VOTES_FILE).catch(() => null).then((d) => {
+    votesWaiting = false;
+    if (d?.elections?.length === doc.elections.length - 1) votes = d;
+    else votesFailed = true;
+    const to = pending;
+    pending = null;
+    if (votes && to != null) setElection(to, { keepPlay: true, hash: false });
+    else render();
+    return votes;
+  }));
   function needVotes() {
-    votesLoad ??= app.loadData(VOTES_FILE).catch(() => null).then((d) => {
-      if (d?.elections?.length === doc.elections.length - 1) votes = d;
-      else votesFailed = true;
-      const to = pending;
-      pending = null;
-      if (votes && to != null) setElection(to, { keepPlay: true, hash: false });
-      else render();
-      return votes;
-    });
-    return votesLoad;
+    if (!votes) votesWaiting = true;
+    return loadVotes();
   }
 
   // --- the panel ---------------------------------------------------------------------------------------------------
@@ -198,6 +203,7 @@ export function install(app) {
   const panel = lensPanel(app, lenses, {
     mode: MODE, label: t("elecciones.panel"),
     open(dock) {
+      votesFailed = false;
       message(dock, "elecciones.loading");
       load(++token);
     },
