@@ -509,7 +509,7 @@
    },
    "tool": "tres_ciudades_play",
    "arguments": {
-    "token": "P4-qair8a-d8@0",
+    "token": "P5-qair8a-d8@0",
     "moves": [
      {
       "found": 5101
@@ -524,13 +524,13 @@
    },
    "result": {
     "over": true,
-    "score.total": 12182,
+    "score.total": 8535,
     "mark": {
-     "versus_best_found": 0.905,
-     "best_total": 13456,
-     "sentence": "Tu partida suma cerca del 90 % de los puntos de la mejor que encontró el juego."
+     "versus_best_found": 0.877,
+     "best_total": 9735,
+     "sentence": "Tu partida suma casi el 90 % de los puntos de la mejor que encontró el juego."
     },
-    "website.url": "https://spainciv.djinnfoundry.com/juego#juego=partida&partida=P4-qair8a-d8-f3xp.g001"
+    "website.url": "https://spainciv.djinnfoundry.com/juego#juego=partida&partida=P5-qair8a-d8-f3xp.g001"
    }
   },
   {
@@ -577,7 +577,7 @@
    },
    "tool": "unciv_state",
    "arguments": {
-    "game_id": "b68486da-9cda-49c4-80f2-e1d757940962"
+    "game_id": "3028517d-58f4-4a60-ba7f-e9fc745d7963"
    },
    "result": {
     "agents_turn": true,
@@ -634,7 +634,7 @@
    },
    "tool": "unciv_play_turn",
    "arguments": {
-    "game_id": "b68486da-9cda-49c4-80f2-e1d757940962",
+    "game_id": "3028517d-58f4-4a60-ba7f-e9fc745d7963",
     "orders": [
      {
       "order": "research",
@@ -663,7 +663,7 @@
    },
    "tool": "unciv_state",
    "arguments": {
-    "game_id": "b68486da-9cda-49c4-80f2-e1d757940962"
+    "game_id": "3028517d-58f4-4a60-ba7f-e9fc745d7963"
    },
    "result": {
     "turn": 1,
