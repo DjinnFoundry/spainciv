@@ -1099,6 +1099,13 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **El nivel 2 del hexágono, sin flecha.** En el nivel 2 cada intento dice a cuántos km está el hexágono, pero no
+  hacia dónde; la flecha vuelve al acabar la partida (E720).
+- **Cada fallo resta puntos.** Cada intento fallado resta 10 puntos, también en «Una pista», donde los fallos no abren
+  pistas; una pista comprada y el fallo que la abre se cobran una vez. Una derrota suma como mucho 49, menos que
+  cualquier victoria (E721).
+- **La tercera pista da menos.** La pista 3 nombra la cosa del hexágono que se repite en más sitios, hasta 25, y la
+  más rara pasa a la pista 4. El hexágono de cada día no cambia (E722).
 - **Menos trabajo al cambiar de lente y al mover el mapa.** El minimapa no se pinta mientras está oculto (en el móvil,
   o con un panel encima) y se rehace al mostrarse; su miniatura se escribe por píxeles en vez de con una llamada por
   hexágono. Un banderín sujeto al borde de la pantalla ya no se vuelve a dibujar en cada fotograma de un arrastre.
