@@ -551,6 +551,18 @@ export function candidates(g, cell, { numbers = false, hide = [] } = {}) {
  *  pick changed is for another hex and starts afresh). */
 export const savedGame = (saved, day, cell) => (saved?.today?.day === day && saved.today.cell === cell ? saved.today : null);
 
+/** This tab's `game` joined with today's game as another tab saved it (`stored`, savedGame's, its guesses already
+ *  checked), so two tabs play one game: the stored guesses first, then this tab's that it lacks, at most `max`; the
+ *  more clues of the two, at most `maxClues`; the stored mode once the stored game has a guess (no mode is chosen
+ *  after one). */
+export function joinToday(game, stored, max, maxClues = CLUES.length) {
+  if (!stored) return game;
+  const theirs = stored.guesses ?? [];
+  const guesses = [...theirs, ...game.guesses.filter((c) => !theirs.includes(c))].slice(0, max);
+  const clues = Math.min(maxClues, Math.max(game.clues, stored.clues | 0));
+  return { ...game, guesses, clues, mode: theirs.length && stored.mode ? stored.mode : game.mode };
+}
+
 export const NO_STATS = { played: 0, won: 0, streak: 0, best: 0, lastDay: 0, lastWin: 0 };
 
 /** Stats after finishing puzzle `day`: a win extends the streak if the last win was the day before. */

@@ -362,6 +362,30 @@ export function install(app) {
     store(() => ({ today: { day: game.day, cell: game.cell, mode: game.mode, level: game.level, guesses: game.guesses, clues: game.clues } }));
   }
 
+  // Today's game as another tab saved it, joined into this one (P.joinToday) before a guess, a clue or a mode, and
+  // when that tab writes: two tabs play one game with one set of tries, and neither drops the other's guesses. True
+  // when it changed this tab's game, which is then drawn again (a game the other tab finished, finished here too).
+  function syncToday() {
+    const stored = game && P.savedGame(loadSaved(), game.day, game.cell);
+    if (!stored) return false;
+    const before = JSON.stringify([game.guesses, game.clues, game.mode]);
+    const mode = M.validMode(stored.mode, saved.stats) === stored.mode ? stored.mode : null;
+    Object.assign(game, P.joinToday(game, { ...stored, mode, guesses: (stored.guesses || []).filter(isLand) }, L.guessesOf(game.level)));
+    if (JSON.stringify([game.guesses, game.clues, game.mode]) === before) return false;
+    if (now().over) {
+      if (now().won) recordWin();
+      logHex();
+      if (tab === "today") reveal();
+      minimapFlat();
+    }
+    render();
+    app.requestDraw();
+    return true;
+  }
+  globalThis.addEventListener?.("storage", (e) => {
+    if (e.key === storeKey() && app.mode === MODE) syncToday();
+  });
+
   const album = () => A.normalize(saved.album, fipsSet);
 
   // Today's win in the album: the province of the day's hex (the winning guess may be in a neighbouring one).
@@ -379,6 +403,7 @@ export function install(app) {
   }
 
   function guess(cell) {
+    if (syncToday() && now().over) return;
     if (!isLand(cell)) return app.ui.toast(t("game.notLand"));
     if (game.guesses.includes(cell)) return app.ui.toast(t("game.again"));
     game.guesses.push(cell);
@@ -398,6 +423,7 @@ export function install(app) {
   }
 
   function moreClue() {
+    syncToday();
     if (!game || now().over || !M.canBuyClue(game.mode, game.clues)) return;
     game.clues++;
     persist();
@@ -407,6 +433,7 @@ export function install(app) {
 
   // Before the first guess or bought clue: a mode the wins have unlocked, kept for today and as the next default.
   function chooseMode(id) {
+    syncToday();
     if (!game || !M.canChoose(game, now().over)) return;
     game.mode = M.validMode(id, saved.stats);
     store(() => ({ mode: game.mode }));
