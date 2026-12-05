@@ -42,14 +42,14 @@ export const mostPoints = (game, k, taken) => bestBy(game, k, taken, (c) => P.he
 
 /** Chooser: the border hex c with the most L·hp(c) + (L−1)·max hp(j), L the turns left, hp the points with entorno
  *  and the city's oficios (P.hexGain for city k, each hex measured on the city as it is now) and j a land neighbour of
- *  c that is not held, not on the border and not taken this turn: what c scores until the end, plus the best hex it
- *  opens. */
+ *  c that a city may take (P.canTake: not held and, in a fenced daily game, in its community), not on the border and
+ *  not taken this turn: what c scores until the end, plus the best hex it opens. */
 export function lookahead(game, k, taken) {
   const { data } = game, left = P.TURNS - game.turn, border = new Set(P.frontier(game, k));
   return bestBy(game, k, taken, (c) => {
     let open = 0;
     for (const j of landNeighbours(data, c)) {
-      if (!game.held.has(j) && !border.has(j) && !taken.has(j)) open = Math.max(open, P.hexGain(game, j, k));
+      if (P.canTake(game, j) && !border.has(j) && !taken.has(j)) open = Math.max(open, P.hexGain(game, j, k));
     }
     return left * P.hexGain(game, c, k) + (left - 1) * open;
   });
