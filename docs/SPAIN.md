@@ -1499,10 +1499,10 @@ link's hash, as `juego.html` does for the games (A436). The lenses the browser a
 
 The head also preloads the data files the first map paint waits for (`site.FIRST_DATA`, with `crossorigin` so the
 preload serves the page's `fetch()`); `sources.json` leaves each source's file list to `data/sources/files.json`, which
-the Almanac loads when its «Fuentes» page opens; and `check` holds those files to 626 kB gzipped, and their English
+the Almanac loads when its «Fuentes» page opens; and `check` holds those files to 549 kB gzipped, and their English
 overlays to 128 kB (`pipeline/build/first_load.py`, DECISIONS A305, A306, A309). The packaged page also lists, with
 `<link rel="modulepreload">`, every module `main.js` imports statically, directly or not, so the browser asks for the
-whole chain at once; `check` holds those modules to 571 kB, each gzipped on its own (A438). `web/dev/perf/` (not
+whole chain at once; `check` holds those modules to 595 kB, each gzipped on its own (A438). `web/dev/perf/` (not
 published) measures the first and the repeat visit (`load.mjs`) and «España ahora» (`ahora.mjs`) in background tabs of
 a browser listening on DevTools port 9222, and `pages.mjs` serves a package (`dist/spainciv`) as Pages does, with its
 `_headers`, ETags and brotli, to compare two local builds.

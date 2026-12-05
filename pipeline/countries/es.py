@@ -102,15 +102,17 @@ COUNTRY = Country(
     # Values load when a lens first needs them (DECISIONS A178-A180). Density stays in lenses.json: the city panel,
     # the game and the encargos read it, and it is the first lens of the dock. The budget of lenses.json, gzipped, the
     # first download of every visit, grew with every lens's values (487 kB before Hacienda, 750 kB with the energy
-    # lenses, 739 kB with the groundwater lens); without most of them it is about 300 kB. A lens with many tooltip lines
-    # still takes them out to a file of its own (places_from, names_from) rather than raise this.
-    lens_files=LensFiles(eager=("density",), min_gzip=2_000, budget={"lenses.json": 450_000, "lenses.en.json": 90_000},
+    # lenses, 739 kB with the groundwater lens); without most of them it is about 300 kB, and 188 kB (62 kB its English
+    # overlay) since the lazy lenses' tooltip names went to their files (A466), measured on 5 December 2026 + 10 %
+    # (A160). A lens with many tooltip lines still takes them out to a file of its own (places_from, names_from) rather
+    # than raise this.
+    lens_files=LensFiles(eager=("density",), min_gzip=2_000, budget={"lenses.json": 206_000, "lenses.en.json": 69_000},
                          file_gzip=60_000),
     source_files=True,
-    first_load_gzip=626_000,  # 569 kB measured on 4 December 2026 (sources.json without its files, E614) + 10 % (A309)
-    first_load_overlay_gzip=128_000,  # the English overlays, 116 kB on 4 December 2026 + 10 % (A309)
-    first_load_js_gzip=571_000,  # 192 modules, 544 kB gzipped on 5 December 2026, + 5 % (A438)
-    first_load_raw=6_827_000,  # 6,206 kB unpacked on 5 December 2026, lenses.json 4,506 of them, + 10 % (A160)
+    first_load_gzip=549_000,  # 499 kB measured on 5 December 2026 (lens names in their files, A466) + 10 % (A309)
+    first_load_overlay_gzip=128_000,  # the English overlays, 116 kB on 5 December 2026 + 10 % (A309)
+    first_load_js_gzip=595_000,  # 200 modules, 566 kB gzipped on 5 December 2026, + 5 % (A438)
+    first_load_raw=6_607_000,  # 6,006 kB unpacked on 5 December 2026, lenses.json 4,305 of them, + 10 % (A160)
     interim_dir=_interim,
     web_data_dir=_web,
 )
