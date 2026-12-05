@@ -1714,11 +1714,6 @@ function sprite(key, size, scale, o) {
   return sp;
 }
 
-/** Drop every cached sprite (e.g. after changing the art at runtime). */
-export function clearIconCache() {
-  sprites.clear();
-}
-
 /**
  * Draw an icon centred at (x, y), `size` px across (in the context's current units).
  * opts: medallion (default true), bg (face colour), ring (rim metal colour), color (glyph colour; auto-contrasts
