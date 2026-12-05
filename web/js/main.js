@@ -14,6 +14,7 @@ import { initYieldReports } from "./ui/yieldReport.js";
 import { Minimap } from "./ui/minimap.js";
 import { icon } from "./ui/icon.js";
 import { initSearch } from "./app/search.js";
+import { entryCells, municipalityEntries } from "./app/municipalities.js";
 import { createEmitter, createHashState, createModes, createUi, createMapToggles, pointerTarget } from "./app/api.js";
 import { drawHighlight, drawOverlays, invalidateHighlight, highlightBounds } from "./render/overlays.js";
 import { resourceFilterSig, layerActive, layerError, marginRegions, regionPad, shiftRegions, Z as LAYER_Z } from "./render/map.js";
@@ -28,6 +29,7 @@ import { ownsArrows } from "./ui/arrows.js";
 import { t, translatePage } from "./i18n.js";
 
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
+const TOWNS_FILE = "vuelta_padron"; // each municipality's main-town hex and residents (app/municipalities.js)
 
 async function loadJSON(name, optional = false) {
   try {
@@ -684,6 +686,24 @@ async function main() {
     toast(t("search.bornIn", { name: p.name, place: p.place }));
   }
 
+  // A municipality picked in the search (DECISIONS A460): its hexes outlined and its main town's hex in view, until
+  // the next selection or Esc.
+  let townMark = null;
+  function showMunicipality(m) {
+    townMark = { cells: new Set(entryCells(w.raw, m)) };
+    state.highlight = townMark;
+    flyToVisible(w.grid.cx(m.cell), w.grid.cy(m.cell), Math.min(cam.maxScale, Math.max(cam.scale, 1.6)));
+    const label = m.province && m.province !== m.name ? `${m.name} (${m.province})` : m.name;
+    toast(label);
+    announce(label);
+  }
+  function clearTownMark() {
+    if (!townMark || state.highlight !== townMark) return false;
+    state.highlight = townMark = null;
+    requestDraw();
+    return true;
+  }
+
   function setBand(band) {
     if (!state.lens) return;
     state.band = band;
@@ -747,6 +767,7 @@ async function main() {
 
   let lastSelSig = "";
   function afterSelect() {
+    clearTownMark();
     hideTooltip();
     describeCanvas();
     requestDraw();
@@ -843,8 +864,13 @@ async function main() {
     onPick(r) {
       if (r.kind === "city") selectCity(r.city, { fly: true });
       else if (r.kind === "person") showPerson(r.person);
+      else if (r.kind === "municipality") showMunicipality(r.municipality);
       else selectState(r.index, { fly: true });
     },
+    // The municipalities join it at the first keystroke, on a map with their hexes (vuelta_padron.json); an urban
+    // area's core municipality is left to its city.
+    onFirstInput: country().data?.includes(TOWNS_FILE) ? () => loadData(TOWNS_FILE).then((doc) => doc && search.addMunicipalities(
+      municipalityEntries(w.raw, doc, new Set(cities.map((c) => c.id))), country().levels.unit.one), () => null) : null,
   });
   // People join the search the first time it is focused (their file is large and only some maps have one).
   if (peopleFile) {
@@ -1351,6 +1377,7 @@ async function main() {
     if (modes.escape()) return; // the active mode (e.g. the City view) goes before the panels
     if (events.emit("escape", {})) return;
     if (state.selectedCity || state.selectedState != null) return clearSelection();
+    clearTownMark();
   }
 
   window.addEventListener("keydown", (e) => {

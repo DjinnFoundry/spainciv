@@ -84,7 +84,7 @@ export default {
 
   // app/search.js (the long placeholder is page.search.placeholder)
   "search.short": "Buscar",
-  "search.none": "Ninguna ciudad, provincia ni personaje coincide con «{q}»",
+  "search.none": "Ninguna ciudad, municipio, provincia ni personaje coincide con «{q}»",
   "search.bornIn": "{name} nació en {place}",
 
   // app/share.js

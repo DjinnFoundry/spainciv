@@ -1,8 +1,8 @@
 // Spain in English: the core strings that differ from the US English (web/js/i18n/en/core.js).
 export default {
   // index.html (i18n.js PAGE_STRINGS)
-  "page.search.placeholder": "Search cities, provinces or people",
-  "page.search.label": "Search cities, provinces and people (/ or Ctrl K)",
+  "page.search.placeholder": "Search cities, towns, provinces or people",
+  "page.search.label": "Search cities, towns, provinces and people (/ or Ctrl K)",
 
   // city and province panels
   "core.panel.noStates": "This data has no province statistics (states.json is missing).",
@@ -19,7 +19,7 @@ export default {
 
   // help
   "core.help.openState": "Open that province",
-  "core.help.search": "Search cities, provinces and people",
+  "core.help.search": "Search cities, towns, provinces and people",
 
   // Almanac
   "core.pedia.states.body": `<p>Click any land hex without a city to open its province. A province's numbers are the

@@ -17,7 +17,7 @@ export default {
   "report.jobs.hint": "The area's share of employed residents in {y} ÷ the national share ({p}); {metros} of {min} residents or more.",
 
   // search
-  "search.none": "No city, province or person matches “{q}”",
+  "search.none": "No city, town, province or person matches “{q}”",
 
   // map
   "map.aria": "Hex map of Spain",
