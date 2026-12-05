@@ -1570,6 +1570,46 @@ class MinimapCoversTest(unittest.TestCase):
         self.assertEqual(got["flatFirst"], ["flat", "fog"])
         self.assertEqual(got["fogFirst"], ["flat", "fog"])
 
+    def test_a_hidden_minimap_paints_nothing_and_catches_up_when_shown(self):
+        # Three cells of 1 km on a 23 km map, 10 px a km: cell 1 overlaps cell 0's last column and wins it (cell order).
+        got = model("""
+            let paints = 0, draws = 0, observed;
+            const img = (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w });
+            let last;
+            const ctx = () => new Proxy({ createImageData: img, putImageData: (i) => { paints++; last = i; },
+                                          drawImage: () => draws++ },
+                                        { get: (o, k) => (k in o ? o[k] : () => {}), set: () => true });
+            const canvas = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx(), addEventListener() {} });
+            globalThis.window = { devicePixelRatio: 1 };
+            globalThis.document = { createElement: canvas };
+            globalThis.ResizeObserver = class { constructor(f) { observed = f; } observe() {} };
+            const show = (on) => observed([{ contentRect: { width: on ? 230 : 0 } }]);
+            const grid = { W: 1, H: 1, size: 3, cx: (i) => [0.5, 1.5, 0.5][i], cy: (i) => [0.5, 0.5, 5.5][i] };
+            const tiny = { raw: { width: 23, height: 2 }, grid, rgb: [[200.9, 10, 10], [10, 200, 10], [10, 10, 200]] };
+            const { Minimap } = await import('./web/js/ui/minimap.js');
+            const m = new Minimap(canvas(), tiny, { view: () => ({ x0: 0, y0: 0, x1: 1, y1: 1 }) }, () => {});
+            m.rebuild();
+            m.setCover(() => {}, 'fog');
+            const hidden = { paints, draws, stale: m.stale };
+            show(true);
+            const shown = { paints, draws };
+            const px = (x, y) => [...last.data.slice((y * last.width + x) * 4, (y * last.width + x) * 4 + 4)];
+            const pixels = { first: px(0, 0), shared: px(10, 5), second: px(20, 10), sea: px(22, 5), below: px(5, 15) };
+            show(false);
+            m.rebuild();
+            m.draw();
+            const again = { paints, draws };
+            show(true);
+            out({ hidden, shown, pixels, again, after: { paints, draws } });
+        """)
+        self.assertEqual(got["hidden"], {"paints": 0, "draws": 0, "stale": "rebuild"})
+        self.assertEqual(got["shown"]["paints"], 1)  # one rebuild for the lens change and the cover set while hidden
+        self.assertGreater(got["shown"]["draws"], 0)
+        self.assertEqual(got["pixels"], {"first": [200, 10, 10, 255], "shared": [10, 200, 10, 255], "second": [10, 200, 10, 255],
+                                         "sea": [13, 42, 71, 255], "below": [13, 42, 71, 255]})
+        self.assertEqual(got["again"], got["shown"])
+        self.assertEqual(got["after"]["paints"], 2)
+
 @unittest.skipUnless(NODE, "node is not installed")
 class ModesTest(unittest.TestCase):
     """The modes that wins unlock (web/js/ext/game/modes.js), without the DOM."""
