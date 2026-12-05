@@ -17,6 +17,7 @@
 // choques_animales.json loads the first time the lens opens. A filter change replaces the lens's `values` and repaints
 // once with refreshLens(): no overlay, so A18 / A26 stay intact.
 import { country } from "../../app/country.js";
+import { retrying } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
@@ -46,16 +47,14 @@ export function install(app) {
   app.addLens(lens, { after: anchor?.id });
   const ours = () => app.state.lens === lens;
 
-  let doc = null, loading = null, token = 0;
+  let doc = null, token = 0;
   let filter = M.ALL, place = null; // the panel's filter, and the province (owner index) of its strips, or null
   let ready = false; // the panel is open and shows the file
   let wanted = {}; // what a link named before the panel was ready
 
-  const load = () => (loading ??= app.loadData(FILE).catch(() => null).then((d) => {
-    if (!d?.crashes?.cell || d.provinces?.length !== names.length) {
-      loading = null;
-      return null;
-    }
+  // A failed load is asked again on the next open.
+  const load = retrying(() => app.loadData(FILE).catch(() => null).then((d) => {
+    if (!d?.crashes?.cell || d.provinces?.length !== names.length) return null;
     doc = d;
     return doc;
   }));
