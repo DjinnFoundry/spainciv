@@ -23,6 +23,10 @@
 // victory asks for as many classes as the community has, three at most; the advisors measure totals; and in 1900 each
 // hex scores its growth from the first census to the last. A code of earlier rules is played again under its own (RULES).
 //
+// P5 (A481, E762): diminishing returns. A hex's yields count less past DIMINISH.at, and a hex beside another of the
+// player's cities counts DIMINISH.near of its yields, entorno and oficios; what they take away is the part `diminish`.
+// The census figures never change: like the entorno, the rule is a part of its own.
+//
 // Only moves travel in a game code, so the score is always worked out again here, on the data the browser has.
 //
 // «Que gobierne un consejero» (A212, E512-E515): each of the five advisors tied to the score plays by one measure
@@ -42,20 +46,22 @@ import { ON_KM, RIVER_KM, riverReach, touchesSea } from "./shore.js";
 import { ADVISORS, CITIES, matchLines } from "./partidaBase.js";
 import * as O from "./oficios.js";
 
-export const VERSION = "P4"; // the code's format and rules (A131, A200, A205, A351, A445)
+export const VERSION = "P5"; // the code's format and rules (A131, A200, A205, A351, A445, A481)
 // Earlier rules, each code played again under its own (RULES); P1 has no explorer, so it refuses an `x` move, and it is
 // played and saved again as P2, the oldest rules kept (P1's had no entorno either).
-export const LEGACY = Object.freeze(["P1", "P2", "P3"]);
+export const LEGACY = Object.freeze(["P1", "P2", "P3", "P4"]);
 const AS = Object.freeze({ P1: "P2" }); // the rules a LEGACY code without its own is played under
 // What each version of the rules does (A445). P2 is the rules before the oficios (E659). P4: fenced, the daily game's growth stays in the community of the day (E725); rootPeople, the residents
 // part is a square root (E726); regionVictory, the Heritage victory asks for min(3, the community's classes) (E727);
 // totals, the advisors measure totals (E728); freeScout, the explorer costs no turn before the first city (E729);
-// gain1900, a hex of 1900 scores its growth to the last census (A447).
-const P2_RULES = Object.freeze({ oficios: false, fenced: false, rootPeople: false, regionVictory: false, totals: false, freeScout: false, gain1900: false });
+// gain1900, a hex of 1900 scores its growth to the last census (A447). P5: saturate, diminishing returns (E762): a
+// hex's yields count less past DIMINISH.at and a hex beside another city's territory counts DIMINISH.near.
+const P2_RULES = Object.freeze({ oficios: false, fenced: false, rootPeople: false, regionVictory: false, totals: false, freeScout: false, gain1900: false, saturate: false });
 export const RULES = Object.freeze({
   P2: P2_RULES,
   P3: Object.freeze({ ...P2_RULES, oficios: true }),
-  P4: Object.freeze({ oficios: true, fenced: true, rootPeople: true, regionVictory: true, totals: true, freeScout: true, gain1900: true }),
+  P4: Object.freeze({ oficios: true, fenced: true, rootPeople: true, regionVictory: true, totals: true, freeScout: true, gain1900: true, saturate: false }),
+  P5: Object.freeze({ oficios: true, fenced: true, rootPeople: true, regionVictory: true, totals: true, freeScout: true, gain1900: true, saturate: true }),
 });
 const CURRENT = RULES[VERSION];
 export const REACH = 2; // the explorer goes this many steps from the territory at most (E500)
@@ -66,13 +72,18 @@ export const YIELDS = Object.freeze(["food", "production", "science", "culture"]
 // The entorno (E504, a game rule): each of these next to a hex adds ENTORNO_PCT % of its yields, apart from them.
 export const ENTORNO_PCT = 10;
 export const ENTORNO = Object.freeze(["river", "coast", "wonder"]);
-export const PARTS = Object.freeze([...YIELDS, "people", "entorno", "oficios"]); // what a turn scores
+// What a turn scores; `diminish`, what the diminishing returns of P5 take away (E762), 0 or below and 0 before P5.
+export const PARTS = Object.freeze([...YIELDS, "people", "entorno", "oficios", "diminish"]);
 // Every part a turn can have: today's and the 1900 scenario's growth (A447), 0 wherever it does not score.
 const ALL_PARTS = Object.freeze([...PARTS, "growth"]);
+// The diminishing returns of P5 (E762, a game rule): a hex's Food, Production, Science and Culture, added up in ‱, count
+// in full up to `at` and past it as at·(x/at)^power (with these, 5·√x: 100 counts 50 and 400 counts 100); a hex next to
+// another of the player's cities counts `near` of its yields, entorno and oficios.
+export const DIMINISH = Object.freeze({ at: 25, power: 0.5, near: 0.5 });
 export const PATRIMONIO = Object.freeze(["heritage", "museums", "castles", "fiestas"]);
 // City 1, 2, 3 on the map and the card; none is the highlight's gold (#ffe08a) that outlines the day's community.
 export const COLORS = Object.freeze(["#b98cff", "#5ec2e6", "#e2766c"]);
-export const EMOJI = Object.freeze({ food: "🌾", production: "⚙️", science: "🔬", culture: "🎭", people: "👥", entorno: "🏞️", oficios: "🧰", growth: "📈" }); // as nation.json's yields
+export const EMOJI = Object.freeze({ food: "🌾", production: "⚙️", science: "🔬", culture: "🎭", people: "👥", entorno: "🏞️", oficios: "🧰", diminish: "📉", growth: "📈" }); // as nation.json's yields
 export const CLASSES = Object.freeze(["world_heritage", "national_park", "great_university", "cathedral"]);
 export const VICTORY_CLASSES = 3; // the Heritage victory: wonders of this many of the CLASSES (E380, a convention), at most (E727)
 // The 17 autonomous communities (INE codes, pipeline/sources/es/provinces.py); Ceuta (18) and Melilla (19) have one land
@@ -95,7 +106,8 @@ const SCENARIOS_P3 = Object.freeze({ 1900: Object.freeze({ parts: Object.freeze(
 /** The scenario of the game's data ({parts, growth}) under `rules`, or null for the game of today's data. */
 export const scenarioOf = (data, rules = CURRENT) => (data?.scenario ? (rules.gain1900 ? SCENARIOS : SCENARIOS_P3)[data.scenario] : null);
 /** The parts that score on `data` under `rules`. */
-export const partsOf = (data, rules = CURRENT) => scenarioOf(data, rules)?.parts || PARTS;
+export const partsOf = (data, rules = CURRENT) => scenarioOf(data, rules)?.parts || (rules.saturate ? PARTS : PARTS_P4);
+const PARTS_P4 = Object.freeze(PARTS.filter((p) => p !== "diminish"));
 const sumOf = (cells, f) => cells.reduce((s, c) => s + f(c), 0);
 // The measured part of a yield of `cells`: the part E374 estimates for municipalities under 500 residents follows the
 // province, not the place, and would only add noise to an advisor's measure (E512).
@@ -172,7 +184,7 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
   const scenario = part.scenario ?? null;
   const regionOf = (c) => states[raw.owner[c]]?.community?.code ?? null;
   const classes = new Map(); // community → the CLASSES of its wonders (a wonder of many hexes, in it if one of them is)
-  return {
+  const view = {
     w, grid, part, cells, people, nation: nation || {}, lens, wondersAt, itemsAt, types, id: part.id, scenario,
     wonderRank: (wd) => rank.get(wd),
     isLand,
@@ -211,6 +223,22 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
       return classes.get(region);
     },
   };
+  // The same data with each hex's yields scaled down to what they count for under saturate rules (saturated, E762); the
+  // scale of a hex never changes, as its yields do not.
+  let scale = null;
+  const scaleOf = (c) => {
+    if (!scale) {
+      scale = new Float64Array(cells.length);
+      cells.forEach((x, k) => {
+        const y = YIELDS.reduce((s, key) => s + perMyriad(view.yieldOf(key, x) || 0, view.nation[key]), 0);
+        scale[k] = y > 0 ? saturated(y) / y : 1;
+      });
+    }
+    return idx[c] >= 0 ? scale[idx[c]] : 1;
+  };
+  const scaled = (v, c) => (v == null ? v : v * scaleOf(c)); // a missing figure stays missing (no Science)
+  const sized = { ...view, yieldOf: (key, c) => scaled(view.yieldOf(key, c), c), modelledOf: (key, c) => scaled(view.modelledOf(key, c), c) };
+  return Object.assign(view, { sized, scaleOf });
 }
 
 // --- the state of a game ------------------------------------------------------------------------------------------
@@ -617,8 +645,54 @@ export function turnParts(data, cells, year, held = null, rules = CURRENT) {
   out.entorno = held ? entornoPoints(data, held, cells) : 0;
   out.oficios = held && rules.oficios ? O.oficiosPoints(data, cells) : 0;
   out.growth = data.scenario && rules.gain1900 ? STYLES.growth(data, cells) : 0;
+  out.diminish = rules.saturate && !data.scenario
+    ? sizedPoints(crowded(data.sized, held), cells, year, held, rules) - YIELDS.reduce((s, k) => s + out[k], out.entorno + out.oficios) : 0;
   return out;
 }
+
+// The saturated view with the yields of each hex next to another city's territory (held: cell → city) times
+// DIMINISH.near; without a territory (hexes, not a city), the saturated view itself.
+function crowded(sized, held) {
+  if (!held?.get) return sized;
+  const seen = new Map();
+  const near = (c) => {
+    let f = seen.get(c);
+    if (f === undefined) {
+      const k = held.get(c);
+      f = 1;
+      for (let d = 0; d < 6 && f === 1; d++) {
+        const j = sized.grid.neighbour(c, d), o = j >= 0 ? held.get(j) : undefined;
+        if (o !== undefined && o !== k) f = DIMINISH.near;
+      }
+      seen.set(c, f);
+    }
+    return f;
+  };
+  return Object.assign(Object.create(sized), { yieldOf: (key, c) => { const v = sized.yieldOf(key, c); return v == null ? v : v * near(c); },
+    modelledOf: (key, c) => sized.modelledOf(key, c) * near(c) });
+}
+
+// The yields, entorno and oficios of `cells` on a view of the data (`data`, or its saturated `sized`).
+function sizedPoints(data, cells, year, held, rules) {
+  const y = territoryYields(data, cells, year);
+  return YIELDS.reduce((s, k) => s + perMyriad(y[k], data.nation[k]), 0)
+    + (held ? entornoPoints(data, held, cells) : 0) + (held && rules.oficios ? O.oficiosPoints(data, cells) : 0);
+}
+
+/** How many of a city's `cells` (with the territory `held`) the diminishing returns reach: {over: past DIMINISH.at,
+ *  near: beside another city's territory}. */
+export function diminishCounts(data, held, cells) {
+  const over = cells.filter((c) => data.scaleOf(c) < 1).length;
+  const near = cells.filter((c) => [0, 1, 2, 3, 4, 5].some((d) => {
+    const j = data.grid.neighbour(c, d);
+    return j >= 0 && held.has(j) && held.get(j) !== held.get(c);
+  })).length;
+  return { over, near, at: DIMINISH.at };
+}
+
+/** What a hex's yields `x` (its ‱ of the four, added up) count for under saturate rules: past DIMINISH.at,
+ *  at·(x/at)^power, so a hex with four times the jobs scores twice as much. */
+export const saturated = (x) => (x > DIMINISH.at ? DIMINISH.at * (x / DIMINISH.at) ** DIMINISH.power : x);
 
 /** What a turn adds for every city: the sum of its parts. */
 export const turnPoints = (parts) => ALL_PARTS.reduce((s, p) => s + (parts[p] || 0), 0);
@@ -676,10 +750,56 @@ export function oficiosGain(game, k, cells) {
 
 /** What `cell` would add to the score each turn of the year being played if it joined city k: its points, the change
  *  in k's residents part (peopleGain), the entorno it gains (entornoGain) and the change in k's oficios (oficiosGain),
- *  what a border pick is worth. Without k, the hex alone (no city's oficios). */
+ *  what a border pick is worth. Without k, the hex alone (no city's oficios). Under saturate rules, the change in
+ *  every city's points (change), the diminishing returns included (E762); without k, the hex as a city of its own. */
 export function hexGain(game, cell, k = null) {
+  if (game.rules.saturate) return change(game, k, [cell]);
   const year = playYear(game), alone = turnParts(game.data, [cell], year, null, game.rules);
   return turnPoints({ ...alone, people: peopleGain(game, k, [cell]) }) + entornoGain(game, [cell]) + (k == null ? 0 : oficiosGain(game, k, [cell]));
+}
+
+/** What founding a city on `cell` would add to the score each turn of the year being played (change). */
+export const siteGain = (game, cell) => change(game, null, ring(game, cell));
+
+/** The diminishing returns (E762) in what `cells` add each turn when they join city k (null: as a new city), the
+ *  part the panel shows beside their yields, residents, entorno and oficios: 0 before P5, else below 0. */
+export function diminishGain(game, k, cells) {
+  if (!game.rules.saturate) return 0;
+  const { data } = game, year = playYear(game), city = game.cities[k] ? k : null;
+  const y = territoryYields(data, cells, year), yields = YIELDS.reduce((s, key) => s + perMyriad(y[key], data.nation[key]), 0);
+  const oficios = city == null ? O.oficiosPoints(data, cells) : oficiosGain(game, k, cells);
+  return change(game, k, cells) - yields - peopleGain(game, city, cells) - entornoGain(game, cells) - oficios;
+}
+
+// How the turn's points of every city change when `cells` join city k (null: when they found a new city): k's, and
+// those of the cities whose hexes gain a wonder's entorno from them.
+function change(game, k, cells) {
+  const { data, rules, held } = game, year = playYear(game), city = game.cities[k] ? k : game.cities.length;
+  const added = new Set(cells); // the territory with `cells` in it, without copying it
+  const more = { has: (c) => added.has(c) || held.has(c), get: (c) => (added.has(c) ? city : held.get(c)), size: held.size + added.size };
+  const touched = new Set();
+  for (const c of cells) {
+    for (let d = 0; d < 6; d++) {
+      const j = data.grid.neighbour(c, d);
+      if (j >= 0 && held.has(j)) touched.add(held.get(j));
+    }
+  }
+  let out = city === k ? 0 : turnPoints(turnParts(data, cells, year, more, rules));
+  if (city === k) touched.add(k);
+  for (const j of touched) {
+    const own = game.cities[j].cells;
+    out += turnPoints(turnParts(data, j === k ? [...own, ...cells] : own, year, more, rules)) - cityTurn(game, j, year);
+  }
+  return out;
+}
+
+// A city's points this turn, kept while the territory and the year stay the same (the choosers ask many times a turn).
+const turnsKept = new WeakMap(); // cells → {key, points}
+function cityTurn(game, j, year) {
+  const own = game.cities[j].cells, key = `${own.length}|${game.held.size}|${year}`;
+  let kept = turnsKept.get(own);
+  if (kept?.key !== key) turnsKept.set(own, (kept = { key, points: turnPoints(turnParts(game.data, own, year, game.held, game.rules)) }));
+  return kept.points;
 }
 
 /** The score: {total (rounded once), cities: [{name, parts: {part: sum over the turns}, total}], parts: {part: sum}}. */
@@ -727,7 +847,7 @@ export function heritageVictory(game) {
 
 export const cellCode = (cell) => cell.toString(36).padStart(CELL_DIGITS, "0");
 
-/** The game's code: P4-<id>-<d<day>|l>-<turn 1>.<turn 2>…, the empty turns at the end left out; a turn is its foundings
+/** The game's code: P5-<id>-<d<day>|l>-<turn 1>.<turn 2>…, the empty turns at the end left out; a turn is its foundings
  *  and picks, or one exploration `x<cell>` (before the first city, under freeScout rules, the exploration first and
  *  then the turn's foundings, E729). A game not over writes its turns up to the one being played, under its version. */
 export function encode(game) {
@@ -1064,6 +1184,13 @@ export const entornoRuleVars = (data, lang) => ({
   pct: ENTORNO_PCT, most: ENTORNO.length * ENTORNO_PCT, km: ON_KM,
   rivers: new Intl.ListFormat(lang, { type: "conjunction" }).format(data.riverNames()),
 });
+
+/** The figures the diminishing returns paragraph (game.pt.rule.diminish) fills in: DIMINISH.at and two hexes above
+ *  it, four and sixteen times as much, with what they count for. */
+export function diminishRuleVars(lang) {
+  const [x1, x2] = [4, 16].map((n) => n * DIMINISH.at);
+  return { at: num(DIMINISH.at, null, lang), x1: num(x1, null, lang), y1: num(Math.round(saturated(x1)), null, lang), x2: num(x2, null, lang), y2: num(Math.round(saturated(x2)), null, lang) };
+}
 
 /** A ‱ figure as a chip writes it: one decimal below ten, whole above; a loss (a border hex that drops a trade,
  *  oficiosGain) with the minus sign, as the chip writes it. */

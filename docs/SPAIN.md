@@ -563,7 +563,11 @@ most patrimonio (BIC + museums + castles + fiestas of tourist interest, the lens
 that year, then the lower cell. With a city selected, every border hex carries on the map the points it would add
 each turn, and the preview names the hex the city takes if the player picks none. Each turn scores, for every city,
 its Food, Production, Science and Culture, each in ‱ of Spain's total, and the square root of its residents' ‱ of the
-year: Zaragoza's 80 ‱ of Spain's residents score 9 points a turn, not 80 (E726). The yields are
+year: Zaragoza's 80 ‱ of Spain's residents score 9 points a turn, not 80 (E726). Since P5 the yields have
+diminishing returns (E762): a hex's four yields added up count in full up to 25 ‱ and 5·√x above (100 counts 50,
+400 counts 100), and a hex touching the territory of another of the player's cities counts half of its yields, entorno
+and oficios; what they take away is a part of its own, «Rendimientos decrecientes», and the census figures never
+change. The yields are
 those of the 2024 census and the 2025 R&D statistic in all ten turns, because INE does not publish them year by year
 per municipality; the residents change every year. Science is the community's R&D personnel (FTE) shared among its
 hexes by their J + M workers, never a figure measured at the place, and the exact-figures fold says so on every city.
@@ -662,12 +666,12 @@ rounded comparison sentence and «Ver en el mapa», which hatches that game in p
 hand-over, who governed from which year, with no place; a passed daily game that an advisor governed says so beside
 its score. These are game conventions (DECISIONS A212, A213, E512-E515).
 
-A finished game shares its moves as a code (`#juego=partida&partida=P4-<id>-<d<day>|l>-<turns>`, where a turn is its
+A finished game shares its moves as a code (`#juego=partida&partida=P5-<id>-<d<day>|l>-<turns>`, where a turn is its
 foundings and picks, or one exploration `x<cell>`, which before the first city can come before a founding); the score
 is always worked out again on the data the browser has. A code of earlier rules is played again under its own, which
 `RULES` in `partida.js` lists, and the tab says so: `P2` without the Oficios, `P3` without the fence, the square root,
-the community's victory, the totals, the free explorer and the growth of 1900; a `P1` code, from before the explorer
-and the Entorno, has the same moves and plays and saves as `P2` (A205, A445). The share text adds «con N exploraciones» when there were any. Today's daily code shows the sharer's territories, hatched, only after
+the community's victory, the totals, the free explorer and the growth of 1900, `P4` without the diminishing returns; a `P1` code, from before the explorer
+and the Entorno, has the same moves and plays and saves as `P2` (A205, A445, A481). The share text adds «con N exploraciones» when there were any. Today's daily code shows the sharer's territories, hatched, only after
 one's own game; another day's code is played as a challenge that does not count in the stats; a free game's code is
 shown as it ended. A passed daily game is shown only beside a finished daily game of the same day. The share text
 shows no place; the daily card names the day's community, the same for everyone, but draws no map and names no city.
@@ -703,7 +707,7 @@ anachronism). The goal, a game convention, is «Crecer más que España»: at th
 final territory in 1991 against the share the same hexes held in 1900, said in one rounded sentence with the exact
 shares in the fold. Since `P4` the score rewards the hexes that gain a share of Spain, which is what the goal asks for; a `P3` code still scores each census's residents (A447). The scenario plays in the day's community or free, keeps its games apart (`partida1900` in the
 browser), counts in no stats and has no reference game, advisors' games, hand-over or advisors' lines. Its code is
-`#juego=partida&partida1900=P4-<id>-<d<day>|l>-<turns>`, with partida_1900.json's id (its own key: clima's future
+`#juego=partida&partida1900=P5-<id>-<d<day>|l>-<turns>`, with partida_1900.json's id (its own key: clima's future
 mode already reads `#escenario`); one made on other data is refused, a scenario code pasted under `#partida` opens on
 the scenario by its id, and a `g` move is illegal (DECISIONS A352, A353, A447, E663).
 

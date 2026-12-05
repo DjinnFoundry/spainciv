@@ -1505,6 +1505,7 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-exact table, .pt-score, .pt-nota-exact { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .pt-exact th, .pt-exact td, .pt-score th, .pt-score td, .pt-nota-exact th, .pt-nota-exact td { padding: 2px 3px; text-align: left; border-bottom: 1px solid rgba(201,164,92,.18); }
 .pt-score td { text-align: right; }
+.pt-score-box { overflow-x: auto; }
 .pt-log ol { margin: 4px 0; padding-left: 18px; font-size: 13px; }
 .pt-voices { margin: 6px 0; padding: 4px 8px; border: 1px solid rgba(201,164,92,.3); border-radius: 6px; }
 .pt-voice { margin: 4px 0; font-size: 13px; }

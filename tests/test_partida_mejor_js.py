@@ -112,17 +112,17 @@ class SearchTest(unittest.TestCase):
         self.assertTrue(got["inBorder"] and got["look"])
 
     def test_aragon_beats_the_measures_of_e373_and_e379(self):
-        # E373 under P4 (E726): Zaragoza, Huesca and Teruel in turn 1 of the day's game, every border the one with the
-        # most points (hexGain), as RulesTest's greedy line: 5,929. E379 likewise: the best single city of Aragón,
-        # Zaragoza on the Ebro, 4,637.
+        # E373 under P5 (E762): Zaragoza, Huesca and Teruel in turn 1 of the day's game, every border the one with the
+        # most points (hexGain), as RulesTest's greedy line: 4,787 (5,929 under P4). E379 likewise: the best single city
+        # of Aragón, Zaragoza on the Ebro, 4,637.
         got = run("""
             const g = P.newGame(d, 'daily', ARAGON_DAY);
             for (const n of ['Zaragoza', 'Huesca', 'Teruel']) P.found(g, inAragon(n));
             M.autoplay(g, M.mostPoints);
             out(P.score(g).total);
         """)
-        self.assertEqual(got, 5929)
-        self.assertGreater(BEST["best"]["02"]["total"], 5929)
+        self.assertEqual(got, 4787)
+        self.assertGreater(BEST["best"]["02"]["total"], 4787)
         self.assertGreater(BEST["best"]["02"]["total"], 4637)
 
 
@@ -170,9 +170,9 @@ class NotaTest(unittest.TestCase):
             out({ key: N.referenceKey(g), total: P.score(g).total, bench: b.total, r: N.rating(P.score(g).total, b),
                   s: N.notaSentence(g, b, 'es'), same: N.benchmark(d, g) === b });
         """)
-        self.assertEqual((got["key"], got["total"], got["bench"]), ("02", 2681, BEST["best"]["02"]["total"]))
-        self.assertAlmostEqual(got["r"], 2681 / BEST["best"]["02"]["total"])
-        self.assertEqual(got["s"], "Tu partida suma cerca del 30 % de los puntos de la mejor que encontró el juego.")
+        self.assertEqual((got["key"], got["total"], got["bench"]), ("02", 2234, BEST["best"]["02"]["total"]))  # 2681 under P4
+        self.assertAlmostEqual(got["r"], 2234 / BEST["best"]["02"]["total"])
+        self.assertEqual(got["s"], "Tu partida suma cerca del 35 % de los puntos de la mejor que encontró el juego.")  # 2234 of 6374
         self.assertTrue(got["same"])  # played once per data and key
 
     def test_a_free_game_is_compared_with_all_of_spain(self):
@@ -399,6 +399,46 @@ class PanelTest(unittest.TestCase):
             self.assertIn(got["gain"] + " ‱", border)
             self.assertIn(got["shares"][0], border)  # the city's share with the hex against Spain's
             self.assertIn({"es": "(España 30,9\u00a0%)", "en": "(Spain 30.9%)"}[lang], card)  # the legend, a trade that scores
+
+    def test_the_diminishing_returns_show_as_a_chip(self):
+        # E762: Zaragoza's founding preview, its city card and a border hex carry the «Rendimientos decrecientes» chip
+        # with the figure diminishingGain and turnParts give; the score table writes the part with its minus sign, the
+        # rules fold explains it and the exact figures count its hexes. A P4 code shows none of it.
+        for lang in ("es", "en"):
+            got = self.panel("""
+                const z = d.cells.find((c) => d.nameOf(c) === 'Zaragoza' && d.regionOf(c) === '02');
+                const tab = tabOn(ARAGON_DAY);
+                el.find('.pt-explore').onclick(); // before the first city the explorer is free (E729)
+                tab.click(z);
+                tab.hover(z);
+                const g0 = P.newGame(d, 'daily', ARAGON_DAY); P.explore(g0, z);
+                const site = el.find('.pt-preview').innerHTML, siteX = P.myriadText(P.diminishGain(g0, null, P.ring(g0, z)), LANG);
+                tab.click(z); tab.click(z); // found, then select the city
+                P.found(g0, z);
+                const card = el.innerHTML, cardX = P.myriadText(P.turnParts(d, g0.cities[0].cells, P.playYear(g0), g0.held, g0.rules).diminish, LANG);
+                const hex = P.frontier(g0, 0).find((c) => P.diminishGain(g0, 0, [c]) < -1);
+                tab.hover(hex);
+                const border = el.find('.pt-preview').innerHTML, borderX = P.myriadText(P.diminishGain(g0, 0, [hex]), LANG);
+                finish();
+                const end = el.innerHTML;
+                const old = P.newGame(d, 'free', null, 'P4'); P.found(old, z); while (!old.over) P.endTurn(old);
+                tab.open(P.encode(old)); // a free game's code is shown as it ended, under its rules
+                out({ site, siteX, card, cardX, border, borderX, end, old: el.innerHTML, name: t('game.pt.part.diminish'),
+                      rule: t('game.pt.rule.diminish', P.diminishRuleVars(LANG)) });
+            """, lang)
+            unescape = lambda h: h.replace("&amp;", "&").replace("&quot;", '"').replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")
+            for html, x in ((got["site"], got["siteX"]), (got["card"], got["cardX"]), (got["border"], got["borderX"])):
+                self.assertTrue(x.startswith("\u2212"), x)
+                chip = html[html.index("pt-chip pt-diminish"):]
+                self.assertIn(f"{x} ‱", chip[:chip.index("</span>", chip.index("<b>"))])
+            end = unescape(got["end"])
+            self.assertIn("pt-score-box", end)
+            self.assertRegex(end, r"<td>\u2212[\d.,]+</td>")
+            self.assertIn(got["rule"], end)
+            self.assertIn({"es": "hexágonos por encima de 25: ", "en": "hexes above 25: "}[lang], end)
+            self.assertIn({"es": "reglas anteriores", "en": "earlier rules"}[lang], got["old"])
+            self.assertNotIn("pt-diminish", got["old"])
+            self.assertNotIn(got["name"], unescape(got["old"]))
 
     def test_estimated_trades_carry_the_tag(self):
         # Buendía (cell 9500, Cuenca, under 500 residents): every trade of its founding preview is Cuenca's remainder
