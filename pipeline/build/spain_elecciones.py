@@ -46,6 +46,7 @@ import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from ..core.disjoint import DisjointSet
 from ..core.geo import polygon_cells
 from ..core.hexgrid import HexGrid
 from ..core.lang import Num, tr
@@ -218,23 +219,6 @@ def folded(text: str) -> str:
 
 # --- units ------------------------------------------------------------------------------------------------------------
 
-class DisjointSet:
-    def __init__(self):
-        self.parent: dict[str, str] = {}
-
-    def find(self, x: str) -> str:
-        self.parent.setdefault(x, x)
-        while self.parent[x] != x:
-            self.parent[x] = self.parent[self.parent[x]]
-            x = self.parent[x]
-        return x
-
-    def union(self, a: str, b: str) -> None:
-        ra, rb = self.find(a), self.find(b)
-        if ra != rb:
-            self.parent[max(ra, rb)] = min(ra, rb)
-
-
 def before(event: dict, day: str) -> bool:
     """Is the change known to have happened before the election of `day` (ISO)? Its date of effect when it has one,
     else the end of the period that recorded it: a yearly page's (ISO dates) or a census's (a change "between 1970 and
@@ -293,9 +277,7 @@ def units(election: set[str], current: list[str], events: list[dict], day: str) 
                     out |= sources(x, seen | {code})
         return out
 
-    ds = DisjointSet()
-    for c in election | now:
-        ds.find(c)
+    ds = DisjointSet(election | now)
     for k in election - now:
         for t in targets(k, now):
             ds.union(k, t)

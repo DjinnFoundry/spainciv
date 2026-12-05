@@ -26,6 +26,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from ..core.disjoint import DisjointSet
 from ..core.lang import Text, and_list, join_texts, tr
 from ..core.store import interim_dir, load_interim, read_web, web_dir as store_web_dir
 from ..countries import active
@@ -116,24 +117,17 @@ def joined_codes(munis: dict[str, dict], map_codes: set[str], first: int) -> lis
     known = map_codes | {c.codigo for c in changes}
     if unknown := sorted(has - known):
         raise ValueError(f"empresas: codes with figures neither on the map nor in municipios_cambios.csv: {unknown[:10]}")
-    parent = {c: c for c in has}
-
-    def find(x: str) -> str:
-        parent.setdefault(x, x)
-        while parent[x] != x:
-            x = parent[x]
-        return x
-
+    ds = DisjointSet(has)
     for ch in changes:
         if ch.tipo == "sin_destino" or ch.codigo not in has:
             continue
         for d in ch.destino:
             if ch.tipo == "segregacion" and not _joins(ch, d, munis, first):
                 continue
-            parent[find(d)] = find(ch.codigo)
+            ds.union(d, ch.codigo)
     groups: dict[str, list[str]] = defaultdict(list)
-    for c in sorted(parent):
-        groups[find(c)].append(c)
+    for c in sorted(ds):
+        groups[ds.find(c)].append(c)
     return list(groups.values())
 
 

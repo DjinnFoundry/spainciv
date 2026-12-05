@@ -41,6 +41,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import NamedTuple
 
+from ..core.disjoint import DisjointSet
 from ..core.lang import Num, tr
 from ..core.store import load_interim_payload
 from ..sources.es.sepe_paro import month_name
@@ -102,18 +103,7 @@ def month_units(rows: dict[str, int | None], hidden: set[str], changes: list[Cha
     source's figure of each code it lists that month (None when hidden, its code in `hidden`); `denom`: that year's
     residents aged 15–64 by code; `pops`: the map's residents by municipality, which split a unit of several map
     municipalities when the year's denominators lack one of them."""
-    parent: dict[str, str] = {}
-
-    def find(x: str) -> str:
-        parent.setdefault(x, x)
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    def union(a: str, b: str) -> None:
-        parent[find(a)] = find(b)
-
+    ds = DisjointSet()
     dropped = {c.codigo for c in changes if c.tipo == "sin_destino"}
     own = set(rows) | {d for c in changes if c.tipo == "recodificacion" and c.codigo in rows for d in c.destino}
     known = map_codes | {c.codigo for c in changes}
@@ -122,7 +112,7 @@ def month_units(rows: dict[str, int | None], hidden: set[str], changes: list[Cha
         raise ValueError(f"codes neither on the map nor in {CHANGES.name}: {', '.join(unknown[:10])}")
     for code in rows:
         if code in known and code not in dropped:
-            find(code)
+            ds.find(code)
     for c in changes:
         if c.tipo == "sin_destino" or c.codigo not in rows:
             continue
@@ -130,13 +120,13 @@ def month_units(rows: dict[str, int | None], hidden: set[str], changes: list[Cha
             # the new municipality has no row of its own yet, or no residents of its own that year (SEPE lists some
             # under their new code before they existed; their residents are still the parent's)
             if c.destino[0] not in own or c.destino[0] not in denom:
-                union(c.destino[0], c.codigo)
+                ds.union(c.destino[0], c.codigo)
         else:
             for d in c.destino:
-                union(c.codigo, d)
+                ds.union(c.codigo, d)
     groups: dict[str, list[str]] = defaultdict(list)
-    for x in list(parent):
-        groups[find(x)].append(x)
+    for x in ds:
+        groups[ds.find(x)].append(x)
     out: dict[str, tuple[float, float]] = {}
     for members in groups.values():
         listed = [x for x in members if x in rows]
