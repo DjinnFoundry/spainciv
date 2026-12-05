@@ -6,6 +6,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Cuánto falta para el siguiente.** El final de cada juego del día dice cuánto falta para medianoche, cuando salen los nuevos, y se actualiza mientras el juego está abierto (A433).
 - **Lo que te queda hoy.** Al acabar el hexágono, el encargo o la partida del día de «Tres ciudades», el final dice cuáles de los otros dos siguen sin jugar y lleva a ellos; la pestaña de cada juego acabado hoy lleva una ✓ (A432).
 - **Llevar mi progreso.** El Diario tiene un pliegue para descargar en un fichero todo lo que el sitio guarda en este navegador (el juego, el diario, el álbum, el Camino, las expediciones y lo descubierto del mapa) y abrirlo en otro navegador o en otro móvil. La primera victoria de cada visita pide al navegador que no borre ese almacenamiento al hacer sitio (A431).
 - **Voto por candidatura: el centro y el tooltip.** El centro (UCD, CDS, Ciudadanos, UPyD) queda como cuarto bloque, junto a izquierda, derecha y nacionalistas y regionalistas (E610). El panel deja de decir «Cargando» cuando llega el mapa de una elección, y el tooltip ya no repite el partido en listas como «PSE-EE (PSOE)» o «SUMAR - ECP». La vista de los bloques por familia europea, que se probó en esta tanda, no sale: David la descartó (E611).

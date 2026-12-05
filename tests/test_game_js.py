@@ -252,6 +252,27 @@ class ShareAndStatsTest(unittest.TestCase):
         self.assertEqual(got[3], got[1][1:])
         self.assertEqual(got[4], got[1])
 
+    def test_the_end_says_how_long_until_midnight(self):
+        for lang, want, ticked in (
+                ("es", ["Faltan 3 h 12 min para medianoche.", "Falta 1 h para medianoche.", "Faltan 2 h para medianoche.",
+                        "Falta 1 min para medianoche.", "Faltan 59 min para medianoche.", "Ya es otro día"], "Falta 1 h 1 min para medianoche."),
+                ("en", ["3 h 12 min to midnight.", "1 h to midnight.", "2 h to midnight.", "1 min to midnight.",
+                        "59 min to midnight.", "A new day has started"], "1 h 1 min to midnight.")):
+            got = run("""
+                const DL = await import('./web/js/ext/game/dailies.js');
+                const { dateOfDay } = await import('./web/js/day.js');
+                const day = 9, midnight = dateOfDay(day + 1).getTime(), min = 6e4;
+                const lines = [192, 60, 120, 0.2, 58.5, -1].map((m) => DL.clockText(DL.minutesToNext(day, midnight - m * min)));
+                const span = { dataset: { clock: String(day) }, textContent: '' };
+                DL.tickClocks({ querySelectorAll: () => [span] }, midnight - 61 * min);
+                out({ lines, ticked: span.textContent, html: DL.nextLine('today', 'game.next', day), alone: DL.nextLine('today', 'game.next') });
+            """, lang)
+            for line, start in zip(got["lines"], want):
+                self.assertTrue(line.startswith(start), (lang, line))
+            self.assertEqual(got["ticked"], ticked)
+            self.assertIn('data-clock="9"', got["html"])
+            self.assertNotIn("data-clock", got["alone"])  # a panel made on its own: the «mañana» line alone
+
     def test_streaks(self):
         got = run("""
             let s = P.recordResult(undefined, 5, true);
@@ -847,6 +868,7 @@ class GameDockTest(unittest.TestCase):
         self.assertIn('Hoy te queda: <button type="button" class="btn" data-goto="request">el encargo</button>', got["won"])
         self.assertNotIn('data-goto="today"', got["won"])
         self.assertIn("Mañana, otro hexágono.", got["won"])
+        self.assertRegex(got["won"], r'Mañana, otro hexágono\. <span class="gm-clock" data-clock="\d+">Faltan? .+ para medianoche\.</span>')
         self.assertEqual((got["went"], got["listening"]), ("request", 1))
         self.assertIn('class="gm-tab done" id="gm-tab-request"', got["none"])
         self.assertNotIn("Hoy te queda", got["none"])

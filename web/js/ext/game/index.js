@@ -81,7 +81,7 @@ export function install(app) {
   let opening = "today";
   let modesOpen = false; // the mode chooser unfolded; kept across re-renders, every opening starts folded
   let levelOpen = false; // the level's fold, the same way
-  let dock = null, mark = null, offOverlay = null, offRequest = null, token = 0;
+  let dock = null, mark = null, offOverlay = null, offRequest = null, token = 0, clock = 0;
   let request = null; // the request tab's controller (requestsPanel.js) for its day
   let requestLoad = null; // a promise of {m: requestsPanel.js, g: its data}, made the first time the tab opens
   let partida = null; // the «Tres ciudades» tab's controller shown (partidaPanel.js): today's game's or the scenario's
@@ -268,6 +268,10 @@ export function install(app) {
       dock.classList.add("game-dock");
       dock.innerHTML = `<p class="gm-loading muted">${esc(t("game.loading"))}</p>`;
       dock.addEventListener?.("click", goto);
+      // The end screens' time to midnight (dailies.js nextLine), each minute while the game is open. unref: a page has
+      // no such call; node's does, and a test's process does not wait for the timer.
+      clock = setInterval(() => DL.tickClocks(dock), 30e3);
+      clock.unref?.();
       offOverlay = app.registerOverlay(overlay);
       offRequest = app.registerOverlay(requestOverlay);
       start(++token);
@@ -283,6 +287,7 @@ export function install(app) {
       vida?.leave();
       diaryLoad?.then((m) => m.leaveDiary(app));
       dock?.removeEventListener?.("click", goto);
+      clearInterval(clock);
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
       game = null;
@@ -452,7 +457,7 @@ export function install(app) {
   // The end of a daily: the dailies still left today, each a button to its tab, then the line `next` (its «mañana»).
   const footer = (own, next) => {
     const done = doneNow();
-    return DL.leftHtml(done ? DL.leftToday(done, TABS, own) : []) + DL.nextLine(own, next);
+    return DL.leftHtml(done ? DL.leftToday(done, TABS, own) : []) + DL.nextLine(own, next, game?.day ?? P.dayNumber());
   };
   function goto(e) {
     const id = e.target?.closest?.("[data-goto]")?.dataset.goto;

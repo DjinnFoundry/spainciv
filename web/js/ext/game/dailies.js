@@ -1,7 +1,9 @@
 // The day's three dailies, by their tab in the game dock: the hex ("today"), the request ("request") and the daily game
 // of «Tres ciudades» ("partida"). Each keeps its stats with `lastDay`, the last day it counted (puzzle.js and
 // partida.js recordResult), so which are over today is read from storage, without the puzzles' data. The end screens
-// say which are left and point to them, and the tabs mark the ones over (index.js).
+// say which are left and point to them, the tabs mark the ones over (index.js), and the end's last line says how long
+// until the next ones, at local midnight (dayNumber counts local days).
+import { dateOfDay } from "../../day.js";
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
 
@@ -23,5 +25,23 @@ export function leftHtml(left) {
   return `<p class="gm-left">${esc(t("game.left"))} ${buttons.join(" ")}</p>`;
 }
 
-/** A daily's last line without the dock's footer (a panel made on its own): only `next`. */
-export const nextLine = (own, next) => `<p class="muted">${esc(t(next))}</p>`;
+/** Whole minutes from `now` (ms) to the local midnight that starts day `day + 1`; 0 once it has passed. */
+export const minutesToNext = (day, now = Date.now()) => Math.max(0, Math.ceil((dateOfDay(day + 1).getTime() - now) / 6e4));
+
+/** «Faltan 3 h 12 min para medianoche.», or, past it, that the next games are out. */
+export function clockText(minutes) {
+  if (minutes <= 0) return t("game.clock.now");
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  const time = !h ? t("game.clock.m", { m }) : m ? t("game.clock.hm", { h, m }) : t("game.clock.h", { h });
+  return t("game.clock", { n: h || m, time }); // «Falta 1 h», «Faltan 2 h 5 min»
+}
+
+/** A daily's last line: `next` (its «mañana») and, given the day it plays, the time left until midnight in a span
+ *  index.js refreshes every minute ([data-clock] holds the day). A panel made on its own has no day: `next` alone. */
+export const nextLine = (own, next, day = null) => `<p class="muted">${esc(t(next))}${day == null ? ""
+  : ` <span class="gm-clock" data-clock="${day}">${esc(clockText(minutesToNext(day)))}</span>`}</p>`;
+
+/** Rewrites every clock under `root` (nextLine's spans) for `now`. */
+export function tickClocks(root, now = Date.now()) {
+  root?.querySelectorAll("[data-clock]").forEach((el) => (el.textContent = clockText(minutesToNext(Number(el.dataset.clock), now))));
+}
