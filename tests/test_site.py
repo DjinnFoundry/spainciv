@@ -87,6 +87,9 @@ class RenderTest(unittest.TestCase):
         # The image size and card type are the template's, still right for the 1200x630 card.
         self.assertEqual((h.meta["og:image:width"], h.meta["og:image:height"], h.meta["twitter:card"]), ("1200", "630", "summary_large_image"))
         self.assertNotIn("karpathy.ai", " ".join([*h.meta.values(), *h.links.values()]))
+        # A search result cuts a description at about 155 characters: both languages fit.
+        for lang in es.langs:
+            self.assertLessEqual(len(es.page.in_lang(lang).description), 155, lang)
 
     def test_spain_page_has_a_heading_and_a_main_landmark(self):
         # The page had no h1 and no main: a screen reader found only a canvas. Both are there, not drawn.

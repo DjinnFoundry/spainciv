@@ -1138,6 +1138,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **La descripción de la página.** La que ven los buscadores y las tarjetas al compartir hablaba solo de lentes de
+  población y renta y citaba fuentes que la línea de créditos no nombra, en más de 200 caracteres. Ahora, en 138:
+  «España en hexágonos de 10 km con datos públicos del INE, el IGN y otras fuentes: más de 150 lentes, consejeros por
+  temas y juegos diarios.»
 - **«Tres ciudades», con un solo nombre.** La pestaña del juego decía «3 ciudades» y el resto «Tres ciudades»; ahora
   todas dicen «Tres ciudades» ("Three cities" en inglés), y el diario en inglés pone el nombre entre comillas, como el
   castellano.
