@@ -762,7 +762,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
     const tag = (v) => [t(`adv.${v.key}.name`), v.trait && t("adv.voice.traitTag", { word: v.trait.word })].filter(Boolean).join(" · ");
     const voice = (v) => `<div class="pt-voice"><p><b>${esc(v.name)}</b> <span class="muted">${esc(tag(v))}</span></p>
         <p>${esc(v.text)}</p>${v.fact ? `<details><summary>${esc(t("adv.voice.more"))}</summary><p class="muted">${esc(v.fact)}</p><p class="muted">${esc(v.data)}</p></details>` : ""}</div>`;
-    const cities = [...new Set(voices.map((v) => v.k))]; // by index: two cities may share a name
+    const cities = [...new Set(voices.map((v) => v.k))]; // by index, the order the cities were founded in
     return `<section class="pt-voices" aria-label="${esc(t("game.pt.voices"))}">
       ${cities.map((k) => { const vs = voices.filter((v) => v.k === k);
         return `<h4>${esc(t("game.pt.voices.title", { name: vs[0].city }))}</h4>${vs.map(voice).join("")}`; }).join("")}</section>`;

@@ -1129,8 +1129,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Corregido
 - **Dos ciudades con el mismo nombre en «Tres ciudades».** Dos ciudades fundadas en hexágonos del mismo municipio se
-  llamaban igual («Madrid, Madrid, Fuenlabrada») en el registro, las frases de los consejeros y el texto para compartir;
-  la segunda y la tercera llevan ahora un ordinal: «Madrid, Madrid II, Fuenlabrada».
+  llamaban igual («Madrid, Madrid, Fuenlabrada») en las fichas, la tabla de puntos, el registro y las frases de los
+  consejeros; la segunda y la tercera llevan ahora un ordinal: «Madrid, Madrid II, Fuenlabrada».
 - **La línea del turno de «Tres ciudades».** Decía «Turno 1 de 10 · 2016 te quedan 3 ciudades por fundar», el año
   pegado a la frase; ahora lleva su separador: «Turno 1 de 10 · 2016 · te quedan 3 ciudades por fundar».
 - **Botones de opción en dorado.** «Del día» y «Libre» de «Tres ciudades» y la casilla del rayado del clima salían
