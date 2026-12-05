@@ -363,14 +363,18 @@ export function install(app) {
   }
 
   // Today's game as another tab saved it, joined into this one (P.joinToday) before a guess, a clue or a mode, and
-  // when that tab writes: two tabs play one game with one set of tries, and neither drops the other's guesses. True
-  // when it changed this tab's game, which is then drawn again (a game the other tab finished, finished here too).
+  // when that tab writes: two tabs play one game with one set of tries, and neither drops the other's guesses. A guess
+  // or a clue of this tab's that the stored game lacks (both tabs wrote at once, the later over the earlier) is saved
+  // again. True when it changed this tab's game, which is then drawn again (a game the other tab finished, finished
+  // here too).
   function syncToday() {
     const stored = game && P.savedGame(loadSaved(), game.day, game.cell);
     if (!stored) return false;
     const before = JSON.stringify([game.guesses, game.clues, game.mode]);
     const mode = M.validMode(stored.mode, saved.stats) === stored.mode ? stored.mode : null;
-    Object.assign(game, P.joinToday(game, { ...stored, mode, guesses: (stored.guesses || []).filter(isLand) }, L.guessesOf(game.level)));
+    const theirs = (stored.guesses || []).filter(isLand);
+    Object.assign(game, P.joinToday(game, { ...stored, mode, guesses: theirs }, L.guessesOf(game.level)));
+    if (game.guesses.some((c) => !theirs.includes(c)) || game.clues > (stored.clues | 0)) persist();
     if (JSON.stringify([game.guesses, game.clues, game.mode]) === before) return false;
     if (now().over) {
       if (now().won) recordWin();

@@ -950,6 +950,28 @@ class GameDockTest(unittest.TestCase):
         self.assertEqual(got["played"], 1)
         self.assertEqual(got["last"], m)  # A's tab knows the game is over: no seventh try
 
+    def test_a_guess_written_over_by_the_other_tab_is_saved_again(self):
+        got = run(self.SETUP + """
+            const heard = [];
+            globalThis.addEventListener = (type, f) => type === 'storage' && heard.push(f);
+            const a = harness(), b = harness();
+            await a.open();
+            await b.open();
+            a.click(misses[0]);
+            // B guessed at the same moment, on what was stored before A's guess, and wrote last
+            const s = saved();
+            mem.set(KEY, JSON.stringify({ ...s, today: { ...s.today, guesses: [misses[1]] } }));
+            heard.forEach((f) => f({ key: KEY }));
+            const joined = saved().today.guesses;
+            heard.forEach((f) => f({ key: KEY }));  // and nothing more is written: the tabs agree
+            const again = saved().today.guesses;
+            a.close(); b.close();
+            out({ joined, again, misses });
+        """)
+        m = got["misses"]
+        self.assertEqual(sorted(got["joined"]), sorted(m[:2]))
+        self.assertEqual(got["again"], got["joined"])
+
     def test_a_game_won_before_the_album_is_put_in_it_on_opening(self):
         got = run(self.SETUP + """
             mem.set(KEY, JSON.stringify({ today: { day, cell, guesses: [cell], clues: 1 }, stats: { played: 1, won: 1 } }));
