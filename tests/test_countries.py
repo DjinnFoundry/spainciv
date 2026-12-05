@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -71,6 +72,15 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(requires(world, "us"), ["census_boundaries", "natural_earth", "etopo", "nlcd"])
         self.assertIn("siane", requires(world, "es"))
         self.assertEqual(requires(BUILDERS["catalog"], "es"), [])
+
+    def test_spain_md_has_one_source_row_per_registered_source(self):
+        # docs/SPAIN.md's source table is where the licences are read from: every registered source, once.
+        text = (ROOT / "docs" / "SPAIN.md").read_text(encoding="utf-8")
+        table = text[text.index("## Sources\n"):]
+        table = table[:table.index("\n## ", 1)]
+        ids = re.findall(r"^\| `([a-z0-9_]+)` \|", table, re.M)
+        self.assertEqual(sorted(i for i in set(ids) if ids.count(i) > 1), [], "a source with two rows")
+        self.assertEqual(set(ids), {s.id for s in sources_for("es")})
 
     def test_sources_per_country(self):
         us = {s.id for s in sources_for("us")}
