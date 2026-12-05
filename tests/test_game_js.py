@@ -917,11 +917,11 @@ class GameDockTest(unittest.TestCase):
             Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
             out({ fresh, streak, won, lapsed, blocked: look(harness()) });
         """)
-        title = "Juego del día: adivina el hexágono"
+        title = "Adivina el hexágono: un hexágono nuevo cada día"  # the game's one name (E735)
         self.assertEqual(got["fresh"], [True, title])
-        self.assertEqual(got["streak"], [False, "Juego del día: llevas 3 días seguidos acertando y el de hoy sigue sin jugar"])
+        self.assertEqual(got["streak"], [False, "Adivina el hexágono: llevas 3 días seguidos acertando y el de hoy sigue sin jugar"])
         self.assertEqual(got["won"], [True, title])  # the win takes the dot off at once
-        self.assertEqual(got["lapsed"], [False, "Juego del día: el hexágono de hoy sigue sin jugar"])
+        self.assertEqual(got["lapsed"], [False, "Adivina el hexágono: el de hoy sigue sin jugar"])
         self.assertEqual(got["blocked"], [True, title])  # a dot that could never go away is worse than none (A62)
 
     def test_shared_links_go_to_the_game_page_where_the_site_has_one(self):

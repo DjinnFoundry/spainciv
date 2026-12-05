@@ -578,7 +578,7 @@ class ExtensionTest(unittest.TestCase):
         """, SPOIL=spoil)
         self.assertEqual(json.loads(got["after"]), {"n": 2})  # card 1 would give today's hex away
         self.assertIn("Expedición 2", got["html"])
-        self.assertIn("pasa cerca del hexágono de hoy del juego", got["link"])
+        self.assertIn("pasa cerca del hexágono de hoy de «Adivina el hexágono»", got["link"])
         self.assertEqual(got["fits"], 1)  # the note does not fly
 
     def test_each_expedition_sent_is_logged_in_the_game_diary_and_a_link_is_not(self):
