@@ -6,6 +6,21 @@
 // The week of a URL value and the same week another year are shared with the COVID-19 panel (../week.js).
 export { isoDay, parseWeek, sameWeekIn, sameWeekNextYear } from "../week.js";
 
+/** embalses_semanas.json's `changes` (per reservoir, each report less its previous one, the first as it is, null where
+ *  it did not report) back as the weekly matrix the panel reads: [hm³ | null per reservoir] per week. */
+export function weekRows(changes) {
+  const rows = Array.from({ length: changes[0]?.length ?? 0 }, () => new Array(changes.length).fill(null));
+  changes.forEach((ch, k) => {
+    let prev = null;
+    ch.forEach((d, i) => {
+      if (d == null) return;
+      prev = prev == null ? d : prev + d;
+      rows[i][k] = prev;
+    });
+  });
+  return rows;
+}
+
 /** A share 0–1, or null where nothing reported (or the capacity is 0). */
 const share = (a, c) => (a == null || !c ? null : a / c);
 

@@ -62,6 +62,24 @@ class WeekTest(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "node is not installed")
+class WeekRowsTest(unittest.TestCase):
+    def test_changes_come_back_as_the_weekly_matrix(self):
+        # Two reservoirs over four weeks: 90, 83, -, 85 and -, 10, 12, -; stored as each one's changes.
+        got = run("out(S.weekRows([[90, -7, null, 2], [null, 10, 2, null]]));")
+        self.assertEqual(got, [[90, None], [83, 10], [None, 12], [85, None]])
+
+    def test_spain_s_file_sums_to_its_basins(self):
+        got = run("""
+            const w = JSON.parse(readFileSync('sites/es/data/embalses_semanas.json', 'utf8')), rows = S.weekRows(w.changes);
+            const sum = (b, i) => spain.reservoirs.reduce((a, r, k) => (r.basin === b && rows[i][k] != null ? (a ?? 0) + rows[i][k] : a), null);
+            out({ weeks: rows.length, dates: spain.dates.length,
+                  same: spain.basins.every((b, bi) => b.actual.every((v, i) => v === sum(bi, i))) });
+        """)
+        self.assertEqual(got["weeks"], got["dates"])
+        self.assertTrue(got["same"])
+
+
+@unittest.skipUnless(NODE, "node is not installed")
 class FillTest(unittest.TestCase):
     def test_national_and_basins(self):
         got = run("out([S.national(basins, 1), S.national(basins, 2), S.basinPct(basins[0], 2), S.basinPct(basins[0], 1)]);")

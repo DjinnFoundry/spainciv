@@ -1001,8 +1001,11 @@ week with none; basins are in the Boletín's order (`Embalses_Mapa` `ambito_id`)
 (Pedrezuela)"). Spain's figure is not stored: the browser sums the basins.
 
 **`embalses_semanas.json`** (Spain, same builder; loaded the first time the week leaves the latest one or a reservoir
-is clicked): `{"vintage", "actual": [[hm³ | null per reservoir] per date], "capacity": [[[date index, hm³], …] per
+is clicked): `{"vintage", "changes": [[hm³ | null per date] per reservoir], "capacity": [[[date index, hm³], …] per
 reservoir]}`, the reservoirs in the order of `embalses.json`; a capacity entry starts a run that lasts until the next.
+`changes` holds each reservoir's water as its first report, then each report less the one before it, null where it
+did not report (`spain_embalses.changes`; `series.js weekRows` turns it back into one row per week): 0.31 MB with
+gzip, against 0.71 MB for the week-by-week matrix.
 Both files' `.en.json` overlays are `{}`. `check(web_dir)` fails when a basin series is not the sum of the matrix, the
 Boletín map's week differs from its total by more than 0.5 hm³ or lies more than a week from the last date (a week
 off is a NOTE, compared when the dates hold it), a placed point lies more than 2 km outside its basin, the dates are
