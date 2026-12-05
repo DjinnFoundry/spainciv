@@ -8,7 +8,7 @@ web/index.html is written for the United States and is published as is for it. A
 - a credit line on the map: its data sources, the licence notices its sources require, and usaciv's credit; the
   sources and usaciv's credit are wrapped in `<span class="mc-more">`, which the phone fold hides once the
   visitor has used the map (the notices never);
-- `<script id="country-page">`: lang, site_url, data_credit and notices as JSON, which web/js/app/country.js lays over
+- `<script id="country-page">`: lang, site_url, title, data_credit and notices as JSON, which web/js/app/country.js lays over
   the world.json `country` block (so a new address or credit needs no data rebuild), and `play` when the country has
   an Unciv map, and `data`, the names of its data files; a country in several languages adds `langs` (each language's
   number locale) and `texts`, the page's texts in every language but the first; `game: true` when the country
@@ -97,7 +97,7 @@ def page_config(country: Country) -> dict:
 
     def texts(lang: str) -> dict:
         page = country.page.in_lang(lang)
-        out = {"data_credit": page.data_credit, "notices": list(page.notices)}
+        out = {"title": page.title, "data_credit": page.data_credit, "notices": list(page.notices)}
         if page.author:
             out["author"] = page.author
         if page.explore is not None:

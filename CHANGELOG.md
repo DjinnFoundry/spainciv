@@ -1138,6 +1138,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **El título de la pestaña.** Al cargar, la página cambiaba su título por «spainciv — España»; ahora conserva el
+  suyo, «spainciv — España como mapa de un juego de estrategia», y en inglés el inglés.
 - **La barra de arriba cabe en los portátiles.** A 1280, 1366 y 1440 px el botón del Almanaque y el cambio ES/EN
   quedaban fuera de la pantalla, sin nada que lo indicara. Mientras la barra no cabe, se quitan por pasos el turno y
   los textos de los botones de extensiones, luego los textos de todos los botones y el nombre del país, y al final la

@@ -1,6 +1,6 @@
 """The map by keyboard: web/js/hex.js arrowStep moves a cursor hex with the arrow
 keys, and web/js/app/country.js applyCountryChrome makes #map focusable and takes the top bar's scroller out of the tab
-order, on a country's page only. Run with node; skipped without it."""
+order, on a country's page only, and keeps that page's own title. Run with node; skipped without it."""
 
 import json
 import shutil
@@ -59,6 +59,24 @@ class FocusableMapTest(unittest.TestCase):
 
     def test_a_countrys_page_makes_the_map_a_tab_stop_and_the_bar_none(self):
         self.assertEqual(self.chrome("es"), [0, "application", "-1"])
+
+    def test_the_title_is_the_pages_own_in_the_chosen_language(self):
+        # applyCountryChrome wrote «spainciv — España» over the page's curated <title>; it now keeps the page's title
+        # (the English one when English is chosen) and the h1 says the same.
+        got = run("""
+            const els = {};
+            const el = (id) => (els[id] ||= { id, attrs: {}, tabIndex: -1, textContent: '', setAttribute(k, v) { this.attrs[k] = String(v); } });
+            const doc = { documentElement: {}, body: { classList: { toggle() {} } }, getElementById: el, querySelector: () => null, title: '' };
+            const { setCountry, applyCountryChrome } = await import('./web/js/app/country.js');
+            const out = [];
+            for (const page of [{ title: 'spainciv — España como mapa' }, {}]) {
+              setCountry({ country: { id: 'es', name: 'España', product: 'spainciv', lang: 'es', locale: 'es-ES', ...page } }, null);
+              applyCountryChrome(doc);
+              out.push([doc.title, els['page-title'].textContent]);
+            }
+            console.log(JSON.stringify(out));
+        """)
+        self.assertEqual(got, [["spainciv — España como mapa"] * 2, ["spainciv — España"] * 2])
 
     def test_the_us_page_is_left_as_written(self):
         self.assertEqual(self.chrome("us"), [None, None, None])

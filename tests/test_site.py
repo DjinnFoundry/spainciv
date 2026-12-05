@@ -115,9 +115,9 @@ class RenderTest(unittest.TestCase):
         mitrams = '<a href="https://www.transportes.gob.es/" target="_blank" rel="noopener">Powered by MITRAMS</a>'
         self.assertIn(mitrams, html)
         self.assertIn(mitrams, site.credits_inner(es, "en"))
-        english = {"data_credit": en.data_credit, "notices": list(en.notices), "author": en.author, "explore": groups(en), "play": "play.html",
+        english = {"title": en.title, "data_credit": en.data_credit, "notices": list(en.notices), "author": en.author, "explore": groups(en), "play": "play.html",
                    "description": en.description, "credits": site.credits_inner(es, "en")}
-        self.assertEqual(h.config, {"lang": "es", "site_url": es.site_url, "data_credit": page.data_credit, "notices": list(page.notices),
+        self.assertEqual(h.config, {"lang": "es", "site_url": es.site_url, "title": page.title, "data_credit": page.data_credit, "notices": list(page.notices),
                                     "author": page.author,
                                     "explore": groups(page), "play": "jugar.html", "langs": {"es": "es-ES", "en": "en-IE"}, "texts": {"en": english},
                                     "data": sorted(p.stem for p in es.web_data_dir.glob("*.json") if "." not in p.stem),
