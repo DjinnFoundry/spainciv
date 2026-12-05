@@ -62,8 +62,8 @@ const DEBOUNCE_MS = 350;
  *
  * opts: {read() → {lens, city, state, at}, apply(core, {initial}), busy() → true while the camera animates,
  *        knows(lensId) → true if the app has that lens}
- * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set}) → unregister, value(key),
- *   settle()}.
+ * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set, legacy?}) → unregister,
+ *   value(key), settle()}.
  *   Until settle() (main.js calls it on the "extensions" event), a write keeps the URL's lens when the app has no lens
  *   and does not know that one: a link to a lens an extension adds (#lens=migration_abroad) survives a camera write,
  *   or an extension's, made before that extension installs.
@@ -71,15 +71,25 @@ const DEBOUNCE_MS = 350;
  *   set(value | null)       apply a value from the URL (on load, Back/Forward, a pasted link); null = absent.
  *   A key registered after the page loaded gets set(value) once, right away (in a microtask), if the current
  *   hash has it.
+ *   legacy: {key, accepts(value) → bool}   a key the extension used to write: an old link's value under it is read as
+ *                           this key's when accepts() says it is the extension's, and the next write names it anew
+ *                           (two extensions that once shared a key each take back their own values, DECISIONS A475).
  */
 export function createHashState(opts) {
-  const extras = new Map(); // key -> {get, set}
+  const extras = new Map(); // key -> {get, set, legacy?}
   let timer = 0;
   let lastWritten = location.hash;
   let applying = false;
   let settled = !opts.knows;
 
-  const params = (hash) => new URLSearchParams(String(hash || "").replace(/^#/, ""));
+  const params = (hash) => {
+    let p = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+    for (const [key, { legacy }] of extras) {
+      const v = legacy && !p.has(key) ? p.get(legacy.key) : null;
+      if (v != null && legacy.accepts(v)) p = new URLSearchParams([...p].map(([k, x]) => [k === legacy.key ? key : k, x]));
+    }
+    return p;
+  };
   const extensionEntries = (hash) => [...params(hash)].filter(([key]) => !CORE_KEYS.has(key));
   const readExtras = () => {
     // Camera updates may write the URL before an extension has loaded and read its entry.

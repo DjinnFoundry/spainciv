@@ -94,15 +94,15 @@ class FutureTest(unittest.TestCase):
     def test_hash_keys_round_trip_and_sunshine_drops_the_horizon(self):
         got = run("""
             out({ keys: F.hashKeys(pick, 'temp'), back: F.pickFromHash(F.hashKeys(pick, 'temp'), 'temp'),
-                  sun: F.pickFromHash({ horizonte: '2041-2070', escenario: 'ssp245' }, 'sun'), sunKeys: F.hashKeys(pick, 'sun'),
-                  noScen: F.pickFromHash({ horizonte: '2071-2100', escenario: null }, 'prec'),
-                  bad: F.pickFromHash({ horizonte: '2050', escenario: 'ssp245' }, 'temp'), years: F.HORIZON_YEARS,
+                  sun: F.pickFromHash({ horizon: '2041-2070', scenario: 'ssp245' }, 'sun'), sunKeys: F.hashKeys(pick, 'sun'),
+                  noScen: F.pickFromHash({ horizon: '2071-2100', scenario: null }, 'prec'),
+                  bad: F.pickFromHash({ horizon: '2050', scenario: 'ssp245' }, 'temp'), years: F.HORIZON_YEARS,
                   name: F.scenarioName('ssp585') });
         """, PRELUDE + FAKE)
-        self.assertEqual(got["keys"], {"horizonte": "2041-2070", "escenario": "ssp245"})
+        self.assertEqual(got["keys"], {"horizon": "2041-2070", "scenario": "ssp245"})
         self.assertEqual(got["back"], {"period": "medium_future", "scenario": "ssp245"})
         self.assertIsNone(got["sun"])
-        self.assertEqual(got["sunKeys"], {"horizonte": None, "escenario": None})
+        self.assertEqual(got["sunKeys"], {"horizon": None, "scenario": None})
         self.assertEqual(got["noScen"], {"period": "far_future", "scenario": "ssp245"})  # the default, a convention
         self.assertIsNone(got["bad"])
         self.assertEqual(got["name"], "SSP5-8.5")
@@ -142,7 +142,7 @@ async function opened(link) {
   return app;
 }
 const settle = async () => { for (let k = 0; k < 8; k++) await tick(); };
-const keys = (app) => ({ horizonte: app.keys.get('horizonte').get(), escenario: app.keys.get('escenario').get() });
+const keys = (app) => ({ clima_horizonte: app.keys.get('clima_horizonte').get(), escenario: app.keys.get('escenario').get() });
 const click = (app, sel, attr, v) => app.dockEl.querySelector(sel).onclick({ target: { closest: () => ({ dataset: { [attr]: v } }) } });
 """
 
@@ -151,7 +151,7 @@ const click = (app, sel, attr, v) => app.dockEl.querySelector(sel).onclick({ tar
 class FuturePanelTest(unittest.TestCase):
     def test_a_link_opens_the_projection(self):
         got = run("""
-            const app = await opened('#lens=clima_temp&mes=7&horizonte=2041-2070&escenario=ssp245');
+            const app = await opened('#lens=clima_temp&mes=7&clima_horizonte=2041-2070&escenario=ssp245');
             const lens = app.state.lens, cell = lens.values.findIndex((v) => v != null);
             out({ mode: app.mode, keys: keys(app), heading: lens.heading, signed: lens.signed, unit: lens.unit,
                   domain: lens.domain, tip: lens.tip(cell), sum: app.dockEl.querySelector('.cl-sum').textContent,
@@ -160,7 +160,7 @@ class FuturePanelTest(unittest.TestCase):
                   table: app.dockEl.querySelector('.cl-chart').innerHTML });
         """, PRELUDE + SPAIN + DRIVE)
         self.assertEqual(got["mode"], "clima")
-        self.assertEqual(got["keys"], {"horizonte": "2041-2070", "escenario": "ssp245"})
+        self.assertEqual(got["keys"], {"clima_horizonte": "2041-2070", "escenario": "ssp245"})
         self.assertEqual(got["heading"], "Temperatura media · julio · 2041-2070 · SSP2-4.5")
         self.assertTrue(got["signed"])
         self.assertEqual(got["unit"], "°C")
@@ -194,17 +194,17 @@ class FuturePanelTest(unittest.TestCase):
             out({ before, far, hot, back: [app.refreshed - r2, keys(app), app.state.lens.signed, app.state.lens.unit,
                   app.state.lens.heading], invalidated: app.invalidated, errors });
         """, PRELUDE + SPAIN + DRIVE)
-        self.assertEqual(got["before"][1:], [False, {"horizonte": None, "escenario": None}])
-        self.assertEqual(got["far"][:3], [1, 0, {"horizonte": "2071-2100", "escenario": "ssp245"}])
+        self.assertEqual(got["before"][1:], [False, {"clima_horizonte": None, "escenario": None}])
+        self.assertEqual(got["far"][:3], [1, 0, {"clima_horizonte": "2071-2100", "escenario": "ssp245"}])
         self.assertEqual(got["far"][3], "Temperatura media · julio · 2071-2100 · SSP2-4.5")
-        self.assertEqual(got["hot"], [1, {"horizonte": "2071-2100", "escenario": "ssp585"}])
-        self.assertEqual(got["back"], [1, {"horizonte": None, "escenario": None}, False, "°C", "Temperatura media en julio"])
+        self.assertEqual(got["hot"], [1, {"clima_horizonte": "2071-2100", "escenario": "ssp585"}])
+        self.assertEqual(got["back"], [1, {"clima_horizonte": None, "escenario": None}, False, "°C", "Temperatura media en julio"])
         self.assertEqual(got["invalidated"], 0)
         self.assertEqual(got["errors"], [])
 
     def test_the_rain_tooltip_gives_the_models_and_the_observed_in_the_same_unit(self):
         got = run("""
-            const app = await opened('#lens=clima_lluvia&mes=7&horizonte=2041-2070&escenario=ssp245');
+            const app = await opened('#lens=clima_lluvia&mes=7&clima_horizonte=2041-2070&escenario=ssp245');
             const lens = app.state.lens;
             const tips = lens.values.map((v, i) => (v == null ? null : lens.tip(i))).filter((t) => t && t.length > 3);
             out({ tip: tips.find((t) => t.some((l) => l.startsWith('Observado'))), errors });
@@ -242,7 +242,7 @@ class FuturePanelTest(unittest.TestCase):
         self.assertEqual(got["loading"]["s"], [])
         self.assertEqual(got["loading"]["sum"], "Cargando las proyecciones…")
         self.assertEqual(got["loading"]["heading"], "Temperatura media en julio")  # the observed map stays meanwhile
-        self.assertEqual(got["loading"]["keys"], {"horizonte": "2071-2100", "escenario": "ssp245"})  # a write keeps it
+        self.assertEqual(got["loading"]["keys"], {"clima_horizonte": "2071-2100", "escenario": "ssp245"})  # a write keeps it
         self.assertEqual((got["landed"]["h"], got["landed"]["s"]), ([], []))
         self.assertTrue(got["landed"]["sum"].startswith("España (península e islas), julio de 2071-2100"))
         self.assertEqual((got["scen"]["h"], got["scen"]["s"], got["scen"]["sum"]), ([], ["ssp585"], "Cargando las proyecciones…"))
@@ -252,7 +252,7 @@ class FuturePanelTest(unittest.TestCase):
 
     def test_the_link_keys_stay_in_the_url_while_the_climate_loads(self):
         got = run("""
-            const app = spainApp('#lens=clima_temp&mes=7&horizonte=2041-2070&escenario=ssp585');
+            const app = spainApp('#lens=clima_temp&mes=7&clima_horizonte=2041-2070&escenario=ssp585');
             let release;
             const gate = new Promise((r) => (release = r));
             app.loadData = async (n) => (n === 'clima' ? gate.then(() => file(n)) : file(n));
@@ -264,8 +264,8 @@ class FuturePanelTest(unittest.TestCase):
             await settle();
             out({ before, after: keys(app), heading: app.state.lens.heading, errors });
         """, PRELUDE + SPAIN + DRIVE)
-        self.assertEqual(got["before"], ["clima", {"horizonte": "2041-2070", "escenario": "ssp585"}])
-        self.assertEqual(got["after"], {"horizonte": "2041-2070", "escenario": "ssp585"})
+        self.assertEqual(got["before"], ["clima", {"clima_horizonte": "2041-2070", "escenario": "ssp585"}])
+        self.assertEqual(got["after"], {"clima_horizonte": "2041-2070", "escenario": "ssp585"})
         self.assertEqual(got["heading"], "Temperatura media · julio · 2041-2070 · SSP5-8.5")
         self.assertEqual(got["errors"], [])
 
@@ -281,40 +281,40 @@ class FuturePanelTest(unittest.TestCase):
         """, PRELUDE + SPAIN + DRIVE)
         self.assertEqual(set(got["busy"]), {"false"})
         self.assertEqual(got["sum"], "No se han podido cargar las proyecciones.")
-        self.assertEqual(got["keys"], {"horizonte": None, "escenario": None})
+        self.assertEqual(got["keys"], {"clima_horizonte": None, "escenario": None})
         self.assertEqual(got["errors"], [])
 
     def test_a_scenario_clicked_while_a_horizon_loads_keeps_that_horizon(self):
         got = run("""
-            const app = await opened('#lens=clima_lluvia&mes=1&horizonte=2071-2100&escenario=ssp585');
+            const app = await opened('#lens=clima_lluvia&mes=1&clima_horizonte=2071-2100&escenario=ssp585');
             click(app, '.cl-horizon', 'h', 'near_future');  // its file is not loaded yet
             click(app, '.cl-scen', 's', 'ssp126');
             await settle();
             out({ keys: keys(app), heading: app.state.lens.heading, errors });
         """, PRELUDE + SPAIN + DRIVE)
-        self.assertEqual(got["keys"], {"horizonte": "2011-2040", "escenario": "ssp126"})
+        self.assertEqual(got["keys"], {"clima_horizonte": "2011-2040", "escenario": "ssp126"})
         self.assertEqual(got["heading"], "Lluvia · enero · 2011-2040 · SSP1-2.6")
         self.assertEqual(got["errors"], [])
 
     def test_sunshine_with_a_horizon_drops_it(self):
         got = run("""
-            const linked = await opened('#lens=clima_sol&mes=7&horizonte=2041-2070');
+            const linked = await opened('#lens=clima_sol&mes=7&clima_horizonte=2041-2070');
             const a = [linked.state.lens.id, keys(linked), linked.state.lens.signed];
-            const app = await opened('#lens=clima_temp&mes=7&horizonte=2041-2070');
+            const app = await opened('#lens=clima_temp&mes=7&clima_horizonte=2041-2070');
             const b = keys(app);
             app.setLens(app.lensById.get('clima_sol'));
             await settle();
             const tabs = app.dockEl.innerHTML.includes('data-v="sun"');
             out({ a, b, c: [app.state.lens.id, keys(app), app.state.lens.signed, app.state.lens.ramp[0]], tabs, errors });
         """, PRELUDE + SPAIN + DRIVE)
-        self.assertEqual(got["a"], ["clima_sol", {"horizonte": None, "escenario": None}, False])
-        self.assertEqual(got["b"], {"horizonte": "2041-2070", "escenario": "ssp245"})
-        self.assertEqual(got["c"][:3], ["clima_sol", {"horizonte": None, "escenario": None}, False])
+        self.assertEqual(got["a"], ["clima_sol", {"clima_horizonte": None, "escenario": None}, False])
+        self.assertEqual(got["b"], {"clima_horizonte": "2041-2070", "escenario": "ssp245"})
+        self.assertEqual(got["c"][:3], ["clima_sol", {"clima_horizonte": None, "escenario": None}, False])
         self.assertEqual(got["errors"], [])
 
     def test_the_province_table_takes_the_place_of_the_diagram(self):
         got = run("""
-            const app = await opened('#lens=clima_lluvia&mes=1&horizonte=2011-2040&escenario=ssp126');
+            const app = await opened('#lens=clima_lluvia&mes=1&clima_horizonte=2011-2040&escenario=ssp126');
             const cell = w.raw.owner.findIndex((o, i) => o >= 0 && w.raw.states[o].fips === '09');
             app.emit('mapclick', { cell });
             const html = app.dockEl.querySelector('.cl-chart').innerHTML;
@@ -332,7 +332,7 @@ class FuturePanelTest(unittest.TestCase):
     def test_without_the_file_there_is_no_horizon_row(self):
         got = run("""
             setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['fiestas', 'clima'] } }, null);
-            const app = spainApp('#lens=clima_temp&mes=7&horizonte=2041-2070');
+            const app = spainApp('#lens=clima_temp&mes=7&clima_horizonte=2041-2070');
             app.loadData = async (n) => file(n);
             (await import('./web/js/ext/clima/index.js')).install(app);
             await tick(); await tick(); await tick();

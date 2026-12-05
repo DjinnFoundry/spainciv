@@ -1165,6 +1165,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Los enlaces al clima futuro guardan el horizonte.** El clima futuro y las proyecciones de población usaban la misma
+  clave en el enlace (`horizonte`), y las proyecciones se quedaban con ella: un enlace a 2041-2070 abría el clima de
+  hoy. Ahora cada uno tiene la suya (`clima_horizonte`, `proyeccion_horizonte`), y los enlaces ya compartidos siguen
+  abriendo lo que abrían (A475).
 - **Dos ciudades con el mismo nombre en «Tres ciudades».** Dos ciudades fundadas en hexágonos del mismo municipio se
   llamaban igual («Madrid, Madrid, Fuenlabrada») en las fichas, la tabla de puntos, el registro y las frases de los
   consejeros; la segunda y la tercera llevan ahora un ordinal: «Madrid, Madrid II, Fuenlabrada».

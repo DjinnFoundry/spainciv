@@ -540,6 +540,48 @@ class ShareLinkJsTest(unittest.TestCase):
         """], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_a_renamed_key_takes_its_old_values_back(self):
+        # Two extensions that once shared a key (DECISIONS A475): each reads an old link's value under it when the value
+        # is its own, the next write names it anew in place without a history entry, and the new key wins over it.
+        result = subprocess.run([NODE, "--input-type=module", "-e", """
+            import assert from 'node:assert/strict';
+            import { createHashState } from './web/js/app/api.js';
+            globalThis.window = { addEventListener() {} };
+            globalThis.location = new URL('https://example.com/#lens=a&old=2041-2070&mes=7');
+            const navigation = [];
+            const write = (kind) => (_s, _t, href) => { navigation.push(kind); location.href = new URL(href, location.href); };
+            globalThis.history = { pushState: write('push'), replaceState: write('replace') };
+            const errors = [];
+            console.error = (m) => errors.push(m);
+            const url = createHashState({ read: () => ({ lens: 'a' }), apply() {} });
+            const got = { range: [], year: [] };
+            const handler = (name, accepts) => {
+                let v = null;
+                return { get: () => v, set(x) { v = x; got[name].push(x); }, legacy: { key: 'old', accepts } };
+            };
+            url.register('year', handler('year', (v) => /^\\d{4}$/.test(v)));
+            url.register('range', handler('range', (v) => /^\\d{4}-\\d{4}$/.test(v)));
+            await Promise.resolve();
+            assert.deepEqual(got, { range: ['2041-2070'], year: [] });
+            assert.equal(url.value('range'), '2041-2070');
+            assert.equal(url.value('old'), null);
+            url.flush();
+            assert.equal(location.hash, '#lens=a&range=2041-2070&mes=7');
+            assert.deepEqual(navigation, ['replace']);
+
+            location.href = 'https://example.com/#lens=a&old=2035';
+            url.applyCurrent();
+            assert.deepEqual(got, { range: ['2041-2070', null], year: ['2035'] });
+            location.href = 'https://example.com/#lens=a&old=2035&year=2040';
+            url.applyCurrent();
+            assert.deepEqual(got.year, ['2035', '2040']);
+            location.href = 'https://example.com/#lens=a&old=nope';
+            url.applyCurrent();
+            assert.equal(url.value('old'), 'nope');  // nobody's: left as it is
+            assert.deepEqual(errors, []);
+        """], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_the_extension_list_names_each_folder_once(self):
         # A second entry installs the extension twice: its addLens throws "a taken one" and the page logs errors.
         src = (WEB / "js/ext/index.js").read_text()

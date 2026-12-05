@@ -4476,8 +4476,9 @@ lens is one of the three, e.g. `#lens=covid_hosp&semana=2020-03-23`; the series 
 `clima` (the climate of the month, only where the data has `clima.json`: lenses `clima_temp`, `clima_lluvia`,
 `clima_heladas`, `clima_noches`, `clima_sol`, mode `clima`, e.g. `#lens=clima_temp&mes=1`; the values are in
 `ext/clima/season.js`, the Walter-Lieth diagram in `ext/clima/walter.js`; where the data also has `clima_futuro.json`,
-hash keys `horizonte` and `escenario` and static layer `clima-hatch` (z 87), e.g.
-`#lens=clima_temp&mes=7&horizonte=2041-2070&escenario=ssp245`, with the projection's rules in `ext/clima/future.js`) and `transit` (hours to Madrid by train, only where the data has
+hash keys `clima_horizonte` and `escenario` and static layer `clima-hatch` (z 87), e.g.
+`#lens=clima_temp&mes=7&clima_horizonte=2041-2070&escenario=ssp245` (an older link's `horizonte=2041-2070` still opens
+it, A475), with the projection's rules in `ext/clima/future.js`) and `transit` (hours to Madrid by train, only where the data has
 `transit.json`: lens `rail_madrid` with `hides_layers: ["rail"]`, static layers `transit-lines` (z 56) and
 `transit-stations` (z 69, above the landmark layers so its dots win the hit), both with a `click` that shows the
 tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; with `primer_ultimo.json`, loaded with `transit.json`, a
