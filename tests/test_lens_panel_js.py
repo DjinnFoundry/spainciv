@@ -506,9 +506,10 @@ class ReservoirsPanelTest(unittest.TestCase):
             const els = new Map(), loads = [];
             const keep = (el) => Object.assign(el, {{ querySelector: (sel) => (els.has(sel) || els.set(sel, keep(fakeEl())), els.get(sel)) }});
             app.ui.dock = () => (app.dockEl = keep(fakeEl()));
+            let weeksOk = {json.dumps(weeks)};
             Object.assign(app, {{
               registerStaticLayer() {{}}, requestDraw() {{}}, cam: {{ scale: 1 }},
-              loadData: async (n) => (loads.push(n), n === 'embalses_semanas' && !{json.dumps(weeks)} ? null : file(n)),
+              loadData: async (n) => (loads.push(n), n === 'embalses_semanas' && !weeksOk ? null : file(n)),
             }});
             (await import('./web/js/ext/embalses/index.js')).install(app);
             const lens = app.lensById.get('embalses');
@@ -556,6 +557,15 @@ class ReservoirsPanelTest(unittest.TestCase):
         self.assertEqual(got["count"], "No se ha podido cargar la serie semanal: los anillos y los embalses solo están "
                                         "en la última semana.")
         self.assertIn("No se ha podido cargar la serie semanal", got["res"])
+
+    def test_a_failed_weekly_load_is_asked_again_by_the_next_week(self):
+        got = self.open("#lens=embalses&semana=1995-11-07", weeks=False, then="""
+            for (let i = 0; i < 5; i++) await tick();
+            weeksOk = true;
+            app.keys.get('semana').set('1996-11-05');""")
+        self.assertEqual(got["loads"], ["embalses", "embalses_semanas", "embalses_semanas"])
+        self.assertEqual(got["semana"], "1996-11-05")
+        self.assertRegex(got["count"], r"^\d+ embalses en el Boletín esa semana")
 
     def test_four_times_faster_keeps_playing_and_waits_a_quarter(self):
         got = self.open("#lens=embalses&semana=1995-11-07", then=PLAY_AT_FOUR + "var key = played;")["key"]

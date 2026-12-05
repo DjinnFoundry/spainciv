@@ -12,6 +12,7 @@
 // embalses.json loads the first time the lens opens; the weekly matrix (embalses_semanas.json) the first time the
 // week leaves the latest one or a reservoir is clicked. The series rules live in series.js.
 import { country } from "../../app/country.js";
+import { retrying } from "../../app/data.js";
 import { t } from "../../i18n.js";
 import { esc, int, pct } from "../../format.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
@@ -48,7 +49,7 @@ export function install(app) {
   app.addLens(lens, { after: fires?.id });
 
   let doc = null; // embalses.json once loaded
-  let weeks = null, weeksLoad = null, weeksFailed = false; // embalses_semanas.json, its load, whether it failed
+  let weeks = null, weeksFailed = false; // embalses_semanas.json, whether its last load failed
   let week = null, wanted = null; // the week shown; a week the URL asked for before the data arrived
   let picked = null, wantedPick = null; // the clicked reservoir's index; a reservoir the URL named before the data
   let dock = null, mark = null, token = 0;
@@ -198,19 +199,16 @@ export function install(app) {
   }
 
   /** Load the weekly matrix once, then repaint what needs it (rings off the latest week, a reservoir's line). A
-   *  failed load stays failed (app.loadData keeps its answer), and the panel says so. */
-  function needWeeks() {
-    weeksLoad ??= app.loadData(WEEKS_FILE).catch(() => null).then((d) => {
-      if (d?.actual?.length) weeks = d;
-      else weeksFailed = true;
-      if (doc && panel.dock) {
-        paint();
-        update();
-      }
-      return weeks;
-    });
-    return weeksLoad;
-  }
+   *  failed load says so in the panel and is asked again the next time a week or a reservoir needs it. */
+  const needWeeks = retrying(() => app.loadData(WEEKS_FILE).catch(() => null).then((d) => {
+    if (d?.actual?.length) weeks = d;
+    weeksFailed = !weeks;
+    if (doc && panel.dock) {
+      paint();
+      update();
+    }
+    return weeks;
+  }));
   const weeksText = () => t(weeksFailed ? "embalses.loadWeeksError" : "embalses.loadingWeeks");
 
   function setWeek(i, { final = true, keepPlay = false } = {}) {
