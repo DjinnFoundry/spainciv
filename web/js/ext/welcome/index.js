@@ -1,5 +1,5 @@
 // «Por dónde empezar» / «Where to start», for a country whose page settings say `welcome: true` (DECISIONS A113,
-// E327, E328): a card with three doors, to the daily game, to «¿Dónde te mudarías?» and to the advisors, each shown
+// E327, E328): two lines on how the map works (the lenses, the panel) and three doors, to the daily game, to «¿Dónde te mudarías?» and to the advisors, each shown
 // only when the map has it (model.js). It opens by itself on a plain visit until the visitor closes it once (the mark
 // is kept in localStorage, `<product>.welcome`); a link that opens a view skips it without marking it. The help
 // dialog gets a button to open it again.
@@ -96,6 +96,13 @@ export function install(app) {
     title.id = "welcome-title";
     const lead = el("p", "wc-lead", t("welcome.lead"));
     lead.id = "welcome-lead";
+    // How the map works, before the doors: the lenses and the panel (the game's door says how it plays).
+    const how = el("ul", "wc-how");
+    for (const key of ["welcome.how.lenses", "welcome.how.panel"]) {
+      const li = el("li");
+      li.innerHTML = t(key); // our own string, with a <b>
+      how.appendChild(li);
+    }
     const doors = el("div", "wc-doors");
     for (const d of list) {
       const b = el("button", "wc-door");
@@ -117,7 +124,7 @@ export function install(app) {
     toMap.addEventListener("click", close);
     const foot = el("div", "wc-foot");
     foot.appendChild(toMap);
-    card.append(x, title, lead, doors, foot);
+    card.append(x, title, lead, how, doors, foot);
     root.appendChild(card);
 
     root.addEventListener("click", (e) => {

@@ -995,7 +995,9 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .welcome-card { width: min(560px, 100%); max-height: 90vh; max-height: 90dvh; overflow-y: auto; padding: 22px 24px 18px; position: relative; }
 .welcome-card h2 { margin: 0 36px 6px 0; font: normal 22px var(--serif); letter-spacing: .1em; text-transform: uppercase; color: var(--gold-bright); }
 .wc-close { position: absolute; top: 12px; right: 12px; }
-.wc-lead { margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+.wc-lead { margin: 0 0 8px; font-size: 14px; line-height: 1.5; }
+.wc-how { margin: 0 0 14px; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--ink-dim); }
+.wc-how b { color: var(--ink); font-weight: 600; }
 .wc-doors { display: grid; gap: 8px; }
 .wc-door {
   display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "ic title" "ic body"; column-gap: 12px; row-gap: 2px;
