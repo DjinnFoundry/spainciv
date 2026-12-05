@@ -52,7 +52,10 @@ const PAN_LEAD = 0.6; // a pan that runs off the cache re-renders it shifted thi
 const ZOOM_LEAD = 0.6; // a zoom-out that runs off the cache re-renders it at this share of the scale (more ground)
 const DOUBLE_MS = 260;
 const SELECT_ANIM_MS = 33; // ~30 fps while a state's border highlight animates
-const isMobile = () => matchMedia("(max-width: 700px)").matches;
+// One MediaQueryList for the page's life (its `matches` follows the window): draw() asks on every frame, and a new
+// matchMedia() each time showed in pan profiles.
+let phoneQuery = null;
+const isMobile = () => (phoneQuery ??= matchMedia("(max-width: 700px)")).matches;
 const FLY_SCALE = 2.4; // css px per km at most when a lens legend's fly_to entry brings its hexes into view
 
 async function main() {
