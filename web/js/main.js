@@ -19,7 +19,7 @@ import { createEmitter, createHashState, createModes, createUi, createMapToggles
 import { drawHighlight, drawOverlays, invalidateHighlight, highlightBounds } from "./render/overlays.js";
 import { resourceFilterSig, layerActive, layerError, marginRegions, regionPad, shiftRegions, Z as LAYER_Z } from "./render/map.js";
 import { installExtensions } from "./ext/index.js";
-import { initShare } from "./app/share.js";
+import { initShare, shareLink } from "./app/share.js";
 import { setCountry, applyCountryChrome, country } from "./app/country.js";
 import { loadData, loadNumbers, loadOnce } from "./app/data.js";
 import { createLensSwitch, createLensValues, spreadByState } from "./app/lensValues.js";
@@ -80,6 +80,7 @@ async function main() {
   };
   const states = Array.isArray(statesData) ? statesData : null;
   const lensById = new Map(lensFile.lenses.map((l) => [l.id, l]));
+  const pagedLenses = new Set(lensById.keys()); // lenses.json's, before the extensions add theirs: each has a share page
   // A lens with `labels_from` lists the same places per hex as that lens, so lenses.json carries them once.
   for (const l of lensFile.lenses) if (l.labels_from) l.labels = lensById.get(l.labels_from)?.labels ?? null;
   // A lens with `labels_by: "state"` has one name per province (Spain's surnames): each hex lists its province's.
@@ -993,6 +994,7 @@ async function main() {
     button: document.getElementById("btn-share"),
     getInfo: shareInfo,
     beforeCopy: () => url.flush(),
+    link: () => shareLink(state.lens?.id, pagedLenses),
     fileName: () => {
       const sel = shareInfo().selection;
       return `${slug(country().name)}-${state.lens?.id || "terrain"}${sel ? "-" + slug(sel.name) : ""}.png`;

@@ -76,7 +76,8 @@ function spaced(ctx, px) {
  * Compose the share image.
  * info: {renderMap(canvas, w, h) → bool, lens (lens object or null), formatValue(lens, t) → string,
  *        note (a line in the map's bottom-left corner, or null),
- *        selection: {kind, name, sub} | null, sourceParts: [{name, vintage}] | null}
+ *        selection: {kind, name, sub} | null, sourceParts: [{name, vintage}] | null,
+ *        emblem: the country's emblem as a loaded image, or null for usaciv's ring and star}
  * `sourceParts` (a country whose page settings have `share_source`: lensSourceParts of the lens, [] for the terrain)
  * prints the lens's source under its legend and moves the data credit to a strip over the map; null keeps the
  * original caption (the United States).
@@ -155,19 +156,22 @@ export function composeImage(info, { height = IMG_H } = {}) {
 
   // Emblem + title
   const ex = 64;
-  ctx.beginPath();
-  ctx.arc(ex, cy, 30, 0, Math.PI * 2);
-  ctx.fillStyle = "#120d06";
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(ex, cy, 28, 0, Math.PI * 2);
-  ctx.fillStyle = "#c9a45c";
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(ex, cy, 24.5, 0, Math.PI * 2);
-  ctx.fillStyle = "#2a4d8f";
-  ctx.fill();
-  star(ctx, ex, cy + 1, 14, 6, "#f8f0d8");
+  if (info.emblem) ctx.drawImage(info.emblem, ex - 32, cy - 32, 64, 64);
+  else {
+    ctx.beginPath();
+    ctx.arc(ex, cy, 30, 0, Math.PI * 2);
+    ctx.fillStyle = "#120d06";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(ex, cy, 28, 0, Math.PI * 2);
+    ctx.fillStyle = "#c9a45c";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(ex, cy, 24.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#2a4d8f";
+    ctx.fill();
+    star(ctx, ex, cy + 1, 14, 6, "#f8f0d8");
+  }
 
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#ecd08e";
@@ -375,14 +379,31 @@ function star(ctx, x, y, R, r, color) {
   ctx.fill();
 }
 
+/** The link the share button copies: while a lens with a share page is on (one of `paged`, on a site whose page
+ *  settings have `lens_page`: pipeline/site.py lens_pages, DECISIONS A462), that page with the view's hash, so a link
+ *  preview names the lens; else the address as it is. */
+export function shareLink(lensId, paged, loc = location) {
+  const c = country();
+  return c.lens_page && paged.has(lensId) ? `https://${c.site_url}/${c.lens_page}/${lensId}${loc.hash}` : loc.href;
+}
+
 /**
- * opts: {button, getInfo() → composeImage info, fileName() → string, onToast(msg)}
+ * opts: {button, getInfo() → composeImage info, fileName() → string, onToast(msg), link() → the link to copy (else
+ *        the address)}
  */
 export function initShare(opts) {
   const btn = opts.button;
   const pop = document.getElementById("share-pop");
   if (!btn || !pop) return { close() {}, get isOpen() { return false; } };
   let restore = null;
+  // The country's emblem (page settings `emblem`, pipeline/emblem.py), loaded with the button; until it has, and
+  // without one, the image keeps usaciv's star.
+  let emblem = null;
+  if (country().emblem) {
+    const img = new Image();
+    img.onload = () => (emblem = img);
+    img.src = country().emblem;
+  }
 
   pop.innerHTML = `
     <div class="sp-title">${t("share.title")}</div>
@@ -425,7 +446,7 @@ export function initShare(opts) {
     if (!b) return;
     if (b.dataset.act === "copy") {
       opts.beforeCopy?.();
-      const link = location.href;
+      const link = opts.link ? opts.link() : location.href;
       if (await copyText(link)) {
         status.textContent = t("share.copied");
         opts.onToast?.(t("share.copiedToast"));
@@ -441,7 +462,7 @@ export function initShare(opts) {
       await new Promise((r) => setTimeout(r, 30)); // let the status paint
       try {
         const name = opts.fileName();
-        if (!(await downloadCanvas(composeImage(opts.getInfo()), name))) throw new Error("toBlob failed");
+        if (!(await downloadCanvas(composeImage({ ...opts.getInfo(), emblem }), name))) throw new Error("toBlob failed");
         status.textContent = t("share.saved", { name });
       } catch (err) {
         console.warn(err);

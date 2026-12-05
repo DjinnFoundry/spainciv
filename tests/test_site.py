@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 import pipeline.__main__ as cli
-from pipeline import agents, countries, package, play, site
+from pipeline import agents, countries, emblem, package, play, site
 from pipeline.core.paths import ROOT, WEB
 
 TEMPLATE = (WEB / "index.html").read_text(encoding="utf-8")
@@ -132,7 +132,7 @@ class RenderTest(unittest.TestCase):
                                     "data": sorted(p.stem for p in es.web_data_dir.glob("*.json") if "." not in p.stem),
                                     "game": True, "game_page": "juego", "sunset": True, "compare": True,
                                     "welcome": True, "phone_labels": True, "credits_fold": True, "share_source": True,
-                                    "lens_filter": True})
+                                    "lens_filter": True, "emblem": "emblem.svg", "lens_page": "lente"})
         self.assertIn("habitantes", h.config["data"])  # the comparative legend's residents, loaded lazily
         self.assertIn("lenses", h.config["data"])
         self.assertNotIn("lenses.en", h.config["data"])
@@ -221,7 +221,8 @@ class GeneratedFilesTest(unittest.TestCase):
         es = countries.COUNTRIES["es"]
         files = site.generated_files(es)
         self.assertEqual(set(files), {"index.html", "og-image.png", "_headers", "robots.txt", "sitemap.xml", "juego.html"}
-                         | set(play.files(es)) | set(agents.files(es)))
+                         | set(play.files(es)) | set(agents.files(es)) | set(emblem.files(es.web_data_dir))
+                         | set(site.lens_pages(es)))
         self.assertEqual(set(agents.files(es)), set(agents.PAGES.values()))
         self.assertIn("/js/*\n  Cache-Control: public, max-age=0, must-revalidate", files["_headers"]().decode())
         self.assertTrue(set(play.PAGES.values()) <= set(files))
@@ -249,6 +250,56 @@ class GeneratedFilesTest(unittest.TestCase):
         self.assertNotEqual(title, page.card_title)
         self.assertIn('<meta http-equiv="refresh" content="0; url=./#juego">', html)
         self.assertIn('location.replace("./" + (location.hash || "#juego"));', html)
+
+    def test_spains_lens_pages_name_the_lens_and_open_it(self):
+        """A shared link with a lens goes to /lente/<id> (DECISIONS A462): the preview gives the lens's name and the
+        start of its description, in Spanish like the map's, and the page goes on to the map with the link's hash."""
+        es = countries.COUNTRIES["es"]
+        lenses = json.loads((es.web_data_dir / "lenses.json").read_text(encoding="utf-8"))["lenses"]
+        pages = site.lens_pages(es)
+        self.assertEqual(set(pages), {f"lente/{lens['id']}.html" for lens in lenses})
+        density = next(lens for lens in lenses if lens["id"] == "density")
+        html = pages["lente/density.html"]().decode()
+        h = Head(html)
+        url = "https://spainciv.djinnfoundry.com/"
+        title = "Densidad de población — spainciv"
+        self.assertEqual((h.lang, h.title, h.links["canonical"]), ("es", title, url + "lente/density"))
+        for k in ("og:title", "twitter:title"):
+            self.assertEqual(h.meta[k], title)
+        for k in ("description", "og:description", "twitter:description"):
+            self.assertEqual(h.meta[k], site.summary(density["description"]))
+        self.assertTrue(density["description"].startswith(h.meta["description"]))
+        self.assertEqual((h.meta["og:url"], h.meta["og:image"]), (url + "lente/density", url + "og-image.png"))
+        self.assertIn('<meta http-equiv="refresh" content="0; url=../#lens=density">', html)
+        self.assertIn('location.replace("../" + (location.hash || "#lens=density"));', html)
+        self.assertIn('<link rel="icon" type="image/svg+xml" href="../emblem.svg">', html)
+        for path, make in pages.items():  # every preview carries a sentence or more of its lens, within the limit
+            with self.subTest(path):
+                d = Head(make().decode()).meta["description"]
+                self.assertTrue(d.endswith((".", ")", "»")) or len(d) > site.SUMMARY_CHARS, d)
+
+    def test_a_summary_keeps_whole_sentences(self):
+        text = "Primera frase. Segunda, con «comillas». (Tercera entre paréntesis.) Cuarta, " + "x" * 300 + "."
+        self.assertEqual(site.summary(text), "Primera frase. Segunda, con «comillas». (Tercera entre paréntesis.)")
+        self.assertEqual(site.summary("Una sola frase muy larga " * 20), ("Una sola frase muy larga " * 20).strip())
+        self.assertEqual(site.summary("El art. 17 de la ley. Otra frase.", limit=25), "El art. 17 de la ley.")
+        self.assertEqual(site.summary("Uno.\n  Dos.", limit=4), "Uno.")
+
+    def test_spain_shows_its_emblem_and_the_us_keeps_the_star(self):
+        es = countries.COUNTRIES["es"]
+        html = site.render_index(TEMPLATE, es)
+        self.assertIn(emblem.icon_links(), html)
+        self.assertNotIn("data:image/svg+xml", html)  # usaciv's star favicon
+        self.assertIn('<img class="brand-emblem brand-img" src="emblem.svg" alt="" aria-hidden="true">', html)
+        self.assertNotIn("★", html)
+        self.assertIn('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,', TEMPLATE)
+        self.assertIn('<span class="brand-emblem" aria-hidden="true">★</span>', TEMPLATE)
+        self.assertIn(emblem.icon_links(), site.game_html(es))
+        for module in (play, agents):
+            for path, make in module.files(es).items():
+                if path.endswith(".html"):
+                    with self.subTest(path):
+                        self.assertIn(emblem.icon_links(), make().decode())
 
     def test_spain_tells_crawlers_its_pages(self):
         # No robots.txt, no sitemap and no structured data: crawlers had only the links between the pages.
