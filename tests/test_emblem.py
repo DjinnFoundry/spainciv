@@ -44,7 +44,7 @@ class EmblemTest(unittest.TestCase):
         root = ET.fromstring(emblem.svg(self.ring))
         paths = root.findall("{http://www.w3.org/2000/svg}path")
         self.assertEqual([p.get("fill") for p in paths], [emblem.INK, emblem.GOLD, emblem.BLUE, emblem.CREAM])
-        self.assertEqual(root.get("viewBox"), "0 0 64 64")
+        self.assertEqual((root.get("viewBox"), root.get("width"), root.get("height")), ("0 0 64 64", "64", "64"))  # Firefox's canvas
         nums = [float(v) for p in paths for v in p.get("d").replace("M", " ").replace("L", " ").replace("Z", " ").split()]
         self.assertTrue(all(0 <= v <= 64 for v in nums))
 

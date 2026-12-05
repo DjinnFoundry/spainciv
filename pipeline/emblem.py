@@ -79,11 +79,12 @@ def shapes(ring: list[tuple[float, float]], cx: float, cy: float, r: float) -> l
 
 
 def svg(ring: list[tuple[float, float]]) -> str:
-    """The emblem as an SVG image, SVG_SIZE units square."""
+    """The emblem as an SVG image, SVG_SIZE units square, with a size of its own: Firefox draws an SVG on a canvas (the
+    share image, web/js/app/share.js) only when it has one."""
     h = SVG_SIZE / 2
     paths = "".join(f'<path fill="{colour}" d="M{"L".join(f"{x:.2f} {y:.2f}" for x, y in poly)}Z"/>'
                     for colour, poly in shapes(ring, h, h, h - 0.5))
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SVG_SIZE} {SVG_SIZE}">{paths}</svg>\n'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{SVG_SIZE}" height="{SVG_SIZE}" viewBox="0 0 {SVG_SIZE} {SVG_SIZE}">{paths}</svg>\n'
 
 
 def draw(canvas: Canvas, ring, cx: float, cy: float, r: float) -> None:
