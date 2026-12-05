@@ -64,6 +64,30 @@ class LoadDataTest(unittest.TestCase):
         """)
         self.assertEqual(got, {"first": None, "again": None, "asked": 2})  # a 404 is remembered, not asked again
 
+    def test_retrying_keeps_a_load_that_gave_something_and_forgets_one_that_failed(self):
+        got = run("""
+            const { retrying } = await import('./web/js/app/data.js');
+            const answers = [() => null, () => Promise.reject(new Error('offline')), () => undefined, () => ({ ok: 1 })];
+            let calls = 0;
+            const load = retrying(() => answers[calls++]());
+            const same = load() === load();  // one load while it is on its way
+            const got = [];
+            for (let i = 0; i < 5; i++) got.push(await load().catch((e) => e.message));
+            out({ same, got, calls });
+        """)
+        self.assertTrue(got["same"])
+        self.assertEqual(got["got"], [None, "offline", None, {"ok": 1}, {"ok": 1}])
+        self.assertEqual(got["calls"], 4)  # null, a rejection and undefined are asked again; an answer is kept
+
+    def test_retrying_turns_a_load_that_throws_into_a_rejection_and_tries_again(self):
+        got = run("""
+            const { retrying } = await import('./web/js/app/data.js');
+            let calls = 0;
+            const load = retrying(() => { if (!calls++) throw new Error('boom'); return 'ok'; });
+            out({ first: await load().catch((e) => e.message), second: await load(), calls });
+        """)
+        self.assertEqual(got, {"first": "boom", "second": "ok", "calls": 2})
+
     def test_the_data_s_own_language_has_no_overlay(self):
         got = run("""
             const p = loadData('lenses');

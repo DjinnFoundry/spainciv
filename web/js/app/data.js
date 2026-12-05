@@ -37,6 +37,22 @@ export function loadOnce(load) {
   };
 }
 
+/** `load()` once while it holds: the call → its promise, handed out again while it is on its way or once it has given
+ *  something. A load that rejects or gives null (or undefined) is forgotten, so the next call loads again: an
+ *  extension's file after a failed request, which app.loadData forgets too (loadOnce). An extension's load returns
+ *  what it loaded, or null when it failed. */
+export function retrying(load) {
+  let pending = null;
+  return () => {
+    if (!pending) {
+      const mine = (pending = new Promise((resolve) => resolve(load())));
+      const forget = () => { if (pending === mine) pending = null; };
+      mine.then((v) => { if (v == null) forget(); }, forget);
+    }
+    return pending;
+  };
+}
+
 /** data/<path>.json as it is, with no language overlay: the numbers of a lens file (data/lenses/<id>.json). */
 export const loadNumbers = (path) => fetchJSON(`data/${path}.json`);
 
