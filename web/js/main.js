@@ -125,7 +125,8 @@ async function main() {
   });
   // sources.json without each source's files (Spain): the Almanac loads them when it opens (DECISIONS A306).
   const loadSourceFiles = sources?.length && !("files" in sources[0]) ? () => loadNumbers("sources/files") : null;
-  const pedia = initPedia({ world, nation, lenses: lensFile, sources: sources || [], w, resources, states, loadSourceFiles });
+  const pedia = initPedia({ world, nation, lenses: lensFile, sources: sources || [], w, resources, states, loadSourceFiles,
+    loadData: (name) => app.loadData(name) });
   const help = initHelp();
 
   // --- static layer cache ----------------------------------------------------------------------------------------

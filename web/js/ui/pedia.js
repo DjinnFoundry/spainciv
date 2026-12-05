@@ -24,11 +24,18 @@ const scaleLine = (l) => {
   return t("core.pedia.lenses.scale", { scale, from: bound(l, l.domain[0]), to: bound(l, l.domain[1]), unit: esc(l.unit ?? "") });
 };
 const PAGE_LABEL = { "About this map": "core.pedia.about", Yields: "core.pedia.yields", Terrain: "core.pedia.terrain", Lenses: "core.lens.lenses",
-  Resources: "core.pedia.resources", Sources: "core.pedia.sources" };
+  Resources: "core.pedia.resources", Glossary: "core.pedia.glossary", Sources: "core.pedia.sources" };
+// The Glossary (DECISIONS A455): words the map uses without explaining them where they show. Each entry has its term
+// and its meaning in the tables, and may quote the rule a data file gives for it (`rule(data files)`, with its vintage)
+// once that file has loaded.
+const GLOSSARY = [
+  { id: "hub", file: "infrastructure", rule: (doc) => doc?.rules?.airports, vintage: (doc) => doc?.vintage?.airports },
+];
 
-/** The Almanac. `data`: {world, nation, lenses, sources, w, resources, states, loadSourceFiles?}; a map whose
+/** The Almanac. `data`: {world, nation, lenses, sources, w, resources, states, loadSourceFiles?, loadData?}; a map whose
  *  sources.json leaves out the files of each source passes `loadSourceFiles()` → Promise of {source id: files}, asked
- *  for the first time «Fuentes» opens and again on its next opening after a failure (DECISIONS A306). */
+ *  for the first time «Fuentes» opens and again on its next opening after a failure (DECISIONS A306). `loadData(name)`
+ *  → Promise of a data file (app.loadData) gives the Glossary the rules it quotes. */
 export function initPedia(data) {
   const modal = document.getElementById("pedia");
   const card = modal.querySelector(".modal-card");
@@ -55,6 +62,19 @@ export function initPedia(data) {
       failed = true;
       arrived();
     });
+  }
+
+  // The data files the Glossary quotes: asked for when it first opens; the page is drawn again when one arrives.
+  const glossaryDocs = {};
+  function loadGlossaryDocs() {
+    for (const file of new Set(GLOSSARY.map((g) => g.file))) {
+      if (file in glossaryDocs || !data.loadData) continue;
+      glossaryDocs[file] = null;
+      data.loadData(file).then((doc) => {
+        glossaryDocs[file] = doc ?? null;
+        if (!modal.hidden && current === "Glossary") show("Glossary", true);
+      }, () => {});
+    }
   }
 
   const h2 = (ic, fb, text) => `<h2>${icon(ic, fb, { size: 24 })}<span>${esc(text)}</span></h2>`;
@@ -125,6 +145,14 @@ export function initPedia(data) {
           <td>${esc(x.description || "")}<br><span class="muted">${t("core.pedia.source", { name: esc(srcName(x.source)) })}</span></td>
           <td class="num">${count.get(x.id) || 0}</td></tr>`).join("")}</table>`).join("")}`;
     },
+    Glossary: () => `
+      ${h2("pedia", "📖", t("core.pedia.glossary"))}
+      ${GLOSSARY.map((g) => {
+        const doc = glossaryDocs[g.file], rule = g.rule(doc), vintage = g.vintage(doc);
+        return `<h4 id="glossary-${esc(g.id)}">${t(`core.pedia.glossary.${g.id}`)}</h4>
+        <p>${t(`core.pedia.glossary.${g.id}.body`)}</p>
+        ${rule ? `<p>${t("core.pedia.glossary.rule", { rule: esc(rule) })}${vintage ? ` <span class="muted">(${esc(vintage)})</span>` : ""}</p>` : ""}`;
+      }).join("")}`,
     Sources: () => `
       ${h2("pedia", "📖", t("core.pedia.sources"))}
       ${sourceFiles ? "" : `<p class="muted">${t(failed ? "core.pedia.sources.failed" : "core.pedia.sources.loading")}</p>`}
@@ -150,6 +178,7 @@ export function initPedia(data) {
     if (!pages[name]) name = "About this map";
     current = name;
     if (name === "Sources" && !keep) loadSourceFiles();
+    if (name === "Glossary") loadGlossaryDocs();
     const top = body.scrollTop, at = keep ? anchor() : null;
     body.innerHTML = pages[name]();
     body.scrollTop = keep ? top : 0;
