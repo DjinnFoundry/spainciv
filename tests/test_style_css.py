@@ -21,6 +21,19 @@ class QuickRowIconsTest(unittest.TestCase):
 
 
 
+class LensSubtitleTest(unittest.TestCase):
+    def test_a_technical_name_with_a_subtitle_is_never_clamped(self):
+        # E738: the picker keeps the official name («Superficie construida (CORINE)») and writes plain words under it;
+        # the two-line clamp of .lp-nm cut it to «Superficie construida…», the very word the subtitle explains.
+        body = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+        rules = [(sel.strip(), decl) for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body)]
+        self.assertTrue(any(sel == ".lp-nm" and "-webkit-line-clamp: 2" in decl for sel, decl in rules))
+        whole = [decl for sel, decl in rules if sel == ".lp-tile:has(.lp-sub) .lp-nm"]
+        self.assertEqual(len(whole), 1)
+        self.assertIn("-webkit-line-clamp: none", whole[0])
+        self.assertIn("display: block", whole[0])
+
+
 class CompactLegendTest(unittest.TestCase):
     def test_the_compact_legend_hides_the_comparison_lines(self):
         # With the dock open the legend shrinks to its ramp (body.dock-open #legend:not(.expanded)); the comparative
