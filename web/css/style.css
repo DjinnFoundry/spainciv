@@ -1476,6 +1476,10 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-rule { background: rgba(110,170,120,.28); }
 .pt-chip.pt-entorno { border-color: rgba(120,190,130,.55); }
 .pt-chip.pt-oficios { border-color: rgba(127,178,229,.55); }
+.pt-voc h4 { margin: 8px 0 2px; font-size: 13px; }
+.pt-voc p { margin: 2px 0; }
+.pt-chip.pt-voc-chip { display: inline-flex; align-items: center; gap: 4px; border-color: var(--pt); }
+.pt-voc-hint { margin: 2px 0; font-size: 12px; }
 /* The oficios bar of «Tres ciudades» (A350): five groups of those who state an occupation. */
 .pt-of { margin: 4px 0; font-size: 13px; }
 .pt-of p { margin: 2px 0; }

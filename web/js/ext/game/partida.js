@@ -27,6 +27,11 @@
 // player's cities counts DIMINISH.near of its yields, entorno and oficios; what they take away is the part `diminish`.
 // The census figures never change: like the entorno, the rule is a part of its own.
 //
+// P6 (A485, E765): vocations. At the end each city has a vocation, the yield its territory holds the largest share of,
+// out of the day's community's total (Spain's in the free game); three cities of three vocations add VOCATION.three of
+// the points, two different ones VOCATION.two (the part `vocation`). No hex adds it the turn it is taken: it depends on
+// how the three cities stand at the end.
+//
 // Only moves travel in a game code, so the score is always worked out again here, on the data the browser has.
 //
 // «Que gobierne un consejero» (A212, E512-E515): each of the five advisors tied to the score plays by one measure
@@ -46,22 +51,25 @@ import { ON_KM, RIVER_KM, riverReach, touchesSea } from "./shore.js";
 import { ADVISORS, CITIES, matchLines } from "./partidaBase.js";
 import * as O from "./oficios.js";
 
-export const VERSION = "P5"; // the code's format and rules (A131, A200, A205, A351, A445, A481)
+export const VERSION = "P6"; // the code's format and rules (A131, A200, A205, A351, A445, A481, A485)
 // Earlier rules, each code played again under its own (RULES); P1 has no explorer, so it refuses an `x` move, and it is
 // played and saved again as P2, the oldest rules kept (P1's had no entorno either).
-export const LEGACY = Object.freeze(["P1", "P2", "P3", "P4"]);
+export const LEGACY = Object.freeze(["P1", "P2", "P3", "P4", "P5"]);
 const AS = Object.freeze({ P1: "P2" }); // the rules a LEGACY code without its own is played under
 // What each version of the rules does (A445). P2 is the rules before the oficios (E659). P4: fenced, the daily game's growth stays in the community of the day (E725); rootPeople, the residents
 // part is a square root (E726); regionVictory, the Heritage victory asks for min(3, the community's classes) (E727);
 // totals, the advisors measure totals (E728); freeScout, the explorer costs no turn before the first city (E729);
 // gain1900, a hex of 1900 scores its growth to the last census (A447). P5: saturate, diminishing returns (E762): a
-// hex's yields count less past DIMINISH.at and a hex beside another city's territory counts DIMINISH.near.
-const P2_RULES = Object.freeze({ oficios: false, fenced: false, rootPeople: false, regionVictory: false, totals: false, freeScout: false, gain1900: false, saturate: false });
+// hex's yields count less past DIMINISH.at and a hex beside another city's territory counts DIMINISH.near. P6:
+// vocation, the cities' different vocations add a share of the points at the end (E765).
+const P2_RULES = Object.freeze({ oficios: false, fenced: false, rootPeople: false, regionVictory: false, totals: false, freeScout: false, gain1900: false, saturate: false, vocation: false });
+const P4_RULES = Object.freeze({ ...P2_RULES, oficios: true, fenced: true, rootPeople: true, regionVictory: true, totals: true, freeScout: true, gain1900: true });
 export const RULES = Object.freeze({
   P2: P2_RULES,
   P3: Object.freeze({ ...P2_RULES, oficios: true }),
-  P4: Object.freeze({ oficios: true, fenced: true, rootPeople: true, regionVictory: true, totals: true, freeScout: true, gain1900: true, saturate: false }),
-  P5: Object.freeze({ oficios: true, fenced: true, rootPeople: true, regionVictory: true, totals: true, freeScout: true, gain1900: true, saturate: true }),
+  P4: P4_RULES,
+  P5: Object.freeze({ ...P4_RULES, saturate: true }),
+  P6: Object.freeze({ ...P4_RULES, saturate: true, vocation: true }),
 });
 const CURRENT = RULES[VERSION];
 export const REACH = 2; // the explorer goes this many steps from the territory at most (E500)
@@ -73,9 +81,16 @@ export const YIELDS = Object.freeze(["food", "production", "science", "culture"]
 export const ENTORNO_PCT = 10;
 export const ENTORNO = Object.freeze(["river", "coast", "wonder"]);
 // What a turn scores; `diminish`, what the diminishing returns of P5 take away (E762), 0 or below and 0 before P5.
-export const PARTS = Object.freeze([...YIELDS, "people", "entorno", "oficios", "diminish"]);
+const TURN_PARTS = Object.freeze([...YIELDS, "people", "entorno", "oficios", "diminish"]);
+// What a game scores: its turns' parts and `vocation`, what the cities' vocations add at the end (E765), 0 before P6.
+export const PARTS = Object.freeze([...TURN_PARTS, "vocation"]);
 // Every part a turn can have: today's and the 1900 scenario's growth (A447), 0 wherever it does not score.
-const ALL_PARTS = Object.freeze([...PARTS, "growth"]);
+const ALL_TURN_PARTS = Object.freeze([...TURN_PARTS, "growth"]);
+// Every part of a score.
+const ALL_PARTS = Object.freeze([...ALL_TURN_PARTS, "vocation"]);
+// The vocations of P6 (E765, a game rule): the share of a finished game's points that three cities of three different
+// vocations add, and two different ones.
+export const VOCATION = Object.freeze({ three: 0.2, two: 0.03 });
 // The diminishing returns of P5 (E762, a game rule): a hex's Food, Production, Science and Culture, added up in ‱, count
 // in full up to `at` and past it as at·(x/at)^power (with these, 5·√x: 100 counts 50 and 400 counts 100); a hex next to
 // another of the player's cities counts `near` of its yields, entorno and oficios.
@@ -83,7 +98,7 @@ export const DIMINISH = Object.freeze({ at: 25, power: 0.5, near: 0.5 });
 export const PATRIMONIO = Object.freeze(["heritage", "museums", "castles", "fiestas"]);
 // City 1, 2, 3 on the map and the card; none is the highlight's gold (#ffe08a) that outlines the day's community.
 export const COLORS = Object.freeze(["#b98cff", "#5ec2e6", "#e2766c"]);
-export const EMOJI = Object.freeze({ food: "🌾", production: "⚙️", science: "🔬", culture: "🎭", people: "👥", entorno: "🏞️", oficios: "🧰", diminish: "📉", growth: "📈" }); // as nation.json's yields
+export const EMOJI = Object.freeze({ food: "🌾", production: "⚙️", science: "🔬", culture: "🎭", people: "👥", entorno: "🏞️", oficios: "🧰", diminish: "📉", growth: "📈", vocation: "🧩" }); // as nation.json's yields
 export const CLASSES = Object.freeze(["world_heritage", "national_park", "great_university", "cathedral"]);
 export const VICTORY_CLASSES = 3; // the Heritage victory: wonders of this many of the CLASSES (E380, a convention), at most (E727)
 // The 17 autonomous communities (INE codes, pipeline/sources/es/provinces.py); Ceuta (18) and Melilla (19) have one land
@@ -106,8 +121,8 @@ const SCENARIOS_P3 = Object.freeze({ 1900: Object.freeze({ parts: Object.freeze(
 /** The scenario of the game's data ({parts, growth}) under `rules`, or null for the game of today's data. */
 export const scenarioOf = (data, rules = CURRENT) => (data?.scenario ? (rules.gain1900 ? SCENARIOS : SCENARIOS_P3)[data.scenario] : null);
 /** The parts that score on `data` under `rules`. */
-export const partsOf = (data, rules = CURRENT) => scenarioOf(data, rules)?.parts || (rules.saturate ? PARTS : PARTS_P4);
-const PARTS_P4 = Object.freeze(PARTS.filter((p) => p !== "diminish"));
+export const partsOf = (data, rules = CURRENT) => scenarioOf(data, rules)?.parts || (rules.vocation ? PARTS : rules.saturate ? TURN_PARTS : PARTS_P4);
+const PARTS_P4 = Object.freeze(TURN_PARTS.filter((p) => p !== "diminish"));
 const sumOf = (cells, f) => cells.reduce((s, c) => s + f(c), 0);
 // The measured part of a yield of `cells`: the part E374 estimates for municipalities under 500 residents follows the
 // province, not the place, and would only add noise to an advisor's measure (E512).
@@ -184,6 +199,7 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
   const scenario = part.scenario ?? null;
   const regionOf = (c) => states[raw.owner[c]]?.community?.code ?? null;
   const classes = new Map(); // community → the CLASSES of its wonders (a wonder of many hexes, in it if one of them is)
+  const totals = new Map(); // community → its total of each yield
   const view = {
     w, grid, part, cells, people, nation: nation || {}, lens, wondersAt, itemsAt, types, id: part.id, scenario,
     wonderRank: (wd) => rank.get(wd),
@@ -213,6 +229,16 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
     stateOf: (c) => raw.owner[c],
     provinceOf: (c) => states[raw.owner[c]],
     regionOf,
+    /** Community `region`'s total of each of YIELDS, or Spain's (nation.json's) without one. */
+    yieldsIn(region) {
+      if (region == null) return view.nation;
+      if (!totals.has(region)) {
+        const sum = Object.fromEntries(YIELDS.map((k) => [k, 0]));
+        for (const c of cells) if (regionOf(c) === region) for (const k of YIELDS) sum[k] += view.yieldOf(k, c) || 0;
+        totals.set(region, sum);
+      }
+      return totals.get(region);
+    },
     /** The CLASSES of the wonders on community `region`'s land, in their order. */
     classesIn(region) {
       if (!classes.has(region)) {
@@ -695,7 +721,7 @@ export function diminishCounts(data, held, cells) {
 export const saturated = (x) => (x > DIMINISH.at ? DIMINISH.at * (x / DIMINISH.at) ** DIMINISH.power : x);
 
 /** What a turn adds for every city: the sum of its parts. */
-export const turnPoints = (parts) => ALL_PARTS.reduce((s, p) => s + (parts[p] || 0), 0);
+export const turnPoints = (parts) => ALL_TURN_PARTS.reduce((s, p) => s + (parts[p] || 0), 0);
 
 /** What one hex's data add to a city's score each turn in `year` under `rules`, its entorno and oficios apart and its
  *  residents as if alone (unrounded). */
@@ -802,20 +828,63 @@ function cityTurn(game, j, year) {
   return kept.points;
 }
 
-/** The score: {total (rounded once), cities: [{name, parts: {part: sum over the turns}, total}], parts: {part: sum}}. */
+/** The vocation of a territory (E765): the yield, of YIELDS, its hexes hold the largest share of, of community
+ *  `region`'s total (the daily game's) or of Spain's (null: the free game's); the first of YIELDS on a tie, null when
+ *  they have none. Measured inside the community, every community has places of several vocations: against Spain's
+ *  totals the Balearic Islands would all be Culture and Murcia all Food. */
+export function vocationOf(data, cells, region = null) {
+  const y = territoryYields(data, cells, data.part.census_year), all = data.yieldsIn(region);
+  let best = null, top = 0;
+  for (const k of YIELDS) {
+    const v = perMyriad(y[k], all[k]);
+    if (v > top) [best, top] = [k, v];
+  }
+  return best;
+}
+
+/** The vocations of the game's cities as they are now (E765): {list: a vocation per city, distinct: how many
+ *  different ones, pct: the share of the points they add (VOCATION; three need CITIES cities), points: that share of
+ *  `base` points}; null under rules without vocations and in a scenario. */
+export function vocations(game, base = 0) {
+  if (!game.rules.vocation || game.data.scenario) return null;
+  const list = game.cities.map((c) => vocationOf(game.data, c.cells, game.region)), distinct = new Set(list.filter(Boolean)).size;
+  const pct = distinct >= CITIES ? VOCATION.three : distinct === 2 ? VOCATION.two : 0;
+  return { list, distinct, pct, points: pct * base };
+}
+
+/** The vocation city k would have with `cells` joined to it (a border hex), or a new city's on `cells` (a site's
+ *  ring) without k: what the panel says of a hex before it is taken. */
+export const vocationWith = (game, cells, k = null) => vocationOf(game.data, [...(game.cities[k]?.cells || []), ...cells], game.region);
+
+const pctText = (x, lang) => num(Math.round(100 * x), null, lang);
+/** What the cities' vocations add (E765), in one line: while the game is on, what they would add if it ended as it
+ *  is, with the points so far; once over, what they added. `v`: score().vocation. */
+export function vocationSentence(game, v, lang) {
+  const kind = v.distinct >= CITIES ? "three" : v.distinct === 2 ? "two" : "one";
+  const vars = { pct: pctText(v.pct, lang), two: pctText(VOCATION.two, lang), three: pctText(VOCATION.three, lang), n: num(Math.round(v.points), null, lang) };
+  if (game.over) return t(`game.pt.voc.end.${kind}`, vars);
+  return [t(`game.pt.voc.${kind}`, vars), Math.round(v.points) > 0 && t("game.pt.voc.now", vars)].filter(Boolean).join(" ");
+}
+
+/** The score: {total (rounded once), cities: [{name, parts: {part: sum over the turns}, total}], parts: {part: sum},
+ *  vocation (vocations(), with `points` what the cities as they are now would add to the points so far)}. The part
+ *  `vocation` scores when the game is over: until then it is 0 and `vocation.points` is a forecast. It belongs to no
+ *  city, so the cities' totals leave it out. */
 export function score(game) {
   const cities = game.cities.map((c) => ({ name: c.name, parts: Object.fromEntries(ALL_PARTS.map((p) => [p, 0])), total: 0 }));
   const parts = Object.fromEntries(ALL_PARTS.map((p) => [p, 0]));
   for (const turn of game.points) {
     turn.forEach((pp, k) => {
-      for (const p of ALL_PARTS) {
+      for (const p of ALL_TURN_PARTS) {
         cities[k].parts[p] += pp[p];
         parts[p] += pp[p];
       }
       cities[k].total += turnPoints(pp);
     });
   }
-  return { total: Math.round(ALL_PARTS.reduce((s, p) => s + parts[p], 0)), cities, parts };
+  const vocation = vocations(game, turnPoints(parts));
+  if (vocation && game.over) parts.vocation = vocation.points;
+  return { total: Math.round(ALL_PARTS.reduce((s, p) => s + parts[p], 0)), cities, parts, vocation };
 }
 
 /** Every hex the player holds. */
@@ -847,7 +916,7 @@ export function heritageVictory(game) {
 
 export const cellCode = (cell) => cell.toString(36).padStart(CELL_DIGITS, "0");
 
-/** The game's code: P5-<id>-<d<day>|l>-<turn 1>.<turn 2>…, the empty turns at the end left out; a turn is its foundings
+/** The game's code: P6-<id>-<d<day>|l>-<turn 1>.<turn 2>…, the empty turns at the end left out; a turn is its foundings
  *  and picks, or one exploration `x<cell>` (before the first city, under freeScout rules, the exploration first and
  *  then the turn's foundings, E729). A game not over writes its turns up to the one being played, under its version. */
 export function encode(game) {
@@ -1184,6 +1253,9 @@ export const entornoRuleVars = (data, lang) => ({
   pct: ENTORNO_PCT, most: ENTORNO.length * ENTORNO_PCT, km: ON_KM,
   rivers: new Intl.ListFormat(lang, { type: "conjunction" }).format(data.riverNames()),
 });
+
+/** The figures of the vocations' paragraph in the rules (E765). */
+export const vocationRuleVars = (lang) => ({ two: pctText(VOCATION.two, lang), three: pctText(VOCATION.three, lang) });
 
 /** The figures the diminishing returns paragraph (game.pt.rule.diminish) fills in: DIMINISH.at and two hexes above
  *  it, four and sixteen times as much, with what they count for. */

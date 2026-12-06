@@ -558,7 +558,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
   // A part's chip; `tags`, one or a list: «estimado» (an estimated share of the yield) and «regla del juego» (the
   // entorno, E504, and the oficios, E659, which can be estimated as well).
   // The figures each rule paragraph fills in (the others take the entorno's).
-  const RULE_VARS = { oficios: () => O.oficiosRuleVars(data, lang), diminish: () => P.diminishRuleVars(lang) };
+  const RULE_VARS = { oficios: () => O.oficiosRuleVars(data, lang), diminish: () => P.diminishRuleVars(lang), vocation: () => P.vocationRuleVars(lang) };
   const TAGS = { est: ["pt-est", "game.pt.estimado"], rule: ["pt-est pt-rule", "game.pt.rule.tag"] };
   const tagHtml = (tag) => ` <span class="${TAGS[tag][0]}">${esc(t(TAGS[tag][1]))}</span>`;
   const chip = (key, x, tags = [], sign = "", unit = "‱") => `<span class="pt-chip pt-${key}" title="${esc(t(`game.pt.part.${key}`))}">${P.EMOJI[key]} ${esc(t(`game.pt.part.${key}`))}
@@ -646,6 +646,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
     const own = g.cities[selected].cells;
     const oficios = { x: P.oficiosGain(g, selected, [cell]), of: [...own, cell], lines: O.flipSentences(data, own, cell), figures: O.flipShares(data, own, cell, lang) };
     return `<h4>${esc(head)}</h4><p>${esc(P.growthSentence(g, cell, lang, selected))}</p>
+      ${vocationHint(g, [cell], selected)}
       ${sectionsHtml("preview", g, [cell], { city: selected, cell })}
       ${bodyHtml([cell], P.playYear(g), { perHex: true, entorno: P.entornoGain(g, [cell]), oficios, people: P.peopleGain(g, selected, [cell]), diminish: P.diminishGain(g, selected, [cell]) })}
       ${spent ? `<p class="pt-hint muted">${esc(t("game.pt.err.explored"))}</p>` : ""}`;
@@ -678,6 +679,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
       return `<h4>${esc(t("game.pt.preview", { name: data.nameOf(preview) }))}</h4>
         ${known ? "" : terrainHtml(preview)}
         <p>${esc(P.previewSentence(g, preview, lang))}</p>
+        ${known ? vocationHint(g, P.ring(g, preview)) : ""}
         ${known ? sectionsHtml("preview", g, P.ring(g, preview), { site: preview }) : ""}
         ${known ? bodyHtml(P.ring(g, preview), P.yearOf(g.turn, data), { perHex: true, entorno: P.entornoGain(g, P.ring(g, preview)), oficios: cityOficios(P.ring(g, preview)), diminish: P.diminishGain(g, null, P.ring(g, preview)) }) : ""}
         ${hint(preview, "game.pt.tapAgain", "game.pt.clickToFound")}`;
@@ -790,14 +792,37 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
     return sc ? t("game.pt.titleScenario", { head }) : head;
   }
 
+  // A vocation by name (a yield's), or that a territory without yields has none.
+  const vocationName = (v) => t(v ? `game.pt.part.${v}` : "game.pt.voc.none");
+  // The vocation a hex or a site would leave city k with (null: a new city), when it is not the one it has (E765).
+  function vocationHint(g, cells, k = null) {
+    if (!g.rules.vocation || sc) return "";
+    const v = P.vocationWith(g, cells, k);
+    if (k == null) return `<p class="pt-voc-hint">${P.EMOJI.vocation} ${esc(t("game.pt.voc.site", { vocation: vocationName(v) }))}</p>`;
+    return v === P.vocationWith(g, [], k) ? "" : `<p class="pt-voc-hint">${P.EMOJI.vocation} ${esc(t("game.pt.voc.flip", { city: g.cities[k].name, vocation: vocationName(v) }))}</p>`;
+  }
+  // The cities' vocations (E765): a chip per city, what they add (or would, as the game stands) and what a vocation is.
+  function vocationHtml(g, s) {
+    const v = s.vocation;
+    if (!v || !g.cities.length) return "";
+    const chips = v.list.map((x, k) => `<span class="pt-chip pt-voc-chip" style="--pt:${COLORS[k]}"><span class="pt-dot" aria-hidden="true"></span>${esc(g.cities[k].name)}
+      <b>${x ? P.EMOJI[x] : ""} ${esc(vocationName(x))}</b></span>`).join("");
+    return `<section class="pt-voc"><h4>${P.EMOJI.vocation} ${esc(t("game.pt.part.vocation"))}</h4><div class="pt-chips">${chips}</div>
+      <p>${esc(P.vocationSentence(g, v, lang))}</p>
+      <p class="muted">${esc(g.region != null ? t("game.pt.voc.what", { region: regionName(g.region) }) : t("game.pt.voc.whatFree"))}${g.over ? "" : ` ${esc(t("game.pt.voc.when"))}`}</p></section>`;
+  }
+
   function scoreHtml(g, s) {
-    const all = P.partsOf(g.data, g.rules), parts = all.length > 1 ? all : []; // one part that scores is the total itself
+    // One part that scores is the total itself; the vocations belong to no city and get a row of their own.
+    const all = P.partsOf(g.data, g.rules).filter((p) => p !== "vocation"), parts = all.length > 1 ? all : [];
     const head = `<tr><th scope="col">${esc(t("game.pt.city"))}</th>${parts.map((p) => `<th scope="col" title="${esc(t(`game.pt.part.${p}`))}">${P.EMOJI[p]}</th>`).join("")}<th scope="col">${esc(t("game.pt.total"))}</th></tr>`;
     const figure = (x) => int(Math.round(x)).replace("-", "\u2212"); // a part below zero (the diminishing returns) with the minus sign
     const row = (name, pp, total) => `<tr><th scope="row">${esc(name)}</th>${parts.map((p) => `<td>${figure(pp[p])}</td>`).join("")}<td><b>${figure(total)}</b></td></tr>`;
     // In its own box, which scrolls sideways when the parts do not fit the panel (a phone, a big city's figures).
+    const bonus = Math.round(s.parts.vocation) ? `<tr class="pt-score-voc"><th scope="row">${P.EMOJI.vocation} ${esc(t("game.pt.part.vocation"))}</th>
+      <td colspan="${parts.length}"></td><td><b>+${figure(s.parts.vocation)}</b></td></tr>` : "";
     return `<div class="pt-score-box"><table class="pt-score"><thead>${head}</thead><tbody>${s.cities.map((c) => row(c.name, c.parts, c.total)).join("")}
-      ${s.cities.length > 1 ? row(t("game.pt.total"), s.parts, s.total) : ""}</tbody></table></div>`;
+      ${bonus}${s.cities.length > 1 ? row(t("game.pt.total"), s.parts, s.total) : ""}</tbody></table></div>`;
   }
 
   // The hand-over fold, closed, once the player has founded a city and while the game is under way.
@@ -856,6 +881,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
       ${g.governor ? `<p>${esc(t("game.pt.gov.done", { name: t(`adv.${g.governor}.name`), year: P.yearOf(g.governedAt, data) }))}</p>` : ""}
       ${endSayHtml(g)}
       ${scoreHtml(g, s)}
+      ${vocationHtml(g, s)}
       ${wonders.length ? `<p class="muted">${esc(t(shared ? "game.pt.shared.wondersHeld" : "game.pt.wondersHeld"))}: ${esc(wonders.map((wd) => wd.name).join(" · "))}</p>` : ""}
       ${rv ? `<p class="pt-rival">${esc(rivalText(s, rv))}</p>` : ""}
       ${advisorsHtml(g)}
@@ -944,6 +970,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
       ${g.cities.length || g.turn ? "" : `<p class="gm-rules muted">${esc(t(`game.pt.rules.${g.mode}${touchFirst() ? "Touch" : ""}`, { region: regionName(g.region) }))}</p>`}
       ${sc && !g.cities.length && !g.turn ? `<p class="gm-rules muted">${esc(t("game.pt.rules.scenario"))}</p>` : ""}
       ${turn}
+      ${g.over ? "" : vocationHtml(g, P.score(g))}
       ${governHtml(g)}
       ${g.over ? endHtml(g) : ""}
       <div class="pt-preview" aria-live="polite">${previewHtml()}</div>
@@ -954,7 +981,7 @@ export function partidaTab(app, data, { shareUrl, log = () => false, scenario: t
       ${hatched(g) && hatched(g) === benchGame(g) ? `<p class="pt-legend pt-bench-legend">${esc(t("game.pt.nota.legend"))}</p>` : ""}
       <p class="pt-legend muted">${esc(t(sc ? "game.pt.legend1900" : "game.pt.legend", { first: data.part.years[0], last: data.part.years.at(-1) }))}</p>
       <details class="pt-rules"><summary>${esc(t("game.pt.rules"))}</summary>${sc ? scenarioRulesHtml() : `
-        ${["found", "grow", "explore", "score", "entorno", ...(data.part.oficios ? ["oficios"] : []), ...(g.rules.saturate ? ["diminish"] : []), "victory", ...(data.best ? ["nota"] : [])]
+        ${["found", "grow", "explore", "score", "entorno", ...(data.part.oficios ? ["oficios"] : []), ...(g.rules.saturate ? ["diminish"] : []), ...(g.rules.vocation ? ["vocation"] : []), "victory", ...(data.best ? ["nota"] : [])]
           .map((k) => `<p>${esc(t(`game.pt.rule.${k}`, RULE_VARS[k]?.() ?? P.entornoRuleVars(data, lang)))}</p>`).join("")}
         ${g.region != null && g.rules.regionVictory ? `<p>${esc(P.victoryNeedSentence(g, regionName(g.region), lang))}</p>` : ""}
         ${sectionsHtml("rulesHtml")}

@@ -51,19 +51,30 @@ const chipsOf = (g, c, k) => P.YIELDS.reduce((s, y) => s + P.perMyriad(d.yieldOf
 """
 
 
-# Aragón's lines of RulesTest.test_founding_later_always_scores_less under the rules of today, P5 (E762).
-NOW_LINES = {"first": 3344, "staggered": 2853, "alone": 2412, "greedy": 4787, "scoutFirst": 3344, "scoutFirstGreedy": 4787,
-             "scout2": 4758, "scout5": 4635, "ahead": 4935}
+# Aragón's lines of RulesTest.test_founding_later_always_scores_less under P5 (E762), which a P5 code still scores.
+P5_LINES = {"first": 3344, "staggered": 2853, "alone": 2412, "greedy": 4787, "scoutFirst": 3344, "scoutFirstGreedy": 4787,
+            "scout2": 4758, "scout5": 4635, "ahead": 4935}
 
-# BiasTest's measure under P5: {"P5-<community>": {best, median, n}}.
-NOW_BIAS = {"P5-01": {"best": [5059, "Sevilla"], "median": 1102.5, "n": 1010},
-            "P5-02": {"best": [3589, "Zaragoza"], "median": 225, "n": 549},
-            "P5-09": {"best": [11062, "Sabadell"], "median": 1020, "n": 369},
-            "P5-13": {"best": [11402, "Madrid"], "median": 5747, "n": 93}}
+# The same lines under the rules of today, P6: with the share its cities' vocations add (E765).
+NOW_LINES = {"first": 3445, "staggered": 2938, "alone": 2412, "greedy": 5744, "scoutFirst": 3445, "scoutFirstGreedy": 5744,
+             "scout2": 5710, "scout5": 5562, "ahead": 5083}
 
-# DelegationTest's advisors of day 3 under P5: [key, total, cities]. The three that found on Zaragoza's three hexes
-# lose most to the diminishing returns, and Territorio, which spreads out, comes first (E762).
-NOW_ADVISORS = [["land", 5495, ["Esplús", "Almonacid de la Sierra", "Zaragoza"]],
+# BiasTest's measure under P5 and P6, a community → {best, median, n}: one city has one vocation, so P6 adds nothing.
+NOW_BIAS = {"01": {"best": [5059, "Sevilla"], "median": 1102.5, "n": 1010},
+            "02": {"best": [3589, "Zaragoza"], "median": 225, "n": 549},
+            "09": {"best": [11062, "Sabadell"], "median": 1020, "n": 369},
+            "13": {"best": [11402, "Madrid"], "median": 5747, "n": 93}}
+
+# DelegationTest's advisors of day 3 under P6: [key, total, cities], as P5's with the vocations' share.
+NOW_ADVISORS = [["land", 5660, ["Esplús", "Almonacid de la Sierra", "Zaragoza"]],
+                ["economy", 4360, ["Zaragoza", "Zaragoza II", "Zaragoza III"]],
+                ["knowledge", 4322, ["Zaragoza", "Zaragoza II", "Zaragoza III"]],
+                ["culture", 4146, ["Zaragoza", "Aínsa-Sobrarbe", "Paracuellos de Jiloca"]],
+                ["people", 4387, ["Zaragoza", "Zaragoza II", "Zaragoza III"]]]
+
+# The same under P5. The three that found on Zaragoza's three hexes lose most to the diminishing returns, and
+# Territorio, which spreads out, comes first (E762).
+P5_ADVISORS = [["land", 5495, ["Esplús", "Almonacid de la Sierra", "Zaragoza"]],
                 ["economy", 4360, ["Zaragoza", "Zaragoza II", "Zaragoza III"]],
                 ["knowledge", 4322, ["Zaragoza", "Zaragoza II", "Zaragoza III"]],
                 ["culture", 4025, ["Zaragoza", "Aínsa-Sobrarbe", "Paracuellos de Jiloca"]],
@@ -289,17 +300,20 @@ class RulesTest(unittest.TestCase):
                   scout2: play([0, 0, 0], 'greedy', [1]), scout5: play([0, 0, 0], 'greedy', [4]), ahead: play([0, 0, 0], 'ahead') });
             let V = 'P4';
             const p4 = lines();
+            V = 'P5';
+            const p5 = lines();
             V = P.VERSION;
-            out({ p4, now: lines() });
+            out({ p4, p5, now: lines() });
         """)
         # P4's records (E726), its codes replayed under its rules.
         p4 = got["p4"]
         self.assertEqual(p4, {"first": 3978, "staggered": 3486, "late": p4["late"], "alone": 3046, "greedy": 5929,
                               "scoutFirst": 3978, "scoutFirstGreedy": 5929, "scout2": 5900, "scout5": 5724, "ahead": 6392})
-        # P5's, with diminishing returns (E762).
-        now = got["now"]
+        # P5's, with diminishing returns (E762), and today's, with the vocations (E765).
+        p5, now = got["p5"], got["now"]
+        self.assertEqual(p5, P5_LINES | {"late": p5["late"]})
         self.assertEqual(now, NOW_LINES | {"late": now["late"]})
-        for g in (p4, now):
+        for g in (p4, p5, now):
             self.assertLess(g["late"], g["first"])
             self.assertEqual(g["scoutFirst"], g["first"])  # before the first city the explorer is free (E729)
 
@@ -436,7 +450,7 @@ class ExploreTest(unittest.TestCase):
             const late = P.newGame(d, 'daily', ARAGON_DAY);
             while (late.turn < P.TURNS - 1) P.endTurn(late);
             out({ err, sentence, free, found, pick, code, back: [back.error || null, P.encode(back.game) === code, back.game.cities.length],
-                  after, spentNow: P.turnSpent(g), old: [P.turnSpent(old), P.found(old, z)], oldMove: P.decode(d, code.replace(/^P5/, 'P3'), { ended: 0 }).error,
+                  after, spentNow: P.turnSpent(g), old: [P.turnSpent(old), P.found(old, z)], oldMove: P.decode(d, code.replace(/^P6/, 'P3'), { ended: 0 }).error,
                   last: P.scoutTurnError(late), lastP3: P.scoutTurnError(Object.assign(late, { rules: P.RULES.P3 })) });
         """)
         self.assertIsNone(got["err"])
@@ -444,7 +458,7 @@ class ExploreTest(unittest.TestCase):
         self.assertEqual(got["free"], {"spent": False, "explored": True, "again": "scouted", "turnErr": "scouted", "log": True,
                                        "gov": "noCity"})
         self.assertEqual((got["found"], got["pick"]), (None, None))  # founding and picking right after it
-        self.assertRegex(got["code"], r"^P5-[0-9a-z]{6}-d3-x[0-9a-z]{3}f[0-9a-z]{3}a[0-9a-z]{3}$")  # one turn, three moves
+        self.assertRegex(got["code"], r"^P6-[0-9a-z]{6}-d3-x[0-9a-z]{3}f[0-9a-z]{3}a[0-9a-z]{3}$")  # one turn, three moves
         self.assertEqual(got["back"], [None, True, 1])
         self.assertIsNone(got["after"])
         self.assertTrue(got["spentNow"])
@@ -526,8 +540,9 @@ class ScoreTest(unittest.TestCase):
         self.assertAlmostEqual(got["last"], got["lastModel"], places=6)
         self.assertEqual(got["first"], 1)  # only Alcañiz scored in 2016
         self.assertAlmostEqual(sum(got["parts"].values()), sum(got["cities"]), places=6)
-        self.assertEqual(set(got["parts"]), {"food", "production", "science", "culture", "people", "entorno", "oficios", "diminish", "growth"})
+        self.assertEqual(set(got["parts"]), {"food", "production", "science", "culture", "people", "entorno", "oficios", "diminish", "growth", "vocation"})
         self.assertEqual(got["parts"]["growth"], 0)  # the 1900 scenario's part (A447)
+        self.assertEqual(got["parts"]["vocation"], 0)  # P6's (E765)
         self.assertEqual(got["parts"]["diminish"], 0)  # P5's (E762)
         self.assertGreater(got["parts"]["entorno"], 0)  # Zaragoza is on the Ebro
         self.assertGreater(got["parts"]["oficios"], 0)  # and a larger share of professionals and technicians than Spain
@@ -536,7 +551,7 @@ class ScoreTest(unittest.TestCase):
         # E762, Zaragoza's last turn in the scripted game: each hex's four yields in ‱ (x) count 5·√x past 25, and a hex
         # touching another city's territory counts half, its entorno and its oficios included.
         got = run("""
-            const g = scripted(), z = g.cities[2], k = 2;
+            const g = scripted('P5'), z = g.cities[2], k = 2;
             const x = (c) => P.YIELDS.reduce((a, y) => a + 1e4 * (d.yieldOf(y, c) || 0) / nation[y], 0);
             const near = (c) => landAround(c).some((j) => g.held.has(j) && g.held.get(j) !== k) ? 0.5 : 1;
             const scale = (c) => (x(c) > 25 ? 5 * Math.sqrt(x(c)) / x(c) : 1) * near(c);
@@ -559,6 +574,72 @@ class ScoreTest(unittest.TestCase):
         for part in ("food", "production", "science", "culture", "people", "entorno", "oficios"):
             self.assertAlmostEqual(got["parts"][part], got["oldParts"][part], places=6)  # the census figures never change
         self.assertAlmostEqual(got["total"], got["old"] + got["parts"]["diminish"], delta=1)
+
+    def test_the_vocations_by_hand(self):
+        # E765, the scripted game: a city's vocation is the yield its hexes hold the largest share of, out of Aragón's
+        # total of each (the day's community); as many different ones as cities add VOCATION.three of the points, two
+        # different ones VOCATION.two. The part scores when the game is over and belongs to no city.
+        got = run("""
+            const g = scripted(), s = P.score(g);
+            const inRegion = d.cells.filter((c) => d.regionOf(c) === '02');
+            const sum = (cells, y) => cells.reduce((a, c) => a + (d.yieldOf(y, c) || 0), 0);
+            const all = Object.fromEntries(P.YIELDS.map((y) => [y, sum(inRegion, y)]));
+            const shares = g.cities.map((c) => Object.fromEntries(P.YIELDS.map((y) => [y, sum(c.cells, y) / all[y]])));
+            const byHand = shares.map((sh) => P.YIELDS.reduce((b, y) => (sh[y] > sh[b] ? y : b), P.YIELDS[0]));
+            const base = g.points.reduce((a, turn) => a + turn.reduce((b, pp) => b + P.turnPoints(pp), 0), 0);
+            // The same cities in a free game are measured against Spain's totals.
+            const free = P.newGame(d, 'free');
+            for (const c of g.cities) { P.found(free, c.cell); }
+            while (!free.over) P.endTurn(free);
+            const freeHand = free.cities.map((c) => P.YIELDS.reduce((b, y) => (sum(c.cells, y) / nation[y] > sum(c.cells, b) / nation[b] ? y : b), P.YIELDS[0]));
+            // Half way: nothing scored yet, and what the cities as they are would add to the points so far.
+            const mid = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(mid, inAragon('Alcañiz')); P.found(mid, inAragon('Jaca')); P.found(mid, inAragon('Zaragoza'));
+            for (let k = 0; k < 4; k++) P.endTurn(mid);
+            const ms = P.score(mid), midBase = mid.points.reduce((a, turn) => a + turn.reduce((b, pp) => b + P.turnPoints(pp), 0), 0);
+            out({ v: s.vocation, byHand, base, part: s.parts.vocation, total: s.total, cities: s.cities.map((c) => [c.total, c.parts.vocation]),
+                  rule: P.VOCATION, yields: d.yieldsIn('02'), all, spain: d.yieldsIn(null) === d.nation,
+                  free: [P.score(free).vocation.list, freeHand], none: P.vocationOf(d, [], '02'),
+                  mid: { v: ms.vocation, part: ms.parts.vocation, total: ms.total, base: midBase },
+                  parts: P.partsOf(d), emoji: P.EMOJI.vocation });
+        """)
+        v, rule = got["v"], got["rule"]
+        self.assertEqual(v["list"], got["byHand"])
+        self.assertEqual(v["distinct"], len(set(got["byHand"])))
+        self.assertEqual(v["pct"], {1: 0, 2: rule["two"], 3: rule["three"]}[v["distinct"]])
+        self.assertGreater(v["distinct"], 1)  # Alcañiz, Jaca and Zaragoza do not share one vocation
+        self.assertAlmostEqual(got["part"], v["pct"] * got["base"], places=6)
+        self.assertEqual(got["total"], round(got["base"] * (1 + v["pct"])))
+        self.assertAlmostEqual(sum(c[0] for c in got["cities"]), got["base"], places=6)  # no city's total has it
+        self.assertEqual([c[1] for c in got["cities"]], [0, 0, 0])
+        self.assertTrue(0 < rule["two"] < rule["three"] <= 0.2)
+        for y, x in got["all"].items():
+            self.assertAlmostEqual(got["yields"][y], x, places=6)
+        self.assertTrue(got["spain"])
+        self.assertEqual(got["free"][0], got["free"][1])
+        self.assertIsNone(got["none"])
+        mid = got["mid"]
+        self.assertEqual(mid["part"], 0)
+        self.assertEqual(mid["total"], round(mid["base"]))
+        self.assertAlmostEqual(mid["v"]["points"], mid["v"]["pct"] * mid["base"], places=6)
+        self.assertEqual(got["parts"][-1], "vocation")
+        self.assertTrue(got["emoji"])
+
+    def test_a_p5_code_has_no_vocations(self):
+        # A P5 code has no vocations: its parts, its total and its table are the ones it was shared with.
+        got = run("""
+            const now = scripted(), old = P.decode(d, P.encode(now).replace(/^P6/, 'P5'));
+            const so = P.score(old.game), sn = P.score(now);
+            out({ warning: old.warning, version: old.game.version, v: so.vocation, part: so.parts.vocation, total: so.total,
+                  base: Math.round(P.turnPoints(sn.parts)), own: P.score(scripted('P5')).total, parts: P.partsOf(d, old.game.rules), again: P.encode(old.game),
+                  rules: [P.RULES.P5.vocation, P.RULES.P6.vocation, P.RULES.P5.saturate, P.RULES.P4.saturate] });
+        """)
+        self.assertEqual((got["warning"], got["version"], got["v"], got["part"]), ("rules", "P5", None, 0))
+        self.assertEqual(got["total"], got["base"])  # the same moves without the vocations' share
+        self.assertEqual(got["total"], got["own"])
+        self.assertNotIn("vocation", got["parts"])
+        self.assertTrue(got["again"].startswith("P5-"))
+        self.assertEqual(got["rules"], [False, True, True, False])
 
     def test_heritage_victory_edges(self):
         # A game over four made-up hexes: the free game asks for three classes; a daily game, for as many as its
@@ -953,7 +1034,7 @@ class BiasTest(unittest.TestCase):
         # down most.
         got = run("""
             const res = {};
-            for (const v of ['P4', P.VERSION]) for (const reg of ['13', '09', '01', '02']) {
+            for (const v of ['P4', 'P5', P.VERSION]) for (const reg of ['13', '09', '01', '02']) {
               const pts = [];
               for (const c of d.cells) {
                 if (d.regionOf(c) !== reg) continue;
@@ -968,7 +1049,8 @@ class BiasTest(unittest.TestCase):
             }
             out(res);
         """)
-        self.assertEqual({k: v for k, v in got.items() if not k.startswith("P4-")}, NOW_BIAS)
+        for v in ("P5", "P6"):
+            self.assertEqual({k[3:]: x for k, x in got.items() if k.startswith(f"{v}-")}, NOW_BIAS, v)
         got = {k[3:]: v for k, v in got.items() if k.startswith("P4-")}
         self.assertEqual(got["13"]["best"], [36418, "Madrid"])
         self.assertEqual(got["13"]["median"], 15927)
@@ -1026,7 +1108,7 @@ class SavedTest(unittest.TestCase):
             P.found(g, inAragon('Zaragoza'));
             P.endTurn(g);
             const back = (v) => {
-              const r = P.resumeGame(d, { code: P.encode(g).replace(/^P5/, v), ended: 1, day: ARAGON_DAY }, 'daily', ARAGON_DAY);
+              const r = P.resumeGame(d, { code: P.encode(g).replace(/^P6/, v), ended: 1, day: ARAGON_DAY }, 'daily', ARAGON_DAY);
               return [r.warning, r.game.turn, r.game.cities.length, P.encode(r.game).slice(0, 2)];
             };
             out([back('P1'), back('P3')]);
@@ -1074,7 +1156,7 @@ class CodeTest(unittest.TestCase):
         self.assertEqual(got["again"], got["code"])
         self.assertIsNone(got["warning"])
         self.assertTrue(got["same"])
-        self.assertRegex(got["code"], r"^P5-[0-9a-z]{6}-d3-f[0-9a-z]{3}\.f[0-9a-z]{3}\.f[0-9a-z]{3}$")  # empty turns trimmed
+        self.assertRegex(got["code"], r"^P6-[0-9a-z]{6}-d3-f[0-9a-z]{3}\.f[0-9a-z]{3}\.f[0-9a-z]{3}$")  # empty turns trimmed
         self.assertEqual(got["fagain"], got["fc"])
         self.assertTrue(got["fsame"])
         self.assertRegex(got["fc"], r"-l-f...a...\.f...b...$")
@@ -1100,7 +1182,7 @@ class CodeTest(unittest.TestCase):
                   share: P.shareText(g, P.score(g), 'u').split('\\n')[0], p1Error: r1.error || null,
                   p1Same: P.score(r1.game).total === P.score(old).total, p1Share: P.shareText(old, P.score(old), 'u').split('\\n')[0] });
         """)
-        self.assertRegex(got["code"], r"^P5-[0-9a-z]{6}-d3-x[0-9a-z]{3}\.f[0-9a-z]{3}\.x[0-9a-z]{3}$")
+        self.assertRegex(got["code"], r"^P6-[0-9a-z]{6}-d3-x[0-9a-z]{3}\.f[0-9a-z]{3}\.x[0-9a-z]{3}$")
         self.assertEqual(got["again"], got["code"])
         self.assertTrue(got["same"] and got["seen"])
         self.assertIsNone(got["p1Error"])
@@ -1126,20 +1208,23 @@ class CodeTest(unittest.TestCase):
         got = run("""
             const code = P.encode(scripted());
             const back = (v, as = v) => {
-              const own = scripted(as), old = code.replace(/^P5/, v), r = P.decode(d, old), other = P.decode(d, old.replace(d.id, 'zzzzzz'));
+              const own = scripted(as), old = code.replace(/^P6/, v), r = P.decode(d, old), other = P.decode(d, old.replace(d.id, 'zzzzzz'));
               return { warning: r.warning, same: P.score(r.game).total === P.score(own).total, again: P.encode(r.game) === P.encode(own),
                        other: other.warning, total: P.score(r.game).total };
             };
-            out({ legacy: P.LEGACY, p1: back('P1', 'P2'), p2: back('P2'), p3: back('P3'), p4: back('P4'), now: P.score(scripted()).total });
+            out({ legacy: P.LEGACY, p1: back('P1', 'P2'), p2: back('P2'), p3: back('P3'), p4: back('P4'), p5: back('P5'), now: P.score(scripted()) });
         """)
-        for v in ("p1", "p2", "p3", "p4"):
+        for v in ("p1", "p2", "p3", "p4", "p5"):
             self.assertEqual({k: got[v][k] for k in ("warning", "same", "again", "other")},
                              {"warning": "rules", "same": True, "again": True, "other": "rules"}, v)
-        self.assertEqual(got["legacy"], ["P1", "P2", "P3", "P4"])
+        self.assertEqual(got["legacy"], ["P1", "P2", "P3", "P4", "P5"])
         self.assertEqual(got["p1"]["total"], got["p2"]["total"])
         self.assertLess(got["p2"]["total"], got["p3"]["total"])  # the oficios add
         self.assertNotEqual(got["p3"]["total"], got["p4"]["total"])  # and the rules matter
-        self.assertLess(got["now"], got["p4"]["total"])  # P5's diminishing returns take points away (E762)
+        self.assertLess(got["p5"]["total"], got["p4"]["total"])  # P5's diminishing returns take points away (E762)
+        now = got["now"]  # and P6's vocations add their share to the same turns (E765)
+        self.assertGreater(now["vocation"]["pct"], 0)
+        self.assertAlmostEqual(now["total"], got["p5"]["total"] * (1 + now["vocation"]["pct"]), delta=1)
 
     def test_rejections(self):
         got = run("""
@@ -1162,7 +1247,7 @@ class CodeTest(unittest.TestCase):
               tooMany: `${P.VERSION}-${id}-l-` + Array(11).fill('').join('.'),
               junk: 'hola',
               broken: `P1-${id}-l-f12`,
-              version: code.replace(/^P5/, 'P6'),
+              version: code.replace(/^P6/, 'P7'),
               p1Explore: `P1-${id}-d${ARAGON_DAY}-x${c3(z)}`,
               exploreAndFound: `P3-${id}-d${ARAGON_DAY}-x${c3(z)}f${c3(z)}`, // before E729 a trip was the whole turn
               foundAndExplore: `${P.VERSION}-${id}-d${ARAGON_DAY}-f${c3(z)}x${c3(far)}`,
@@ -1175,7 +1260,7 @@ class CodeTest(unittest.TestCase):
             };
             const res = Object.fromEntries(Object.entries(tries).map(([k, c]) => [k, P.decode(d, c).error || null]));
             const legal = { exploreThenFound: P.decode(d, `${P.VERSION}-${id}-d${ARAGON_DAY}-x${c3(z)}f${c3(z)}`).error || null,
-                            outsidePickP3: P.decode(d, tries.outsidePick.replace(/^P5/, 'P3')).error || null };
+                            outsidePickP3: P.decode(d, tries.outsidePick.replace(/^P6/, 'P3')).error || null };
             const other = P.decode(d, code.replace(id, 'zzzzzz'));
             out({ res, legal, otherWarning: other.warning, otherScore: P.score(other.game).total === P.score(g).total });
         """)
@@ -1473,7 +1558,8 @@ class DelegationTest(unittest.TestCase):
         # Under P5 (E762) the same advisors, in `now`.
         got = run("""
             const g = scripted('P4'), games = P.advisorGames(g);
-            const now = P.advisorGames(scripted()).map((a) => [a.key, a.score.total, a.game.cities.map((c) => c.name)]);
+            const rows = (v) => P.advisorGames(scripted(v)).map((a) => [a.key, a.score.total, a.game.cities.map((c) => c.name)]);
+            const now = rows(P.VERSION), p5 = rows('P5');
             const madrid = P.newGame(d, 'free');
             P.found(madrid, d.cells.find((c) => d.nameOf(c) === 'Madrid'));
             while (!madrid.over) P.endTurn(madrid);
@@ -1486,9 +1572,10 @@ class DelegationTest(unittest.TestCase):
                   games: games.map((a) => ({ key: a.key, total: a.score.total, victory: a.victory, cities: a.game.cities.map((c) => c.name),
                     founded: a.game.cities.map((c) => c.founded), regions: a.game.cities.map((c) => d.regionOf(c.cell)), mode: a.game.mode, day: a.game.day })),
                   madrid: P.advisorGames(madrid).map((a) => a.game.cities.map((c) => d.regionOf(c.cell))),
-                  ceuta: P.advisorGames(ceuta).map((a) => a.game.cities.length), empty: P.advisorGames(empty).length, now });
+                  ceuta: P.advisorGames(ceuta).map((a) => a.game.cities.length), empty: P.advisorGames(empty).length, now, p5 });
         """)
         self.assertEqual(got["now"], NOW_ADVISORS)
+        self.assertEqual(got["p5"], P5_ADVISORS)
         self.assertEqual(got["mine"], 2681)
         self.assertTrue(got["again"])  # memoised per game
         self.assertEqual(got["going"], [])  # only once the game is over
@@ -1566,10 +1653,10 @@ class DelegationTest(unittest.TestCase):
         self.assertIsNone(got["err"])
         self.assertTrue(got["over"])
         self.assertEqual(got["cities"], 3)
-        self.assertRegex(got["code"], r"^P5-[0-9a-z]{6}-d3-f[0-9a-z]{3}g004$")
-        self.assertEqual((got["score"], got["by"], got["at"]), (5170, "people", 0))  # E515, E726; 8140 before P5 (E762)
-        self.assertEqual(got["back"], [None, 5170, True, True])
-        self.assertEqual(got["saved"], [True, 5170, "people"])
+        self.assertRegex(got["code"], r"^P6-[0-9a-z]{6}-d3-f[0-9a-z]{3}g004$")
+        self.assertEqual((got["score"], got["by"], got["at"]), (5325, "people", 0))  # E515, E726; 8140 before P5 (E762), 5170 before P6's vocations (E765)
+        self.assertEqual(got["back"], [None, 5325, True, True])
+        self.assertEqual(got["saved"], [True, 5325, "people"])
         self.assertEqual(got["h"], [2, True, True, None, True, True])
         self.assertEqual(got["rejected"], {**{k: "illegal" for k in ("afterG", "laterTurn", "twice", "noCity", "style")},
                                            "p1Govern": "format"})
@@ -1592,7 +1679,7 @@ class DelegationTest(unittest.TestCase):
             const zero = { ...z.log[0], cell: d.cells.find((c) => d.nameOf(c) === 'Buendía') };
             out_.zero = [P.STYLES.land(d, [zero.cell]), P.logLine(z, zero, LANG), P.logLine(z, { ...zero, by: undefined }, LANG)];
             // A P3 game handed to Territorio replays with the measure per resident and its line (E728).
-            const old = P.decode(d, P.encode((() => { const x = P.newGame(d, 'daily', ARAGON_DAY); P.found(x, inAragon('Alcañiz')); P.govern(x, 'land'); return x; })()).replace(/^P5/, 'P3')).game;
+            const old = P.decode(d, P.encode((() => { const x = P.newGame(d, 'daily', ARAGON_DAY); P.found(x, inAragon('Alcañiz')); P.govern(x, 'land'); return x; })()).replace(/^P6/, 'P3')).game;
             out_.old = [P.logLine(old, old.log[0], LANG), P.styleSentence('land', old.rules), P.styleSentence('land')];
             out(out_);
         """)
@@ -1762,19 +1849,21 @@ class ScenarioTest(unittest.TestCase):
     def test_the_turns_are_the_censuses(self):
         got = self.run9("""
             out({ years: Array.from({ length: P.TURNS }, (_, k) => P.yearOf(k, d9)), today: P.yearOf(0), scenario: d9.scenario,
-                  parts: P.partsOf(d9), normal: P.partsOf(d), p4: P.partsOf(d, P.RULES.P4), play: P.playYear(played9()) });
+                  parts: P.partsOf(d9), normal: P.partsOf(d), p4: P.partsOf(d, P.RULES.P4), play: P.playYear(played9()),
+                  vocation: [P.score(played9()).vocation, P.score(played9()).parts.vocation] });
         """)
         self.assertEqual(got["years"], [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1981, 1991])
         self.assertEqual(got["today"], 2016)  # today's game keeps its years
         self.assertEqual((got["scenario"], got["parts"], got["play"]), ("1900", ["growth"], 1991))
-        self.assertEqual(got["normal"], ["food", "production", "science", "culture", "people", "entorno", "oficios", "diminish"])
-        self.assertEqual(got["p4"], got["normal"][:-1])  # the diminishing returns are P5's (E762)
+        self.assertEqual(got["normal"], ["food", "production", "science", "culture", "people", "entorno", "oficios", "diminish", "vocation"])
+        self.assertEqual(got["vocation"], [None, 0])  # a scenario's cities have no vocation (E765)
+        self.assertEqual(got["p4"], got["normal"][:-2])  # the diminishing returns are P5's (E762), the vocations P6's (E765)
 
     def test_only_the_growth_scores(self):
         # A447: each hex scores, every turn, its share of Spain in the last census minus its share in the first; under
         # P3 a city scored its residents' share of each census.
         got = self.run9("""
-            const g = played9(), s = P.score(g), old = P.decode(d9, P.encode(g).replace(/^P5/, 'P3')).game;
+            const g = played9(), s = P.score(g), old = P.decode(d9, P.encode(g).replace(/^P6/, 'P3')).game;
             const madrid1900 = P.perMyriad(P.territoryYields(d9, P.ring(P.newGame(d9, 'free'), in9('Madrid')), 1900).people, d9.spainPop(1900));
             const all = Object.fromEntries(d9.part.years.map((y) => [y, P.perMyriad(P.territoryYields(d9, d9.cells, y).people, d9.spainPop(y))]));
             const share = (cells, y) => P.perMyriad(P.territoryYields(d9, cells, y).people, d9.spainPop(y));
@@ -1883,7 +1972,7 @@ class ScenarioTest(unittest.TestCase):
                   other: P.decode(d9, other), g: P.decode(d9, governed), govern: P.govern(h, 'people'), err: P.governError(h),
                   advisors: P.advisorGames(g).length, today: P.decode(d, code).warning });
         """)
-        self.assertRegex(got["code"], r"^P5-[0-9a-z]{6}-l-")
+        self.assertRegex(got["code"], r"^P6-[0-9a-z]{6}-l-")
         self.assertTrue(got["same"])
         self.assertIsNone(got["warning"])
         self.assertEqual(got["scenario"], "1900")

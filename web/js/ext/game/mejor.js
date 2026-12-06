@@ -7,12 +7,14 @@
 // A heuristic, not an optimum: all three cities are founded in turn 1 (a later founding always scores less, E373); each
 // turn every city takes the border hex a chooser names; the founding hexes come from the best single-city games, the
 // best triple of them whose territories never meet, the best triples among the top ones, a sequential pick and a local
-// search around the best so far. The best game wins on unrounded points, then on the lower code.
+// search around the best so far; then, for the vocations (E765), the triples among the best single-city games of each
+// vocation, grown so that the cities keep different ones. The best game wins on unrounded points, then on the lower code.
 import * as P from "./partida.js";
 
 export const TOP = 15; // every triple among this many of the best single-city games
 export const SEQ_POOL = 200; // the sequential pick tries this many of the best single-city games for cities 2 and 3
 export const ROUNDS = 20; // the local search stops after this many rounds that improve
+export const PER_VOCATION = 6; // the vocations' triples try this many of the best single-city games of each vocation
 const EPS = 1e-9;
 
 const landNeighbours = (data, c) => {
@@ -53,6 +55,22 @@ export function lookahead(game, k, taken) {
     }
     return left * P.hexGain(game, c, k) + (left - 1) * open;
   });
+}
+
+/** How many different vocations the cities would have with hex `c` in city k (E765). */
+function distinctWith(game, k, c) {
+  const list = game.cities.map((city, j) => P.vocationOf(game.data, j === k ? [...city.cells, c] : city.cells, game.region));
+  return new Set(list.filter(Boolean)).size;
+}
+
+/** Chooser: lookahead among the border hexes that leave the cities with the most different vocations (E765), so a
+ *  city never grows out of a vocation the plan needs for a hex worth a little more this turn. */
+export function vocational(game, k, taken) {
+  const border = P.frontier(game, k).filter((c) => !taken.has(c));
+  if (!border.length) return -1;
+  const kinds = new Map(border.map((c) => [c, distinctWith(game, k, c)])), most = Math.max(...kinds.values());
+  const out = new Set(border.filter((c) => kinds.get(c) < most));
+  return lookahead(game, k, new Set([...taken, ...out]));
 }
 
 export const CHOOSERS = Object.freeze({ mostPoints, lookahead });
@@ -136,31 +154,16 @@ export function bestGame(data, region = null) {
     if (!r) return;
     if (!best || r.raw > best.raw + EPS || (Math.abs(r.raw - best.raw) <= EPS && P.encode(r.game) < P.encode(best.game))) best = r;
   };
-  for (const choose of Object.values(CHOOSERS)) {
-    const solo = soloGames(data, cells, choose, region);
-    const disjoint = bestDisjoint(solo);
-    if (disjoint) consider(play(data, disjoint.cells, choose, region));
-    // Sequential: city 1 the best on its own, then each next one the best with the ones before (none when every
-    // pick is refused).
-    const seq = solo.length ? [solo[0].cell] : [];
-    for (let m = 1; seq.length === m && m < P.CITIES; m++) {
-      let pickBest = null;
-      for (const x of solo.slice(0, SEQ_POOL)) {
-        const r = play(data, [...seq, x.cell], choose, region);
-        if (r && (!pickBest || r.raw > pickBest.r.raw)) pickBest = { cell: x.cell, r };
-      }
-      if (!pickBest) break;
-      seq.push(pickBest.cell);
-      if (m === P.CITIES - 1) consider(pickBest.r);
+  // Every triple among `sites`, played by `choose`.
+  const triples = (sites, choose) => {
+    for (let i = 0; i < sites.length; i++) {
+      for (let j = i + 1; j < sites.length; j++) for (let k = j + 1; k < sites.length; k++) consider(play(data, [sites[i], sites[j], sites[k]], choose, region));
     }
-    const top = solo.slice(0, TOP).map((x) => x.cell);
-    for (let i = 0; i < top.length; i++) {
-      for (let j = i + 1; j < top.length; j++) for (let k = j + 1; k < top.length; k++) consider(play(data, [top[i], top[j], top[k]], choose, region));
-    }
-    // Local search from the best so far: each founding hex moved to a neighbour in the community, in four orders.
-    if (!best) continue;
-    let cur = play(data, best.game.cities.map((c) => c.cell), choose, region);
-    let founders = best.game.cities.map((c) => c.cell);
+  };
+  // Local search from the best so far: each founding hex moved to a neighbour in the community, in four orders.
+  const climb = (choose) => {
+    if (!best) return;
+    let founders = best.game.cities.map((c) => c.cell), cur = play(data, founders, choose, region);
     for (let round = 0, improved = true; improved && round < ROUNDS; round++) {
       improved = false;
       for (let m = 0; m < P.CITIES; m++) {
@@ -178,6 +181,41 @@ export function bestGame(data, region = null) {
         }
       }
     }
+  };
+  let solo = [];
+  for (const choose of Object.values(CHOOSERS)) {
+    solo = soloGames(data, cells, choose, region);
+    const disjoint = bestDisjoint(solo);
+    if (disjoint) consider(play(data, disjoint.cells, choose, region));
+    // Sequential: city 1 the best on its own, then each next one the best with the ones before (none when every
+    // pick is refused).
+    const seq = solo.length ? [solo[0].cell] : [];
+    for (let m = 1; seq.length === m && m < P.CITIES; m++) {
+      let pickBest = null;
+      for (const x of solo.slice(0, SEQ_POOL)) {
+        const r = play(data, [...seq, x.cell], choose, region);
+        if (r && (!pickBest || r.raw > pickBest.r.raw)) pickBest = { cell: x.cell, r };
+      }
+      if (!pickBest) break;
+      seq.push(pickBest.cell);
+      if (m === P.CITIES - 1) consider(pickBest.r);
+    }
+    triples(solo.slice(0, TOP).map((x) => x.cell), choose);
+    climb(choose);
+  }
+  // The vocations (E765): the best single-city games of each vocation, every triple among them grown by the chooser
+  // that keeps the cities' vocations apart, and a local search from the best so far with it. The triples above
+  // come from the best sites, which tend to share a vocation.
+  if (best?.game.rules.vocation && !data.scenario) {
+    const n = new Map(), sites = [];
+    for (const x of solo) {
+      const v = P.vocationOf(data, [...x.cells], region);
+      if (!v || (n.get(v) || 0) >= PER_VOCATION) continue;
+      n.set(v, (n.get(v) || 0) + 1);
+      sites.push(x.cell);
+    }
+    triples(sites, vocational);
+    climb(vocational);
   }
   if (!best) throw new Error(`mejor.js: no reference for ${region == null ? "the free game" : `region ${region}`}: no three cities fit`);
   return { code: P.encode(best.game), total: P.score(best.game).total, game: best.game };

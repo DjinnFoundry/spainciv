@@ -7,6 +7,7 @@ at the end, today's reference kept to itself, a future day refused, the hatched 
 on sites/es/data; skipped without it."""
 
 import json
+import re
 import unittest
 
 from pipeline.build import game_copy as copy, node_site, spain_partida_mejor as SPM
@@ -82,7 +83,8 @@ class SearchTest(unittest.TestCase):
             for (const reg of ['01', '02', '17']) {
               for (const [name, choose] of Object.entries(M.CHOOSERS)) {
                 const solo = M.soloGames(d, M.candidates(d, reg), choose, reg), t = M.bestDisjoint(solo);
-                res.push(t ? [reg, name, t.sum, M.play(d, t.cells, choose, reg).raw] : [reg, name, null]);
+                const r = t && M.play(d, t.cells, choose, reg);
+                res.push(t ? [reg, name, t.sum, r.raw, P.score(r.game).vocation.pct] : [reg, name, null]);
               }
             }
             out(res);
@@ -94,8 +96,9 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(len(got), 4)
         # The entorno (E504) couples cities that touch: a wonder of one counts beside the other's hexes, and no hex takes
         # more than its cap, so the three solo games add up to the game played together within a hair, not exactly.
-        for reg, name, alone, together in got:
-            self.assertAlmostEqual(alone, together, delta=alone / 1000, msg=(reg, name))
+        # Together they also have their vocations' share (E765), which one city alone never has.
+        for reg, name, alone, together, pct in got:
+            self.assertAlmostEqual(alone * (1 + pct), together, delta=alone / 1000, msg=(reg, name))
 
     def test_a_city_picks_its_border_and_ties_go_to_the_lower_cell(self):
         got = run("""
@@ -112,8 +115,8 @@ class SearchTest(unittest.TestCase):
         self.assertTrue(got["inBorder"] and got["look"])
 
     def test_aragon_beats_the_measures_of_e373_and_e379(self):
-        # E373 under P5 (E762): Zaragoza, Huesca and Teruel in turn 1 of the day's game, every border the one with the
-        # most points (hexGain), as RulesTest's greedy line: 4,787 (5,929 under P4). E379 likewise: the best single city
+        # E373 under P6 (E765): Zaragoza, Huesca and Teruel in turn 1 of the day's game, every border the one with the
+        # most points (hexGain), as RulesTest's greedy line: 5,744 (4,787 under P5, 5,929 under P4). E379 likewise: the best single city
         # of Aragón, Zaragoza on the Ebro, 4,637.
         got = run("""
             const g = P.newGame(d, 'daily', ARAGON_DAY);
@@ -121,8 +124,8 @@ class SearchTest(unittest.TestCase):
             M.autoplay(g, M.mostPoints);
             out(P.score(g).total);
         """)
-        self.assertEqual(got, 4787)
-        self.assertGreater(BEST["best"]["02"]["total"], 4787)
+        self.assertEqual(got, T.NOW_LINES["greedy"])
+        self.assertGreater(BEST["best"]["02"]["total"], got)
         self.assertGreater(BEST["best"]["02"]["total"], 4637)
 
 
@@ -170,9 +173,9 @@ class NotaTest(unittest.TestCase):
             out({ key: N.referenceKey(g), total: P.score(g).total, bench: b.total, r: N.rating(P.score(g).total, b),
                   s: N.notaSentence(g, b, 'es'), same: N.benchmark(d, g) === b });
         """)
-        self.assertEqual((got["key"], got["total"], got["bench"]), ("02", 2234, BEST["best"]["02"]["total"]))  # 2681 under P4
-        self.assertAlmostEqual(got["r"], 2234 / BEST["best"]["02"]["total"])
-        self.assertEqual(got["s"], "Tu partida suma cerca del 35 % de los puntos de la mejor que encontró el juego.")  # 2234 of 6374
+        self.assertEqual((got["key"], got["total"], got["bench"]), ("02", 2681, BEST["best"]["02"]["total"]))  # 2234 under P5, before its three vocations (E765)
+        self.assertAlmostEqual(got["r"], 2681 / BEST["best"]["02"]["total"])
+        self.assertEqual(got["s"], "Tu partida suma cerca del 35 % de los puntos de la mejor que encontró el juego.")  # 2681 of 7649
         self.assertTrue(got["same"])  # played once per data and key
 
     def test_a_free_game_is_compared_with_all_of_spain(self):
@@ -439,6 +442,73 @@ class PanelTest(unittest.TestCase):
             self.assertIn({"es": "reglas anteriores", "en": "earlier rules"}[lang], got["old"])
             self.assertNotIn("pt-diminish", got["old"])
             self.assertNotIn(got["name"], unescape(got["old"]))
+
+    def test_the_vocations_show_as_chips_a_forecast_and_a_row(self):
+        # E765: a site's preview says the vocation a city would start with; while the game is on, a chip per city, what
+        # the vocations would add as they stand and what a vocation is; a border hex that changes the city's says so; at
+        # the end the table has their row and the rules their paragraph. A P5 code shows none of it.
+        for lang in ("es", "en"):
+            got = self.panel("""
+                // The first hex of Aragón whose city would have a border hex that changes its vocation.
+                const flips = (c) => { const x = P.newGame(d, 'daily', ARAGON_DAY); if (P.found(x, c)) return false;
+                  return P.frontier(x, 0).some((f) => P.vocationWith(x, [f], 0) !== P.score(x).vocation.list[0]); };
+                const sites = [d.cells.find((c) => d.regionOf(c) === '02' && flips(c))], tab = tabOn(ARAGON_DAY);
+                el.find('.pt-explore').onclick(); // before the first city the explorer is free (E729)
+                tab.click(sites[0]);
+                tab.hover(sites[0]);
+                const g0 = P.newGame(d, 'daily', ARAGON_DAY); P.explore(g0, sites[0]);
+                const site = el.find('.pt-preview').innerHTML, siteV = P.vocationWith(g0, P.ring(g0, sites[0]));
+                tab.click(sites[0]); // found
+                P.found(g0, sites[0]);
+                const one = el.innerHTML, v1 = P.score(g0).vocation;
+                // A border hex of city 1 that would change its vocation, if there is one this turn.
+                tab.click(sites[0]); // select the city
+                const flip = P.frontier(g0, 0).find((c) => P.vocationWith(g0, [c], 0) !== v1.list[0]);
+                const keep = P.frontier(g0, 0).find((c) => P.vocationWith(g0, [c], 0) === v1.list[0]);
+                tab.hover(flip ?? keep);
+                const flipHtml = el.find('.pt-preview').innerHTML, flipV = flip == null ? null : P.vocationWith(g0, [flip], 0);
+                tab.hover(keep);
+                const keepHtml = el.find('.pt-preview').innerHTML;
+                const g = scripted(), s = P.score(g);
+                tab.open(P.encode(g).replace(/-d3-/, '-l-')); // the same moves as a free game's code: shown as it ended
+                const free = P.decode(d, P.encode(g).replace(/-d3-/, '-l-')).game, fs = P.score(free);
+                const end = el.innerHTML;
+                tab.open(P.encode(free).replace(/^P6/, 'P5'));
+                out({ site, siteV, one, v1, flip: flip ?? null, flipHtml, flipV, keepHtml, end, fv: fs.vocation, part: fs.parts.vocation, old: el.innerHTML,
+                      names: Object.fromEntries(P.YIELDS.map((y) => [y, t(`game.pt.part.${y}`)])), title: t('game.pt.part.vocation'),
+                      rule: t('game.pt.rule.vocation', P.vocationRuleVars(LANG)), sentence: P.vocationSentence(free, fs.vocation, LANG),
+                      now: P.vocationSentence(g0, v1, LANG), what: t('game.pt.voc.what', { region: 'Aragón' }), whatFree: t('game.pt.voc.whatFree'), when: t('game.pt.voc.when'),
+                      cities: free.cities.map((c) => c.name), pct: P.VOCATION });
+            """, lang)
+            unescape = lambda h: h.replace("&amp;", "&").replace("&quot;", '"').replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")
+            names = got["names"]
+            self.assertIn("pt-voc-hint", got["site"])
+            self.assertIn(names[got["siteV"]], got["site"])
+            one = unescape(got["one"])
+            self.assertIn('class="pt-voc"', one)
+            self.assertEqual(one.count("pt-voc-chip"), 1)
+            self.assertIn(got["now"], one)
+            self.assertIn(f'{got["what"]} {got["when"]}', one)
+            self.assertNotIn("pt-score-voc", one)
+            self.assertIsNotNone(got["flip"])
+            self.assertIn(names[got["flipV"]], got["flipHtml"][got["flipHtml"].index("pt-voc-hint"):])
+            self.assertNotIn("pt-voc-hint", got["keepHtml"])  # a hex that keeps the vocation says nothing
+            end = unescape(got["end"])
+            self.assertEqual(end.count("pt-voc-chip"), 3)
+            for city, v in zip(got["cities"], got["fv"]["list"]):
+                self.assertRegex(end, rf'pt-voc-chip[^>]*><span class="pt-dot" aria-hidden="true"></span>{re.escape(city)}\s*<b>\S+ {names[v]}</b>')
+            self.assertIn(got["sentence"], end)
+            self.assertIn(got["whatFree"], end)
+            self.assertNotIn(got["when"], end)  # it is settled by then
+            self.assertIn(got["rule"], end)
+            self.assertEqual("pt-score-voc" in end, round(got["part"]) > 0)
+            if round(got["part"]) > 0:
+                row = end[end.index("pt-score-voc"):]
+                self.assertRegex(row[:row.index("</tr>")], rf"{got['title']}</th>\s*<td colspan=\"8\"></td><td><b>\+[\d.,]+</b></td>")
+            self.assertNotIn(f"{{", got["sentence"] + got["now"] + got["rule"])
+            self.assertIn({"es": "reglas anteriores", "en": "earlier rules"}[lang], got["old"])
+            self.assertNotIn("pt-voc", got["old"])
+            self.assertNotIn(got["rule"], unescape(got["old"]))
 
     def test_estimated_trades_carry_the_tag(self):
         # Buendía (cell 9500, Cuenca, under 500 residents): every trade of its founding preview is Cuenca's remainder
