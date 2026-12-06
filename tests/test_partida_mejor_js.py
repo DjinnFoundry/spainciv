@@ -542,5 +542,20 @@ class CardTest(unittest.TestCase):
         self.assertEqual(got[1], [68, "68px serif"])  # 7 × 0.6 × 68 = 285.6 ≤ 300, at 74 it is 310.8
         self.assertEqual(got[2], [44, "44px serif"])  # never below 40: fit() cuts the rest
 
+    def test_the_parts_line_shrinks_instead_of_losing_a_part(self):
+        # A P6 game has nine parts: at 22 px the line is wider than the card's column (572 px) and fit() would cut the
+        # last ones off. The stand-in measure is a browser's for this line: 35.3 px wide per px of font.
+        got = run("""
+            const { fitSize, PARTS_SIZE } = await import('./web/js/ext/game/partidaCard.js');
+            const ctx = { font: '', measureText() { return { width: 35.3 * parseFloat(this.font) }; } };
+            const px = fitSize(ctx, 'the nine parts', 572, (n) => `${n}px sans`, PARTS_SIZE);
+            out({ px, width: ctx.measureText('').width, size: PARTS_SIZE, short: fitSize(ctx, '', 2000, (n) => `${n}px sans`, PARTS_SIZE) });
+        """)
+        self.assertEqual(got["px"], 16)
+        self.assertLessEqual(got["width"], 572)
+        self.assertGreater(got["px"], got["size"]["min"])
+        self.assertEqual(got["short"], got["size"]["max"])  # a line that fits keeps its size
+
+
 if __name__ == "__main__":
     unittest.main()

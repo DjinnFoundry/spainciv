@@ -29,6 +29,9 @@ function paintMap(ctx, game, w, k, x0, y0) {
   }
 }
 
+// The sizes the card's line of parts may take (fitSize).
+export const PARTS_SIZE = Object.freeze({ max: 22, step: 1, min: 13 });
+
 /** Sets on `ctx` the largest font(px) from `max` down by `step` (no smaller than `min`) at which `text` is at most
  *  `maxW` wide, and returns its size; at `min` the text may still be wider (fit() then cuts it). */
 export function fitSize(ctx, text, maxW, font, { max = 110, step = 6, min = 40 } = {}) {
@@ -104,9 +107,11 @@ export function partidaCard(game, s, w, region = "", nota = "") {
   ctx.fillText(fit(ctx, v.classes.map((c) => t(`game.pt.class.${c}`)).join(" · "), width), x, y0 + 38); // the classes reached
   const parts = partsOf(game.data, game.rules);
   if (parts.length > 1) { // a scenario's one part is the score itself
-    ctx.font = `22px ${SANS}`;
+    // Nine parts do not fit the column at 22 px: the size comes down until they do, so none is cut off.
+    const line = parts.map((p) => `${EMOJI[p]} ${int(Math.round(s.parts[p]))}`).join("  ");
+    fitSize(ctx, line, width, (px) => `${px}px ${SANS}`, PARTS_SIZE);
     ctx.fillStyle = "#f3e6c4";
-    ctx.fillText(fit(ctx, parts.map((p) => `${EMOJI[p]} ${int(Math.round(s.parts[p]))}`).join("  "), width), x, y0 + 96);
+    ctx.fillText(fit(ctx, line, width), x, y0 + 96);
   }
   ctx.font = `italic 16px ${SANS}`;
   ctx.fillStyle = "#b9ab88";
