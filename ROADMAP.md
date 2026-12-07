@@ -5,23 +5,21 @@ decisiones que salgan van a `DECISIONS.md`.
 
 ## Ahora
 
-1. **Revisión de David** de las decisiones marcadas «Claude» en `DECISIONS.md`.
+1. **Publicar el hilo en X.** El borrador se rehízo el 2026-12-07 con capturas de la web publicada; lo publica David
+   (D13).
+2. **Tren a Madrid antes del 12-12-2026** (E101, F42): la copia de Ouigo de Mobility Database acaba ese día. Hay que
+   reconstruir el horario, y David decide si abre la cuenta del NAP (ver «Por decidir»).
+3. **Primera carga**: la primera visita hace 408 peticiones y baja 2,2 MB (medido el 5-12-2026 con
+   `web/dev/perf/load.mjs`); la segunda, 2 peticiones (A437, A438). Falta empaquetar el JS del primer pintado en pocos
+   ficheros.
+4. **Revisión de David** de las decisiones marcadas «Claude» en `DECISIONS.md`.
 
-## Siguientes mecánicas de SimGrammar (en curso, 2026-12-01)
+## Bloqueado
 
-Elegidas por David de la lista de 25 (en el vault, «spainciv - siguientes 25 mecánicas»). Una rama por mecánica, cinco tandas en paralelo:
-
-- **Juego:** desbloqueos y compartir resultado (`feat/logros`), encargos de los consejeros (`feat/encargos`).
-- **Rutas y Unciv:** de A a B (`feat/rutas`), maravillas construibles (`feat/maravillas-unciv`), cadenas de eventos (`feat/eventos-unciv`).
-- **Tiempo:** velocidad de reproducción (`feat/velocidad`, hecha: A90, E265), la red de tren crece (`feat/tren-historia`), batallas (`feat/batallas`).
-- **Territorio:** lo urbanizado (`feat/urbanizado`), clasificación del suelo (`feat/clasificacion-suelo`), incendios día a día (`feat/incendios-diarios`), acuíferos (`feat/acuiferos`).
-- **Servicios y economía:** listas de espera (`feat/listas-espera`), chimeneas (`feat/chimeneas`), tuberías (`feat/tuberias`), periodo medio de pago (`feat/pago-proveedores`).
-- **Servicios y economía:** apellidos (`feat/apellidos`), listas de espera (`feat/listas-espera`, hecha: E290-E294), chimeneas (`feat/chimeneas`), tuberías (`feat/tuberias`), periodo medio de pago (`feat/pago-proveedores`).
-- **Servicios y economía:** apellidos (`feat/apellidos`), listas de espera (`feat/listas-espera`), chimeneas (`feat/chimeneas`), tuberías (`feat/tuberias`, hecha: gasoductos, oleoductos y plantas de GNL), periodo medio de pago (`feat/pago-proveedores`).
-
-## Mecánicas de SimGrammar (integradas el 2026-11-30)
-
-Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11-28 y 13 de estas familias). Las siete familias (Población, Información, Economía, Gobierno, Entorno, Logística y Recursos) están integradas; el detalle de cada mecánica está en `CHANGELOG.md`.
+- **«Un día en España»** usa la ola 2009-2010 de la Encuesta de Empleo del Tiempo. El INE anuncia la de 2024-2025 para
+  el 16-12-2026; cuando salga, se reconstruye `un_dia.json` (`un_dia.announced` guarda la fecha).
+- **Lo urbanizado**, la única mecánica sin hacer de la lista de 25: espera una descarga del CNIG.
+- **Copia de `data/raw` al segundo equipo** (D4): su disco de datos no está montado.
 
 ## Huecos conocidos
 
@@ -67,7 +65,8 @@ Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11
   Llívia, que solo llega por Francia. Contra OSRM sobre OpenStreetMap sus tiempos salen parecidos en la mediana (0,98 en
   50 rutas de muestra), pero algunas rutas salen el doble (de Carmona a El Tomillar, 63 min frente a 32) y no se
   corrigen; si David lo prefiere, se puede pasar todo a un enrutador sobre OSM (F69). Los centros de atención primaria
-  (CatCentrosAP, 13.053) no entran: doblarían las rutas y muchos consultorios abren unas horas a la semana. Un 16 % de
+  (CatCentrosAP, 13.053) no entran en las rutas: las doblarían y muchos consultorios abren unas horas a la semana; tienen
+  su lente, «El médico que viene». Un 16 % de
   los puntos de urgencias está en la capital de su municipio porque el geocodificador no encuentra su dirección y el
   catálogo dice que está en la capital; 10 de otro núcleo que no encuentra quedan fuera. Urgencias sale moteada (cada
   municipio con punto propio está a 0 min): falta decidir si sigue como lente o pasa al tooltip de Hospital. Contraste pendiente con «Hospital Accessibility in Spain» (Mendeley, DOI
@@ -148,11 +147,14 @@ Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11
 - Pernoctaciones hoteleras por punto turístico (EOH del INE): fuera; el INE solo publica cada punto en sus meses de
   temporada (F24).
 - Pueblos prerromanos: las fronteras son territorios del punto más cercano de Pleiades, no límites históricos.
-- Rendimiento: el primer dibujado tras cambiar de zoom bajó a la mitad (A26), pero con la CPU frenada ×4 sigue
-  bloqueando de 0,5 a 0,9 s cuando el zoom cae en un cubo de sprites frío (pintar los sprites y planes de la escala
-  nueva), y el margen que se pinta en tiempo libre puede retrasar una rueda que llegue justo entonces. Quedan el
-  worker con OffscreenCanvas (sprites, mundo y capas registradas en otro hilo) o un relieve desde 8 px, que cambia la
-  imagen; repintar por bandas se probó y se descartó (A18).
+- Rendimiento del zoom: el primer dibujado tras cambiar de zoom bajó a la mitad (A26), pero con la CPU frenada ×4 sigue
+  bloqueando de 0,5 a 0,9 s cuando el zoom cae en un cubo de sprites frío. Quedan el worker con OffscreenCanvas o un
+  relieve desde 8 px, que cambia la imagen; repintar por bandas se probó y se descartó (A18).
+- «Tres ciudades» (A486): la vocación apenas cuenta en Illes Balears, Galicia, Región de Murcia, País Vasco y La
+  Rioja, donde el planificador saca menos de un 5 % al codicioso. El aviso de cambio de vocación y la imagen
+  descargada de la tarjeta de resultado no se han mirado en un navegador.
+- Calor (A400, F298): la lente «Muertes atribuidas al calor» está hecha y retenida hasta que David decida sobre la
+  licencia de MoMo.
 
 ## Más adelante
 
@@ -164,8 +166,7 @@ Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11
   propia sale como un hexágono vacío; hacen falta 16 imágenes, o una registrada con 16 nombres, y el atlas de
   `pipeline/play.py` hoy guarda un icono por página. Rendimientos, `occursOn` y `turnsInto` de cada parque serían
   convenciones del juego nuevas, a explicar en las páginas de jugar; `unciv.without_mod` tendría que quitarlas del
-  mapa sin mod y el arnés comprobar que cada maravilla sobrevive al editor. Toca los mismos ficheros que
-  `feat/unciv-comunidades` (`spain_unciv.py`, `play.py`, traducciones del mod): mejor después de que esa rama entre.
+  mapa sin mod y el arnés comprobar que cada maravilla sobrevive al editor.
 - **Avisos de AEMET de hoy**: la lente de avisos cuenta el archivo fijado hasta el 29-11-2026 (A81). Un «parte de
   hoy» con los avisos en vigor saldría del mismo endpoint de AEMET OpenData (`avisos_cap/ultimoelaborado/area/{area}`), pero
   necesita la clave en cada publicación y un mapa que se reconstruya a diario.
@@ -174,7 +175,7 @@ Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11
 
 - Despliegue del mapa a mano (`pipeline package --country es` y `wrangler pages deploy`, D16); automatizarlo cuando
   vuelvan los créditos de GitHub Actions.
-- Publicar el anuncio en X (borrador preparado; lo publica David).
+- El paquete del MCP sale con `npm run release` desde `mcp/` y el Worker con `wrangler deploy` (D18); los dos a mano.
 
 ## Por decidir (David)
 
