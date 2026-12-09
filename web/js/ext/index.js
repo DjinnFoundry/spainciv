@@ -6,7 +6,7 @@
 // cards they deal, and lenses share year, route and link helpers. Leaving out a folder therefore also leaves out every
 // extension that imports from it; `grep -r 'from "\.\./<folder>/' web/js/ext` lists them.
 // Each folder describes itself at the top of its own index.js. INSTALL_AFTER lists [later, earlier] pairs: the later
-// extension follows the earlier one in the picker or reads its state; ext-order.test.js checks them against MODULES.
+// extension follows the earlier one in the picker or reads its state; tests/test_site.py checks them against MODULES.
 import { fresh } from "../app/stale.js";
 
 export const INSTALL_AFTER = [

@@ -172,6 +172,7 @@ class BuiltTest(unittest.TestCase):
         self.assertGreaterEqual(sum(v is not None for v in lens["values"]), M.MIN_PROVINCES)
         self.assertEqual((lens["scale"], lens["higher_is"], lens["format"]), ("log", "neutral", "float"))
 
+    @unittest.skipUnless((countries.COUNTRIES["es"].interim_dir / "_world.json").exists(), "no interim data")
     def test_check_passes(self):
         self.assertEqual([level for level, _ in M.check(lens_files.web_dir())], ["PASS"])
 

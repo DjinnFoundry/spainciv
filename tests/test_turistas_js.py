@@ -57,7 +57,8 @@ const cells = [10, 11, 12], rows = M.rowsOf(doc, cells);
 
 
 def run(body: str, lang: str = "es"):
-    res = subprocess.run([NODE, "--input-type=module", "-e", HEAD.replace("__LANG__", json.dumps(lang)) + body],
+    # on stdin: with the real turistas.json inlined, the script is longer than Linux lets an argument be
+    res = subprocess.run([NODE, "--input-type=module"], input=HEAD.replace("__LANG__", json.dumps(lang)) + body,
                          cwd=ROOT, capture_output=True, text=True)
     if res.returncode:
         raise AssertionError(res.stderr)

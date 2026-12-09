@@ -761,6 +761,24 @@ class ShareLinkJsTest(unittest.TestCase):
         self.assertEqual([m for m in listed if listed.count(m) > 1], [])
         self.assertEqual([m for m in listed if not (WEB / "js/ext" / m / "index.js").exists()], [])
 
+    def test_the_extension_list_holds_every_folder_in_the_order_install_after_asks(self):
+        # INSTALL_AFTER's [later, earlier]: the later one follows the earlier in the picker or reads its state.
+        # welcome/ goes last, so it knows which doors the map has.
+        out = subprocess.run([NODE, "--input-type=module", "-e", """
+            const { MODULES, INSTALL_AFTER } = await import('./web/js/ext/index.js');
+            console.log(JSON.stringify({ order: MODULES.map((m) => m.split('/')[1]), after: INSTALL_AFTER }));
+        """], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        got = json.loads(out.stdout)
+        order = got["order"]
+        folders = sorted(d.name for d in (WEB / "js/ext").iterdir() if (d / "index.js").exists())
+        self.assertEqual([f for f in folders if f not in order], [])
+        for later, earlier in got["after"]:
+            with self.subTest(later=later, earlier=earlier):
+                self.assertIn(earlier, order)
+                self.assertGreater(order.index(later), order.index(earlier))
+        self.assertEqual(order[-1], "welcome")
+
     def test_main_keeps_a_linked_lens_until_the_extensions_have_installed(self):
         # main.js settles the hash on the "extensions" event installExtensions emits. An extension adds its lens in
         # install() and selects it in a microtask, as lensPanel does; hash writes before and after must keep
