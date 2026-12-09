@@ -6,6 +6,7 @@ ext/game/puzzle.js, modes.js, partida.js, nota.js), so a change to any of them r
 Skipped without node or without mcp/node_modules (`cd mcp && npm ci`). The test that plays a real Unciv turn runs only
 with UNCIV_JAR set to a Unciv 5.0.4 jar and a JDK on PATH."""
 
+import os
 import shutil
 import subprocess
 import unittest
@@ -21,7 +22,7 @@ def node_test(name: str) -> subprocess.CompletedProcess:
     return subprocess.run([NODE, "--test", f"test/{name}.test.js"], cwd=MCP, capture_output=True, text=True, timeout=600)
 
 
-@unittest.skipUnless(READY, "node or mcp/node_modules missing (cd mcp && npm ci)")
+@unittest.skipUnless(READY or os.environ.get("CI"), "node or mcp/node_modules missing (cd mcp && npm ci)")
 class McpSuiteTest(unittest.TestCase):
     def check(self, name: str):
         res = node_test(name)
