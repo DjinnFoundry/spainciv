@@ -116,6 +116,61 @@ class TablesTest(unittest.TestCase):
                 if isinstance(v, dict):
                     self.assertEqual(sorted(v), ["one", "other"], k)
 
+    def test_the_first_half_has_the_keys_of_the_code_outside_the_extensions(self):
+        """The package loads <lang>.first.js before the first paint and <lang>.rest.js after it, before the extensions
+        install (A488): every key the code outside web/js/ext uses, literal or by its prefix, is in the first half."""
+        out = node("""
+            const r = {};
+            for (const lang of ['en', 'es']) {
+              const first = (await import(`./web/js/i18n/${lang}.first.js`)).default;
+              const rest = (await import(`./web/js/i18n/${lang}.rest.js`)).default;
+              r[lang] = { first: Object.keys(first), rest: Object.keys(rest) };
+            }
+            console.log(JSON.stringify(r));
+        """)
+        halves = json.loads(out)
+        web = ROOT / "web" / "js"
+        used = set()
+        for f in web.rglob("*.js"):
+            rel = f.relative_to(web).as_posix()
+            if rel.startswith(("ext/", "i18n/")) and rel != "ext/index.js":
+                continue
+            for m in re.finditer(r"\b(?:t|usOr|hasString)\(\s*([\"'`])([^\"'`$]+?)(\$\{|\1)", f.read_text(encoding="utf-8")):
+                used.add(m.group(2))
+            used.update(re.findall(r"`((?:lens|lines)\.)\$\{", f.read_text(encoding="utf-8")))
+        self.assertGreater(len(used), 50)
+        for lang, h in halves.items():
+            first, both = set(h["first"]), set(h["first"]) | set(h["rest"])
+            self.assertEqual(both, set(getattr(self, lang)))
+            self.assertFalse(set(h["first"]) & set(h["rest"]))
+            missing = sorted(k for k in used if (k not in first if not k.endswith(".") else not any(x.startswith(k) for x in first))
+                             and (k in both or k.endswith(".")) and not k.endswith(".us"))
+            self.assertEqual(missing, [], lang)
+
+    def test_the_package_tables_load_the_page_language_in_two_halves(self):
+        """i18n/lazy.js, which the package uses in all.js's place (A488): the first half, then the rest into the same
+        table; the variant on its own; asking twice fetches once."""
+        got = json.loads(node("""
+            const L = await import('./web/js/i18n/lazy.js');
+            const empty = Object.keys(L.TABLES).length;
+            await Promise.all([L.loadTables('es', 'es-ES'), L.loadTables('es', 'es-ES')]);
+            const first = Object.keys(L.TABLES.es).length, hasCore = 'core.pedia.sources' in L.TABLES.es;
+            const hasGame = Object.keys(L.TABLES.es).some((k) => k.startsWith('game.'));
+            const table = L.TABLES.es;
+            await L.loadRest('es');
+            await L.loadTables('en', 'en-ES');
+            console.log(JSON.stringify({ empty, first, hasCore, hasGame, all: Object.keys(L.TABLES.es).length,
+              same: table === L.TABLES.es, en: Object.keys(L.TABLES.en).length > 0, variant: 'en-ES' in L.VARIANTS,
+              noEs: !('es-ES' in L.VARIANTS) }));
+        """))
+        self.assertEqual(got["empty"], 0)
+        self.assertTrue(got["hasCore"])
+        self.assertFalse(got["hasGame"])
+        self.assertLess(got["first"], got["all"])
+        self.assertEqual(got["all"], len(self.es))
+        self.assertTrue(got["same"])  # t() keeps reading the same object
+        self.assertTrue(got["en"] and got["variant"] and got["noEs"])
+
     def test_no_key_in_two_parts(self):
         for lang, parts in self.parts.items():
             seen: dict[str, str] = {}

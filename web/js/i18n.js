@@ -9,16 +9,19 @@
 // is picked by vars.n with the language's plural rules. Call t() when rendering, never at module load: the country
 // (and so the language) is only known once main.js has read world.json.
 import { country } from "./app/country.js";
-import en from "./i18n/en.js";
-import es from "./i18n/es.js";
-import enES from "./i18n/en-ES.js";
+import { TABLES, VARIANTS, loadRest, loadTables } from "./i18n/all.js";
 
-export const TABLES = { en, es };
-/** A language's strings for one country's map, by `<lang>-<COUNTRY ID>`, over that language's table. */
-export const VARIANTS = { "en-ES": enES };
+// The languages this build can show: all.js has every table; the package's lazy.js loads them on demand.
+const LANGS = ["en", "es"];
+export const lang = () => (LANGS.includes(country().lang) ? country().lang : "en");
+const variantKey = () => `${lang()}-${String(country().id).toUpperCase()}`;
+const variant = () => VARIANTS[variantKey()];
 
-export const lang = () => (TABLES[country().lang] ? country().lang : "en");
-const variant = () => VARIANTS[`${lang()}-${String(country().id).toUpperCase()}`];
+/** The strings the page's language needs outside the extensions: at once from web/js, fetched in the package
+ *  (i18n/lazy.js). Await it before the first t(). */
+export const loadStrings = () => loadTables(lang(), variantKey());
+/** The extensions' strings too: await it before an extension's first t(). */
+export const loadAllStrings = () => loadStrings().then(() => loadRest(lang()));
 
 const plurals = new Map();
 function pluralForm(n) {
@@ -29,7 +32,7 @@ function pluralForm(n) {
 
 /** The string for `key`, with {placeholders} filled from `vars`. An unknown key comes back as the key itself. */
 export function t(key, vars) {
-  let s = variant()?.[key] ?? TABLES[lang()][key] ?? en[key];
+  let s = variant()?.[key] ?? TABLES[lang()]?.[key] ?? TABLES.en?.[key];
   if (s == null) {
     console.warn(`i18n: no string for "${key}"`);
     return key;
@@ -39,7 +42,7 @@ export function t(key, vars) {
 }
 
 /** Whether `key` has a string on this map (the strings some things have and others not: a lens's short label). */
-export const hasString = (key) => (variant()?.[key] ?? TABLES[lang()][key] ?? en[key]) != null;
+export const hasString = (key) => (variant()?.[key] ?? TABLES[lang()]?.[key] ?? TABLES.en?.[key]) != null;
 
 /** The United States text of `key` (`key.us`) on the US map, the general text elsewhere. tests/test_i18n.py checks that
  * both strings exist for every usOr() key. */

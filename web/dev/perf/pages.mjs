@@ -2,17 +2,23 @@
 // (a path per line, `*` matching anything; its indented `Name: value` lines apply to the paths that match), Pages'
 // default `Cache-Control: public, max-age=0, must-revalidate` for the rest, an ETag per file with 304 on a match,
 // brotli (quality 5) for text when the browser accepts it, and Pages' clean URLs (/jugar serves jugar.html).
-// HTTP/1.1, so its numbers are for comparing two local builds, not for quoting as the site's.
+// HTTP/1.1 by default; with a certificate the browser trusts (`mkcert localhost`), HTTP/2 over TLS as Pages serves:
+// over HTTP/1.1 a browser opens six connections, and with a phone's latency emulated (load.mjs --net fast4g) the
+// number of files outweighs their bytes, which HTTP/2 does not (DECISIONS A488). Its numbers compare two local builds;
+// they are not the site's.
 //
-//   node web/dev/perf/pages.mjs <port> <folder, e.g. dist/spainciv>
+//   node web/dev/perf/pages.mjs <port> <folder, e.g. dist/spainciv> [--cert localhost.pem --key localhost-key.pem]
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
+import { createSecureServer } from "node:http2";
 import { extname, join, normalize } from "node:path";
 import { brotliCompressSync, constants } from "node:zlib";
 
-const [port, root] = process.argv.slice(2);
-if (!port || !root) throw new Error("usage: node pages.mjs <port> <folder>");
+const [port, root, ...rest] = process.argv.slice(2);
+if (!port || !root) throw new Error("usage: node pages.mjs <port> <folder> [--cert <pem> --key <pem>]");
+const opt = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : null);
+const [cert, key] = [opt("--cert"), opt("--key")];
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "application/javascript", ".mjs": "application/javascript",
   ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg",
@@ -60,7 +66,7 @@ function file(path) {
   return f;
 }
 
-createServer((req, res) => {
+function serve(req, res) {
   const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
   const f = file(path);
   if (!f) return res.writeHead(404, { "content-type": "text/plain" }).end("not found");
@@ -75,4 +81,10 @@ createServer((req, res) => {
   }
   headers["content-length"] = body.length;
   res.writeHead(200, headers).end(req.method === "HEAD" ? undefined : body);
-}).listen(+port, "127.0.0.1", () => console.log(`${root} as Pages serves it on http://127.0.0.1:${port}/`));
+}
+
+const server = cert && key
+  ? createSecureServer({ cert: readFileSync(cert), key: readFileSync(key), allowHTTP1: true }, serve)
+  : createServer(serve);
+const scheme = cert && key ? "https" : "http";
+server.listen(+port, "127.0.0.1", () => console.log(`${root} as Pages serves it on ${scheme}://localhost:${port}/`));

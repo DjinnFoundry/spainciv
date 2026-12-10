@@ -106,8 +106,10 @@ export const MODULES = Object.keys(EXTENSIONS);
 // its own; anything else (a URL, as the tests pass) is imported as it is.
 const load = (spec) => (Object.hasOwn(EXTENSIONS, spec) ? EXTENSIONS[spec]() : fresh(import(spec)));
 
-export async function installExtensions(app, list = MODULES) {
+// `ready`: a promise the first install waits for (main.js: the extensions' strings), while the modules already load.
+export async function installExtensions(app, list = MODULES, ready = null) {
   const loads = list.map((spec) => load(spec).then((m) => ({ m }), (err) => ({ err })));
+  await ready?.catch((err) => console.error("strings not loaded", err));
   const installed = [];
   for (let k = 0; k < list.length; k++) {
     const spec = list[k];

@@ -157,7 +157,7 @@ class RenderTest(unittest.TestCase):
 
     def test_first_data_is_what_main_loads_before_the_first_paint(self):
         main = (WEB / "js" / "main.js").read_text(encoding="utf-8")
-        first = re.search(r"= await Promise\.all\(\[(.*?)\]\);", main, re.S).group(1)
+        first = re.search(r"const loads = Promise\.all\(\[(.*?)\]\);", main, re.S).group(1)
         self.assertEqual(tuple(re.findall(r'loadJSON\("([a-z_]+)"', first)), site.FIRST_DATA)
 
     def test_spain_says_who_makes_the_map(self):
@@ -536,13 +536,17 @@ class SpainPackageTest(unittest.TestCase):
             self.assertNotRegex(page.read_text(encoding="utf-8"), r'(src|href)="(\.\./)*(js|css)/|src="(\.\./)*unciv/')
 
     def test_the_index_preloads_main_js_static_graph(self):
-        # the bundled main.js and the chunks it imports statically (pipeline/bundle.mjs), each preloaded once
+        # the bundled boot.js and main.js and the chunks they import statically (pipeline/bundle.mjs), boot.js's first,
+        # each preloaded once, the entries too (A488)
         preloads = re.findall(r'<link rel="modulepreload" href="([^"]+)">', self.index)
+        boot = re.search(r'<script type="module" async src="(a/js/boot\.[0-9a-f]{10}\.js)"></script>', self.index).group(1)
         main = re.search(r'<script type="module" src="(a/js/main\.[0-9a-f]{10}\.js)"></script>', self.index).group(1)
-        self.assertTrue((self.out / main).is_file())
-        modules = assets.first_load_modules(self.out, main)
-        self.assertEqual(preloads, modules[1:])
-        self.assertTrue(all(re.fullmatch(r"a/js/chunk-\w+\.[0-9a-f]{10}\.js", p) for p in preloads), preloads)
+        modules = list(dict.fromkeys(assets.first_load_modules(self.out, boot) + assets.first_load_modules(self.out, main)))
+        # first, the strings of the first paint in the data language (Spanish); the other halves load on their own
+        self.assertRegex(preloads[0], r"^a/js/es\.first-\w+\.[0-9a-f]{10}\.js$")
+        self.assertEqual(preloads[1:], modules)
+        self.assertEqual(preloads[1], boot)
+        self.assertTrue(all(re.fullmatch(r"a/js/(boot|main|chunk-\w+)\.[0-9a-f]{10}\.js", p) for p in preloads[1:]), preloads)
         self.assertLess(len(modules), 40)  # a few chunks, not the 400-odd modules of web/js
         for name in site.FIRST_DATA:
             self.assertIn(f'<link rel="preload" href="a/data/{name}.{self.config["data_hashes"][name]}.json" as="fetch" crossorigin>', self.index)

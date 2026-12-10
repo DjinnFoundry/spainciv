@@ -27,7 +27,7 @@ import { createLensSwitch, createLensValues, spreadByState } from "./app/lensVal
 import { flyToCells } from "./app/flyToCells.js";
 import { initHelp } from "./app/help.js";
 import { ownsArrows } from "./ui/arrows.js";
-import { t, translatePage } from "./i18n.js";
+import { loadAllStrings, loadStrings, t, translatePage } from "./i18n.js";
 import { fresh } from "./app/stale.js";
 
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
@@ -69,12 +69,16 @@ const isMobile = () => (phoneQuery ??= matchMedia("(max-width: 700px)")).matches
 const FLY_SCALE = 2.4; // css px per km at most when a lens legend's fly_to entry brings its hexes into view
 
 async function main() {
-  translatePage(); // the page's settings already name the language (app/country.js)
-  const [world, cities, nation, lenses, sources, resources, statesData] = await Promise.all([
+  const loads = Promise.all([
     loadJSON("world"), loadJSON("cities"), loadJSON("nation"),
     loadJSON("lenses", true), loadJSON("sources", true), loadJSON("resources", true), loadJSON("states", true),
   ]);
+  await loadStrings(); // the page's settings already name the language (app/country.js); boot.js asked for its table
+  translatePage();
+  const [world, cities, nation, lenses, sources, resources, statesData] = await loads;
   setCountry(world);
+  await loadStrings(); // the same language, unless world.json names another (a map without page settings)
+  const allStrings = loadAllStrings(); // the extensions' half, on its way while the map gets ready
   applyCountryChrome();
   translatePage();
   const lensFile = lenses && Array.isArray(lenses.lenses) ? lenses : { vintage: "", groups: [], lenses: [] };
@@ -1633,7 +1637,7 @@ async function main() {
   setTimeout(kickEager, 400);
   // Extensions load after the first frame is on its way; a missing extension folder is fine.
   events.on("extensions", url.settle);
-  installExtensions(app);
+  installExtensions(app, undefined, allStrings);
 }
 
 main().catch((err) => {

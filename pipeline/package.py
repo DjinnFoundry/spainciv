@@ -12,6 +12,7 @@ gives byte-identical archives.
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -93,8 +94,13 @@ def cmd_package() -> None:
     # with content-hashed asset URLs, kept a year by the browser (pipeline/assets.py).
     hashed = {}
     if active().page is not None:
-        subprocess.run(["node", str(Path(__file__).with_name("bundle.mjs")), str(SITE)], check=True)
-        hashed = fingerprint(SITE)
+        bundled = subprocess.run(["node", str(Path(__file__).with_name("bundle.mjs")), str(SITE)], check=True,
+                                 capture_output=True, text=True)
+        print(bundled.stderr, end="")
+        # The strings of the data language load first: most visitors read the page in it (boot.js asks for another).
+        strings = json.loads(bundled.stdout)["strings"]
+        first = strings.get(f"{active().langs[0]}.first")
+        hashed = fingerprint(SITE, first=[first] if first else [])
 
     # 2. The source code, served next to the site.
     src_files = list(_files(ROOT, SOURCE_ITEMS))

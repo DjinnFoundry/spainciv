@@ -325,8 +325,8 @@ def index_bytes(country: Country | None = None) -> bytes:
 
 def hashed_index(html: str, data_hashes: dict[str, str], modules: list[str]) -> str:
     """The packaged index page with hashed asset URLs (pipeline/assets.py): `data_hashes` in its settings, for
-    web/js/app/data.js, and a `<link rel="modulepreload">` for each of `modules` (what main.js imports statically,
-    hashed) after the stylesheet, so the browser asks for the whole chain at once (DECISIONS A438)."""
+    web/js/app/data.js, and a `<link rel="modulepreload">` for each of `modules` (the entry scripts and what they
+    import statically, hashed) after the stylesheet, so the browser asks for the whole chain at once (DECISIONS A438)."""
     def settings(m: re.Match) -> str:
         return m.group(1) + _json(json.loads(m.group(2)) | {"data_hashes": data_hashes}) + m.group(3)
 

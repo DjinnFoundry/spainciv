@@ -101,8 +101,10 @@ class FingerprintTest(unittest.TestCase):
         self.assertEqual(set(hashes), {"world", "lenses.en", "lenses/x"})
         for path, h in hashes.items():
             self.assertEqual(names[f"data/{path}.json"], f"a/data/{path}.{h}.json")
-        # main.js's static imports, breadth first, not main.js itself, not import() and not the unreached other.js
-        self.assertEqual(re.findall(r'<link rel="modulepreload" href="([^"]+)">', index), [names["js/a.js"], names["js/ui/b.js"]])
+        # main.js and its static imports, breadth first, not import() and not the unreached other.js (A488: the entry
+        # too, which the page names only at the end of its body)
+        self.assertEqual(re.findall(r'<link rel="modulepreload" href="([^"]+)">', index),
+                         [names["js/main.js"], names["js/a.js"], names["js/ui/b.js"]])
         self.assertLess(index.index('rel="stylesheet"'), index.index('rel="modulepreload"'))
 
     def test_a_name_follows_what_the_file_reaches(self):

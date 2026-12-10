@@ -18,8 +18,8 @@ References are rewritten in place, keeping each file's folder under a/, so a rel
 
 The data URLs are built in the browser (web/js/app/data.js), so the index page's settings carry `data_hashes`
 ({path in data/ without .json: hash}) and data.js fetches `a/data/<path>.<hash>.json`; the first paint's preloads point
-at the same URLs. The index page also gets a `<link rel="modulepreload">` per module that main.js imports statically,
-directly or not (first_load_modules), so the browser asks for the whole chain at once instead of one level per round
+at the same URLs. The index page also gets a `<link rel="modulepreload">` per entry script (ENTRIES) and per module it
+imports statically, directly or not (first_load_modules), so the browser asks for the whole chain at once instead of one level per round
 trip. Rewriting the files was chosen over an import map: it works in every browser that runs the modules (an import map
 needs Safari 16.4) and covers the stylesheets the scripts link, which an import map does not see.
 
@@ -40,6 +40,7 @@ STABLE = frozenset({play.MOD_ZIP, play.MAP_FILE, play.PREVIEW})  # Unciv and the
 HASH_LEN = 10
 TEXT = {".js", ".mjs", ".css"}  # the files whose references are rewritten
 IMMUTABLE = "public, max-age=31536000, immutable"
+ENTRIES = ("js/boot.js", "js/main.js")  # the index page's module scripts, preloaded with their static imports
 # Cloudflare Pages headers: the hashed copies are kept a year; the rest keeps Pages' default, revalidated on each visit.
 HEADERS = f"/{ASSETS}/*\n  Cache-Control: {IMMUTABLE}\n"
 
@@ -117,16 +118,18 @@ def data_hashes(names: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def fingerprint(site: Path) -> dict[str, str]:
+def fingerprint(site: Path, first: list[str] = ()) -> dict[str, str]:
     """Copy each asset of the packaged site at `site` to its hashed name with its references rewritten, delete the
     originals but data/'s, and rewrite the pages (the index page also gets `data_hashes` and its module preloads,
-    site.hashed_index). Returns {path: hashed path}."""
+    site.hashed_index, `first`'s before the entries'). Returns {path: hashed path}."""
     from .site import hashed_index  # site imports this module for HEADERS
 
     files = sorted(p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file())
     have = set(files)
     assets = [rel for rel in files if is_asset(rel)]
-    modules = first_load_modules(site) if (site / "js" / "main.js").is_file() else []
+    # The entry scripts and what they import statically, boot.js's first: the page names the entries at the end of its
+    # body, so without their own preload the parser reaches them last (A488).
+    modules = list(dict.fromkeys([*first, *(m for e in ENTRIES if (site / e).is_file() for m in first_load_modules(site, e))]))
     raw = {rel: (site / rel).read_bytes() for rel in assets}
     refs: dict[str, list[tuple[str, str]]] = {}
     for rel in assets:
@@ -182,6 +185,6 @@ def fingerprint(site: Path) -> dict[str, str]:
 
         html = _HTML_REF.sub(swap, page.read_text(encoding="utf-8"))
         if page == site / "index.html" and modules:
-            html = hashed_index(html, data_hashes(names), [names[rel] for rel in modules[1:]])
+            html = hashed_index(html, data_hashes(names), [names[rel] for rel in modules])
         page.write_text(html, encoding="utf-8")
     return names
