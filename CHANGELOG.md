@@ -1207,6 +1207,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **CI vuelve a verde** (PR 3). Instala las dependencias del MCP, que antes se saltaba. Los tests y los checks de constructores que leen `data/interim`, que no está en git, se saltan o quedan como nota sin él (`store.MissingInterim`). `test_turistas_js` pasa el script a node por stdin, porque como argumento superaba el límite de Linux. El orden de las extensiones vive en `INSTALL_AFTER` de `web/js/ext/index.js` y lo comprueba `test_site.py`.
 - **Capas del mapa tras un fallo de red.** Si al abrir el mapa fallaba la carga de las carreteras, el ejército, las
   maravillas o las rutas comerciales, su interruptor desaparecía del menú «Mapa» hasta recargar. Ahora se queda, dice
   que la capa no se ha podido cargar y la vuelve a pedir al apagarlo y encenderlo (A477).
