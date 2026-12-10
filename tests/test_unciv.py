@@ -39,6 +39,11 @@ from pipeline.sources.es import censo_agrario
 from tests.test_unciv_chains import fire_summary
 
 ES = countries.COUNTRIES["es"]
+ES_INTERIM = ES.interim_dir  # data/interim/es: not in git, so CI has none
+
+
+def has_interim(*names: str) -> bool:
+    return all((ES_INTERIM / f"{n}.json").exists() for n in names)
 
 
 def property_lines(en: str, es: str) -> list[str]:
@@ -1750,10 +1755,11 @@ class NationsTest(unittest.TestCase):
         self.assertEqual(set(moved), {"Castilla-La Mancha", "La Rioja"})  # Toledo by Madrid, Logroño by Vitoria
         self.assertTrue(all(0 < v < spain_unciv.MIN_SEAT_GAP for v in moved.values()))
 
+    @unittest.skipUnless(has_interim("ine_padron", "siane"), "no interim data")
     def test_cities_are_the_seat_then_the_most_populous_municipalities(self):
-        padron = json.loads((ROOT / "data" / "interim" / "es" / "ine_padron.json").read_text(encoding="utf-8"))["data"]
+        padron = json.loads((ES_INTERIM / "ine_padron.json").read_text(encoding="utf-8"))["data"]
         year = spain_unciv.padron_year(padron)
-        siane = json.loads((ROOT / "data" / "interim" / "es" / "siane.json").read_text(encoding="utf-8"))["data"]
+        siane = json.loads((ES_INTERIM / "siane.json").read_text(encoding="utf-8"))["data"]
         from pipeline.sources.es.provinces import COMMUNITY_OF
         code_of = {(COMMUNITY_OF[m["geoid"][:2]], m["name"]): m["geoid"] for m in siane["municipalities"]}
         firsts = {n["name"]: n["cities"][0] for n in self.nations}
@@ -1792,10 +1798,11 @@ class NationsTest(unittest.TestCase):
                     self.assertIn(f"{key} = {es[field]}\n", self.spanish)
         self.assertIn("Tierra de vino", self.spanish)
 
+    @unittest.skipUnless(has_interim("ine_padron"), "no interim data")
     def test_municipalities_are_those_of_the_last_padron(self):
         # The Padrón's series keeps the codes of merged municipalities (Cerdedo and Cotobade, Cesuras and Oza dos Ríos
         # in Galicia) without a population in its last year: they are not counted.
-        padron = json.loads((ROOT / "data" / "interim" / "es" / "ine_padron.json").read_text(encoding="utf-8"))["data"]
+        padron = json.loads((ES_INTERIM / "ine_padron.json").read_text(encoding="utf-8"))["data"]
         year = spain_unciv.padron_year(padron)
         live = [m for m in padron["municipalities"].values() if m["pop"].get(year) is not None]
         cities = sum(len(spain_unciv.community_municipalities(padron, n["code"])) for n in self.nations if n["city_state"])
@@ -1822,10 +1829,11 @@ class NationsTest(unittest.TestCase):
         self.assertNotIn("revealed", play.nation_texts(self.summary, cyl, "en")["advantage"])  # sheep: always seen
         self.assertNotIn("revealed", play.nation_texts(self.summary, by_name["Canarias"], "en")["advantage"])
 
+    @unittest.skipUnless(has_interim("ine_censo_edad", "ine_esperanza_vida"), "no interim data")
     def test_only_the_community_with_the_highest_oldest_old_index_has_the_longevity_unique(self):
         from pipeline.sources.es.provinces import COMMUNITY_OF
 
-        ages = json.loads((ROOT / "data" / "interim" / "es" / "ine_censo_edad.json").read_text(encoding="utf-8"))["data"]
+        ages = json.loads((ES_INTERIM / "ine_censo_edad.json").read_text(encoding="utf-8"))["data"]
         index = spain_unciv.longevity_index(ages["provinces"])
         self.assertEqual(set(index), set(spain_unciv.COMMUNITY_NATIONS))  # majors only: no Ceuta or Melilla
         cyl_provinces = [c for p, c in ages["provinces"].items() if COMMUNITY_OF[p] == "07"]
@@ -1836,7 +1844,7 @@ class NationsTest(unittest.TestCase):
         self.assertEqual(longest["code"], max(index, key=index.get))
         self.assertGreater(longest["index"], longest["spain"])
         self.assertEqual(longest["e65_top"]["name"], "Madrid")  # life expectancy at 65 picks another community
-        at65 = json.loads((ROOT / "data" / "interim" / "es" / "ine_esperanza_vida.json").read_text(encoding="utf-8"))
+        at65 = json.loads((ES_INTERIM / "ine_esperanza_vida.json").read_text(encoding="utf-8"))
         self.assertEqual(longest["e65_top"]["year"], at65["data"]["at65"]["year"], "the year of the lenses")
         self.assertTrue(longest["provisional"])  # the 2026 census by age is provisional until May 2027
         with_trait = [j["name"] for j in self.nations_json if "[+10]% growth [in all cities]" in j.get("uniques", [])]

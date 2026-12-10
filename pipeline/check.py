@@ -17,7 +17,8 @@ Part 3 runs builder-level checks: any module in pipeline/build/ may define
 
 to validate the files it PRODUCES, so a new builder never has to edit this file. It is discovered
 automatically (see run_builder_checks); a missing output should be reported as a NOTE (or WARN), not a FAIL,
-unless the file is required. A check that raises is reported as a FAIL with the error.
+unless the file is required. A check that raises is reported as a FAIL with the error, except store.MissingInterim:
+without the interim it compares against (data/interim is not in git, so CI has none) it is a NOTE.
 """
 
 from __future__ import annotations
@@ -1059,6 +1060,9 @@ def run_builder_checks(r: Report, web_dir: Path, checks=None) -> None:
     for name, fn in checks:
         try:
             lines = fn(web_dir) or []
+        except store.MissingInterim as exc:  # what it compares against was never processed here, as in CI
+            r.note(f"{name}: not checked, interim '{exc.name}' missing")
+            continue
         except Exception as exc:  # a broken check must not hide the rest of the report
             r.fail(f"{name}: check() raised {type(exc).__name__}: {exc}")
             continue

@@ -62,6 +62,18 @@ class BuilderChecksTest(unittest.TestCase):
         self.assertTrue(any(m.startswith("c: unknown level") for m in fails))
         self.assertIn(("PASS", "d: still runs"), rep.lines)
 
+    def test_a_check_without_its_interim_is_a_note_not_a_fail(self):
+        # data/interim is not in git: CI checks the published files without it, and a check that needs it says so
+        from pipeline.core import store
+
+        def needs(wd):
+            store.load_interim("never_processed")
+
+        rep = self.run_with([("a", needs), ("b", lambda wd: [("PASS", "still runs")])])
+        self.assertFalse(rep.failed)
+        self.assertIn(("NOTE", "a: not checked, interim 'never_processed' missing"), rep.lines)
+        self.assertIn(("PASS", "b: still runs"), rep.lines)
+
     def test_runs_even_when_world_is_unusable(self):
         web, interim = dataset()
         web["world.json"] = None

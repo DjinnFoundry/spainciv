@@ -66,10 +66,18 @@ def save_interim(name: str, data: dict, *, vintage: str | None = None) -> None:
     atomic_write_text(interim_dir() / f"{name}.json", json.dumps(payload, separators=(",", ":")))
 
 
+class MissingInterim(FileNotFoundError):
+    """data/interim/<name>.json was never processed here (data/interim is not in git, so CI has none)."""
+
+    def __init__(self, name: str):
+        super().__init__(f"interim '{name}' missing – run: uv run python -m pipeline process {name}")
+        self.name = name
+
+
 def load_interim_payload(name: str) -> dict:
     path = interim_dir() / f"{name}.json"
     if not path.exists():
-        raise FileNotFoundError(f"interim '{name}' missing – run: uv run python -m pipeline process {name}")
+        raise MissingInterim(name)
     return json.loads(path.read_text())
 
 

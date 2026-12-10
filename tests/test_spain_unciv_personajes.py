@@ -213,6 +213,7 @@ class BuiltTest(unittest.TestCase):
         cls.s = cls.summary["great_people"]
         cls.groups = P.unit_name_groups_json(cls.summary)
 
+    @unittest.skipUnless((ES.interim_dir / "wikidata_personajes.json").exists(), "no interim data")
     def test_the_rules_hold_on_the_built_names(self):
         with countries.using("es"):  # check() reads the interim's birthplaces
             self.assertEqual(P.check(ES.web_data_dir)[0][0], "PASS")

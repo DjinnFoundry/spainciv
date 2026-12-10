@@ -129,10 +129,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     path = Path(web_dir) / f"{FILE}.json"
     if not path.exists():
         return [("FAIL", f"{FILE}.json not built (run: build spain_bodas)")]
-    try:
-        interim = load_interim(SOURCE)
-    except FileNotFoundError as e:
-        return [("FAIL", f"{FILE}: {e}")]
+    interim = load_interim(SOURCE)
     if not interim.get("months"):
         return [("FAIL", f"{FILE}: {SOURCE} has no year of table 77172 with twelve whole months")]
     year = interim["year"]
