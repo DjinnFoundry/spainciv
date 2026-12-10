@@ -1511,14 +1511,18 @@ in that language and within 200 characters, as its link preview, which opens the
 link's hash, as `juego.html` does for the games (A436). The lenses the browser adds (`web/js/ext`) keep the map's link.
 
 The head also preloads the data files the first map paint waits for (`site.FIRST_DATA`, with `crossorigin` so the
-preload serves the page's `fetch()`); `sources.json` leaves each source's file list to `data/sources/files.json`, which
-the Almanac loads when its «Fuentes» page opens; and `check` holds those files to 549 kB gzipped, and their English
-overlays to 128 kB (`pipeline/build/first_load.py`, DECISIONS A305, A306, A309). The packaged page also lists, with
-`<link rel="modulepreload">`, every module `main.js` imports statically, directly or not, so the browser asks for the
-whole chain at once; `check` holds those modules to 595 kB, each gzipped on its own (A438). `web/dev/perf/` (not
-published) measures the first and the repeat visit (`load.mjs`) and «España ahora» (`ahora.mjs`) in background tabs of
-a browser listening on DevTools port 9222, and `pages.mjs` serves a package (`dist/spainciv`) as Pages does, with its
-`_headers`, ETags and brotli, to compare two local builds.
+preload serves the page's `fetch()`); `sources.json` loads once they are in, and leaves each source's file list to
+`data/sources/files.json`, which the Almanac loads when its «Fuentes» page opens; and `check` holds the first paint's
+files to 430 kB gzipped, and their English overlays to 98 kB (`pipeline/build/first_load.py`, DECISIONS A305, A306,
+A309, A487, A488). The packaged page lists, with `<link rel="modulepreload">`, the strings of the first paint in Spanish
+(`i18n/es.first.js`), then `boot.js` and `main.js` and every chunk they import statically, so the browser asks for the
+whole chain at once (A438, A488); the strings of another language, and the extensions' half of the page's, load on
+their own (`i18n/lazy.js`). `check` holds the modules of the first load to 595 kB, each gzipped on its own as `web/js`
+has them. `web/dev/perf/` (not published) measures the first and the repeat visit (`load.mjs`) and «España ahora»
+(`ahora.mjs`) in background tabs of a browser listening on DevTools port 9222, and `pages.mjs` serves a package
+(`dist/spainciv`) as Pages does, with its `_headers`, ETags and brotli, to compare two local builds; with
+`--cert`/`--key` (a certificate the browser trusts, from `mkcert localhost`) it serves HTTP/2 like Pages, which over
+the phone's emulated latency is what makes the numbers comparable to the site's.
 
 ## Unciv
 

@@ -19,9 +19,10 @@ References are rewritten in place, keeping each file's folder under a/, so a rel
 The data URLs are built in the browser (web/js/app/data.js), so the index page's settings carry `data_hashes`
 ({path in data/ without .json: hash}) and data.js fetches `a/data/<path>.<hash>.json`; the first paint's preloads point
 at the same URLs. The index page also gets a `<link rel="modulepreload">` per entry script (ENTRIES) and per module it
-imports statically, directly or not (first_load_modules), so the browser asks for the whole chain at once instead of one level per round
-trip. Rewriting the files was chosen over an import map: it works in every browser that runs the modules (an import map
-needs Safari 16.4) and covers the stylesheets the scripts link, which an import map does not see.
+imports statically, directly or not (first_load_modules), so the browser asks for the whole chain at once instead of
+one level per round trip. Rewriting the files was chosen over an import map: it works in every browser that runs the
+modules (an import map needs Safari 16.4) and covers the stylesheets the scripts link, which an import map does not
+see.
 
 Everything here is deterministic: the same files give the same names and bytes.
 """
@@ -129,7 +130,8 @@ def fingerprint(site: Path, first: list[str] = ()) -> dict[str, str]:
     assets = [rel for rel in files if is_asset(rel)]
     # The entry scripts and what they import statically, boot.js's first: the page names the entries at the end of its
     # body, so without their own preload the parser reaches them last (A488).
-    modules = list(dict.fromkeys([*first, *(m for e in ENTRIES if (site / e).is_file() for m in first_load_modules(site, e))]))
+    entries = [m for e in ENTRIES if (site / e).is_file() for m in first_load_modules(site, e)]
+    modules = list(dict.fromkeys([*first, *entries]))
     raw = {rel: (site / rel).read_bytes() for rel in assets}
     refs: dict[str, list[tuple[str, str]]] = {}
     for rel in assets:

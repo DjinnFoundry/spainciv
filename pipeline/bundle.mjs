@@ -46,7 +46,8 @@ const stylesheets = {
 
 await rm(out, { recursive: true, force: true });
 const { metafile } = await build({
-  entryPoints: [join(js, "boot.js"), join(js, "main.js")], outdir: out, bundle: true, splitting: true, format: "esm", minify: true,
+  entryPoints: [join(js, "boot.js"), join(js, "main.js")], outdir: out, bundle: true, splitting: true, format: "esm",
+  minify: true,
   entryNames: "[name]", chunkNames: "[name]-[hash]", legalComments: "eof", logLevel: "warning", metafile: true,
   charset: "utf8", plugins: [strings, stylesheets],
 });
@@ -54,7 +55,8 @@ await rm(js, { recursive: true });
 await rename(out, js);
 const outputs = Object.entries(metafile.outputs);
 const bytes = outputs.reduce((n, [, o]) => n + o.bytes, 0);
-console.error(`  js/: ${Object.keys(metafile.inputs).length} modules bundled into ${outputs.length} files, ${(bytes / 1e6).toFixed(2)} MB`);
+const modules = Object.keys(metafile.inputs).length;
+console.error(`  js/: ${modules} modules bundled into ${outputs.length} files, ${(bytes / 1e6).toFixed(2)} MB`);
 // stdout, for pipeline/package.py: the chunk of each language's strings ({"es": "js/es-<hash>.js", ...}), so the page
 // can preload the one of its data language (A488).
 const chunks = {};

@@ -12,7 +12,10 @@ decisiones que salgan van a `DECISIONS.md`.
 3. **Zoom en el móvil**: con A487 la rueda o el pellizco de una punta a otra de España bloquea unos 4 s en total en
    un móvil medio simulado (CPU ×4), con tareas de hasta 0,75 s. Lo que queda son los sprites de las ciudades y los
    planes de los glifos en frío, y los recursos y las maravillas de cada render.
-4. **Revisión de David** de las decisiones marcadas «Claude» en `DECISIONS.md`.
+4. **Primer pintado en el móvil**: 1,2 s en un móvil medio simulado (A488). El siguiente salto es sacar de
+   `world.json` lo que no se usa para pintar (municipios, `pct`, `elev_max`: 129 kB comprimidos; lo leen también el
+   MCP y los builders) y montar el minimapa y el Almanaque después del primer pintado.
+5. **Revisión de David** de las decisiones marcadas «Claude» en `DECISIONS.md`.
 
 ## Bloqueado
 
