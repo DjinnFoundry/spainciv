@@ -38,11 +38,11 @@ class FirstLoadTest(unittest.TestCase):
             self.assertEqual(first_load.check(tmp)[0][0], "FAIL")
 
     def test_the_overlays_have_their_own_budget(self):
-        # Only the overlays that exist count: here lenses.en.json and sources.en.json.
+        # Only the overlays that exist count: here lenses.en.json and resources.en.json.
         tmp = self.folder()
-        for name in ("lenses", "sources"):
+        for name in ("lenses", "resources"):
             (tmp / f"{name}.en.json").write_bytes(bytes(range(256)) * 4)
-        overlays = sum(len(gzip.compress((tmp / f"{n}.en.json").read_bytes(), 9)) for n in ("lenses", "sources"))
+        overlays = sum(len(gzip.compress((tmp / f"{n}.en.json").read_bytes(), 9)) for n in ("lenses", "resources"))
         with self.es(first_load_gzip=10**9, first_load_overlay_gzip=overlays, first_load_raw=None):
             (base, _), (level, msg) = first_load.check(tmp)
         self.assertEqual((base, level), ("PASS", "PASS"))
@@ -65,9 +65,9 @@ class FirstLoadTest(unittest.TestCase):
 
     def test_a_missing_file_is_a_note(self):
         tmp = self.folder()
-        (tmp / "sources.json").unlink()
+        (tmp / "states.json").unlink()
         with self.es(first_load_gzip=10**9):
-            self.assertEqual(first_load.check(tmp), [("NOTE", "data of the first paint: sources not built; the budget is not checked")])
+            self.assertEqual(first_load.check(tmp), [("NOTE", "data of the first paint: states not built; the budget is not checked")])
 
     def test_no_budget_no_check(self):
         with countries.using("us"):

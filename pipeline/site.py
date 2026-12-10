@@ -68,7 +68,7 @@ SENTENCE = re.compile(r"(?:(?<=[.!?])|(?<=[.!?][)»]))\s+(?=[«¿¡(A-ZÁÉÍÓ�
 
 # The data files main.js loads before the first map paint, in the order of its first Promise.all (tests/test_site.py
 # keeps the two the same).
-FIRST_DATA = ("world", "cities", "nation", "lenses", "sources", "resources", "states")
+FIRST_DATA = ("world", "cities", "nation", "lenses", "resources", "states")  # sources.json comes after (A488)
 
 
 def _json(value) -> str:

@@ -71,11 +71,20 @@ const FLY_SCALE = 2.4; // css px per km at most when a lens legend's fly_to entr
 async function main() {
   const loads = Promise.all([
     loadJSON("world"), loadJSON("cities"), loadJSON("nation"),
-    loadJSON("lenses", true), loadJSON("sources", true), loadJSON("resources", true), loadJSON("states", true),
+    loadJSON("lenses", true), loadJSON("resources", true), loadJSON("states", true),
   ]);
   await loadStrings(); // the page's settings already name the language (app/country.js); boot.js asked for its table
   translatePage();
-  const [world, cities, nation, lenses, sources, resources, statesData] = await loads;
+  const [world, cities, nation, lenses, resources, statesData] = await loads;
+  // sources.json names the sources of the lenses' legends and fills the Almanac: not needed for the first paint, so it
+  // loads now and fills this same list, which the legend, the Almanac and app.data read when they need it (A488).
+  // The extensions install once it is in; a legend already open is drawn again.
+  const sources = [];
+  let sourcesArrived = () => {};
+  const sourcesReady = loadJSON("sources", true).then((list) => {
+    if (Array.isArray(list)) sources.push(...list);
+    sourcesArrived();
+  }, (err) => console.warn("sources.json", err));
   setCountry(world);
   await loadStrings(); // the same language, unless world.json names another (a map without page settings)
   const allStrings = loadAllStrings(); // the extensions' half, on its way while the map gets ready
@@ -139,8 +148,8 @@ async function main() {
     url.schedule();
   });
   // sources.json without each source's files (Spain): the Almanac loads them when it opens (DECISIONS A306).
-  const loadSourceFiles = sources?.length && !("files" in sources[0]) ? () => loadNumbers("sources/files") : null;
-  const pedia = initPedia({ world, nation, lenses: lensFile, sources: sources || [], w, resources, states, loadSourceFiles,
+  const loadSourceFiles = () => sourcesReady.then(() => (sources.length && !("files" in sources[0]) ? loadNumbers("sources/files") : {}));
+  const pedia = initPedia({ world, nation, lenses: lensFile, sources, w, resources, states, loadSourceFiles,
     loadData: (name) => app.loadData(name) });
   const help = initHelp();
 
@@ -669,12 +678,13 @@ async function main() {
 
   // --- lens ------------------------------------------------------------------------------------------------------
   const dock = initLensDock({
-    lenses: lensFile, sources: sources || [], w,
+    lenses: lensFile, sources, w,
     onPick: (lens) => setLens(lens),
     onBand: (band) => setBand(band),
     onFly: (cells) => flyToCells(app, cells, FLY_SCALE),
   });
-  const sourceParts = lensSourceParts(lensFile, sources || []);
+  const sourceParts = lensSourceParts(lensFile, sources);
+  sourcesArrived = () => { if (state.lens) dock.render(state.lens, state.band); };
 
   let minimapQueued = false;
   const rebuildMinimap = () => {
@@ -1510,7 +1520,7 @@ async function main() {
   }
   Object.assign(app, {
     // data. Optional files arrive via loadData(name) (and the "data" event); see docs/DATA_CONTRACTS.md.
-    data: { world, cities, states, nation, lenses: lensFile, resources, sources: sources || [], counties: null },
+    data: { world, cities, states, nation, lenses: lensFile, resources, sources, counties: null },
     loadData,
     loadCounties: () => loadData("counties"),
     w, cam, state, cityById, lensById,
@@ -1637,7 +1647,7 @@ async function main() {
   setTimeout(kickEager, 400);
   // Extensions load after the first frame is on its way; a missing extension folder is fine.
   events.on("extensions", url.settle);
-  installExtensions(app, undefined, allStrings);
+  installExtensions(app, undefined, Promise.all([allStrings, sourcesReady]));
 }
 
 main().catch((err) => {
