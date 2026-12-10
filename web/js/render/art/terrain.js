@@ -74,23 +74,25 @@ export function drawTerrainGlyphs(ctx, cells, w, { Rpx, s, lod, bridges } = {}) 
   lod = lod ?? lodFor(Rpx);
   const dev = deviceScale(ctx); // device px per km
   const dpr = dev / s || 1;
-  const upx = bucketPx(R * dev, { min: 6, max: 256 });
+  // Half-octave buckets, painted at or above the zoom: a wheel zoom across Spain paints half the cold sprite sets.
+  const upx = bucketPx(R * dev, { min: 6, max: 256, steps: 2, up: true });
   ctx.save();
   drawTextures(ctx, cells, w, s, dpr, lod, Rpx);
   drawFields(ctx, cells, w, s, dpr, lod, Rpx);
   const ground = [], upright = [];
   // Bridges join relief across neighbouring hexes; a lone specimen hex (the dev gallery) is drawn without them.
   bridges = bridges ?? !(Array.isArray(cells) && cells.length === 1);
-  const env = { w, R, Rpx, lod, upx, bridges, ground: null, upright: null, memo: new Map() };
+  const env = { w, R, Rpx, lod, upx, bridges, ground: null, upright: null, memo: new Map(), partial: false };
   const plans = planCache(w, `${lod}|${upx}|${cityDotBand(Rpx)}|${bridges}`);
   for (const i of cells) {
     let pl = plans.get(i);
     if (!pl) {
       env.ground = [];
       env.upright = [];
+      env.partial = false;
       planCell(env, i);
       pl = { g: env.ground.length ? env.ground : NONE, u: env.upright.length ? env.upright : NONE };
-      plans.set(i, pl);
+      if (!env.partial) plans.set(i, pl);
     }
     for (const st of pl.g) ground.push(st);
     for (const st of pl.u) upright.push(st);
@@ -654,8 +656,10 @@ function planCell(env, i) {
   const elev = w.raw.elev[i];
   const h = (salt) => hash01(i, salt);
   const vary = (salt, n) => Math.floor(h(salt) * n) % n;
-  const put = (list, name, arg, v, px, py, f = 1, z = py) =>
-    list.push({ spr: sprite(env, name, arg, v), x: x + px * R, y: y + py * R, k: R * f, a, z: y + z * R });
+  const put = (list, name, arg, v, px, py, f = 1, z = py) => {
+    const spr = sprite(env, name, arg, v);
+    if (spr) list.push({ spr, x: x + px * R, y: y + py * R, k: R * f, a, z: y + z * R });
+  };
   const up = (name, arg, v, px, py, f, z) => put(env.upright, name, arg, v, px, py, f, z);
   const flat = (name, arg, v, px = 0, py = 0, f = 1) => put(env.ground, name, arg, v, px, py, f);
   if (tiled) {
@@ -1022,14 +1026,17 @@ const SPRITES = {
   cracks: { box: HEX_BOX, paint: paintCracks },
 };
 
+// A render on a budget (main.js, sprites.js spriteBudget) may get another size of the sprite, or none, while this one
+// waits for idle time: the cell's plan is then not kept (env.partial), so the next render plans it again.
 function sprite(env, name, arg, v) {
   const key = `terrain:${name}:${arg}:${v}`;
   let spr = env.memo.get(key);
-  if (!spr) {
+  if (spr === undefined) {
     const def = SPRITES[name];
-    spr = getSprite(key, env.upx, def.box, (g, upx) => def.paint(g, upx, v, arg));
+    spr = getSprite(key, env.upx, def.box, (g, upx) => def.paint(g, upx, v, arg), { defer: true });
     env.memo.set(key, spr);
   }
+  if (spr?.upx !== env.upx) env.partial = true;
   return spr;
 }
 

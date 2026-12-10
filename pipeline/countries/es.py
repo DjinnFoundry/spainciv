@@ -104,15 +104,16 @@ COUNTRY = Country(
     # first download of every visit, grew with every lens's values (487 kB before Hacienda, 750 kB with the energy
     # lenses, 739 kB with the groundwater lens); without most of them it is about 300 kB, and 188 kB (62 kB its English
     # overlay) since the lazy lenses' tooltip names went to their files (A466), measured on 5 December 2026 + 10 %
-    # (A160). A lens with many tooltip lines still takes them out to a file of its own (places_from, names_from) rather
-    # than raise this.
+    # (A160); 80 kB (35 kB) since a lens long to parse goes to its file too (min_raw, A487), on 10 December 2026. A
+    # lens with many tooltip lines still takes them out to a file of its own (places_from, names_from) rather than
+    # raise this.
     lens_files=LensFiles(eager=("density",), min_gzip=2_000, min_raw=10_000,
-                         budget={"lenses.json": 206_000, "lenses.en.json": 69_000}, file_gzip=60_000),
+                         budget={"lenses.json": 88_000, "lenses.en.json": 39_000}, file_gzip=60_000),
     source_files=True,
-    first_load_gzip=549_000,  # 499 kB measured on 5 December 2026 (lens names in their files, A466) + 10 % (A309)
-    first_load_overlay_gzip=128_000,  # the English overlays, 116 kB on 5 December 2026 + 10 % (A309)
+    first_load_gzip=430_000,  # 391 kB measured on 10 December 2026 (min_raw, A487) + 10 % (A309)
+    first_load_overlay_gzip=98_000,  # the English overlays, 89 kB on 10 December 2026 + 10 % (A309)
     first_load_js_gzip=595_000,  # 200 modules, 566 kB gzipped on 5 December 2026, + 5 % (A438)
-    first_load_raw=6_607_000,  # 6,006 kB unpacked on 5 December 2026, lenses.json 4,305 of them, + 10 % (A160)
+    first_load_raw=2_385_000,  # 2,168 kB unpacked on 10 December 2026, lenses.json 468 of them, + 10 % (A160, A487)
     interim_dir=_interim,
     web_data_dir=_web,
 )

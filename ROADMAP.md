@@ -9,9 +9,9 @@ decisiones que salgan van a `DECISIONS.md`.
    (D13).
 2. **Tren a Madrid antes del 12-12-2026** (E101, F42): la copia de Ouigo de Mobility Database acaba ese día. Hay que
    reconstruir el horario, y David decide si abre la cuenta del NAP (ver «Por decidir»).
-3. **Primera carga**: la primera visita hace 408 peticiones y baja 2,2 MB (medido el 5-12-2026 con
-   `web/dev/perf/load.mjs`); la segunda, 2 peticiones (A437, A438). Falta empaquetar el JS del primer pintado en pocos
-   ficheros.
+3. **Zoom en el móvil**: con A487 la rueda o el pellizco de una punta a otra de España bloquea unos 4 s en total en
+   un móvil medio simulado (CPU ×4), con tareas de hasta 0,75 s. Lo que queda son los sprites de las ciudades y los
+   planes de los glifos en frío, y los recursos y las maravillas de cada render.
 4. **Revisión de David** de las decisiones marcadas «Claude» en `DECISIONS.md`.
 
 ## Bloqueado

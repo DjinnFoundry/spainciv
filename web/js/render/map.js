@@ -168,17 +168,34 @@ export function drawStatic(ctx, vp, w, opts) {
     // Corners grown by ~0.7px so neighbouring fills overlap (no seams).
     const grow = (R + 0.7 / s) / R;
     const K = grid.corners.map(([x, y]) => [x * grow, y * grow]);
-    const tile = (i) => {
+    const hex = (i) => {
       const x = grid.cx(i), y = grid.cy(i);
-      ctx.beginPath();
       ctx.moveTo(x + K[0][0], y + K[0][1]);
       for (let k = 1; k < 6; k++) ctx.lineTo(x + K[k][0], y + K[k][1]);
+    };
+    const tile = (i) => {
+      ctx.beginPath();
+      hex(i);
       ctx.fillStyle = w.colors[i];
       ctx.fill();
     };
 
-    // 1. Water tiles, then the water art (texture, per-cell decoration, coast foam).
-    for (const i of cells) if (w.water[i]) tile(i);
+    // 1. Water tiles, then the water art (texture, per-cell decoration, coast foam). Half the map is water in about a
+    // hundred colours: one path per colour instead of a fill per hex. Colours go in a fixed order (by name), so where
+    // two meet the same one covers the other's grown edge whatever cells a render draws (a region, or the whole cache).
+    const waterByColor = new Map();
+    for (const i of cells) {
+      if (!w.water[i]) continue;
+      const c = w.colors[i], list = waterByColor.get(c);
+      if (list) list.push(i);
+      else waterByColor.set(c, [i]);
+    }
+    for (const c of [...waterByColor.keys()].sort()) {
+      ctx.beginPath();
+      for (const i of waterByColor.get(c)) hex(i);
+      ctx.fillStyle = c;
+      ctx.fill();
+    }
     drawWater(ctx, vp, w, cells, { Rpx, s, lod });
     lap("water");
 

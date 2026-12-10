@@ -3,6 +3,7 @@ import { arrowStep } from "./hex.js";
 import { prepareWorld, applyLens, stateIndex } from "./world.js";
 import * as mapRender from "./render/map.js";
 import { drawBanners } from "./render/banners.js";
+import { paintPending, pendingSprites, spriteBudget } from "./render/art/sprites.js";
 import { renderTopbar } from "./ui/topbar.js";
 import { showCellTooltip, showCityTooltip, showHtmlTooltip, hideTooltip } from "./ui/tooltip.js";
 import { initLensDock, formatLensValue, lensValueAt, lensSourceParts, namesFile, namesFrom } from "./ui/lenses.js";
@@ -55,6 +56,10 @@ const TOPBAR_H = 40;
 const CACHE_MARGIN = 160; // css px of map rendered beyond each edge of the viewport, so short pans are a blit
 const PAN_LEAD = 0.6; // a pan that runs off the cache re-renders it shifted this share of the margin ahead
 const ZOOM_LEAD = 0.6; // a zoom-out that runs off the cache re-renders it at this share of the scale (more ground)
+// ms a render of the map may spend painting terrain sprites it lacks; the rest wait for idle time, drawn meanwhile from
+// the nearest size painted, and the map renders again once they are in (render/art/sprites.js, DECISIONS A487)
+const SPRITE_BUDGET_MS = 30;
+const MAX_STRETCH = 4; // a zoom-in under way blits the cache stretched up to this before it renders again (A487)
 const DOUBLE_MS = 260;
 const SELECT_ANIM_MS = 33; // ~30 fps while a state's border highlight animates
 // One MediaQueryList for the page's life (its `matches` follows the window): draw() asks on every frame, and a new
@@ -119,7 +124,9 @@ async function main() {
   let animTimer = 0;
   let lastCamSig = "";
   let lastUrlCamSig = "";
-  const perf = { static: [], frame: [], warm: [] }; // ms per static render / frame / idle warm-up strip
+  // ms per static render / frame / idle warm-up strip; with `trace` set (from the console or a perf script,
+  // web/dev/perf), each static render's {section: ms} from drawStatic as well, in `steps`.
+  const perf = { static: [], frame: [], warm: [], trace: false, steps: [] };
 
   const minimap = new Minimap(document.getElementById("minimap"), w, cam, (x, y) => {
     userMoved = true;
@@ -140,8 +147,8 @@ async function main() {
   // names, layers from Z.RESOURCES up). The other steps are local, so a pan that runs off the cache copies the base
   // shifted by whole device pixels, paints only the strip that came into view (drawStatic region) and draws the top
   // steps again: the pixels of a full render for a fraction of its cost.
-  // A full render once the view has settled (after a zoom, a lens change) paints the base of the visible part only,
-  // then the top steps; the margin (`rest`) is painted into the base in idle time and the top steps drawn again, or
+  // A full render (after a zoom or mid-zoom, a lens change) paints the base of the visible part only, then the top
+  // steps; the margin (`rest`) is painted into the base in idle time and the top steps drawn again, or
   // right away when the view reaches past it first. At 1440×900 the view is 60% of the cache, so the frame that
   // brings the sharp map is that much shorter.
   const cache = {
@@ -170,8 +177,17 @@ async function main() {
   // the other way, same size), so a steady pan re-renders less often.
   // zoom: the cache's scale as a share of the camera's (< 1 while a zoom-out runs: the cache covers the view grown
   // about its centre, so the next frames of the zoom blit it instead of each re-rendering the whole map).
-  // viewFirst: a full render may leave the margin to idle time (the view has settled).
+  // viewFirst: a full render may leave the margin to idle time.
   function renderStatic(lead = null, zoom = 1, viewFirst = false) {
+    spriteBudget(SPRITE_BUDGET_MS);
+    try {
+      renderStaticNow(lead, zoom, viewFirst);
+    } finally {
+      spriteBudget(null);
+    }
+    if (pendingSprites()) scheduleSprites();
+  }
+  function renderStaticNow(lead, zoom, viewFirst) {
     const t0 = performance.now();
     const s = cam.scale * zoom;
     const v = cam.view();
@@ -222,8 +238,18 @@ async function main() {
   }
   const staticOpts = () => ({
     lens: state.lens, showResources: state.showResources, resourceFilter: state.resourceFilter, selectedCity: state.selectedCity,
-    layers: staticLayers, app,
+    layers: staticLayers, app, timings: perf.trace ? traceSteps() : undefined,
   });
+  // The timings object of the static render under way: one per frame, shared by its base and top passes.
+  let traced = null;
+  function traceSteps() {
+    if (!traced) {
+      traced = { at: Math.round(performance.now()), s: +cam.scale.toFixed(3) };
+      record(perf.steps, traced);
+      queueMicrotask(() => (traced = null));
+    }
+    return traced;
+  }
   // The top steps over the base copy (they declutter against the whole cache, so they are always drawn whole).
   function drawTop() {
     const hitsOut = {};
@@ -238,8 +264,14 @@ async function main() {
     if (!cache.rest) return;
     const t0 = performance.now();
     const o = staticOpts();
-    do drawStatic(bctx, cache.vp, w, { ...o, pass: "base", region: cache.rest.shift() });
-    while (cache.rest.length && (!deadline || deadline.timeRemaining() > 6));
+    spriteBudget(SPRITE_BUDGET_MS);
+    try {
+      do drawStatic(bctx, cache.vp, w, { ...o, pass: "base", region: cache.rest.shift() });
+      while (cache.rest.length && (!deadline || deadline.timeRemaining() > 6));
+    } finally {
+      spriteBudget(null);
+    }
+    if (pendingSprites()) scheduleSprites();
     if (cache.rest.length) {
       cache.restHandle = idle(paintRest);
     } else {
@@ -248,6 +280,17 @@ async function main() {
       drawTop();
     }
     record(perf.static, performance.now() - t0);
+  }
+  // The terrain sprites a render left for later: painted in idle time, then the cache is rendered again with them.
+  let spritesHandle = 0;
+  function scheduleSprites() {
+    if (spritesHandle) return;
+    spritesHandle = idle((deadline) => {
+      spritesHandle = 0;
+      if (paintPending(deadline)) return scheduleSprites();
+      cache.key = null; // re-render: the cache drew stand-ins
+      requestDraw();
+    });
   }
   function dropRest() {
     if (cache.restHandle) cancelIdle(cache.restHandle);
@@ -330,17 +373,20 @@ async function main() {
     const sameKey = c && cache.key === cacheKey();
     const covers = sameKey && v.x0 >= c.x0 && v.y0 >= c.y0 && v.x1 <= c.x1 && v.y1 <= c.y1;
     const ratio = c ? cam.scale / c.s : 1;
-    // Re-render when the cache misses the view, when the zoom has settled, or when a zoom-in gets too blurry.
-    // A pinch counts as moving: the scale changes every pointer event, and re-rendering each one would stall.
+    // Re-render when the cache misses the view, when the zoom has settled, or when a zoom-in gets too blurry: the
+    // cache stretched past MAX_STRETCH. A pinch counts as moving: the scale changes every pointer event, and
+    // re-rendering each one would stall; a whole wheel flick across Spain re-renders once or twice on the way.
     const settling = moving || gestureZoom;
-    if (!covers || (!settling && Math.abs(ratio - 1) > 1e-3) || ratio > 2) {
+    if (!covers || (!settling && Math.abs(ratio - 1) > 1e-3) || ratio > MAX_STRETCH) {
       // A pure pan (same layer, same zoom) that ran off an edge: lead the new cache in that direction.
       const pan = sameKey && cam.scale === c.s && !gestureZoom
         ? [v.x0 < c.x0 ? -1 : v.x1 > c.x1 ? 1 : 0, v.y0 < c.y0 ? -1 : v.y1 > c.y1 ? 1 : 0] : null;
       // A zoom-out (wheel, pinch or flight) that ran off the cache: render further out than the camera, blitted a
       // little soft until the zoom settles and renders at the true scale. Without the lead every frame re-rendered.
       const zoomOut = settling && sameKey && !covers && ratio < 1;
-      renderStatic(pan, zoomOut ? ZOOM_LEAD : 1, !settling);
+      // Any render that is not a pan or a zoom-out's lead paints the view first: on a phone the view is 40% of the
+      // cache, and a zoom-in that turns too blurry mid-gesture would otherwise stall on the margin as well.
+      renderStatic(pan, zoomOut ? ZOOM_LEAD : 1, true);
       if (!settling) scheduleWarm();
     } else if (cache.rest) {
       // The view reaches past what a view-first render painted (a pan, a zoom-out) before its margin was: paint

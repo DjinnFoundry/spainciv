@@ -7,9 +7,18 @@
 //
 //   bucketPx(upx, {min, max}) → number        the bucket for a device-px-per-unit value
 //   deviceScale(ctx) → number                  device px per user unit of ctx's current transform
-//   getSprite(key, upx, box, paint) → sprite   cached; box = {x0, y0, x1, y1} in art units around the anchor
-//                                              (0, 0); paint(g, upx) draws in art units (the transform is set,
-//                                              1 device px = 1 / upx units). Returns {canvas, x0, y0, w, h} (units).
+//   getSprite(key, upx, box, paint, {defer}) → sprite   cached; box = {x0, y0, x1, y1} in art units around the
+//                                              anchor (0, 0); paint(g, upx) draws in art units (the transform is set,
+//                                              1 device px = 1 / upx units). Returns {canvas, x0, y0, w, h, upx} (w, h
+//                                              in units). With `defer`, past the time spriteBudget() gave, the sprite
+//                                              is not painted: the same key at the nearest size already painted comes
+//                                              back instead (drawn at the same size, a little soft or sharp), or null,
+//                                              and the sprite waits for paintPending().
+//   spriteBudget(ms | null)                     the time from now a render may spend painting deferrable sprites;
+//                                              null: no limit (the default)
+//   pendingSprites() → number                  deferred sprites not painted yet
+//   paintPending(deadline) → number             paint them while deadline.timeRemaining() > 4 (an idle callback's
+//                                              deadline); the number left
 //   drawSprite(ctx, spr, x, y, k)               draw with the anchor at (x, y) in ctx user units, k user units per
 //                                              art unit (terrain.js: k = R km, times any size jitter)
 //   makePattern(ctx, key, sizePx, dpr, paint) → CanvasPattern   a cached repeating tile of sizePx css px
@@ -22,6 +31,9 @@
 
 const BUDGET_PX = 24e6; // ~96 MB of RGBA at most
 const cache = new Map(); // key → sprite; Map order = recency (re-inserted on use)
+const sizes = new Map(); // sprite key without its size → Set of the sizes (upx) painted
+const pending = new Map(); // key@upx → {key, upx, box, paint}, deferred past the budget (insertion order)
+let deadline = null; // performance.now() past which deferrable sprites wait; null: no budget
 const stats = { count: 0, pixels: 0, hits: 0, misses: 0, painted: 0 };
 
 function newCanvas(w, h) {
@@ -34,10 +46,12 @@ function newCanvas(w, h) {
   return new OffscreenCanvas(w, h);
 }
 
-/** Quarter-octave bucket of a device-px-per-unit value, clamped to [min, max]. */
-export function bucketPx(upx, { min = 4, max = 256 } = {}) {
+/** Quarter-octave bucket of a device-px-per-unit value, clamped to [min, max]. With `steps` per octave and `up`, the
+ *  bucket at or above the value instead: a sprite painted at least as sharp as it is drawn, shrunk by up to 2^(1/steps). */
+export function bucketPx(upx, { min = 4, max = 256, steps = 4, up = false } = {}) {
   const v = Math.min(max, Math.max(min, upx || min));
-  return Math.pow(2, Math.round(Math.log2(v) * 4) / 4);
+  const e = Math.log2(v) * steps;
+  return Math.pow(2, (up ? Math.ceil(e - 1e-9) : Math.round(e)) / steps);
 }
 
 /** Device pixels per user unit of ctx's current transform (assumes no skew). */
@@ -46,7 +60,7 @@ export function deviceScale(ctx) {
   return Math.hypot(t.a, t.b) || 1;
 }
 
-export function getSprite(key, upx, box, paint) {
+export function getSprite(key, upx, box, paint, { defer = false } = {}) {
   const k = `${key}@${upx}`;
   let spr = cache.get(k);
   if (spr) {
@@ -55,6 +69,11 @@ export function getSprite(key, upx, box, paint) {
     cache.set(k, spr);
     return spr;
   }
+  if (defer && deadline !== null && performance.now() > deadline) {
+    if (!pending.has(k)) pending.set(k, { key, upx, box, paint });
+    return nearest(key, upx);
+  }
+  pending.delete(k);
   stats.misses++;
   const t0 = typeof performance !== "undefined" ? performance.now() : 0;
   const pw = Math.max(1, Math.ceil((box.x1 - box.x0) * upx));
@@ -65,8 +84,10 @@ export function getSprite(key, upx, box, paint) {
   g.lineCap = "round";
   g.lineJoin = "round";
   paint(g, upx);
-  spr = { canvas: cv, x0: box.x0, y0: box.y0, w: pw / upx, h: ph / upx, px: pw * ph };
+  spr = { canvas: cv, x0: box.x0, y0: box.y0, w: pw / upx, h: ph / upx, px: pw * ph, upx };
   cache.set(k, spr);
+  if (!sizes.has(key)) sizes.set(key, new Set());
+  sizes.get(key).add(upx);
   stats.count++;
   stats.pixels += spr.px;
   if (t0) stats.painted += performance.now() - t0;
@@ -79,9 +100,41 @@ function evict() {
   for (const [k, spr] of cache) {
     if (stats.pixels <= BUDGET_PX * 0.8 || cache.size <= 1) break;
     cache.delete(k);
+    sizes.get(k.slice(0, k.lastIndexOf("@")))?.delete(spr.upx);
     stats.count--;
     stats.pixels -= spr.px;
   }
+}
+
+/** The painted sprite of `key` whose size is nearest `upx` (in octaves), or null. */
+function nearest(key, upx) {
+  let best = null, gap = Infinity;
+  for (const u of sizes.get(key) ?? []) {
+    const d = Math.abs(Math.log2(u / upx));
+    if (d < gap) [best, gap] = [u, d];
+  }
+  return best === null ? null : cache.get(`${key}@${best}`) ?? null;
+}
+
+export function spriteBudget(ms) {
+  deadline = ms == null ? null : performance.now() + ms;
+}
+
+export const pendingSprites = () => pending.size;
+
+export function paintPending(idle) {
+  const was = deadline;
+  deadline = null;
+  try {
+    for (const [k, p] of pending) {
+      if (idle.timeRemaining() <= 4) break;
+      pending.delete(k);
+      getSprite(p.key, p.upx, p.box, p.paint);
+    }
+  } finally {
+    deadline = was;
+  }
+  return pending.size;
 }
 
 export function drawSprite(ctx, spr, x, y, k) {
@@ -131,6 +184,8 @@ export const spriteStats = () => ({ ...stats, painted: Math.round(stats.painted 
 
 export function clearSprites() {
   cache.clear();
+  sizes.clear();
+  pending.clear();
   patternTiles.clear();
   stats.count = 0;
   stats.pixels = 0;

@@ -1664,8 +1664,13 @@ commit the contents of `Spainciv Unciv/` at the repository's root.
 
 The site is a Cloudflare Pages project of its own (`spainciv`, account Djinn Foundry), deployed by hand:
 
+    npm ci --prefix mcp      # once: the esbuild the package bundles the scripts with
     uv run python -m pipeline package --country es
     wrangler pages deploy dist/spainciv --project-name spainciv --branch main
+
+The package bundles `web/js` into `js/main.js` and minified chunks, one per extension and the shared ones
+(`pipeline/bundle.mjs`, DECISIONS A487); `web/js` stays as it is, and the tests and a local server read it module by
+module.
 
 The package serves every script, style, data file and screenshot under a content-hashed name in `a/`
 (`a/js/main.<hash>.js`, `a/data/world.<hash>.json`; `pipeline/assets.py`, DECISIONS A437): the hash covers the file and
