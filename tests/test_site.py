@@ -536,12 +536,14 @@ class SpainPackageTest(unittest.TestCase):
             self.assertNotRegex(page.read_text(encoding="utf-8"), r'(src|href)="(\.\./)*(js|css)/|src="(\.\./)*unciv/')
 
     def test_the_index_preloads_main_js_static_graph(self):
+        # the bundled main.js and the chunks it imports statically (pipeline/bundle.mjs), each preloaded once
         preloads = re.findall(r'<link rel="modulepreload" href="([^"]+)">', self.index)
-        modules = assets.first_load_modules(WEB)
-        self.assertEqual(len(preloads), len(modules) - 1)
-        self.assertEqual([re.sub(r"^a/|\.[0-9a-f]{10}(?=\.js$)", "", p) for p in preloads], modules[1:])
         main = re.search(r'<script type="module" src="(a/js/main\.[0-9a-f]{10}\.js)"></script>', self.index).group(1)
         self.assertTrue((self.out / main).is_file())
+        modules = assets.first_load_modules(self.out, main)
+        self.assertEqual(preloads, modules[1:])
+        self.assertTrue(all(re.fullmatch(r"a/js/chunk-\w+\.[0-9a-f]{10}\.js", p) for p in preloads), preloads)
+        self.assertLess(len(modules), 40)  # a few chunks, not the 400-odd modules of web/js
         for name in site.FIRST_DATA:
             self.assertIn(f'<link rel="preload" href="a/data/{name}.{self.config["data_hashes"][name]}.json" as="fetch" crossorigin>', self.index)
 
@@ -757,7 +759,7 @@ class ShareLinkJsTest(unittest.TestCase):
     def test_the_extension_list_names_each_folder_once(self):
         # A second entry installs the extension twice: its addLens throws "a taken one" and the page logs errors.
         src = (WEB / "js/ext/index.js").read_text()
-        listed = re.findall(r'"\./([\w-]+)/index\.js"', src[src.index("const MODULES"):src.index("];", src.index("const MODULES"))])
+        listed = re.findall(r'"([\w-]+)"', src[src.index("const MODULES"):src.index("];", src.index("const MODULES"))])
         self.assertEqual([m for m in listed if listed.count(m) > 1], [])
         self.assertEqual([m for m in listed if not (WEB / "js/ext" / m / "index.js").exists()], [])
 
@@ -766,7 +768,7 @@ class ShareLinkJsTest(unittest.TestCase):
         # welcome/ goes last, so it knows which doors the map has.
         out = subprocess.run([NODE, "--input-type=module", "-e", """
             const { MODULES, INSTALL_AFTER } = await import('./web/js/ext/index.js');
-            console.log(JSON.stringify({ order: MODULES.map((m) => m.split('/')[1]), after: INSTALL_AFTER }));
+            console.log(JSON.stringify({ order: MODULES, after: INSTALL_AFTER }));
         """], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
         got = json.loads(out.stdout)

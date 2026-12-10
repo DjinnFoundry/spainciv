@@ -98,7 +98,7 @@ class PanelTest(unittest.TestCase):
               return file(n);
             }};
             const lens = (id) => app.lensById.get(id);
-            const base = lens('elecciones').values, votes = file('elecciones_votos'), doc = file('elecciones');
+            const base = await app.lensValues('elecciones'), votes = file('elecciones_votos'), doc = file('elecciones');
             const index = (await import('./web/js/ext/elecciones/model.js')).landIndex(world.owner);
             const at = (id) => votes.elections.findIndex((e) => e.id === id);
             const full = (id, f) => Array.from(index, (j) => (j < 0 ? null : votes.elections[at(id)][f][j]));

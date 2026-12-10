@@ -106,8 +106,8 @@ COUNTRY = Country(
     # overlay) since the lazy lenses' tooltip names went to their files (A466), measured on 5 December 2026 + 10 %
     # (A160). A lens with many tooltip lines still takes them out to a file of its own (places_from, names_from) rather
     # than raise this.
-    lens_files=LensFiles(eager=("density",), min_gzip=2_000, budget={"lenses.json": 206_000, "lenses.en.json": 69_000},
-                         file_gzip=60_000),
+    lens_files=LensFiles(eager=("density",), min_gzip=2_000, min_raw=10_000,
+                         budget={"lenses.json": 206_000, "lenses.en.json": 69_000}, file_gzip=60_000),
     source_files=True,
     first_load_gzip=549_000,  # 499 kB measured on 5 December 2026 (lens names in their files, A466) + 10 % (A309)
     first_load_overlay_gzip=128_000,  # the English overlays, 116 kB on 5 December 2026 + 10 % (A309)

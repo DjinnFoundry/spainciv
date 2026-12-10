@@ -13,6 +13,7 @@ gives byte-identical archives.
 from __future__ import annotations
 
 import shutil
+import subprocess
 from pathlib import Path
 
 from .assets import fingerprint
@@ -88,8 +89,12 @@ def cmd_package() -> None:
         shutil.copy2(ROOT / name, SITE / name)
         n_site += 1
 
-    # A country with its own page is served with content-hashed asset URLs, kept a year by the browser (pipeline/assets.py).
-    hashed = fingerprint(SITE) if active().page is not None else {}
+    # A country with its own page gets its scripts bundled into a few minified chunks (pipeline/bundle.mjs) and is served
+    # with content-hashed asset URLs, kept a year by the browser (pipeline/assets.py).
+    hashed = {}
+    if active().page is not None:
+        subprocess.run(["node", str(Path(__file__).with_name("bundle.mjs")), str(SITE)], check=True)
+        hashed = fingerprint(SITE)
 
     # 2. The source code, served next to the site.
     src_files = list(_files(ROOT, SOURCE_ITEMS))

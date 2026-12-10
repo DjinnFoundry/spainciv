@@ -172,7 +172,9 @@ class SpainTest(unittest.TestCase):
             import('node:fs').then(({ readFileSync }) => {
               const load = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
               const doc = load('apellidos'), world = load('world'), lenses = load('lenses').lenses;
-              const leader = lenses.find((l) => l.id === 'apellido_frecuente'), ten = lenses.find((l) => l.id === 'apellidos_diez');
+              // a lens with values_from keeps its values, labels and names in data/lenses/<id>.json
+              const lensOf = (id) => { const l = lenses.find((x) => x.id === id); return l.values_from ? { ...l, ...load(l.values_from) } : l; };
+              const leader = lensOf('apellido_frecuente'), ten = lensOf('apellidos_diez');
               const int = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
               const pct = new Intl.NumberFormat('es-ES', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
               const ratios = world.states.map((s, k) => {

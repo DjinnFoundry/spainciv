@@ -137,7 +137,7 @@ class CallersTest(unittest.TestCase):
         got = self.browser("""
             console.info = () => {};
             const { installExtensions } = await import('./web/js/ext/index.js');
-            const installed = await installExtensions({}, ['./gone/index.js']);
+            const installed = await installExtensions({}, ['gone']);
             out({ installed, reloads: e.reloads });
         """)
         self.assertEqual(got, {"installed": [], "reloads": 1})

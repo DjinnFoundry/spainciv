@@ -43,6 +43,15 @@ class Rule(unittest.TestCase):
         # values_from takes the place of values among the keys
         self.assertEqual(list(by["income"]), ["id", "group", "name", "values_from"])
 
+    def test_a_lens_long_to_parse_goes_to_a_file_however_well_it_compresses(self):
+        # min_raw: a lens of nulls and repeated labels gzips to little but is still parsed in full on every visit (A487)
+        rule = LensFiles(min_gzip=200, min_raw=1_000)
+        labels = [[0]] * 400
+        base, files = LF.split(doc(lens("beaches", SMALL, names=["Playa"], labels=labels), lens("tiny", [0] * 10)), rule)
+        self.assertEqual(files, {"beaches": {"values": SMALL, "labels": labels, "names": ["Playa"]}})
+        self.assertEqual(base["lenses"][1]["values"], [0] * 10)
+        self.assertEqual(LF.check_split(base, rule), [])  # nothing left inline that the rule would move
+
     def test_a_country_without_lens_files_keeps_everything_in_lenses_json(self):
         d = doc(lens("income", BIG))
         base, files = LF.split(d, None)

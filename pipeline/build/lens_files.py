@@ -3,9 +3,9 @@
 lenses.json loads with the map, so everything in it is paid on every visit. A country with `lens_files`
 (countries.base.LensFiles) writes the values of each big lens to data/lenses/<id>.json, `{"values": [...]}`, and the
 lens in lenses.json says `"values_from": "lenses/<id>"` in their place; the browser fetches the file the first time
-something reads the lens (web/js/app/lensValues.js). The rule is data: a lens goes to its own file when its values
-take more than `min_gzip` bytes gzipped and it is not in `eager`. A lens with `values_by: "state"` keeps its one value
-per state in the file too. The lens's `labels` (the indices into `names` of each hex's tooltip lines) go with the values,
+something reads the lens (web/js/app/lensValues.js). The rule is data: a lens goes to its own file when what would move
+there (below) takes more than `min_gzip` bytes gzipped or `min_raw` bytes as written, and it is not in `eager`. A lens
+with `values_by: "state"` keeps its one value per state in the file too. The lens's `labels` (the indices into `names` of each hex's tooltip lines) go with the values,
 `{"values": [...], "labels": [...], "names": [...]}`, and so do its `names` (the texts those lines index), unless
 another lens reads them through `labels_from`: whatever reads a lens's lines awaits its values first. A lens file is
 written like any web file, with an overlay per language beside it (data/lenses/<id>.en.json, `{}` for a file of
@@ -40,29 +40,45 @@ def gzip_size(body: bytes) -> int:
     return len(gzip.compress(body, 9))
 
 
-def values_gzip(values) -> int:
-    """The gzipped size of a lens's values as its own file holds them."""
-    return gzip_size(_dump({"values": values}).encode())
+def moved(lens: dict, shared) -> dict:
+    """What a lens's own file would hold: its values, and its labels and names unless a lens of `shared` reads them."""
+    return {k: lens[k] for k in MOVED if k in lens and (k == "values" or lens["id"] not in shared)}
 
 
-def is_lazy(lens: dict, cfg) -> bool:
-    """Whether the rule of `cfg` (countries.base.LensFiles, or None) sends this lens's values to a file of its own."""
-    return cfg is not None and lens["id"] not in cfg.eager and values_gzip(lens["values"]) > cfg.min_gzip
+def is_lazy(lens: dict, cfg, shared=frozenset()) -> bool:
+    """Whether the rule of `cfg` (countries.base.LensFiles, or None) sends this lens's values to a file of its own: what
+    would move takes more than `min_gzip` bytes gzipped, or more than `min_raw` bytes as written (the browser parses
+    every byte of lenses.json, however well it compressed)."""
+    if cfg is None or lens["id"] in cfg.eager:
+        return False
+    body = _dump(moved(lens, shared)).encode()
+    return gzip_size(body) > cfg.min_gzip or (cfg.min_raw is not None and len(body) > cfg.min_raw)
+
+
+def shared_labels(doc: dict) -> set:
+    """The lenses whose labels and names another lens reads (`labels_from`)."""
+    return {lens.get("labels_from") for lens in doc["lenses"] if isinstance(lens, dict)} - {None}
+
+
+def check_split(doc: dict, cfg) -> list[str]:
+    """The lenses of lenses.json as written that still carry values the rule of `cfg` sends to their own file."""
+    shared = shared_labels(doc)
+    return [l["id"] for l in doc["lenses"]
+            if isinstance(l, dict) and isinstance(l.get("values"), list) and is_lazy(l, cfg, shared)]
 
 
 def split(doc: dict, cfg) -> tuple[dict, dict[str, dict]]:
     """(lenses.json as written, {lens id: its file, {values, labels?, names?}} of the lenses whose values go to their own
     file). Labels and names stay in lenses.json when another lens reads them (`labels_from`)."""
     files: dict[str, dict] = {}
-    shared = {lens.get("labels_from") for lens in doc["lenses"]}
+    shared = shared_labels(doc)
     lenses = []
     for lens in doc["lenses"]:
-        if is_lazy(lens, cfg):
-            moved = {k for k in MOVED if k in lens and (k == "values" or lens["id"] not in shared)}
-            files[lens["id"]] = {k: lens[k] for k in MOVED if k in moved}
+        if is_lazy(lens, cfg, shared):
+            files[lens["id"]] = body = moved(lens, shared)
             ref = f"{FOLDER}/{lens['id']}"  # in the place of values, so the keys keep their order
             lens = {("values_from" if k == "values" else k): (ref if k == "values" else v)
-                    for k, v in lens.items() if k == "values" or k not in moved}
+                    for k, v in lens.items() if k == "values" or k not in body}
         lenses.append(lens)
     return {**doc, "lenses": lenses}, files
 
@@ -153,8 +169,7 @@ def check(web_dir_) -> list[tuple[str, str]]:
     if stray:
         out.append(("FAIL", f"{FOLDER}/: {len(stray)} files no lens reads ({', '.join(stray[:5])})"))
     if cfg is not None:
-        heavy = [l["id"] for l in doc["lenses"] if isinstance(l, dict) and isinstance(l.get("values"), list) and is_lazy(l, cfg)]
-        if heavy:
+        if heavy := check_split(doc, cfg):
             out.append(("FAIL", f"{FILE}: {heavy} carry values the rule sends to their own file (rebuild)"))
         for name, budget in cfg.budget.items():
             if (folder / name).exists():

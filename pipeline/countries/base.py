@@ -70,13 +70,15 @@ class Page:
 
 @dataclass(frozen=True)
 class LensFiles:
-    """Lenses whose values load the first time the browser needs them (DECISIONS A178-A180): a lens whose `values`
-    take more than `min_gzip` bytes gzipped, and is not in `eager`, goes to data/lenses/<id>.json and lenses.json
-    says `"values_from": "lenses/<id>"` instead (pipeline/build/lens_files.py, web/js/app/lensValues.js). `budget` caps
-    lenses.json and its overlays gzipped, the first download of every visit; `file_gzip` caps each lens file."""
+    """Lenses whose values load the first time the browser needs them (DECISIONS A178-A180): a lens whose values (with
+    its labels and names) take more than `min_gzip` bytes gzipped, or `min_raw` as written, and is not in `eager`, goes
+    to data/lenses/<id>.json and lenses.json says `"values_from": "lenses/<id>"` instead (pipeline/build/lens_files.py,
+    web/js/app/lensValues.js). `budget` caps lenses.json and its overlays gzipped, the first download of every visit;
+    `file_gzip` caps each lens file."""
 
     eager: tuple[str, ...] = ()
     min_gzip: int = 2_000
+    min_raw: int | None = None  # bytes as written: what the browser parses, however well it compressed (A487)
     budget: dict[str, int] = field(default_factory=dict)
     file_gzip: int = 60_000
 

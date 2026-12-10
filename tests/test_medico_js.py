@@ -83,7 +83,7 @@ class OverlayTest(unittest.TestCase):
         self.assertNotIn("medico", (ROOT / "web/js/ui/tooltip.js").read_text())
         self.assertIn("cam === a.cam", code)  # a snapshot's camera never moves the tooltip
         self.assertIn('country().data?.includes(FILE)', code)
-        self.assertIn('"./medico/index.js"', (ROOT / "web/js/ext/index.js").read_text())
+        self.assertIn('medico: () => fresh(import("./medico/index.js"))', (ROOT / "web/js/ext/index.js").read_text())
 
 
 if __name__ == "__main__":
