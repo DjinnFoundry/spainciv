@@ -387,10 +387,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     path = Path(web_dir) / FILE
     if not path.exists():
         return [("FAIL", f"{FILE} not built (run: build spain_sismo)")]
-    try:
-        grid_src, catalogue, homes = [load_interim(s) for s in SOURCES]
-    except FileNotFoundError as e:
-        return [("FAIL", f"{FILE}: {e}")]
+    grid_src, catalogue, homes = [load_interim(s) for s in SOURCES]
     world = load_interim("_world")
     size = len(gzip.compress(path.read_bytes()))
     return check_doc(json.loads(path.read_text()), world, grid_src, catalogue, homes, size)

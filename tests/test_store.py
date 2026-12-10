@@ -37,8 +37,10 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(store.load_interim("src"), {"a": 1})
 
     def test_missing_interim_message(self):
-        with self.assertRaisesRegex(FileNotFoundError, "pipeline process nope"):
+        with self.assertRaisesRegex(FileNotFoundError, "pipeline process nope") as cm:
             store.load_interim("nope")
+        self.assertIsInstance(cm.exception, store.MissingInterim)
+        self.assertEqual(cm.exception.name, "nope")
 
     def test_write_web_and_no_temp_left(self):
         with mock.patch("builtins.print"):

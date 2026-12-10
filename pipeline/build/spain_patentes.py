@@ -304,10 +304,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     path = Path(web_dir) / f"{FILE}.json"
     if not path.exists():
         return [("FAIL", f"{FILE}.json not built (run: build spain_patentes)")]
-    try:
-        oepm = load_interim(SOURCE)
-    except FileNotFoundError as e:
-        return [("FAIL", f"{FILE}: {e}")]
+    oepm = load_interim(SOURCE)
     return check_doc(json.loads(path.read_text()), oepm, path.stat().st_size)
 
 
