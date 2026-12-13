@@ -10,12 +10,13 @@
 //   getSprite(key, upx, box, paint, {defer}) → sprite   cached; box = {x0, y0, x1, y1} in art units around the
 //                                              anchor (0, 0); paint(g, upx) draws in art units (the transform is set,
 //                                              1 device px = 1 / upx units). Returns {canvas, x0, y0, w, h, upx} (w, h
-//                                              in units). With `defer`, past the time spriteBudget() gave, the sprite
+//                                              in units). With `defer`, past the time withSpriteBudget() gave, the sprite
 //                                              is not painted: the same key at the nearest size already painted comes
 //                                              back instead (drawn at the same size, a little soft or sharp), or null,
 //                                              and the sprite waits for paintPending().
-//   spriteBudget(ms | null)                     the time from now a render may spend painting deferrable sprites;
-//                                              null: no limit (the default)
+//   withSpriteBudget(ms, render) → render()    run render() with at most ms from now for painting deferrable
+//                                              sprites, and no more than a budget already running allows; outside
+//                                              one there is no limit
 //   pendingSprites() → number                  deferred sprites not painted yet
 //   paintPending(deadline) → number             paint them while deadline.timeRemaining() > 4 (an idle callback's
 //                                              deadline); the number left
@@ -116,8 +117,14 @@ function nearest(key, upx) {
   return best === null ? null : cache.get(`${key}@${best}`) ?? null;
 }
 
-export function spriteBudget(ms) {
-  deadline = ms == null ? null : performance.now() + ms;
+export function withSpriteBudget(ms, render) {
+  const was = deadline;
+  deadline = Math.min(was ?? Infinity, performance.now() + ms);
+  try {
+    return render();
+  } finally {
+    deadline = was;
+  }
 }
 
 export const pendingSprites = () => pending.size;

@@ -55,14 +55,15 @@ class DeferTest(unittest.TestCase):
         got = run("""
             S.getSprite('hill', 16, box, paint('hill'));
             S.getSprite('hill', 64, box, paint('hill'));
-            S.spriteBudget(10);
-            now = 5;
-            const inBudget = S.getSprite('tree', 32, box, paint('tree'), { defer: true });  // still within 10 ms
-            now = 20;
-            const near = S.getSprite('hill', 22.6, box, paint('hill'), { defer: true });   // 16 is nearer than 64
-            const none = S.getSprite('rock', 32, box, paint('rock'), { defer: true });     // no size of it yet
-            const eager = S.getSprite('mesa', 32, box, paint('mesa'));                      // not deferrable
-            S.spriteBudget(null);
+            let inBudget, near, none, eager;
+            S.withSpriteBudget(10, () => {
+              now = 5;
+              inBudget = S.getSprite('tree', 32, box, paint('tree'), { defer: true });  // still within 10 ms
+              now = 20;
+              near = S.getSprite('hill', 22.6, box, paint('hill'), { defer: true });   // 16 is nearer than 64
+              none = S.getSprite('rock', 32, box, paint('rock'), { defer: true });     // no size of it yet
+              eager = S.getSprite('mesa', 32, box, paint('mesa'));                      // not deferrable
+            });
             const pending = S.pendingSprites();
             const done = S.paintPending({ timeRemaining: () => 50 });
             out({ inBudget: inBudget.upx, near: near.upx, none, eager: eager.upx, pending, done, painted,
@@ -78,14 +79,28 @@ class DeferTest(unittest.TestCase):
 
     def test_idle_painting_stops_when_the_slot_runs_out(self):
         got = run("""
-            S.spriteBudget(0);
-            now = 1;
-            for (const k of ['a', 'b', 'c']) S.getSprite(k, 8, box, paint(k), { defer: true });
-            S.spriteBudget(null);
+            S.withSpriteBudget(0, () => {
+              now = 1;
+              for (const k of ['a', 'b', 'c']) S.getSprite(k, 8, box, paint(k), { defer: true });
+            });
             let slots = 0;
             const left = S.paintPending({ timeRemaining: () => (slots++ < 1 ? 20 : 0) });
             out({ left, painted });""")
         self.assertEqual(got, {"left": 2, "painted": ["a@8"]})
+
+    def test_a_budget_inside_another_neither_extends_nor_ends_it(self):
+        # main.js: a pan's render completes the margin (paintRest, its own budget) and then paints the strip that came
+        # into view, still on the render's budget.
+        got = run("""
+            const r = S.withSpriteBudget(10, () => {
+              now = 8;
+              S.withSpriteBudget(30, () => { now = 15; S.getSprite('inner', 8, box, paint('inner'), { defer: true }); });
+              S.getSprite('after', 8, box, paint('after'), { defer: true });
+              return 'done';
+            });
+            S.getSprite('outside', 8, box, paint('outside'), { defer: true });
+            out({ r, painted, pending: S.pendingSprites() });""")
+        self.assertEqual(got, {"r": "done", "painted": ["outside@8"], "pending": 2})
 
 
 if __name__ == "__main__":

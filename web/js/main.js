@@ -3,7 +3,7 @@ import { arrowStep } from "./hex.js";
 import { prepareWorld, applyLens, stateIndex } from "./world.js";
 import * as mapRender from "./render/map.js";
 import { drawBanners } from "./render/banners.js";
-import { paintPending, pendingSprites, spriteBudget } from "./render/art/sprites.js";
+import { paintPending, pendingSprites, withSpriteBudget } from "./render/art/sprites.js";
 import { renderTopbar } from "./ui/topbar.js";
 import { showCellTooltip, showCityTooltip, showHtmlTooltip, hideTooltip } from "./ui/tooltip.js";
 import { initLensDock, formatLensValue, lensValueAt, lensSourceParts, namesFile, namesFrom } from "./ui/lenses.js";
@@ -193,12 +193,7 @@ async function main() {
   // about its centre, so the next frames of the zoom blit it instead of each re-rendering the whole map).
   // viewFirst: a full render may leave the margin to idle time.
   function renderStatic(lead = null, zoom = 1, viewFirst = false) {
-    spriteBudget(SPRITE_BUDGET_MS);
-    try {
-      renderStaticNow(lead, zoom, viewFirst);
-    } finally {
-      spriteBudget(null);
-    }
+    withSpriteBudget(SPRITE_BUDGET_MS, () => renderStaticNow(lead, zoom, viewFirst));
     if (pendingSprites()) scheduleSprites();
   }
   function renderStaticNow(lead, zoom, viewFirst) {
@@ -278,13 +273,10 @@ async function main() {
     if (!cache.rest) return;
     const t0 = performance.now();
     const o = staticOpts();
-    spriteBudget(SPRITE_BUDGET_MS);
-    try {
+    withSpriteBudget(SPRITE_BUDGET_MS, () => {
       do drawStatic(bctx, cache.vp, w, { ...o, pass: "base", region: cache.rest.shift() });
       while (cache.rest.length && (!deadline || deadline.timeRemaining() > 6));
-    } finally {
-      spriteBudget(null);
-    }
+    });
     if (pendingSprites()) scheduleSprites();
     if (cache.rest.length) {
       cache.restHandle = idle(paintRest);
