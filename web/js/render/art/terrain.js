@@ -1026,7 +1026,7 @@ const SPRITES = {
   cracks: { box: HEX_BOX, paint: paintCracks },
 };
 
-// A render on a budget (main.js, sprites.js spriteBudget) may get another size of the sprite, or none, while this one
+// A render on a budget (main.js, sprites.js withSpriteBudget) may get another size of the sprite, or none, while this one
 // waits for idle time: the cell's plan is then not kept (env.partial), so the next render plans it again.
 function sprite(env, name, arg, v) {
   const key = `terrain:${name}:${arg}:${v}`;
